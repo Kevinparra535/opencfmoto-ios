@@ -237,8 +237,10 @@ final class DeckModelTests: XCTestCase {
         deck.select(.music)
         guard case let .main(view, tiles) = deck.page else { return XCTFail("\(deck.page)") }
         XCTAssertEqual(view, .music, "no music on the dash: the transport buttons stay")
-        XCTAssertEqual(tiles.map(\.action), [.musicPrevious, .musicPlayPause, .musicNext])
-        XCTAssertTrue(tiles.allSatisfy { $0.rows == 2 })
+        // Play / Pause across the top; Previous and Next under it, half a row each
+        XCTAssertEqual(tiles.map(\.action), [.musicPlayPause, .musicPrevious, .musicNext])
+        XCTAssertEqual(DeckGridLayout.place(tiles).map { [$0.halfColumn, $0.row, $0.tile.halfColumns, $0.tile.rows] },
+                       [[0, 0, 6, 1], [0, 1, 3, 1], [3, 1, 3, 1]])
         let usable = h.model.music.isEnabled && h.model.music.authorization == .authorized
         XCTAssertTrue(tiles.allSatisfy { $0.isEnabled == usable })
         deck.select(.map)

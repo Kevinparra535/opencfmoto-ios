@@ -345,57 +345,32 @@ private struct DeckBanner<Title: View, Detail: View>: View {
     }
 }
 
-/// The 3 × 2 grid: each button takes its columns × rows, placed in reading order in the first free spot.
+/// The 3 × 2 grid (DeckGridLayout): 6 half columns with the same 12-pt gap between each, so two half columns and
+/// their gap are exactly one column.
 private struct DeckGrid: View {
     let tiles: [DeckTile]
     let confirmKind: DashConfirmKind?
     let onTap: (DeckAction) -> Void
 
-    static let columns = 3
-    static let rows = 2
     static let spacing: CGFloat = 12
 
     var body: some View {
         GeometryReader { proxy in
-            let cellW = (proxy.size.width - Self.spacing * CGFloat(Self.columns - 1)) / CGFloat(Self.columns)
-            let cellH = (proxy.size.height - Self.spacing * CGFloat(Self.rows - 1)) / CGFloat(Self.rows)
+            let halves = DeckGridLayout.halfColumns, rows = DeckGridLayout.rows
+            let unitW = (proxy.size.width - Self.spacing * CGFloat(halves - 1)) / CGFloat(halves)
+            let cellH = (proxy.size.height - Self.spacing * CGFloat(rows - 1)) / CGFloat(rows)
             ZStack(alignment: .topLeading) {
-                ForEach(Self.place(tiles), id: \.tile.id) { slot in
-                    let w = cellW * CGFloat(slot.tile.columns) + Self.spacing * CGFloat(slot.tile.columns - 1)
+                ForEach(DeckGridLayout.place(tiles), id: \.tile.id) { slot in
+                    let w = unitW * CGFloat(slot.tile.halfColumns) + Self.spacing * CGFloat(slot.tile.halfColumns - 1)
                     let h = cellH * CGFloat(slot.tile.rows) + Self.spacing * CGFloat(slot.tile.rows - 1)
                     DeckTileButton(tile: slot.tile, confirmKind: confirmKind, width: w, onTap: onTap)
                         .frame(width: w, height: h)
-                        .offset(x: CGFloat(slot.column) * (cellW + Self.spacing),
+                        .offset(x: CGFloat(slot.halfColumn) * (unitW + Self.spacing),
                                 y: CGFloat(slot.row) * (cellH + Self.spacing))
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
         }
-    }
-
-    struct Slot {
-        let tile: DeckTile
-        let column: Int
-        let row: Int
-    }
-
-    /// First-fit packing in reading order; a button that no longer fits is left out (never overlaps).
-    static func place(_ tiles: [DeckTile]) -> [Slot] {
-        var used = Array(repeating: Array(repeating: false, count: columns), count: rows)
-        var slots: [Slot] = []
-        for tile in tiles {
-            let w = min(max(tile.columns, 1), columns), h = min(max(tile.rows, 1), rows)
-            search: for r in 0 ... (rows - h) {
-                for c in 0 ... (columns - w) {
-                    let free = (r ..< r + h).allSatisfy { rr in (c ..< c + w).allSatisfy { !used[rr][$0] } }
-                    guard free else { continue }
-                    for rr in r ..< r + h { for cc in c ..< c + w { used[rr][cc] = true } }
-                    slots.append(Slot(tile: tile, column: c, row: r))
-                    break search
-                }
-            }
-        }
-        return slots
     }
 }
 
@@ -412,19 +387,24 @@ private struct DeckTileButton: View {
     @State private var taps = 0
 
     var body: some View {
-        let big = tile.columns > 1 || tile.rows > 1
+        let big = tile.halfColumns > 2 || tile.rows > 1
+        // A full-width button (Play / Pause) gets the largest symbol.
+        let hero = tile.halfColumns >= DeckGridLayout.halfColumns
         Button {
             taps += 1
             onTap(tile.action)
         } label: {
-            VStack(spacing: big ? 12 : 8) {
+            // Wide and one row tall (Play / Pause): symbol and word side by side, both larger.
+            let stack = hero ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: big ? 12 : 8))
+            stack {
                 Image(systemName: DeckLabels.symbol(tile))
-                    .font(.system(size: big ? 46 : 34, weight: .bold))
+                    .font(.system(size: hero ? 58 : big ? 46 : 34, weight: .bold))
                     .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: reduceMotion ? 0 : taps)
                     .accessibilityHidden(true)
                 Text(verbatim: title)
-                    .font(.system(size: Self.fitting(title, base: big ? bigFont : smallFont, width: width - 16),
+                    .font(.system(size: Self.fitting(title, base: hero ? bigFont * 1.4 : big ? bigFont : smallFont,
+                                                     width: hero ? width / 2 : width - 16),
                                   weight: .bold))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)

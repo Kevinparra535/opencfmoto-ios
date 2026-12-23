@@ -82,21 +82,58 @@ public struct DeckTile: Identifiable, Sendable, Equatable {
     public var isOn: Bool?
     public var isEnabled: Bool
     public var style: DeckTileStyle
-    /// Grid columns it spans (1…3) and rows (1…2) in the 3 × 2 grid.
-    public var columns: Int
+    /// Width in half columns (1…6) of the 3 × 2 grid: two per column, so a button can take half a row
+    /// (Previous / Next under a full-width Play).
+    public var halfColumns: Int
+    /// Grid columns it spans (1…3, rounded up) and rows (1…2).
+    public var columns: Int { (halfColumns + 1) / 2 }
     public var rows: Int
     /// A verbatim title (a favourite's name); nil = the UI's label for the action.
     public var title: String?
 
+    /// `halfColumns`, when given, wins over `columns`.
     public init(_ action: DeckAction, isOn: Bool? = nil, isEnabled: Bool = true, style: DeckTileStyle = .normal,
-                columns: Int = 1, rows: Int = 1, title: String? = nil) {
+                columns: Int = 1, halfColumns: Int? = nil, rows: Int = 1, title: String? = nil) {
         self.action = action
         self.isOn = isOn
         self.isEnabled = isEnabled
         self.style = style
-        self.columns = columns
+        self.halfColumns = halfColumns ?? columns * 2
         self.rows = rows
         self.title = title
+    }
+}
+
+/// Where the deck's buttons go: a 3 × 2 grid of 6 half columns × 2 rows, each button taking its half columns × rows,
+/// placed in reading order in the first free spot; a button that no longer fits is left out (never overlaps).
+public enum DeckGridLayout {
+    public static let columns = 3
+    public static let halfColumns = 6
+    public static let rows = 2
+
+    public struct Slot: Equatable, Sendable {
+        public let tile: DeckTile
+        /// The first half column (0…5) and row (0…1).
+        public let halfColumn: Int
+        public let row: Int
+    }
+
+    public static func place(_ tiles: [DeckTile]) -> [Slot] {
+        var used = Array(repeating: Array(repeating: false, count: halfColumns), count: rows)
+        var slots: [Slot] = []
+        for tile in tiles {
+            let w = min(max(tile.halfColumns, 1), halfColumns), h = min(max(tile.rows, 1), rows)
+            search: for r in 0 ... (rows - h) {
+                for c in 0 ... (halfColumns - w) {
+                    let free = (r ..< r + h).allSatisfy { rr in (c ..< c + w).allSatisfy { !used[rr][$0] } }
+                    guard free else { continue }
+                    for rr in r ..< r + h { for cc in c ..< c + w { used[rr][cc] = true } }
+                    slots.append(Slot(tile: tile, halfColumn: c, row: r))
+                    break search
+                }
+            }
+        }
+        return slots
     }
 }
 
@@ -230,12 +267,13 @@ public final class DeckModel {
             for i in favorites.indices.prefix(Self.destinationSlots) { tiles.append(DeckTile(.favorite(i), title: favorites[i].name)) }
             return tiles
         case .music:
+            // Play / Pause across the top, the biggest target; Previous and Next under it, half a row each.
             let usable = music.isEnabled && music.authorization == .authorized
             let playing = music.snapshot.state == .playing
             return [
-                DeckTile(.musicPrevious, isEnabled: usable, rows: 2),
-                DeckTile(.musicPlayPause, isOn: playing, isEnabled: usable, rows: 2),
-                DeckTile(.musicNext, isEnabled: usable, rows: 2),
+                DeckTile(.musicPlayPause, isOn: playing, isEnabled: usable, columns: 3),
+                DeckTile(.musicPrevious, isEnabled: usable, halfColumns: 3),
+                DeckTile(.musicNext, isEnabled: usable, halfColumns: 3),
             ]
         case .fuel:
             // Read-only: the range and the refuel pick fill the deck; nothing here changes the route.
