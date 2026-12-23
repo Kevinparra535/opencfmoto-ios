@@ -142,12 +142,12 @@ enum FuelUIText {
             : String(localized: "Since your last refuel: \(detail)")
     }
 
-    /// The colour of the low / reserve words: amber / red, grey when the estimate is aged (the words stay).
+    /// The colour of the low / reserve words: orange (`busy`) / red, grey when the estimate is aged (the words stay).
     static func lowTint(_ e: FuelEstimate) -> Color { e.aged == nil ? Theme.busy : Theme.textSecondary }
     static func reserveTint(_ e: FuelEstimate) -> Color { e.aged == nil ? Theme.error : Theme.textSecondary }
 
     /// One line for the «Autonomía» row of the Garage section (the same words as the Home card: «Autonomía
-    /// baja · ~60 km hasta la reserva» in amber, «En reserva» in red; aged keeps the words in grey).
+    /// baja · ~60 km hasta la reserva» in orange, «En reserva» in red; aged keeps the words in grey).
     static func summary(_ e: FuelEstimate, units: MapUnits) -> Text {
         switch e.state {
         case .unknown(.noProfile):
@@ -305,7 +305,7 @@ struct FuelTonalButtonStyle: ButtonStyle {
     }
 }
 
-/// `PrimaryButtonStyle` (orange, dark text) that dims when disabled.
+/// `PrimaryButtonStyle` (amber, dark text) that dims when disabled.
 struct FuelPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         FuelPrimaryButtonBody(configuration: configuration)
@@ -329,7 +329,7 @@ struct FuelPrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// A small filled badge with dark words (amber «Autonomía baja», red «En reserva», «Tanque oficial»). It wraps
+/// A small filled badge with dark words (orange «Autonomía baja», red «En reserva», «Tanque oficial»). It wraps
 /// instead of running past its row at large text sizes.
 struct FuelBadge: View {
     let text: Text

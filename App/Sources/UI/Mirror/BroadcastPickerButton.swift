@@ -16,8 +16,8 @@ struct BroadcastPickerButton: UIViewRepresentable {
         picker.preferredExtension = extensionBundleID
         picker.showsMicrophoneButton = false
         picker.backgroundColor = .clear
-        // Dark glyph on the orange circle behind it (UI/UX P0, UX-06: 6.6:1; white was 2.9:1).
-        picker.tintColor = UIColor(red: 0x0E / 255.0, green: 0x11 / 255.0, blue: 0x16 / 255.0, alpha: 1)
+        // Dark glyph (Theme.onAccent) on the amber circle behind it (UI/UX P0, UX-06: 11.1:1; white is under 2:1).
+        picker.tintColor = UIColor(red: 0x0B / 255.0, green: 0x0D / 255.0, blue: 0x10 / 255.0, alpha: 1)
         return picker
     }
 

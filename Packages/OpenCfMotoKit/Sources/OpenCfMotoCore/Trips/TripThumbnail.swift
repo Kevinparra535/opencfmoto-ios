@@ -29,10 +29,10 @@ public struct TripThumbnailGeometry: Sendable, Equatable {
 
 public enum TripThumbnail {
     public static let maxPoints = 180
-    /// Colours used by the Android list: stroke brand orange, background `surface_high`,
-    /// start `status_live`, end `status_error`.
-    public static let strokeColor = DashColor(rgb: 0xFF6A2C)
-    public static let backgroundColor = DashColor(rgb: 0x1F242E)
+    /// Colours of the trip list: the brand amber stroke (the Android list used its brand orange), background
+    /// surface-high, start `status_live`, end `status_error` — the phone app's palette (Theme.swift).
+    public static let strokeColor = DashColor(rgb: 0xFFB627)
+    public static let backgroundColor = DashColor(rgb: 0x1E232B)
     public static let startColor = DashColor(rgb: 0x34C759)
     public static let endColor = DashColor(rgb: 0xFF5A52)
 

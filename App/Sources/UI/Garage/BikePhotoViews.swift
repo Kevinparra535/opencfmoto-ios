@@ -2,7 +2,7 @@
 // Ported from OpenCfMoto (Android) GarageActivity.kt:243-274 (app-features §4.4): bike photos are
 // downscaled with power-of-two subsampling until the longest side is ≤ 1440 px and saved as JPEG
 // quality 85 (no EXIF / GPS metadata is kept). Thumbnails are decoded off the main thread with
-// ImageIO; no photo → the ride glyph tinted brand orange.
+// ImageIO; no photo → the ride glyph tinted in the brand amber.
 
 import SwiftUI
 import ImageIO

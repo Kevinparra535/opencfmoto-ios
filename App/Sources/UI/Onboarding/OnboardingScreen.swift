@@ -75,13 +75,12 @@ struct OnboardingScreen: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 18) {
-            MainRideGlyph()
-                .frame(width: 64, height: 64)
+            MainBrandMark(height: 34)
                 .foregroundStyle(Theme.brand)
-            Text("Welcome to OpenCfMoto")
+            Text("Welcome to Manubrio")
                 .font(.largeTitle.bold())
                 .foregroundStyle(Theme.text)
-            Text("OpenCfMoto shows its own map and turn-by-turn guidance on your motorcycle's dash, over the bike's Wi-Fi. It works with CFMoto MotoPlay and other Carbit / EasyConnect dashes that show a pairing QR.")
+            Text("Manubrio shows its own map and turn-by-turn guidance on your motorcycle's dash, over the bike's Wi-Fi. It works with CFMoto MotoPlay and other Carbit / EasyConnect dashes that show a pairing QR.")
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 12) {
@@ -95,7 +94,7 @@ struct OnboardingScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
             if model.flavor == .free {
                 note(systemImage: "wifi.exclamationmark",
-                     text: "This build can't join Wi-Fi networks by itself. When you connect, OpenCfMoto shows the bike's Wi-Fi name and password so you can join it in Settings ▸ Wi-Fi.")
+                     text: "This build can't join Wi-Fi networks by itself. When you connect, Manubrio shows the bike's Wi-Fi name and password so you can join it in Settings ▸ Wi-Fi.")
             }
             Button {
                 model.permissions.advance()
@@ -110,7 +109,7 @@ struct OnboardingScreen: View {
         let permissions = model.permissions
         return VStack(alignment: .leading, spacing: 18) {
             stepHeader(systemImage: "location.fill", title: "Location")
-            Text("Your location draws the map and the turn-by-turn guidance on the dash and logs your rides on this iPhone. OpenCfMoto asks for “While Using the App”; during a ride it keeps working with the screen locked and iOS shows the location indicator.")
+            Text("Your location draws the map and the turn-by-turn guidance on the dash and logs your rides on this iPhone. Manubrio asks for “While Using the App”; during a ride it keeps working with the screen locked and iOS shows the location indicator.")
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             switch permissions.location {
@@ -125,8 +124,8 @@ struct OnboardingScreen: View {
                 Button("Not now") { permissions.advance() }
                     .buttonStyle(TonalButtonStyle())
             case .denied, .restricted:
-                statusRow(ok: false, text: "Location is off for OpenCfMoto")
-                Text("Turn it on in Settings ▸ OpenCfMoto ▸ Location (While Using the App, Precise Location on).")
+                statusRow(ok: false, text: "Location is off for Manubrio")
+                Text("Turn it on in Settings ▸ Manubrio ▸ Location (While Using the App, Precise Location on).")
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -150,7 +149,7 @@ struct OnboardingScreen: View {
         let permissions = model.permissions
         return VStack(alignment: .leading, spacing: 18) {
             stepHeader(systemImage: "network", title: "Local network")
-            Text("The dash talks to your iPhone over the bike's Wi-Fi, so iOS asks for Local Network access. The prompt can also appear the first time OpenCfMoto connects — tap Allow when it does.")
+            Text("The dash talks to your iPhone over the bike's Wi-Fi, so iOS asks for Local Network access. The prompt can also appear the first time Manubrio connects — tap Allow when it does.")
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             switch permissions.localNetwork {
@@ -158,7 +157,7 @@ struct OnboardingScreen: View {
                 statusRow(ok: true, text: "Local network allowed")
             case .denied:
                 statusRow(ok: false, text: "Local network access is off")
-                Text("Turn it on in Settings ▸ OpenCfMoto ▸ Local Network, or the dash can't be reached.")
+                Text("Turn it on in Settings ▸ Manubrio ▸ Local Network, or the dash can't be reached.")
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -228,7 +227,7 @@ struct OnboardingScreen: View {
     private var done: some View {
         VStack(alignment: .leading, spacing: 18) {
             stepHeader(systemImage: "checkmark.seal.fill", title: "You're all set")
-            Text("Turn the bike on, then tap Connect on the home screen. During a ride keep OpenCfMoto open: Pocket mode keeps the iPhone screen dark while the dash stays live. It starts by itself 5 s after Connect or Go.")
+            Text("Turn the bike on, then tap Connect on the home screen. During a ride keep Manubrio open: Pocket mode keeps the iPhone screen dark while the dash stays live. It starts by itself 5 s after Connect or Go.")
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             note(systemImage: "exclamationmark.triangle",

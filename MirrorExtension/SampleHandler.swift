@@ -202,16 +202,16 @@ private enum MirrorMessage: CustomStringConvertible {
         switch self {
         case .appGroupMissing:
             return spanish
-                ? "La duplicación no está disponible en esta instalación de OpenCfMoto (falta el App Group). Si la compilaste con Xcode, añade la capacidad App Group a la app y a la extensión. Si la instalaste con otra herramienta, prueba con SideStore o AltStore sin quitar la extensión."
-                : "Mirroring is not available in this OpenCfMoto install (the App Group is missing). If you built it with Xcode, add the App Group capability to the app and the extension. If you installed it with another tool, try SideStore or AltStore and keep the extension."
+                ? "La duplicación no está disponible en esta instalación de Manubrio (falta el App Group). Si la compilaste con Xcode, añade la capacidad App Group a la app y a la extensión. Si la instalaste con otra herramienta, prueba con SideStore o AltStore sin quitar la extensión."
+                : "Mirroring is not available in this Manubrio install (the App Group is missing). If you built it with Xcode, add the App Group capability to the app and the extension. If you installed it with another tool, try SideStore or AltStore and keep the extension."
         case .hostUnreachable:
             return spanish
-                ? "OpenCfMoto no está listo para duplicar. Abre OpenCfMoto, toca Espejo y vuelve a iniciar la transmisión."
-                : "OpenCfMoto is not ready to mirror. Open OpenCfMoto, tap Mirror, then start the broadcast again."
+                ? "Manubrio no está listo para duplicar. Abre Manubrio, toca Espejo y vuelve a iniciar la transmisión."
+                : "Manubrio is not ready to mirror. Open Manubrio, tap Mirror, then start the broadcast again."
         case .hostStopped:
             return spanish
-                ? "La duplicación se detuvo en OpenCfMoto."
-                : "Mirroring was stopped in OpenCfMoto."
+                ? "La duplicación se detuvo en Manubrio."
+                : "Mirroring was stopped in Manubrio."
         }
     }
 }

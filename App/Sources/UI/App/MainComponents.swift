@@ -69,6 +69,21 @@ struct MainCopyableValueRow: View {
     }
 }
 
+/// The Manubrio mark (a handlebar with the phone mounted at its centre, the app icon's drawing) as a
+/// template image: tint with foregroundStyle and size it by its height (it is about 2.3 times wider).
+struct MainBrandMark: View {
+    var height: CGFloat
+
+    var body: some View {
+        Image("BrandMark")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: height * 724 / 310, height: height)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The Android `ic_ride` motorcycle glyph (template image, tint with foregroundStyle).
 struct MainRideGlyph: View {
     var body: some View {

@@ -2,7 +2,7 @@
 // Ported from OpenCfMoto (Android) GpxDashUi.kt (route / preview lines, pins, destination)
 //
 // The phone map of the Map hub (MapKit for SwiftUI). It draws what the ONE navigation session
-// publishes (docs/spec/navigation-dash.md §11.8): the active route (brand orange), the preview
+// publishes (docs/spec/navigation-dash.md §11.8): the active route (brand amber), the preview
 // candidates (selected green, alternatives grey), the dashed rider → destination line while no
 // road route exists, the destination / previewed place, saved pins, search results and the
 // snapped puck. Pins, results and the destination are selectable (they open the place card).

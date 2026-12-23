@@ -128,9 +128,9 @@ private struct ConnectionIssueAlertModifier: ViewModifier {
         case .portsInUse:
             return Text("Another CFMoto / EasyConnect app is using the bike's link ports (10920-10922), so the dash stays blank. Close it from the app switcher, then reconnect.")
         case .localNetworkDenied:
-            return Text("OpenCfMoto needs Local Network access to talk to the dash over the bike Wi-Fi. Turn it on in Settings ▸ OpenCfMoto ▸ Local Network, then tap Connect again.")
+            return Text("Manubrio needs Local Network access to talk to the dash over the bike Wi-Fi. Turn it on in Settings ▸ Manubrio ▸ Local Network, then tap Connect again.")
         case .wifiUnavailable:
-            return Text("OpenCfMoto joins the bike over Wi-Fi, but your phone's Wi-Fi is off.\n\nTurn it on in Control Center, then tap Connect again.")
+            return Text("Manubrio joins the bike over Wi-Fi, but your phone's Wi-Fi is off.\n\nTurn it on in Control Center, then tap Connect again.")
         case .wifiJoinFailed(let message):
             return Text(verbatim: message)
         case .dashNotFound:

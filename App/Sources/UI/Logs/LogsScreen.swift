@@ -108,7 +108,7 @@ struct LogsScreen: View {
                 ShareLink(item: FeatureLazyFile<FeatureTextKind>(make: shareErrors.guarded { [logsModel = model.logs] in
                     try logsModel.exportLogs()
                 }),
-                          preview: SharePreview("OpenCfMoto log")) {
+                          preview: SharePreview("Manubrio log")) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
                 Menu {

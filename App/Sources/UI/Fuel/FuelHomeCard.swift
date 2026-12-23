@@ -7,7 +7,7 @@
 // | setup prompt                  | «¿Cuál es tu moto?» · «Elige el modelo de {bike}…»           | «Elegir», «Luego»             |
 // | no profile, no refuel         | nothing (the Garage offers it)                               | —                             |
 // | unknown(noRefuel / partial…)  | «Autonomía» + why                                            | «Cargué gasolina»             |
-// | ok / low / reserve            | «~250 km hasta la reserva» (amber low, red reserve, words)   | «Cargué gasolina»             |
+// | ok / low / reserve            | «~250 km hasta la reserva» (orange low, red reserve, words)   | «Cargué gasolina»             |
 // | checkRefuel                   | «¿Cargaste gasolina?» · «Toca para actualizar» (tappable)    | opens the late refuel sheet   |
 // | aged                          | «~250 km?» in grey + the reason (low / reserve keep their badge, grey) | «Cargué gasolina», «Corregir nivel» |
 // Footer on number states «El indicador de la moto manda»; the undo bar replaces it for 10 s after a refuel.
