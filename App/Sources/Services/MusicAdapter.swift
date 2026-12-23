@@ -191,6 +191,16 @@ final class MusicAdapter: MusicPlaying {
         return MusicArtwork(data: data, source: .musicKit)
     }
 
+    // MARK: - Lyrics
+
+    /// The current song's own lyrics, as stored with it (songs in the library that carry them; plain text or
+    /// LRC). Read on the phone, never fetched: nil for another song, a streamed one without them, or none.
+    func lyrics(trackID: String) async -> String? {
+        guard observedPlayer != nil, let item = player?.nowPlayingItem, Self.trackID(of: item) == trackID,
+              let text = item.lyrics, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return text
+    }
+
     /// F5: MusicKit's queue entry is MediaPlayer's item (`MusicEntryMatch`: title AND artist, and the
     /// catalog ids when both sides have one — never a library id "i.…" against a catalog one).
     /// (`MusicKit.` because AudioToolbox, through AVFoundation, has a `MusicPlayer` too.)

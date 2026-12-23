@@ -76,7 +76,8 @@ public final class EcoModel {
     public private(set) var pulse = 0
     /// The bike stands still (under 2 km/h for 3 s): the deck may show the lyrics.
     public private(set) var isStopped = true
-    /// The current song's lyrics (nil: none, not loaded yet, or riding).
+    /// The current song's lyrics (nil: none, or not loaded yet). Loaded at a stop and kept for that song while
+    /// riding: the deck shows them only while `isStopped`.
     public private(set) var lyrics: Lyrics?
 
     // MARK: Seams (tests)
@@ -251,6 +252,12 @@ public final class EcoModel {
         return last > first ? first ... last : nil
     }
 
+    /// The route vertices under the rain ahead, for the deck's map (nil: no rain on the route).
+    public var rainVertices: ClosedRange<Int>? {
+        guard let rain = insights?.rain, let route = routeCache?.route else { return nil }
+        return Self.vertices(route, from: rain.startM, to: rain.endM)
+    }
+
     /// The dash's map frame, for the deck's context map (nil: no camera yet).
     public var dashViewport: DeckDashViewport? {
         _ = ride.revision
@@ -277,6 +284,20 @@ public final class EcoModel {
     }
 
     // MARK: Lyrics
+
+    /// Seconds into the current song now: the last sample run forward while it plays (nil without a song).
+    public func songPosition() -> TimeInterval? {
+        let s = music.snapshot
+        guard s.track != nil else { return nil }
+        guard s.state == .playing else { return s.position }
+        return s.position + max(0, mono - s.sampledAt) * (s.rate > 0 ? s.rate : 1)
+    }
+
+    /// The line of the lyrics being sung now (nil: plain lyrics, none, or before the first line).
+    public func currentLyricsLine() -> Int? {
+        guard let lyrics, let position = songPosition() else { return nil }
+        return lyrics.currentIndex(at: position)
+    }
 
     private func loadLyricsIfNeeded() {
         let track = music.snapshot.track?.id

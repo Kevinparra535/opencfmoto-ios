@@ -92,9 +92,25 @@ enum DemoSeed {
         for (index, song) in songs.enumerated() {
             music.artworks[song.id] = MusicArtwork(data: DemoArtwork.cover(index), source: .mediaItem)
         }
+        music.lyricsByTrack[songs[0].id] = demoLyrics
         store.set(true, forKey: dashMusicKey)
         return music
     }
+
+    /// Synced lyrics for the first demo song (written for the demo; the deck shows them while stopped). The
+    /// song starts at 2:13, so the line being sung is already on screen.
+    static let demoLyrics = """
+        [02:00.00]Salgo temprano, el pueblo duerme
+        [02:05.00]el motor tibio, la niebla al frente
+        [02:10.00]la carretera abre su mano
+        [02:15.00]y el sol se sienta en el manillar
+        [02:20.00]cada curva tiene un nombre
+        [02:25.00]que el viento aprende a pronunciar
+        [02:30.00]no llevo prisa, llevo camino
+        [02:35.00]y una canción para no olvidar
+        [02:40.00]Ruta del sol, ruta del sol
+        [02:45.00]todo lo lejos se vuelve hogar
+        """
 
     /// A ride of `laps` loops of the demo route, one fix every 2 s at a gently varying speed (m/s).
     static func makeTrip(start: Date, laps: Double, baseSpeed: Double, phase: Double) -> Trip {

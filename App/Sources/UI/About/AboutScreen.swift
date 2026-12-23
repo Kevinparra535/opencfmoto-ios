@@ -107,6 +107,9 @@ struct AboutScreen: View {
             Text("Map data © OpenStreetMap contributors (ODbL). Map tiles: OpenStreetMap Foundation (default server). Search: Photon by komoot and Nominatim. Places and speed limits: Overpass API. Routing: Valhalla (FOSSGIS) and OSRM; with your own key, © openrouteservice.org by HeiGIT. The phone map uses Apple Maps.")
                 .aboutBody()
             AboutLink(title: "OpenStreetMap copyright", systemImage: "map", url: AboutLinks.osmCopyright)
+            Text("Altitude and weather along the route: Open-Meteo.com (CC BY 4.0), asked once when a trip starts.")
+                .aboutBody()
+            AboutLink(title: "Weather data by Open-Meteo.com", systemImage: "cloud.sun", url: AboutLinks.openMeteo)
         }
     }
 
@@ -137,6 +140,7 @@ private enum AboutLinks {
     static let openSourceLicenses = URL(string: repository + "/tree/main/LICENSES")
     static let upstreamAuthor = URL(string: "https://alexandru.rocks")
     static let osmCopyright = URL(string: "https://www.openstreetmap.org/copyright")
+    static let openMeteo = URL(string: "https://open-meteo.com/")
 
     /// docs/INSTALAR.md holds the Spanish guide first and the English one under `#english`; open
     /// the half that matches the language the app is shown in.

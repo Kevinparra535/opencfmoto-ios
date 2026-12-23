@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ ahead, in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ más adelante, en %@"
+          }
+        }
+      }
+    },
     "%@ along the route · %@ detour": {
       "localizations": {
         "es": {
@@ -37,6 +47,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ lugares"
+          }
+        }
+      }
+    },
+    "%@ to go": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan %@"
           }
         }
       }
@@ -467,6 +487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altitud"
+          }
+        }
+      }
+    },
+    "Altitude and weather along the route: Open-Meteo.com (CC BY 4.0), asked once when a trip starts.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altitud y clima a lo largo de la ruta: Open-Meteo.com (CC BY 4.0), pedidos una vez al empezar el viaje."
           }
         }
       }
@@ -1387,6 +1417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La captura continúa al cerrar esta pantalla. Se detiene a los 5 minutos o al terminar la sesión. Los resultados quedan en memoria hasta que los borres o se cierre la app."
+          }
+        }
+      }
+    },
+    "Cold in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frío en %@"
           }
         }
       }
@@ -2961,6 +3001,16 @@
         }
       }
     },
+    "In %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %@"
+          }
+        }
+      }
+    },
     "Include secrets": {
       "localizations": {
         "es": {
@@ -3197,6 +3247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Última muestra en el segundo %lld · %lld en total"
+          }
+        }
+      }
+    },
+    "Last station before the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última estación antes de la reserva"
           }
         }
       }
@@ -3531,6 +3591,16 @@
         }
       }
     },
+    "Looking for stations on the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando estaciones en la ruta"
+          }
+        }
+      }
+    },
     "Lost the bike link": {
       "localizations": {
         "es": {
@@ -3547,6 +3617,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autonomía baja"
+          }
+        }
+      }
+    },
+    "Lyrics": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letra"
+          }
+        }
+      }
+    },
+    "Lyrics when you stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letra al detenerte"
           }
         }
       }
@@ -3601,6 +3691,16 @@
         }
       }
     },
+    "Map around you, with what the dash shows framed in amber": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa a tu alrededor, con lo que muestra el tablero enmarcado en ámbar"
+          }
+        }
+      }
+    },
     "Map data": {
       "localizations": {
         "es": {
@@ -3627,6 +3727,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datos del mapa © colaboradores de OpenStreetMap (ODbL). tile.openstreetmap.org es un servidor comunitario gratuito con una política de uso estricta (sin descargas masivas): usa tu propio servidor de teselas si haces un uso intensivo. El mapa del teléfono usa Apple Maps."
+          }
+        }
+      }
+    },
+    "Map not fully saved for no signal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El mapa no quedó guardado del todo sin señal"
+          }
+        }
+      }
+    },
+    "Map saved for no signal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa guardado para cuando no haya señal"
           }
         }
       }
@@ -3891,6 +4011,16 @@
         }
       }
     },
+    "Music on the dash is off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La música en el tablero está apagada"
+          }
+        }
+      }
+    },
     "Name (e.g. Home)": {
       "localizations": {
         "es": {
@@ -3997,6 +4127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin cuenta, sin anuncios, sin rastreo: tus rutas se quedan en este iPhone"
+          }
+        }
+      }
+    },
+    "No altitude or weather for this route yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay altitud ni clima para esta ruta"
           }
         }
       }
@@ -4111,6 +4251,26 @@
         }
       }
     },
+    "No rain on the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin lluvia en la ruta"
+          }
+        }
+      }
+    },
+    "No range yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin autonomía"
+          }
+        }
+      }
+    },
     "No refuels yet": {
       "localizations": {
         "es": {
@@ -4127,6 +4287,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin resultados"
+          }
+        }
+      }
+    },
+    "No route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin ruta"
+          }
+        }
+      }
+    },
+    "No station found on the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay estaciones en la ruta"
           }
         }
       }
@@ -4251,12 +4431,32 @@
         }
       }
     },
+    "Nothing playing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No suena nada"
+          }
+        }
+      }
+    },
     "Notifications appear on the dash too — turn on a Focus (for example Driving) to keep them private.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Las notificaciones también aparecen en el tablero: activa un modo de concentración (por ejemplo, Conducción) para mantenerlas en privado."
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora"
           }
         }
       }
@@ -4347,6 +4547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En reserva"
+          }
+        }
+      }
+    },
+    "On the dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el tablero"
           }
         }
       }
@@ -4611,6 +4821,16 @@
         }
       }
     },
+    "Paused": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En pausa"
+          }
+        }
+      }
+    },
     "Per gallon": {
       "localizations": {
         "es": {
@@ -4661,6 +4881,16 @@
         }
       }
     },
+    "Pick home or a favourite on the right.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige casa o un favorito a la derecha."
+          }
+        }
+      }
+    },
     "Pick the model of %@ to estimate its fuel range.": {
       "localizations": {
         "es": {
@@ -4687,6 +4917,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reproducir"
+          }
+        }
+      }
+    },
+    "Play something in the Music app.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pon algo en la app Música."
+          }
+        }
+      }
+    },
+    "Playing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonando"
           }
         }
       }
@@ -4911,6 +5161,16 @@
         }
       }
     },
+    "Profile on the dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil en el tablero"
+          }
+        }
+      }
+    },
     "Published figure · %@": {
       "localizations": {
         "es": {
@@ -4957,6 +5217,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un cuarto de tanque"
+          }
+        }
+      }
+    },
+    "Rain in %@ · %@ · %lld min": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia en %@ · %@ · %lld min"
+          }
+        }
+      }
+    },
+    "Rain in %@, at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia en %@, a las %@"
+          }
+        }
+      }
+    },
+    "Raining here · until %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llueve aquí · hasta las %@"
+          }
+        }
+      }
+    },
+    "Raining on the route now, until %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llueve en la ruta ahora, hasta las %@"
           }
         }
       }
@@ -5091,6 +5391,16 @@
         }
       }
     },
+    "Refuel at": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga en"
+          }
+        }
+      }
+    },
     "Refuel at %@": {
       "localizations": {
         "es": {
@@ -5121,6 +5431,16 @@
         }
       }
     },
+    "Refuel in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga en %@"
+          }
+        }
+      }
+    },
     "Refuel logged": {
       "localizations": {
         "es": {
@@ -5137,6 +5457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carga registrada. Puedes deshacerla."
+          }
+        }
+      }
+    },
+    "Refuel on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga en el camino"
           }
         }
       }
@@ -5347,6 +5677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los resultados aparecen en el tablero."
+          }
+        }
+      }
+    },
+    "Resume route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retomar ruta"
           }
         }
       }
@@ -6051,6 +6391,16 @@
         }
       }
     },
+    "Set up your bike's tank in Fuel, on the phone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura el tanque de tu moto en Gasolina, en el teléfono."
+          }
+        }
+      }
+    },
     "Set your route before you ride and never interact with the phone or the dash while riding.": {
       "localizations": {
         "es": {
@@ -6601,6 +6951,16 @@
         }
       }
     },
+    "Stopped for %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parado hace %@"
+          }
+        }
+      }
+    },
     "Stops the dash link and everything it projects": {
       "localizations": {
         "es": {
@@ -6871,6 +7231,16 @@
         }
       }
     },
+    "The map shows up with the first position.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El mapa aparece con la primera posición."
+          }
+        }
+      }
+    },
     "The range counts down to this level, never to an empty tank.": {
       "localizations": {
         "es": {
@@ -6917,6 +7287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Después inicia la transmisión de pantalla en el paso 2."
+          }
+        }
+      }
+    },
+    "They come with the trip pack when there is signal.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegan con el paquete del viaje cuando haya señal."
           }
         }
       }
@@ -7091,6 +7471,16 @@
         }
       }
     },
+    "Top in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo más alto en %@"
+          }
+        }
+      }
+    },
     "Total": {
       "localizations": {
         "es": {
@@ -7191,6 +7581,16 @@
         }
       }
     },
+    "Trip paused": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viaje en pausa"
+          }
+        }
+      }
+    },
     "Trip start": {
       "localizations": {
         "es": {
@@ -7227,6 +7627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Actívala en Ajustes ▸ RoadTrip ▸ Ubicación («Cuando se use la app», con Ubicación exacta activada)."
+          }
+        }
+      }
+    },
+    "Turn it on in Settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actívala en Ajustes."
           }
         }
       }
@@ -7531,6 +7941,16 @@
         }
       }
     },
+    "Waiting for GPS": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando el GPS"
+          }
+        }
+      }
+    },
     "Waiting for GPS…": {
       "localizations": {
         "es": {
@@ -7577,6 +7997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No pudimos saber el modelo por el tablero. Búscalo o ingrésalo a mano."
+          }
+        }
+      }
+    },
+    "Weather data by Open-Meteo.com": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos del tiempo: Open-Meteo.com"
           }
         }
       }
@@ -7807,6 +8237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sí, está lleno"
+          }
+        }
+      }
+    },
+    "You arrive with %@ to spare": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegas con %@ de sobra"
           }
         }
       }

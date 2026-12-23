@@ -100,6 +100,7 @@ final class EcoModelTests: XCTestCase {
         // The wet vertices (5…25 km at 500 m), one of margin each side.
         XCTAssertTrue((9 ... 10).contains(dash?.routePoints?.lowerBound ?? -1), "\(String(describing: dash?.routePoints))")
         XCTAssertTrue((50 ... 51).contains(dash?.routePoints?.upperBound ?? -1), "\(String(describing: dash?.routePoints))")
+        XCTAssertEqual(eco.rainVertices, dash?.routePoints, "the deck's map marks the same stretch")
         // The card keeps its time while the same rain stays ahead.
         let since = dash?.cardSince
         eco.snapshotChanged()
@@ -185,6 +186,49 @@ final class EcoModelTests: XCTestCase {
         continuity.linkChanged(.down)
         await settle(0.05)
         XCTAssertNil(continuity.pausedSince)
+    }
+
+    // MARK: Lyrics
+
+    func testTheLyricsFollowTheSongOnlyWhileStopped() async {
+        var port: PreviewMusic?
+        let env = FuelTestEnv { s in
+            let music = PreviewMusic(clock: s.clock, queue: [MusicTrack(id: "demo1", title: "Demo", duration: 200)],
+                                     playing: true, position: 0)
+            music.lyricsByTrack = ["demo1": "[00:00.50]Primera\n[00:10.00]Segunda\n[00:20.00]Tercera"]
+            port = music
+            s.music = music
+        }
+        guard let port else { return XCTFail("no port") }
+        await env.model.music.setEnabled(true)
+        env.model.music.setDashActive(true)
+        port.simulate(index: 0, playing: true, position: 0)
+        let eco = env.model.deck.eco
+        eco.tick()
+        let loaded = await eventually { eco.lyrics != nil }
+        XCTAssertTrue(loaded)
+        XCTAssertEqual(eco.lyrics?.lines.count, 3)
+        XCTAssertNil(eco.currentLyricsLine(), "before the first line")
+        // The song plays on the monotonic clock.
+        env.clock.jump(1)
+        XCTAssertEqual(eco.currentLyricsLine(), 0)
+        env.clock.jump(11)
+        XCTAssertEqual(eco.songPosition() ?? 0, 12, accuracy: 0.5)
+        XCTAssertEqual(eco.currentLyricsLine(), 1)
+        // Paused: the position holds.
+        port.simulate(playing: false, position: 21)
+        env.clock.jump(30)
+        XCTAssertEqual(eco.currentLyricsLine(), 2)
+        // Riding: the deck hides them (kept for the next stop); another song drops them.
+        env.h.location.emit(LocationFix(lat: Self.base.lat, lon: Self.base.lon, speedMps: 10, timeMs: env.nowMs))
+        _ = await eventually { env.ride.lastFix?.speedMps == 10 }
+        eco.tick()
+        XCTAssertFalse(eco.isStopped)
+        port.queue.append(MusicTrack(id: "demo2", title: "Otra", duration: 100))
+        port.simulate(index: 1, playing: true)
+        _ = await eventually { env.model.music.snapshot.track?.id == "demo2" }
+        eco.tick()
+        XCTAssertNil(eco.lyrics)
     }
 
     // MARK: Helpers

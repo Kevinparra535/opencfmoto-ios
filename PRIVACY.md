@@ -110,6 +110,7 @@ petición, y tiene su propia política de privacidad. A los servicios de mapas l
 | openrouteservice, api.openrouteservice.org (HeiGIT), **solo si pones tu propia clave** en Ajustes | Calcular rutas: primero las que evitan peajes o autovías, y de reserva si los otros fallan | Lo mismo que los de arriba, y tu clave. |
 | Apple Maps (MapKit), de Apple | El mapa de las pantallas Mapa y Viajes del iPhone | Lo que iOS pide a Apple para dibujar ese mapa (la zona que muestras). |
 | Apple Music (MusicKit), de Apple, solo con Apple Music en el tablero | La portada de una canción en streaming que no trae la suya | La petición de esa portada a los servidores de Apple. |
+| Open-Meteo, api.open-meteo.com (Open-Meteo, datos con licencia CC BY 4.0) | La altitud y el clima a lo largo de la ruta (lluvia por delante, frío, perfil) | Una vez al empezar un viaje con ruta: puntos de la ruta **redondeados a 3 decimales** (cerca de 100 m), como mucho 100 para la altitud y 40 para el clima. La respuesta se guarda con el viaje y no se vuelve a pedir por el camino. |
 
 **El tablero de la moto** no es un servicio de internet: la app le habla por el Wi-Fi de la moto y le
 envía el vídeo del mapa (con la canción, si activaste Apple Music en el tablero). Para enlazar le envía lo
@@ -123,7 +124,9 @@ iOS muestra el indicador rojo. La app la envía al tablero por el Wi-Fi de la mo
 que actives la grabación) ni sale a internet.
 
 Fuera de estos servicios y del tablero, la app no se conecta a nada: ni a GitHub ni a ningún servidor
-nuestro. La autonomía estimada («Combustible») no añade ningún servicio: se calcula en el iPhone. Los
+nuestro. La autonomía estimada («Combustible») no añade ningún servicio: se calcula en el iPhone. La letra
+de una canción en el deck se lee de la propia canción en tu iPhone (solo las que la traen): no se busca en
+internet. Los
 enlaces de la pantalla Acerca de, y los de la fuente de cada dato del catálogo de combustible («Dato
 oficial» / «Dato publicado»), se abren en Safari solo si los tocas.
 
@@ -301,6 +304,7 @@ request, and has its own privacy policy. To the map services the app introduces 
 | openrouteservice, api.openrouteservice.org (HeiGIT), **only if you enter your own key** in Settings | Routing: first for routes that avoid tolls or highways, and as a fallback when the others fail | The same as above, and your key. |
 | Apple Maps (MapKit), by Apple | The map on the iPhone's Map and Trips screens | What iOS asks Apple for to draw that map (the area you look at). |
 | Apple Music (MusicKit), by Apple, only with Apple Music on the dash | The cover of a streamed song that has none of its own | The request for that cover to Apple's servers. |
+| Open-Meteo, api.open-meteo.com (Open-Meteo, data licensed CC BY 4.0) | Altitude and weather along the route (rain ahead, cold, profile) | Once when a trip with a route starts: points of the route **rounded to 3 decimals** (about 100 m), at most 100 for altitude and 40 for weather. The answer is saved with the trip and not asked again on the way. |
 
 **The bike's dash** is not an internet service: the app talks to it over the bike's Wi-Fi and sends it the
 map video (with the song, if you turned on Apple Music on the dash). To link, it sends what the dash's
@@ -313,7 +317,9 @@ indicator. The app sends it to the dash over the bike's Wi-Fi: it is not saved (
 recording) and never goes to the internet.
 
 Apart from these services and the dash, the app connects to nothing: not to GitHub, not to any server of
-ours. The estimated fuel range ("Fuel & range") adds no service: it is worked out on the iPhone. The
+ours. The estimated fuel range ("Fuel & range") adds no service: it is worked out on the iPhone. A song's
+lyrics on the deck are read from the song itself on your iPhone (only songs that carry them): they are
+never looked up online. The
 links on the About screen, and the source links of the fuel catalog figures ("Official figure" /
 "Published figure"), open in Safari only if you tap them.
 

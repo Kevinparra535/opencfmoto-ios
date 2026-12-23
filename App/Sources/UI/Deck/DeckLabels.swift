@@ -13,6 +13,7 @@ enum DeckLabels {
         case .map: return "Map"
         case .route: return "Route"
         case .music: return "Music"
+        case .fuel: return "Fuel"
         }
     }
 
@@ -21,6 +22,7 @@ enum DeckLabels {
         case .map: return "location.north.circle.fill"
         case .route: return "point.topleft.down.to.point.bottomright.curvepath.fill"
         case .music: return "music.note"
+        case .fuel: return "fuelpump.fill"
         }
     }
 
@@ -46,6 +48,8 @@ enum DeckLabels {
         case .confirmNo: return Text("Keep the route")
         case .arrivalDone: return Text("All done")
         case .arrivalPark: return Text("Park here")
+        case .dashProfile: return tile.isOn == true ? Text("Profile on the dash") : Text("Profile")
+        case .resumeTrip: return Text("Resume route")
         }
     }
 
@@ -70,6 +74,8 @@ enum DeckLabels {
         case .confirmNo: return "arrow.uturn.backward"
         case .arrivalDone: return "checkmark"
         case .arrivalPark: return "parkingsign"
+        case .dashProfile: return "mountain.2.fill"
+        case .resumeTrip: return "play.fill"
         }
     }
 

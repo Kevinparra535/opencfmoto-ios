@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The landscape companion deck (docs/spec/deck.md): a full-screen cover for a phone mounted on the bike,
-// like a stream deck. Left: what the rider glances at (link, speed, next turn, range, song). Right: a
-// selector for what the DASH shows — «Mapa» · «Ruta» · «Música» — and six big buttons for that view;
-// while the dash waits for an answer (a route preview, the confirm card, the arrival card) the buttons
-// answer it instead. Black, static, no map, no animations: it must read at a glance and cost little.
-// The screen stays awake while the deck is up (RideModel); locking the phone keeps the dash live as
-// always. «Bolsillo» switches to pocket mode; «Salir» needs a 1-s hold so a bump never closes the deck.
+// The landscape companion deck (docs/spec/deck.md): a full-screen cover for a phone mounted on the bike that works
+// with the dash as one thing. The rail picks what the DASH shows — «Mapa» · «Ruta» · «Música» · «Gasolina»; the
+// living panel shows the same subject in more depth (the dash's frame on a wider map; the altitude and weather of
+// the road ahead; the song's cover and, stopped, its lyrics; the range and where to refuel); the big buttons act on
+// it. While the dash asks something (a route preview, the confirm card, the arrival) the buttons answer it; with the
+// bike off at a stop the deck turns into the pause screen. Each command runs a spark along the amber thread, here
+// and on the dash. Motion is short and has a reason; Reduce Motion turns it into plain fades.
+// The screen stays awake while the deck is up (RideModel); locking the phone keeps the dash live as always.
+// «Bolsillo» switches to pocket mode; «Salir» needs a 1-s hold so a bump never closes the deck.
 
 import SwiftUI
 import UIKit
@@ -31,19 +33,37 @@ enum MainDeck {
 
 struct DeckScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let page = model.deck.page
+        let showsButtons = !page.tiles.isEmpty
         GeometryReader { proxy in
-            let panel = min(max(proxy.size.width * 0.3, 220), 300)
-            HStack(spacing: 14) {
-                DeckInfoPanel()
-                    .frame(width: panel)
-                DeckControls()
+            let buttons = min(max(proxy.size.width * 0.36, 260), 400)
+            HStack(spacing: 12) {
+                DeckRail(page: page)
+                    .frame(width: 92)
+                DeckLivePanel(page: page)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if showsButtons {
+                    DeckControls(page: page)
+                        .frame(width: buttons)
+                        .transition(.opacity.combined(with: .move(edge: .trailing)))
+                }
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 6)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: showsButtons)
         }
+        .overlay(alignment: .top) { DeckThread(pulse: model.deck.eco.pulse) }
         .background(Color.black.ignoresSafeArea())
+        // The deck's clock: the stop detector (lyrics), the weather hours, the lyrics' line.
+        .task { @MainActor in
+            while !Task.isCancelled {
+                model.deck.eco.tick()
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
         .onAppear { DeckOrientation.lock(true) }
         .onDisappear { DeckOrientation.lock(false) }
         .statusBarHidden(true)
@@ -55,153 +75,69 @@ struct DeckScreen: View {
     }
 }
 
-// MARK: - Left: what the rider glances at
+// MARK: - The rail: what the dash shows, and the way out
 
-private struct DeckInfoPanel: View {
+private struct DeckRail: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var selection
+    let page: DeckPage
 
     var body: some View {
-        let connection = model.connection
-        let ride = model.ride
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(MainStrings.statusTint(connection))
-                    .frame(width: 12, height: 12)
-                Text(MainStrings.statusLabel(connection))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-            }
-            .accessibilityElement(children: .combine)
-
-            if !ride.speedText.isEmpty {
-                Text(verbatim: ride.speedText)
-                    .font(.system(size: 64, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-            } else if !ride.gpsStatus.isEmpty {
-                Text(verbatim: ride.gpsStatus)
-                    .font(.headline)
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(2)
-            }
-
-            DeckCueLine()
-            Spacer(minLength: 0)
-            DeckRangeLine()
-            DeckSongLine()
-            if model.navigation.typeOnPhoneRequested {
-                Label("Bike search open — leave the deck to type", systemImage: "keyboard")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.brand)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            DeckExitRow()
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-    }
-}
-
-private struct DeckCueLine: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let cue = model.navigation.snapshot.cue {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 10) {
-                    Image(systemName: MainStrings.turnSymbol(cue.dir))
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundStyle(Theme.brand)
-                        .accessibilityHidden(true)
-                    Text(verbatim: cue.distanceText)
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
-                if !cue.text.isEmpty {
-                    Text(verbatim: cue.text)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(2)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text("Next: \(cue.distanceText), \(cue.text)"))
-        }
-    }
-}
-
-private struct DeckRangeLine: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let state = model.fuel.current, state.isSetUp {
-            let estimate = state.estimate
-            let aged = estimate.aged != nil
-            Group {
-                switch estimate.state {
-                case let .ok(km), let .low(km):
-                    Label {
-                        FuelUIText.rangeHeadline(km, units: model.fuel.units, aged: aged, numberFont: .headline.bold())
-                    } icon: {
-                        Image(systemName: "fuelpump.fill")
+        let deck = model.deck
+        let active = activeView
+        VStack(spacing: 8) {
+            ForEach(DeckView.allCases, id: \.self) { item in
+                Button {
+                    DeckHaptics.select()
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { deck.select(item) }
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: DeckLabels.symbol(item))
+                            .font(.system(size: 24, weight: .bold))
+                            .accessibilityHidden(true)
+                        Text(DeckLabels.title(item))
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                    .foregroundStyle(aged ? Theme.textSecondary : (isLow(estimate) ? Theme.busy : Theme.text))
-                case .reserve:
-                    Label("On reserve", systemImage: "fuelpump.exclamationmark.fill")
-                        .foregroundStyle(aged ? Theme.textSecondary : Theme.error)
-                case .checkRefuel:
-                    Label("Did you refuel?", systemImage: "fuelpump.fill")
-                        .foregroundStyle(Theme.textSecondary)
-                case .unknown:
-                    EmptyView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .foregroundStyle(item == active ? Theme.onAccent : Theme.text)
+                    .background {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(Theme.surface)
+                            if item == active {
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .fill(Theme.brand)
+                                    .matchedGeometryEffect(id: "tab", in: selection)
+                            }
+                        }
+                    }
                 }
+                .buttonStyle(DeckPressStyle())
+                .disabled(active == nil)
+                .opacity(active == nil ? 0.45 : 1)
+                .accessibilityAddTraits(item == active ? .isSelected : [])
             }
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            DeckExitColumn()
         }
     }
 
-    private func isLow(_ e: FuelEstimate) -> Bool {
-        if case .low = e.state { return true }
-        return false
-    }
-}
-
-private struct DeckSongLine: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let music = model.music
-        if music.isEnabled, let track = music.snapshot.track, !track.title.isEmpty {
-            Label {
-                Text(verbatim: track.artist.isEmpty ? track.title : "\(track.title) · \(track.artist)")
-            } icon: {
-                Image(systemName: music.snapshot.state == .playing ? "music.note" : "pause.fill")
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.textSecondary)
-            .lineLimit(1)
-        }
+    /// The view on the dash; nil while the dash asks something or the trip is paused (the tabs wait).
+    private var activeView: DeckView? {
+        if case let .main(view, _) = page { return view }
+        return nil
     }
 }
 
 /// «Bolsillo» (pocket mode) and «Salir» (hold 1 s).
-private struct DeckExitRow: View {
+private struct DeckExitColumn: View {
     @Environment(AppModel.self) private var model
     @State private var holding = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        VStack(spacing: 8) {
             Button {
                 DeckHaptics.tap()
                 MainRideMode.enter(model.ride)
@@ -253,21 +189,89 @@ private struct DeckSmallButtonStyle: ButtonStyle {
     }
 }
 
-// MARK: - Right: selector (or what the dash asks) + the big buttons
+// MARK: - The thread
+
+/// The amber thread along the top edge, the same one the dash draws while the deck is up: each command runs a
+/// spark along it (Reduce Motion: the thread glows for a moment instead).
+private struct DeckThread: View {
+    let pulse: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    struct Spark {
+        var x: CGFloat = 0
+        var opacity: Double = 0
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let w = proxy.size.width
+            ZStack(alignment: .leading) {
+                Rectangle()
+                    .fill(Theme.brand.opacity(0.3))
+                    .frame(height: 2)
+                    .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? pulse : 0) { line, glow in
+                        line.brightness(glow)
+                    } keyframes: { _ in
+                        KeyframeTrack {
+                            LinearKeyframe(0.6, duration: 0.12)
+                            LinearKeyframe(0.0, duration: 0.5)
+                        }
+                    }
+                if !reduceMotion {
+                    Capsule()
+                        .fill(LinearGradient(colors: [Theme.brand.opacity(0), Theme.brand, .white],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 160, height: 4)
+                        .shadow(color: Theme.brand, radius: 6)
+                        .keyframeAnimator(initialValue: Spark(), trigger: pulse) { spark, value in
+                            spark
+                                .offset(x: value.x * (w + 160) - 160)
+                                .opacity(value.opacity)
+                        } keyframes: { _ in
+                            KeyframeTrack(\.x) {
+                                MoveKeyframe(0)
+                                CubicKeyframe(1, duration: 0.42)
+                            }
+                            KeyframeTrack(\.opacity) {
+                                MoveKeyframe(1)
+                                LinearKeyframe(1, duration: 0.36)
+                                LinearKeyframe(0, duration: 0.06)
+                            }
+                        }
+                }
+            }
+        }
+        .frame(height: 6)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Right: what the dash asks + the big buttons
 
 private struct DeckControls: View {
     @Environment(AppModel.self) private var model
+    let page: DeckPage
 
     var body: some View {
         let deck = model.deck
-        let page = deck.page
         VStack(spacing: 12) {
-            DeckHeader(page: page)
-                .frame(height: 76)
+            if hasBanner {
+                DeckHeader(page: page)
+                    .frame(height: 76)
+                    .transition(.opacity)
+            }
             DeckGrid(tiles: page.tiles, confirmKind: confirmKind(page)) { action in
                 DeckHaptics.tap()
                 deck.perform(action)
             }
+        }
+    }
+
+    private var hasBanner: Bool {
+        switch page {
+        case .preview, .confirm, .arrival: return true
+        case .main, .paused: return false
         }
     }
 
@@ -277,33 +281,14 @@ private struct DeckControls: View {
     }
 }
 
-/// The selector on the main page; what the dash is asking on the others.
+/// What the dash is asking (a route preview, the confirm card, the arrival).
 private struct DeckHeader: View {
-    @Environment(AppModel.self) private var model
     let page: DeckPage
 
     var body: some View {
         switch page {
-        case let .main(view, _):
-            HStack(spacing: 10) {
-                ForEach(DeckView.allCases, id: \.self) { item in
-                    Button {
-                        DeckHaptics.select()
-                        model.deck.select(item)
-                    } label: {
-                        Label(DeckLabels.title(item), systemImage: DeckLabels.symbol(item))
-                            .font(.title3.weight(.bold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .foregroundStyle(item == view ? Theme.onAccent : Theme.text)
-                            .background(item == view ? Theme.brand : Theme.surface,
-                                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    }
-                    .buttonStyle(DeckPressStyle())
-                    .accessibilityAddTraits(item == view ? .isSelected : [])
-                }
-            }
+        case .main, .paused:
+            EmptyView()
         case let .preview(place, meta, _):
             DeckBanner(symbol: "mappin.circle.fill", tint: Theme.brand) {
                 Text(verbatim: place)
@@ -417,15 +402,21 @@ private struct DeckTileButton: View {
     let tile: DeckTile
     let confirmKind: DashConfirmKind?
     let onTap: (DeckAction) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Taps on this button: its symbol answers each with a short bounce.
+    @State private var taps = 0
 
     var body: some View {
         let big = tile.columns > 1 || tile.rows > 1
         Button {
+            taps += 1
             onTap(tile.action)
         } label: {
             VStack(spacing: big ? 12 : 8) {
                 Image(systemName: DeckLabels.symbol(tile))
                     .font(.system(size: big ? 46 : 34, weight: .bold))
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: reduceMotion ? 0 : taps)
                     .accessibilityHidden(true)
                 title
                     .font(big ? .title2.weight(.bold) : .headline.weight(.bold))
@@ -471,7 +462,7 @@ private struct DeckTileButton: View {
     }
 }
 
-/// Pressed = slightly darker and smaller, no animation (a glance must never wait for one).
+/// Pressed = slightly darker and smaller at once (a glance must never wait for an animation).
 private struct DeckPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
