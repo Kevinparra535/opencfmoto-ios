@@ -315,7 +315,8 @@ AltStore / SideStore leída de ese IPA. Las traducciones se reúnen con
 
 ## Privacidad
 
-Sin cuentas, sin anuncios y sin telemetría. Las motos, los viajes, las cargas de gasolina y los
+Sin cuentas, sin anuncios y sin analítica de uso. El [laboratorio de telemetría local](docs/PRUEBA-EN-LA-MOTO.md#telemetría-local-experimental)
+es opcional y funciona sin servidores. Las motos, los viajes, las cargas de gasolina y los
 registros se quedan en el iPhone hasta que tú los compartes; las contraseñas Wi-Fi se guardan en el
 llavero y se ocultan en los registros. Las búsquedas, rutas y teselas consultan servicios de
 OpenStreetMap. Con **Apple Music en el tablero**, la canción se lee en el iPhone y OpenCfMoto no la
@@ -631,7 +632,8 @@ Translations are merged with `python3 tools/l10n/build_strings.py`.
 
 ## Privacy
 
-No accounts, no ads, no telemetry. Bikes, trips, refuels and logs stay on the iPhone until you share
+No accounts, ads or usage analytics. The [local telemetry lab](PRIVACY.md#local-bike-telemetry-experimental)
+is optional and works offline. Bikes, trips, refuels and logs stay on the iPhone until you share
 them; Wi-Fi passwords live in the Keychain and are redacted in logs. Search, routing and map tiles
 query OpenStreetMap services. With **Apple Music on the dash** the song is read on the iPhone and
 OpenCfMoto sends it nowhere (no titles, artists or song ids in logs: each song shows as a code that

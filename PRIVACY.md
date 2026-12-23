@@ -2,14 +2,14 @@
 
 *Español primero · [English below](#english)*
 
-Última actualización: 14 de noviembre de 2026. Esta página describe lo que hace la app de iPhone
+Última actualización: 23 de diciembre de 2026. Esta página describe lo que hace la app de iPhone
 **OpenCfMoto para iOS** según el código de este repositorio: la beta pública de TestFlight, la versión
 para sideload de [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), las copias de
 TestFlight que cada persona compila para sí y las que se compilan con Xcode.
 
 ## En resumen
 
-- **Sin cuentas, sin anuncios, sin telemetría ni analítica, sin rastreo.** La app no lleva SDK de
+- **Sin cuentas, anuncios, analítica de uso ni rastreo.** La app no lleva SDK de
   terceros (ni de analítica ni de publicidad) y OpenCfMoto no tiene servidor propio: la app no nos envía
   nada de tu iPhone. La excepción es TestFlight, de Apple: con la beta pública, TestFlight nos muestra
   los fallos y el uso de la app y los comentarios que envíes, sin tu nombre ni tu correo (salvo el correo
@@ -127,6 +127,19 @@ nuestro. La autonomía estimada («Combustible») no añade ningún servicio: se
 enlaces de la pantalla Acerca de, y los de la fuente de cada dato del catálogo de combustible («Dato
 oficial» / «Dato publicado»), se abren en Safari solo si los tocas.
 
+## Telemetría local de la moto (experimental)
+
+En las versiones que incluyen **Registros ▸ Más ▸ Telemetría local**, tú inicias cada captura.
+Durante un máximo de cinco minutos se cuentan los mensajes que ya recibe la app del tablero por
+Wi-Fi y se buscan posibles lecturas numéricas. El laboratorio no se conecta a servidores ni envía
+solicitudes a la moto. Los resultados y la última muestra por campo quedan en memoria hasta que
+borres la captura o termine el proceso de la app.
+
+Si eliges compartir el resumen JSON, incluye canales, tipos de mensaje, tamaños, cantidades,
+campos reconocidos y tiempos relativos. Excluye los valores de las lecturas, los mensajes originales,
+la ubicación y los identificadores de la moto, incluso si activaste «Incluir secretos en registros
+compartidos». Los registros generales se comparten por separado.
+
 ## Registros e informes de problemas
 
 Los registros y los informes de problemas salen del iPhone **solo si tú los compartes** (con el menú de
@@ -186,14 +199,14 @@ en el historial del repositorio.
 
 ## English
 
-Last updated: November 14, 2026. This page describes what the **OpenCfMoto for iOS** iPhone app does,
+Last updated: December 23, 2026. This page describes what the **OpenCfMoto for iOS** iPhone app does,
 according to the code in this repository: the public TestFlight beta, the sideload build from
 [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), the TestFlight copies each person
 builds for themselves, and builds made with Xcode.
 
 ### In short
 
-- **No accounts, no ads, no telemetry or analytics, no tracking.** The app contains no third-party SDKs
+- **No accounts, ads, usage analytics or tracking.** The app contains no third-party SDKs
   (no analytics, no advertising), and OpenCfMoto has no server of its own: the app sends us nothing from
   your iPhone. The exception is Apple's TestFlight: with the public beta, TestFlight shows us the app's
   crashes and usage and the feedback you send, without your name or e-mail (unless you type your e-mail
@@ -303,6 +316,17 @@ Apart from these services and the dash, the app connects to nothing: not to GitH
 ours. The estimated fuel range ("Fuel & range") adds no service: it is worked out on the iPhone. The
 links on the About screen, and the source links of the fuel catalog figures ("Official figure" /
 "Published figure"), open in Safari only if you tap them.
+
+### Local bike telemetry (experimental)
+
+On builds with **Logs ▸ More ▸ Local telemetry**, you start each capture. For up to five minutes,
+the lab counts the messages the app already receives from the dash over Wi-Fi and looks for possible
+numeric readings. It never contacts servers or sends requests to the bike. Results and the last sample
+for each field stay in memory until you clear the capture or the app process exits.
+
+If you share the JSON summary it includes channels, message types, sizes, counts, recognized fields
+and relative times. It excludes sample values, original messages, location and bike identifiers,
+even if you enabled "Include secrets in shared logs". Ordinary logs are shared separately.
 
 ### Logs and problem reports
 
