@@ -5,15 +5,26 @@
 import Foundation
 
 public final class LocalTelemetryLab: Sendable {
-    public static let duration = 300
+    public enum Window: Int, CaseIterable, Sendable {
+        case quick = 5, shortRide = 30, longRide = 120
+        public var seconds: Int { rawValue * 60 }
+    }
+    /// Optional label chosen by the rider, never inferred from location or speed.
+    public enum Condition: String, CaseIterable, Codable, Sendable {
+        case unspecified, engineOff, idling, ride
+    }
+    public enum EndReason: String, Encodable, Sendable { case manual, sessionEnded, timeLimit }
+    public enum Role: String, Encodable, Sendable { case setup, keepAlive, projection, control, unknown }
+
+    public static let duration = Window.quick.seconds
     static let groupLimit = 64
     static let jsonLimit = 4096
 
     /// Hypotheses for a field test, never a claim about what a specific dashboard provides.
-    public enum Signal: String, CaseIterable, CodingKey, Encodable, Sendable {
+    public enum Signal: String, CaseIterable, CodingKey, Codable, Sendable {
         case rpm, gear, speedKmh, fuelLevelPercent, coolantTempC, batteryVoltage
 
-        fileprivate func accepts(_ value: Double) -> Bool {
+        func accepts(_ value: Double) -> Bool {
             guard value.isFinite else { return false }
             switch self {
             case .rpm: return (0...20000).contains(value) && value.rounded() == value
@@ -36,10 +47,47 @@ public final class LocalTelemetryLab: Sendable {
         private enum CodingKeys: String, CodingKey { case signal, occurrences, lastSecond }
     }
 
+    /// Exactly one outcome per retained frame. A skipped message is not a negative sensor test.
+    public struct Coverage: Sendable, Encodable, Equatable {
+        public fileprivate(set) var empty = 0
+        public fileprivate(set) var excluded = 0
+        public fileprivate(set) var oversized = 0
+        public fileprivate(set) var binary = 0
+        public fileprivate(set) var otherText = 0
+        public fileprivate(set) var inspectedJSON = 0
+
+        fileprivate mutating func add(_ outcome: Inspection.Outcome) {
+            switch outcome {
+            case .empty: empty += 1
+            case .excluded: excluded += 1
+            case .oversized: oversized += 1
+            case .binary: binary += 1
+            case .otherText: otherText += 1
+            case .json: inspectedJSON += 1
+            }
+        }
+    }
+
+    /// One bin per active minute, up to 120. No event buffer on the video hot path.
+    public struct Minute: Sendable, Encodable, Equatable, Identifiable {
+        public let startSecond: Int
+        public var id: Int { startSecond }
+        public fileprivate(set) var frames = 0
+        public fileprivate(set) var withBody = 0
+        public fileprivate(set) var setup = 0
+        public fileprivate(set) var projection = 0
+        public fileprivate(set) var inspectedJSON = 0
+        public fileprivate(set) var withCandidates = 0
+    }
+
     public struct Group: Sendable, Encodable, Equatable, Identifiable {
         public let channel: String
         public let command: String
         public let name: String?
+        public let role: Role
+        public let firstSecond: Int
+        public fileprivate(set) var lastSecond: Int
+        public fileprivate(set) var coverage = Coverage()
         public fileprivate(set) var count: Int
         public fileprivate(set) var minBytes: Int
         public fileprivate(set) var maxBytes: Int
@@ -48,7 +96,15 @@ public final class LocalTelemetryLab: Sendable {
     }
 
     public struct Snapshot: Sendable, Equatable, Encodable {
-        public let schemaVersion = 1
+        public let schemaVersion = 2
+        public fileprivate(set) var limitSeconds = LocalTelemetryLab.duration
+        public fileprivate(set) var condition: Condition = .unspecified
+        public fileprivate(set) var endReason: EndReason?
+        public fileprivate(set) var minutes: [Minute] = []
+        public fileprivate(set) var coverage = Coverage()
+        public fileprivate(set) var framesWithBody = 0
+        public fileprivate(set) var framesWithCandidates = 0
+        public var sawSetup: Bool { minutes.contains { $0.setup > 0 } }
         public fileprivate(set) var isRecording = false
         public fileprivate(set) var elapsedSeconds = 0
         public fileprivate(set) var frameCount = 0
@@ -63,29 +119,18 @@ public final class LocalTelemetryLab: Sendable {
         }
     }
 
-    private struct Fields: Decodable {
-        var values: [(Signal, Double)] = []
-
-        init(from decoder: Decoder) throws {
-            let object = try decoder.container(keyedBy: Signal.self)
-            for key in Signal.allCases {
-                // Strict numbers only. Booleans, strings, nested objects and arbitrary keys stay out.
-                if let value = try? object.decode(Double.self, forKey: key), key.accepts(value) {
-                    values.append((key, value))
-                }
-            }
-        }
-    }
-
     private struct State {
         var start: TimeInterval = 0
         var report = Snapshot()
 
         mutating func advance(to time: TimeInterval) {
             guard report.isRecording else { return }
-            let elapsed = max(0, min(time - start, TimeInterval(LocalTelemetryLab.duration)))
+            let elapsed = max(0, min(time - start, TimeInterval(report.limitSeconds)))
             report.elapsedSeconds = Int(elapsed)
-            if report.elapsedSeconds >= LocalTelemetryLab.duration { report.isRecording = false }
+            if report.elapsedSeconds >= report.limitSeconds {
+                report.isRecording = false
+                report.endReason = .timeLimit
+            }
         }
     }
 
@@ -94,17 +139,21 @@ public final class LocalTelemetryLab: Sendable {
 
     public init(clock: MonotonicClock = SystemMonotonicClock()) { self.clock = clock }
 
-    public func start() {
+    public func start(window: Window = .quick, condition: Condition = .unspecified) {
         state.withLock {
             $0 = State(start: clock.now())
+            $0.report.limitSeconds = window.seconds
+            $0.report.condition = condition
             $0.report.isRecording = true
         }
     }
 
-    public func stop() {
+    public func stop(sessionEnded: Bool = false) {
         state.withLock {
             $0.advance(to: clock.now())
+            guard $0.report.isRecording else { return }
             $0.report.isRecording = false
+            $0.report.endReason = sessionEnded ? .sessionEnded : .manual
         }
     }
 
@@ -130,23 +179,63 @@ public final class LocalTelemetryLab: Sendable {
         case PxcCmd.voiceGrammarNotify: name = "VOICE_GRAMMAR_NOTIFY"
         default: name = PxcCmd.name(of: frame.cmd)
         }
-        // In particular, QUERY_SPEED is about Wi-Fi. Never parse identity, setup, logs or auth.
-        let eligible = name == "?" || frame.cmd == PxcCmd.rvInfo || frame.cmd == PxcCmd.periodicNotify
+        let role: Role
+        let policy: Inspection.Policy
+        switch frame.cmd {
+        case PxcCmd.channelCarCtrl, PxcCmd.channelCarData, PxcCmd.checkSn, PxcCmd.checkSnResultAck, PxcCmd.querySpeed:
+            // QUERY_SPEED refers to Wi-Fi, not wheel speed.
+            (role, policy) = (.setup, .skip)
+        case PxcCmd.clientInfo:
+            (role, policy) = (.setup, .vehicleOnly)
+        case PxcCmd.heartbeat, PxcCmd.heartbeatAck:
+            (role, policy) = (.keepAlive, .skip)
+        case PxcCmd.rvInfo, PxcCmd.periodicNotify:
+            (role, policy) = (.control, .fields)
+        default:
+            (role, policy) = name == "?" ? (.unknown, .fields) : (.control, .skip)
+        }
         record(channel: channel?.rawValue ?? "PXC", command: frame.cmd, name: name,
-               bytes: frame.payload.count, json: eligible ? frame.payload : nil)
+               role: role, body: frame.payload, policy: policy)
     }
 
     func receive(_ message: MediaMessage, port: UInt16) {
+        let name = MediaCmd.name(of: message.cmdType)
+        let role: Role
+        let policy: Inspection.Policy
+        switch message.cmdType {
+        case MediaCmd.reqConfigCapture, MediaCmd.reqGetVersion, MediaCmd.reqDataStart, MediaCmd.reqStartH264:
+            (role, policy) = (.setup, .skip)
+        case MediaCmd.reqConfigCaptureExtend:
+            (role, policy) = (.setup, .vehicleOnly)
+        case MediaCmd.reqHeartbeat, MediaCmd.rlyHeartbeat:
+            (role, policy) = (.keepAlive, .skip)
+        default:
+            (role, policy) = name == "?" ? (.unknown, .vehicleOnly) : (.projection, .skip)
+        }
         record(channel: "MEDIA_\(port)", command: UInt32(UInt16(bitPattern: message.cmdType)),
-               name: MediaCmd.name(of: message.cmdType), bytes: message.body.count, json: nil)
+               name: name, role: role, body: message.body, policy: policy)
     }
 
-    private func record(channel: String, command: UInt32, name: String, bytes: Int, json: Data?) {
+    private func record(channel: String, command: UInt32, name: String,
+                        role: Role, body: Data, policy: Inspection.Policy) {
         state.withLock { s in
             s.advance(to: clock.now())
             guard s.report.isRecording else { return }
+            let second = s.report.elapsedSeconds
+            let minute = second / 60 * 60
+            if s.report.minutes.last?.startSecond != minute {
+                s.report.minutes.append(Minute(startSecond: minute))
+            }
+            let bin = s.report.minutes.count - 1
+            s.report.minutes[bin].frames += 1
+            if role == .setup { s.report.minutes[bin].setup += 1 }
+            if role == .projection { s.report.minutes[bin].projection += 1 }
+            if !body.isEmpty {
+                s.report.minutes[bin].withBody += 1
+                s.report.framesWithBody += 1
+            }
             s.report.frameCount += 1
-            if name == "?" { s.report.unclassifiedFrames += 1 }
+            if role == .unknown { s.report.unclassifiedFrames += 1 }
             let code = PxcCmd.hex(command)
             let index: Int
             if let existing = s.report.groups.firstIndex(where: { $0.channel == channel && $0.command == code }) {
@@ -158,23 +247,30 @@ public final class LocalTelemetryLab: Sendable {
                 }
                 index = s.report.groups.count
                 s.report.groups.append(Group(channel: channel, command: code, name: name == "?" ? nil : name,
-                                             count: 0, minBytes: bytes, maxBytes: bytes, candidates: []))
+                                             role: role, firstSecond: second, lastSecond: second,
+                                             count: 0, minBytes: body.count, maxBytes: body.count, candidates: []))
+            }
+            let inspection = Inspection.inspect(body, policy: policy)
+            s.report.coverage.add(inspection.outcome)
+            if inspection.outcome == .json { s.report.minutes[bin].inspectedJSON += 1 }
+            if !inspection.values.isEmpty {
+                s.report.framesWithCandidates += 1
+                s.report.minutes[bin].withCandidates += 1
             }
             var group = s.report.groups[index]
+            group.coverage.add(inspection.outcome)
             group.count += 1
-            group.minBytes = min(group.minBytes, bytes)
-            group.maxBytes = max(group.maxBytes, bytes)
-            if let json, !json.isEmpty, bytes <= Self.jsonLimit,
-               let fields = try? JSONDecoder().decode(Fields.self, from: json) {
-                for (signal, value) in fields.values {
-                    if let i = group.candidates.firstIndex(where: { $0.signal == signal }) {
-                        group.candidates[i].occurrences += 1
-                        group.candidates[i].lastSecond = s.report.elapsedSeconds
-                        group.candidates[i].lastValue = value
-                    } else {
-                        group.candidates.append(Candidate(signal: signal, occurrences: 1,
-                                                         lastSecond: s.report.elapsedSeconds, lastValue: value))
-                    }
+            group.lastSecond = second
+            group.minBytes = min(group.minBytes, body.count)
+            group.maxBytes = max(group.maxBytes, body.count)
+            for (signal, value) in inspection.values {
+                if let i = group.candidates.firstIndex(where: { $0.signal == signal }) {
+                    group.candidates[i].occurrences += 1
+                    group.candidates[i].lastSecond = second
+                    group.candidates[i].lastValue = value
+                } else {
+                    group.candidates.append(Candidate(signal: signal, occurrences: 1,
+                                                      lastSecond: second, lastValue: value))
                 }
             }
             s.report.groups[index] = group

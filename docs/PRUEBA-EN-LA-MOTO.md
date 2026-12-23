@@ -73,41 +73,66 @@ permiso de red local, el codificador de video del teléfono y el comportamiento 
 
 ## Telemetría local (experimental)
 
-Usa una compilación que incluya **Registros ▸ Más (···) ▸ Telemetría local**. La prueba observa
-lo que llega por el enlace normal de proyección. El tablero y el T-Box pueden ofrecer interfaces
-distintas. Esta prueba por sí sola no demuestra acceso directo al T-Box.
+El laboratorio escucha los mensajes que MotoPlay ya entrega a RoadTrip por Wi-Fi. El tablero y el
+T-Box pueden tener interfaces distintas. Esta prueba no demuestra una conexión directa al T-Box.
+La app mantiene sus fuentes habituales para la velocidad y la autonomía.
 
-1. Deja la moto estacionada con el tablero encendido. Cierra la app oficial y empareja la moto si
-   hace falta. Haz una captura con el motor apagado y otra con el motor en ralentí, siempre detenida:
-   las rpm y la temperatura solo cambian con el motor encendido.
-2. Pulsa **Iniciar captura de 5 minutos** antes de conectar para incluir el inicio de la sesión.
-   Cierra la hoja y vuelve al inicio. Conéctate a la moto como de costumbre y comprueba que la
-   proyección arranca.
-3. Vuelve a **Telemetría local**. Espera al menos 30 segundos y comprueba si aumenta el número de
-   mensajes recibidos. Compara las posibles lecturas con lo que marque el tablero en ese momento.
-   Anota aparte el modelo, la versión del tablero, el canal, el código y el segundo de cada
-   coincidencia. Repite la prueba en otra sesión. Un cero en reposo no valida una señal.
-4. Pulsa **Detener captura**. También se detiene al finalizar la sesión o al alcanzar cinco minutos.
-   Usa **Compartir resumen (JSON) ▸ Guardar en Archivos ▸ En mi iPhone** para conservar el resumen
-   sin subirlo. La captura en memoria se pierde al terminar el proceso de la app. Para repetir,
-   pulsa **Borrar captura**.
+### Capturar sin tocar el teléfono durante el viaje
+
+1. Con la moto estacionada, guarda cualquier resumen pendiente y detén la conexión de RoadTrip.
+   Si se conecta sola, desactiva temporalmente **Ajustes ▸ Inicio y recuperación ▸ Conexión automática
+   al iniciar**. Cierra la app oficial.
+2. En **Registros ▸ Más (···) ▸ Telemetría local**, elige 5, 30 o 120 minutos. Puedes etiquetar la
+   prueba como **Motor apagado**, **En ralentí** o **En ruta**. La etiqueta la eliges tú. El
+   laboratorio no mide el movimiento ni usa el GPS para asignarla.
+3. Pulsa **Iniciar captura** antes de conectar, cierra la hoja y conéctate como de costumbre.
+   El reloj empieza al pulsar el botón. Antes de salir, guarda el teléfono. La captura acaba al
+   cumplirse el tiempo, al terminar la sesión o si pulsas **Detener captura**. Un corte en la red
+   dentro de la misma sesión no reinicia el reloj. Si iOS suspende la app puede haber huecos.
+4. Una vez estacionado, revisa la actividad por minuto y los intervalos de cada comando. Guarda
+   **Compartir resumen (JSON) ▸ Guardar en Archivos ▸ En mi iPhone** antes de borrar la captura
+   o cerrar la app. Los resultados en memoria se pierden si iOS termina el proceso.
+   El resumen omite los valores, los mensajes originales, las ubicaciones y los identificadores.
+   Los registros generales son un archivo distinto.
+
+### Comparar dos sesiones
+
+En **Comparar capturas**, elige A como referencia y B como segunda prueba. Si acabas de detener
+una captura, B ya contiene su resumen. Puedes elegir dos JSON de la build 8 (versión 1), dos nuevos
+(versión 2) o uno de cada versión, de hasta 512 KiB cada uno. Se leen localmente. Los resúmenes
+importados se descartan al salir del comparador. La **build 8** captura cinco minutos como máximo
+y no incluye el comparador ni la actividad por minuto.
+
+Compara el mismo canal y código. Busca campos candidatos nuevos y mensajes que se repitan con
+contenido. La tasa por minuto usa la duración total, incluida la espera inicial. El tamaño del
+mensaje por sí solo no demuestra que su contenido sea idéntico. El detector de la versión 2 busca
+en más lugares, así que una diferencia entre versiones puede deberse al detector.
 
 | Resultado | Interpretación |
 |---|---|
-| Cero mensajes | Verifica que inició la proyección y que la captura estaba activa. |
-| Mensajes de control o vídeo sin campos reconocidos | Se observó el enlace. Puede haber formatos que el laboratorio todavía no reconoce. |
-| Mensajes sin clasificar | Son códigos pendientes de identificar. Un código desconocido no confirma una lectura. |
-| Posibles lecturas | Contrasta cada campo con el tablero en varias sesiones antes de usarlo. |
+| Sin mensajes | Comprueba que inició la proyección y que la captura estaba activa. |
+| Sin inicio de conexión observado | La captura puede haber empezado después de conectar. |
+| Todos los cuerpos vacíos | En esta ventana no hubo contenido para buscar lecturas. |
+| Cero JSON analizados | Consulta cuántos se excluyeron por tipo o tamaño, cuántos parecían binarios y cuántos eran otros textos. |
+| JSON analizados sin coincidencias | No se reconocieron las claves numéricas admitidas en las rutas examinadas. |
+| Posibles lecturas | Contrástalas con el tablero en varias sesiones antes de interpretarlas. Un cero en reposo no valida una señal. |
 
-Se distinguen hasta 64 grupos por canal y código en total. Se cuentan aparte los mensajes de
-grupos adicionales. Solo se examina el nivel superior de mensajes JSON de hasta 4096 bytes en
-control sin clasificar, `RVINFO` y `PERIODIC_NOTIFY`. Se admiten números plausibles en `rpm`,
-`gear`, `speedKmh`, `fuelLevelPercent`, `coolantTempC` y `batteryVoltage`. Son nombres de prueba.
-`QUERY_SPEED` corresponde al enlace Wi-Fi. La autonomía estimada y la velocidad de la app
-conservan sus fuentes habituales.
+### Alcance del informe v2
 
-El resumen solo contiene estadísticas, nombres de campos y tiempos relativos. Si decides compartirlo,
-usa el JSON de esta pantalla. Los registros generales pueden incluir otros datos de la sesión.
+Se guardan como máximo 64 grupos por canal y código en total, con el primer y último segundo y
+contadores de contenido por grupo. Los mensajes de grupos adicionales suman al total y a la actividad
+por minuto pero se cuentan por separado como omitidos del análisis. Cada minuto con tráfico genera
+una entrada, hasta 120. Solo se conserva la última lectura candidata en memoria por grupo y campo.
+
+En control sin clasificar, RVINFO y PERIODIC_NOTIFY se revisan objetos JSON de hasta 4096 bytes.
+Las claves numéricas admitidas son rpm, gear, speedKmh, fuelLevelPercent, coolantTempC y batteryVoltage.
+Se recorren las secciones data, vehicle, telemetry, engine y sensors, con profundidad máxima de cuatro,
+32 nodos y ocho elementos por lista. En CLIENT_INFO, REQ_CONFIGCAPTUREREXTEND y multimedia sin
+clasificar se exige una sección explícita de vehículo, telemetría, motor o sensores. Si un mensaje
+contiene valores distintos para la misma señal, esa señal se descarta. Se excluyen CHECK_SN, la
+configuración de vídeo binaria, los toques y QUERY_SPEED (enlace Wi-Fi), entre otros. La etiqueta
+«posibles datos binarios» solo indica que el contenido apto para inspección no parece texto UTF-8.
+No se decodifican señales binarias.
 
 ## Apple Music en el tablero
 

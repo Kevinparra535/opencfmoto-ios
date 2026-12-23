@@ -75,8 +75,7 @@ public final class MediaChannelHandler: @unchecked Sendable {
             try await write(MediaReplies.heartbeat.encoded())
             return []
         case MediaCmd.reqConfigCaptureExtend:
-            let text = String(String(decoding: message.body, as: UTF8.self).prefix(120))
-            Log.i("LINK", "[\(tag)] REQ_CONFIGCAPTUREREXTEND len=\(message.body.count) \(text) → RLY 97")
+            Log.i("LINK", "[\(tag)] REQ_CONFIGCAPTUREREXTEND len=\(message.body.count) → RLY 97")
             try await write(MediaReplies.configCaptureExtend.encoded())
             return []
         case MediaCmd.reqDataStart:

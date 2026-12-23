@@ -130,13 +130,15 @@ oficial» / «Dato publicado»), se abren en Safari solo si los tocas.
 ## Telemetría local de la moto (experimental)
 
 En las versiones que incluyen **Registros ▸ Más ▸ Telemetría local**, tú inicias cada captura.
-Durante un máximo de cinco minutos se cuentan los mensajes que ya recibe la app del tablero por
+Durante 5, 30 o 120 minutos se cuentan los mensajes que ya recibe la app del tablero por
 Wi-Fi y se buscan posibles lecturas numéricas. El laboratorio no se conecta a servidores ni envía
 solicitudes a la moto. Los resultados y la última muestra por campo quedan en memoria hasta que
 borres la captura o termine el proceso de la app.
 
 Si eliges compartir el resumen JSON, incluye canales, tipos de mensaje, tamaños, cantidades,
-campos reconocidos y tiempos relativos. Excluye los valores de las lecturas, los mensajes originales,
+campos reconocidos, actividad por minuto, motivo de fin, tiempos relativos y la etiqueta opcional
+que elijas para la prueba. El comparador lee los dos resúmenes que elijas en el iPhone sin subirlos
+ni añadirlos al historial. El JSON excluye los valores de las lecturas, los mensajes originales,
 la ubicación y los identificadores de la moto, incluso si activaste «Incluir secretos en registros
 compartidos». Los registros generales se comparten por separado.
 
@@ -319,13 +321,15 @@ links on the About screen, and the source links of the fuel catalog figures ("Of
 
 ### Local bike telemetry (experimental)
 
-On builds with **Logs ▸ More ▸ Local telemetry**, you start each capture. For up to five minutes,
-the lab counts the messages the app already receives from the dash over Wi-Fi and looks for possible
+On builds with **Logs ▸ More ▸ Local telemetry**, you choose 5, 30 or 120 minutes and start each capture.
+The lab counts the messages the app already receives from the dash over Wi-Fi and looks for possible
 numeric readings. It never contacts servers or sends requests to the bike. Results and the last sample
 for each field stay in memory until you clear the capture or the app process exits.
 
-If you share the JSON summary it includes channels, message types, sizes, counts, recognized fields
-and relative times. It excludes sample values, original messages, location and bike identifiers,
+If you share the JSON summary it includes channels, message types, sizes, counts, recognized fields,
+relative times, minute counts, the stop reason and the optional test label you select. The comparison
+screen reads your selected summaries on the phone without uploading them or adding them to a history.
+The JSON excludes sample values, original messages, location and bike identifiers,
 even if you enabled "Include secrets in shared logs". Ordinary logs are shared separately.
 
 ### Logs and problem reports

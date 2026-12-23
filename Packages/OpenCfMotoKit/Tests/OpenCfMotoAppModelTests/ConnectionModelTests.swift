@@ -41,6 +41,7 @@ final class ConnectionModelTests: XCTestCase {
         XCTAssertTrue(lab.snapshot().isRecording)
         h.connection.stop()
         XCTAssertFalse(lab.snapshot().isRecording)
+        XCTAssertEqual(lab.snapshot().endReason, .sessionEnded)
     }
 
     @MainActor

@@ -96,7 +96,7 @@ final class LocalTelemetryLabTests: XCTestCase {
         XCTAssertTrue(report.groups.allSatisfy { $0.candidates.isEmpty })
     }
 
-    func testOnlyBoundedNumericTopLevelFieldsOnEligibleCommands() {
+    func testBoundedNumericFieldsAndExcludedPaths() {
         let lab = LocalTelemetryLab()
         lab.start()
         let tooLong = String(repeating: " ", count: LocalTelemetryLab.jsonLimit) + #"{"rpm":900}"#
@@ -123,5 +123,106 @@ final class LocalTelemetryLabTests: XCTestCase {
         XCTAssertEqual(result.omittedFrames, 4)
         XCTAssertEqual(result.groups.first?.count, 2)
         XCTAssertEqual(result.frameCount, result.groups.reduce(0) { $0 + $1.count } + result.omittedFrames)
+    }
+    func testLongRideBinsAreBoundedAndExpireWithoutTheScreenOpen() {
+        for window in LocalTelemetryLab.Window.allCases {
+            let clock = LinkManualClock(50)
+            let lab = LocalTelemetryLab(clock: clock)
+            lab.start(window: window, condition: .ride)
+            for i in 0..<window.rawValue {
+                clock.set(50 + Double(60 * i))
+                for _ in 0..<100 {
+                    lab.receive(MediaMessage(cmdType: MediaCmd.reqDataNext), port: 10920)
+                }
+                lab.receive(sample, channel: .carData)
+            }
+            clock.set(50 + Double(window.seconds))
+            lab.receive(sample, channel: .carData)
+            lab.stop(sessionEnded: true)
+            let report = lab.snapshot()
+            XCTAssertEqual(report.limitSeconds, window.seconds)
+            XCTAssertEqual(report.elapsedSeconds, window.seconds)
+            XCTAssertEqual(report.condition, .ride)
+            XCTAssertEqual(report.endReason, .timeLimit)
+            XCTAssertFalse(report.isRecording)
+            XCTAssertEqual(report.groups.count, 2)
+            XCTAssertEqual(report.minutes.count, window.rawValue)
+            XCTAssertEqual(report.minutes.last?.startSecond, window.seconds - 60)
+            XCTAssertTrue(report.minutes.allSatisfy {
+                $0.projection == 100 && $0.frames == 101 && $0.inspectedJSON == 1 && $0.withCandidates == 1
+            })
+            XCTAssertEqual(report.frameCount, window.rawValue * 101)
+            XCTAssertEqual(report.framesWithBody, window.rawValue)
+            XCTAssertEqual(report.groups.first?.firstSecond, 0)
+            XCTAssertEqual(report.groups.first?.lastSecond, window.seconds - 60)
+            XCTAssertFalse(report.sawSetup)
+        }
+    }
+
+    func testFiveSetupBodiesAreCountedWithoutTreatingLinkSpeedOrIdentityAsReadings() throws {
+        let lab = LocalTelemetryLab()
+        lab.start(condition: .engineOff)
+        let text = #"{"rpm":1700,"data":{"gear":4},"gps":{"speedKmh":28},"secret":"neverShare"}"#
+        for cmd in [PxcCmd.clientInfo, PxcCmd.checkSn, PxcCmd.querySpeed] {
+            lab.receive(PxcFrame(cmd: cmd, text: text), channel: .carCtrl)
+        }
+        lab.receive(MediaMessage(cmdType: MediaCmd.reqConfigCapture, body: Data([0, 4, 0])), port: 10921)
+        lab.receive(MediaMessage(cmdType: MediaCmd.reqConfigCaptureExtend, body: Data(text.utf8)), port: 10921)
+        lab.receive(MediaMessage(cmdType: MediaCmd.reqDataNext), port: 10920)
+        lab.receive(PxcFrame(cmd: PxcCmd.heartbeatAck), channel: .carData)
+        lab.stop()
+        let report = lab.snapshot()
+        XCTAssertTrue(report.sawSetup)
+        XCTAssertEqual(report.endReason, .manual)
+        XCTAssertEqual(report.frameCount, 7)
+        XCTAssertEqual(report.framesWithBody, 5)
+        XCTAssertEqual(report.framesWithCandidates, 0)
+        XCTAssertEqual(report.coverage.empty, 2)
+        XCTAssertEqual(report.coverage.excluded, 3)
+        XCTAssertEqual(report.coverage.inspectedJSON, 2)
+        XCTAssertEqual(report.minutes.first?.setup, 5)
+        let exported = String(decoding: try report.exportJSON(), as: UTF8.self)
+        XCTAssertFalse(exported.contains("neverShare"))
+        XCTAssertFalse(exported.contains("speedKmh"))
+    }
+
+    func testNestedFieldsOnlyInsideRecognizedContainersAndOncePerMessage() throws {
+        let lab = LocalTelemetryLab()
+        lab.start()
+        let json = #"{"data":{"vehicle":{"sensors":[{"rpm":4601,"gear":3},{"gear":3}]}},"token":"hideMe","gps":{"speedKmh":70}}"#
+        lab.receive(PxcFrame(cmd: PxcCmd.clientInfo, text: json), channel: .carCtrl)
+        lab.receive(MediaMessage(cmdType: MediaCmd.reqConfigCaptureExtend, body: Data(json.utf8)), port: 10921)
+        lab.receive(PxcFrame(cmd: PxcCmd.rvInfo, text: #"{"engine":{"rpm":1000},"rpm":2000,"gear":true}"#), channel: nil)
+        lab.receive(PxcFrame(cmd: PxcCmd.periodicNotify,
+                             text: #"{"data":{"data":{"data":{"data":{"data":{"rpm":450}}}}}}"#), channel: nil)
+        lab.receive(PxcFrame(cmd: PxcCmd.checkSn, text: json), channel: .carCtrl)
+        let report = lab.snapshot()
+        XCTAssertEqual(report.framesWithCandidates, 2)
+        XCTAssertEqual(report.groups.flatMap(\.candidates).map(\.signal), [.rpm, .gear, .rpm, .gear])
+        XCTAssertTrue(report.groups.flatMap(\.candidates).allSatisfy { $0.occurrences == 1 })
+        let export = String(decoding: try report.exportJSON(), as: UTF8.self)
+        for forbidden in ["lastValue", "4601", "hideMe", "token", "gps", "speedKmh"] {
+            XCTAssertFalse(export.contains(forbidden), forbidden)
+        }
+    }
+
+    func testInspectionSeparatesBinaryTextExcludedAndOversizedFromJSON() {
+        let lab = LocalTelemetryLab()
+        lab.start()
+        let cmd = PxcCmd.periodicNotify
+        for body in [Data(), Data([0xff]), Data([0, 0, 0]), Data("broken".utf8), Data("{}".utf8),
+                     Data(repeating: 0x20, count: LocalTelemetryLab.jsonLimit + 1)] {
+            lab.receive(PxcFrame(cmd: cmd, payload: body), channel: nil)
+        }
+        let report = lab.snapshot()
+        let c = report.coverage
+        XCTAssertEqual(report.groups.first?.coverage, c)
+        XCTAssertEqual(c.empty, 1)
+        XCTAssertEqual(c.binary, 2)
+        XCTAssertEqual(c.otherText, 1)
+        XCTAssertEqual(c.inspectedJSON, 1)
+        XCTAssertEqual(c.oversized, 1)
+        XCTAssertEqual(c.excluded, 0)
+        XCTAssertEqual(report.framesWithBody, 5)
     }
 }

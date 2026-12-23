@@ -117,9 +117,9 @@ public final class ControlChannelHandler: @unchecked Sendable {
             return ControlChannelResponse(events: [.clientInfoUnparsable(Self.loggable(frame))])
         }
         let text = frame.payloadText
-        Log.i("LINK", "[\(tag)] *** CLIENT_INFO from bike *** \(text)")
+        Log.i("LINK", "[\(tag)] *** CLIENT_INFO from bike *** len=\(frame.payload.count)")
         guard let info = BikeClientInfo.parse(text) else {
-            Log.e("LINK", "[\(tag)] !! CLIENT_INFO parse failed — NOT replying (Android parity); the dash will likely stall. len=\(frame.payload.count) hex=\(frame.payload.prefix(48).hexString)")
+            Log.e("LINK", "[\(tag)] !! CLIENT_INFO parse failed — NOT replying (Android parity); the dash will likely stall. len=\(frame.payload.count)")
             return ControlChannelResponse(events: [.clientInfoUnparsable(text)])
         }
         // Masked here: the bare-serial redaction rule only matches alphanumeric HUIDs (review SEC-5).
