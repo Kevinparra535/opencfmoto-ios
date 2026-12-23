@@ -45,6 +45,8 @@ public final class AppModel {
     public let music: MusicModel
     public let ride: RideModel
     public let connection: ConnectionModel
+    /// The landscape companion deck (docs/spec/deck.md): big buttons that choose what the dash shows.
+    public let deck: DeckModel
 
     /// One-line transient message for the whole app (imports, errors); auto-cleared.
     public private(set) var banner: String?
@@ -88,6 +90,7 @@ public final class AppModel {
         ride = RideModel(core: core, settings: settings, navigation: navigation, trips: trips)
         connection = ConnectionModel(core: core, garage: garage, settings: settings, ride: ride,
                                      controls: controls)
+        deck = DeckModel(ride: ride, navigation: navigation, music: music, settings: settings, trips: trips)
         wire()
     }
 

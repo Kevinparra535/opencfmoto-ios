@@ -34,6 +34,14 @@ final class FuelAlertDeferralTests: XCTestCase {
         env.model.navigation.navigate(to: Place(name: "Destino", lat: 4.7, lon: -74.08, category: "city"))
         await env.core.navigation.waitUntilIdle()
         _ = await eventually(timeout: 4) { env.ride.lastModel?.navigating == true }
+        // The road route arrives on its own task, with its «Route · …» toast: wait for that toast, or on a
+        // slow machine it lands after the test's clock jump and never expires (the test clock only moves
+        // with jump()), holding every fuel toast behind it.
+        let routed = await eventually(timeout: 4) {
+            let toast = env.ride.ui.state.toast ?? ""
+            return toast.hasPrefix("Route · ") || toast.hasPrefix("Ruta · ")
+        }
+        XCTAssertTrue(routed, "the route summary toast")
     }
 
     // MARK: Toast channel

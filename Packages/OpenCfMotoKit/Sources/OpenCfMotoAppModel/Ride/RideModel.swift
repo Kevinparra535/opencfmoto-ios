@@ -82,6 +82,13 @@ public final class RideModel {
     /// Foreground pocket mode («Modo bolsillo» / "Pocket mode" on screen): screen kept awake, black
     /// overlay, dash keeps streaming.
     public private(set) var isRideModeActive = false
+    /// ADDITION (deck, docs/spec/deck.md): the landscape companion deck is on screen — a cover like pocket
+    /// mode (never both): big buttons that choose what the dash shows; the screen is kept awake, the dash
+    /// keeps streaming, and the side button still locks the iPhone (the background stream takes over).
+    public private(set) var isDeckActive = false
+    /// ADDITION (deck): the UI's look at the interface orientation, asked when the own dash UI goes live —
+    /// in landscape (a mounted phone) the deck opens instead of the pocket-mode countdown. nil: portrait.
+    @ObservationIgnored public var isInterfaceLandscape: (() -> Bool)?
     /// ADDITION (UI/UX P0, UX-01): the running «Modo bolsillo» offer after a Connect / a Go — pocket
     /// mode starts when it runs out unless the rider taps «Quedarme aquí» (`cancelPocketCountdown()`).
     /// nil when none runs.
@@ -298,6 +305,10 @@ public final class RideModel {
     public func enterRideMode() {
         guard !isRideModeActive else { return }
         endPocketCountdown(reason: "pocket mode turned on")
+        if isDeckActive {
+            isDeckActive = false
+            Log.i("RIDE", "Deck off (pocket mode)")
+        }
         isRideModeActive = true
         Log.i("RIDE", "Pocket mode on (screen kept awake)")
         applyIdleTimer()
@@ -308,6 +319,32 @@ public final class RideModel {
         guard isRideModeActive else { return }
         isRideModeActive = false
         Log.i("RIDE", "Pocket mode off")
+        applyIdleTimer()
+        updateLoops()
+    }
+
+    // MARK: Deck (docs/spec/deck.md)
+
+    /// Opens the landscape deck (the Home button, the deck's own launch, a Connect in landscape). Pocket mode,
+    /// if on, gives way: one cover at a time.
+    public func enterDeck() {
+        guard !isDeckActive else { return }
+        endPocketCountdown(reason: "deck turned on")
+        if isRideModeActive {
+            isRideModeActive = false
+            Log.i("RIDE", "Pocket mode off (deck)")
+        }
+        isDeckActive = true
+        Log.i("RIDE", "Deck on (screen kept awake)")
+        applyIdleTimer()
+        updateLoops()
+    }
+
+    /// Leaves the deck (its 1-s «Salir» hold): back to the phone screens; the dash is not touched.
+    public func exitDeck() {
+        guard isDeckActive else { return }
+        isDeckActive = false
+        Log.i("RIDE", "Deck off")
         applyIdleTimer()
         updateLoops()
     }
@@ -341,6 +378,17 @@ public final class RideModel {
         guard pocketCountdown == nil else { return }
         if let reason = PocketModePolicy.blocker(pocketContext) {
             Log.d("RIDE", "pocket mode not offered (\(trigger.rawValue)): \(reason)")
+            return
+        }
+        // Deck (docs/spec/deck.md): a phone held in landscape is mounted and watched — the dash going live opens
+        // the deck right away (no countdown: it is a screen to use, not a black cover); a Go offers nothing.
+        if isInterfaceLandscape?() == true {
+            if trigger == .connected {
+                Log.i("RIDE", "deck by the dash going live (landscape)")
+                enterDeck()
+            } else {
+                Log.d("RIDE", "pocket mode not offered (\(trigger.rawValue)): the phone is in landscape")
+            }
             return
         }
         let assistive = isAssistiveTechnologyRunning?() == true
@@ -381,7 +429,7 @@ public final class RideModel {
 
     private var pocketContext: PocketModePolicy.Context {
         PocketModePolicy.Context(isEnabled: offersPocketMode, isProjecting: isProjecting,
-                                 isSceneActive: scenePhase == .active, isPocketModeActive: isRideModeActive,
+                                 isSceneActive: scenePhase == .active, isPocketModeActive: isRideModeActive || isDeckActive,
                                  busyReason: pocketBusyReason)
     }
 
@@ -1091,12 +1139,12 @@ public final class RideModel {
     // MARK: - Timers
 
     private func updateLoops() {
-        let dashUI = (sessionActive && !sessionIsMirror) || previewRequests > 0 || isRideModeActive
+        let dashUI = (sessionActive && !sessionIsMirror) || previewRequests > 0 || isRideModeActive || isDeckActive
         if dashUI != isDashUIActive {
             isDashUIActive = dashUI
             onDashActivityChange?(dashUI)
         }
-        let wanted = sessionActive || previewRequests > 0 || isRideModeActive
+        let wanted = sessionActive || previewRequests > 0 || isRideModeActive || isDeckActive
         if wanted, uiTickTask == nil {
             uiTickTask = Task { [weak self] in
                 var n = 0
@@ -1216,10 +1264,10 @@ public final class RideModel {
 
     /// "Keep screen on while projecting" (session-network §11.4) holds only while the dash can be
     /// linked: not while the session is parked waiting for the bike (§11.6, the iOS battery park)
-    /// or sits in an error. Pocket mode (Ride Mode) always keeps the screen awake.
+    /// or sits in an error. Pocket mode (Ride Mode) and the deck always keep the screen awake.
     private func applyIdleTimer() {
         let linked = sessionActive && linkPhase != .waitingForBike && linkPhase != .error
-        let keepAwake = isRideModeActive || (linked && cachedSettings.keepScreenOn)
+        let keepAwake = isRideModeActive || isDeckActive || (linked && cachedSettings.keepScreenOn)
         let system = core.services.system
         if system.isIdleTimerDisabled != keepAwake { system.isIdleTimerDisabled = keepAwake }
     }
@@ -1286,7 +1334,7 @@ public final class RideModel {
         let strings = NavStrings(language: l)
         Log.d("RIDE", "[dash] \(intent)")
         switch intent {
-        case .recenter, .zoomIn, .zoomOut, .toggleFollow, .overview, .openMenu:
+        case .recenter, .zoomIn, .zoomOut, .toggleFollow, .overview, .routeOverview, .openMenu:
             break
         case .toggleCompass, .toggleHeadingUp:
             let up = ui.state.camera.headingUp

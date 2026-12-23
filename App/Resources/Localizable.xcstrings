@@ -371,6 +371,16 @@
         }
       }
     },
+    "All done": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        }
+      }
+    },
     "Allow access to Media & Apple Music": {
       "localizations": {
         "es": {
@@ -467,6 +477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otra app de CFMoto/EasyConnect está usando los puertos de enlace de la moto (10920-10922), así que el tablero se queda en blanco. Ciérrala desde el selector de apps y vuelve a conectar."
+          }
+        }
+      }
+    },
+    "Answer here or on the handlebar": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responde aquí o en el manillar"
           }
         }
       }
@@ -881,6 +901,16 @@
         }
       }
     },
+    "Bike search open — leave the deck to type": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda abierta en la moto — sal del deck para escribir"
+          }
+        }
+      }
+    },
     "Bike search open — press and hold to leave pocket mode, then type your search": {
       "localizations": {
         "es": {
@@ -1127,6 +1157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambiar foto"
+          }
+        }
+      }
+    },
+    "Change the route?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cambiar la ruta?"
           }
         }
       }
@@ -1621,6 +1661,16 @@
         }
       }
     },
+    "Deck": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deck"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "es": {
@@ -1911,6 +1961,26 @@
         }
       }
     },
+    "End route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar ruta"
+          }
+        }
+      }
+    },
+    "End the route?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Terminar la ruta?"
+          }
+        }
+      }
+    },
     "Enter Wi-Fi manually": {
       "localizations": {
         "es": {
@@ -2007,6 +2077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salir del Modo bolsillo"
+          }
+        }
+      }
+    },
+    "Exit the deck": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir del deck"
           }
         }
       }
@@ -2461,6 +2541,16 @@
         }
       }
     },
+    "Go home": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a casa"
+          }
+        }
+      }
+    },
     "Half tank": {
       "localizations": {
         "es": {
@@ -2511,6 +2601,16 @@
         }
       }
     },
+    "Heading up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rumbo arriba"
+          }
+        }
+      }
+    },
     "Hidden": {
       "localizations": {
         "es": {
@@ -2557,6 +2657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detección de pulsación larga"
+          }
+        }
+      }
+    },
+    "Hold to exit": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén para salir"
           }
         }
       }
@@ -2891,6 +3001,16 @@
         }
       }
     },
+    "Keep the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir con la ruta"
+          }
+        }
+      }
+    },
     "Keeps this screen; the dash stays live": {
       "localizations": {
         "es": {
@@ -2937,6 +3057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Horizontal"
+          }
+        }
+      }
+    },
+    "Landscape screen with big buttons to control the dash.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pantalla horizontal con botones grandes para manejar el tablero."
           }
         }
       }
@@ -3601,6 +3731,16 @@
         }
       }
     },
+    "Music": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Música"
+          }
+        }
+      }
+    },
     "Name (e.g. Home)": {
       "localizations": {
         "es": {
@@ -3647,6 +3787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Navegar: %@"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente"
           }
         }
       }
@@ -3817,6 +3967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ninguno: la interfaz usa todo el tablero"
+          }
+        }
+      }
+    },
+    "North up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Norte arriba"
           }
         }
       }
@@ -4301,6 +4461,16 @@
         }
       }
     },
+    "Other route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra ruta"
+          }
+        }
+      }
+    },
     "Pair your bike": {
       "localizations": {
         "es": {
@@ -4391,6 +4561,16 @@
         }
       }
     },
+    "Pause": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa"
+          }
+        }
+      }
+    },
     "Per gallon": {
       "localizations": {
         "es": {
@@ -4457,6 +4637,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Acciones del lugar"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir"
+          }
+        }
+      }
+    },
+    "Pocket": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bolsillo"
           }
         }
       }
@@ -4611,6 +4811,16 @@
         }
       }
     },
+    "Previous": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anterior"
+          }
+        }
+      }
+    },
     "Price (optional)": {
       "localizations": {
         "es": {
@@ -4721,6 +4931,16 @@
         }
       }
     },
+    "Recalculate": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recalcular"
+          }
+        }
+      }
+    },
     "Recenter / Recalc": {
       "localizations": {
         "es": {
@@ -4747,6 +4967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registra la ruta y las estadísticas de cada viaje desde el GPS mientras el tablero muestra el mapa. Los verás en Viajes."
+          }
+        }
+      }
+    },
+    "Record ride": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabar viaje"
           }
         }
       }
@@ -5077,6 +5307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Derecha"
+          }
+        }
+      }
+    },
+    "Route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruta"
           }
         }
       }
@@ -6881,6 +7121,26 @@
         }
       }
     },
+    "Voice muted": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz silenciada"
+          }
+        }
+      }
+    },
+    "Voice on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz activada"
+          }
+        }
+      }
+    },
     "Voice prompts": {
       "localizations": {
         "es": {
@@ -7121,12 +7381,42 @@
         }
       }
     },
+    "Yes, change it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sí, cambiarla"
+          }
+        }
+      }
+    },
+    "Yes, end it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sí, terminarla"
+          }
+        }
+      }
+    },
     "Yes, it's full": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Sí, está lleno"
+          }
+        }
+      }
+    },
+    "You have arrived": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has llegado"
           }
         }
       }
@@ -7297,6 +7587,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zoom %@"
+          }
+        }
+      }
+    },
+    "Zoom in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acercar"
+          }
+        }
+      }
+    },
+    "Zoom out": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alejar"
           }
         }
       }

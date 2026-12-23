@@ -46,6 +46,9 @@ public struct DashUIState: Sendable, Equatable {
     public var puckBearingDeg: Double
     public var menuScroll: Double
     public var searchListScroll: Double
+    /// What the open confirm card asks (`sheet == .confirm`), else nil — the phone deck mirrors the card
+    /// (docs/spec/deck.md).
+    public var confirmKind: DashConfirmKind? = nil
 }
 
 public final class DashUIController: @unchecked Sendable {
@@ -321,7 +324,7 @@ public final class DashUIController: @unchecked Sendable {
         let sc = ensureScene()
         return DashUIState(sheet: sheet, camera: camera, focusedId: focus.focusedId, focusOrder: sc.focusOrder,
                            toast: toast?.text ?? model.toastText, puckBearingDeg: puckBearing, menuScroll: menuScroll,
-                           searchListScroll: searchListScroll)
+                           searchListScroll: searchListScroll, confirmKind: sheet == .confirm ? confirmKind : nil)
     }
 
     /// The map projection of the target camera (nil until positioned): where a running follow
@@ -1154,9 +1157,10 @@ public final class DashUIController: @unchecked Sendable {
             } else {
                 freezeShownCamera() // Free pan: the map stays where it is drawn
             }
-        case .overview:
+        case .overview, .routeOverview:
             cancelEase()
             camera.bumpFreePan(now: now)
+            if intent == .routeOverview { camera.cancelAutoRecenter() } // the deck's «Ruta» is held
             camera.headingUp = false
             camera.resetNorth()
             camera.lastMapBearing = 0

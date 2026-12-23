@@ -138,6 +138,27 @@ Con la moto parada y navegando hacia un destino, con el mando multimedia del tel
 8. **El mapa**: gris claro de día y gris oscuro de noche, con la ruta azul bordeada y la flecha blanca.
    Dinos si se lee bien a pleno sol.
 
+## Deck: el iPhone en horizontal con botones grandes
+
+Con el iPhone en el soporte, en horizontal, y la moto parada:
+
+1. **Se abre solo**: conecta con el iPhone ya en horizontal (sin el bloqueo de rotación). Al verse el
+   mapa en el tablero, el iPhone muestra el deck en vez de la cuenta atrás del modo bolsillo. Con el
+   bloqueo de rotación puesto, ábrelo desde Inicio ▸ **Deck**: gira a horizontal igual.
+2. **Mapa · Ruta · Música** arriba cambia lo que muestra el tablero: «Ruta» con una ruta en marcha
+   enseña la ruta entera y se queda así (no vuelve sola a los 12 s); «Mapa» la vuelve a centrar.
+   Sin ruta, «Ruta» enseña Casa y tus favoritos: cada uno abre la vista previa en el tablero.
+3. **Responde desde el deck**: con una vista previa, **Ir**; con «¿Terminar la ruta?», **Seguir con la
+   ruta** o **Sí, terminarla**; al llegar, **Listo** o **Estacionar aquí**. El tablero debe hacer lo
+   mismo que con el manillar.
+4. **Música**: con Apple Music activado, Anterior / Reproducir / Siguiente; el tablero abre su hoja
+   Música. Si la hoja se cierra sola, el deck vuelve a «Mapa».
+5. **Bloqueo**: la pantalla no se apaga sola con el deck. Bloquea con el botón lateral: el tablero
+   sigue en vivo como siempre. Al desbloquear vuelve el deck.
+6. **Salir**: mantén «Mantén para salir» 1 s. Un toque corto no sale. «Bolsillo» pasa al modo bolsillo.
+7. Dinos si los botones se aciertan con guantes, si algo se lee mal a pleno sol y qué botones
+   cambiarías.
+
 ## Autonomía (combustible)
 
 La moto no le envía a la app ningún dato de gasolina: la app **estima** la autonomía con el tanque de tu
