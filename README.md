@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="App/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" width="96" alt="OpenCfMoto for iOS app icon: a speedometer with a navigation arrow"/>
+<img src="App/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" width="96" alt="RoadTrip app icon: a winding road running into a rising amber sun"/>
 
-# OpenCfMoto for iOS
+# RoadTrip
 
 [![iPhone: TestFlight · probar la beta / try the beta](https://img.shields.io/badge/TestFlight-probar%20la%20beta%20%C2%B7%20try%20the%20beta-0066CC?style=for-the-badge&logo=apple&logoColor=white)](https://testflight.apple.com/join/aWur6hxp)
 
@@ -22,16 +22,16 @@ la moto. Una **alternativa a CarPlay para motos**.
 [![Swift 5.9+ · SwiftUI](https://img.shields.io/badge/Swift-5.9%2B%20%C2%B7%20SwiftUI-F05138?logo=swift&logoColor=white)](https://www.swift.org)
 [![iOS port of OpenCfMoto (Android)](https://img.shields.io/badge/iOS%20port%20of-OpenCfMoto%20%28Android%29-2ea44f)](https://github.com/zanderp/open-cfmoto)
 
-<img src="docs/screenshots/readme/dash-map.png" width="400" alt="The OpenCfMoto map streamed from an iPhone to an 800×384 CFMOTO MotoPlay dash: OpenStreetMap night map, speed, clock and the Apple Music tile with the demo song's cover (demo route)"/>
+<img src="docs/screenshots/readme/dash-map.png" width="400" alt="The RoadTrip map streamed from an iPhone to an 800×384 CFMOTO MotoPlay dash: OpenStreetMap night map, speed, clock and the Apple Music tile with the demo song's cover (demo route)"/>
 <img src="docs/screenshots/readme/dash-apple-music.png" width="400" alt="The Apple Music sheet on the motorcycle dash: demo song, cover, progress and previous / pause / next buttons (demo song)"/>
 <br/>
-<img src="docs/screenshots/readme/phone-home.png" width="170" alt="OpenCfMoto home screen on the iPhone in demo mode"/>
+<img src="docs/screenshots/readme/phone-home.png" width="170" alt="RoadTrip home screen on the iPhone in demo mode"/>
 <img src="docs/screenshots/readme/phone-dash-view.png" width="170" alt="iPhone Dash view with the Apple Music sheet and the handlebar keypad (demo)"/>
 <img src="docs/screenshots/readme/dash-portrait.png" width="312" alt="The same map on the 800×944 portrait dash of a 1000 MT-X, with speed and speed limit (demo route)"/>
 
 <sub>What the app streamed to a simulated dash in CI, and iOS simulator screenshots; demo data only · Map © OpenStreetMap contributors<br/>Lo que la app envió a un tablero simulado en la CI y capturas del simulador de iOS; solo datos de demostración · Mapa © colaboradores de OpenStreetMap</sub>
 
-### [iPhone: TestFlight](https://testflight.apple.com/join/aWur6hxp) · [Install on your iPhone / Instalar en tu iPhone](https://kevinparra535.github.io/opencfmoto-ios/) · [Try it](#try-it) · [Pruébala](#pruebala) · [Credits / Créditos](CREDITS.md) · [English](#opencfmoto-for-ios-english) · [Español](#opencfmoto-para-ios)
+### [iPhone: TestFlight](https://testflight.apple.com/join/aWur6hxp) · [Install on your iPhone / Instalar en tu iPhone](https://kevinparra535.github.io/opencfmoto-ios/) · [Try it](#try-it) · [Pruébala](#pruebala) · [Credits / Créditos](CREDITS.md) · [English](#roadtrip-english) · [Español](#roadtrip-para-iphone)
 
 </div>
 
@@ -41,9 +41,9 @@ la moto. Una **alternativa a CarPlay para motos**.
 
 ---
 
-# OpenCfMoto para iOS
+# RoadTrip para iPhone
 
-**OpenCfMoto para iOS** es una app de iPhone que envía su **propia interfaz de navegación** —mapa,
+**RoadTrip** (antes «OpenCfMoto para iOS») es una app de iPhone que envía su **propia interfaz de navegación** —mapa,
 indicaciones giro a giro, velocidad, límite de velocidad, hora de llegada, reloj y menús— a los
 tableros **Carbit / EasyConnect** de las motos (CFMoto **MotoPlay** y sus hermanos de otras marcas),
 usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift de la app Android
@@ -66,7 +66,7 @@ usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift
 - **Con tu Apple ID gratuito, sin TestFlight:
   [kevinparra535.github.io/opencfmoto-ios](https://kevinparra535.github.io/opencfmoto-ios/#sin-testflight)**.
   Abre esa página en Safari en tu iPhone: eliges la herramienta (SideStore, AltStore Classic o Sideloadly)
-  y, con SideStore o AltStore, un botón le añade la fuente de OpenCfMoto; desde ahí instalas la app con tu
+  y, con SideStore o AltStore, un botón le añade la fuente de RoadTrip; desde ahí instalas la app con tu
   Apple ID gratuito. Es la versión para sideload (`OpenCfMoto-vX.Y.Z-sideload.ipa`, en
   [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases)).
   Te unes tú al Wi-Fi de la moto desde Ajustes (la app te da el nombre y la contraseña, con un botón para
@@ -233,7 +233,7 @@ Sigue la guía paso a paso [docs/PRUEBA-EN-LA-MOTO.md](docs/PRUEBA-EN-LA-MOTO.md
   solo sigue mientras iOS conserve el Wi-Fi, lo que no está garantizado con la pantalla bloqueada.
   **Modo bolsillo** sigue siendo el modo fiable.
 - **Permiso de red local**: iOS lo pide la primera vez que la app busca el tablero; si lo
-  deniegas, actívalo en Ajustes ▸ OpenCfMoto ▸ Red local.
+  deniegas, actívalo en Ajustes ▸ RoadTrip ▸ Red local.
 - **Autonomía**: la app solo ve los km que mide mientras está conectada a la moto. Solo nota que
   rodaste sin ella si la moto aparece a más de ~1 km de donde la vio por última vez (y entonces solo
   suma la línea recta); una vuelta que termina donde empezó, por ejemplo de casa a casa, no se ve.
@@ -319,7 +319,7 @@ Sin cuentas, sin anuncios y sin analítica de uso. El [laboratorio de telemetrí
 es opcional y funciona sin servidores. Las motos, los viajes, las cargas de gasolina y los
 registros se quedan en el iPhone hasta que tú los compartes; las contraseñas Wi-Fi se guardan en el
 llavero y se ocultan en los registros. Las búsquedas, rutas y teselas consultan servicios de
-OpenStreetMap. Con **Apple Music en el tablero**, la canción se lee en el iPhone y OpenCfMoto no la
+OpenStreetMap. Con **Apple Music en el tablero**, la canción se lee en el iPhone y RoadTrip no la
 envía a ningún sitio (ni títulos, ni artistas, ni identificadores de canciones en los registros:
 cada canción aparece con un código que cambia en cada arranque de la app); la portada de las
 canciones en streaming la carga MusicKit de Apple desde los servidores de Apple. Con la beta de
@@ -332,7 +332,7 @@ Todo el detalle, servicio por servicio: [PRIVACY.md](PRIVACY.md).
 ## Preguntas frecuentes
 
 - **¿Funciona con CarPlay?** No. CarPlay solo funciona con unidades certificadas por Apple;
-  OpenCfMoto dibuja su propia interfaz de navegación para el tablero MotoPlay / EasyConnect de la
+  RoadTrip dibuja su propia interfaz de navegación para el tablero MotoPlay / EasyConnect de la
   moto.
 - **¿Puedo ver Google Maps o Waze en el tablero de mi CFMOTO con un iPhone?** Con el modo espejo, sí:
   el tablero muestra toda la pantalla del iPhone, pero sus toques no controlan esas apps (en la versión
@@ -370,9 +370,9 @@ crítica, fija la ruta antes de salir y no manipules el teléfono mientras condu
 
 ---
 
-# OpenCfMoto for iOS (English)
+# RoadTrip (English)
 
-**OpenCfMoto for iOS** is an iPhone app that streams its **own navigation dash UI** — map,
+**RoadTrip** (formerly «OpenCfMoto for iOS») is an iPhone app that streams its **own navigation dash UI** — map,
 turn-by-turn guidance, speed, speed limit, arrival time, clock and menus — to **Carbit /
 EasyConnect** motorcycle dashboards (CFMoto **MotoPlay** and its siblings from other brands) over
 the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
@@ -394,7 +394,7 @@ the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
 - **With your free Apple ID, without TestFlight:
   [kevinparra535.github.io/opencfmoto-ios](https://kevinparra535.github.io/opencfmoto-ios/#without-testflight)**.
   Open that page in Safari on your iPhone: pick an install tool (SideStore, AltStore Classic or
-  Sideloadly) and, with SideStore or AltStore, one button adds the OpenCfMoto source to it; you install the
+  Sideloadly) and, with SideStore or AltStore, one button adds the RoadTrip source to it; you install the
   app from there with your free Apple ID. It is the sideload build (`OpenCfMoto-vX.Y.Z-sideload.ipa`, on
   [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases)).
   You join the bike Wi-Fi yourself in Settings (the app shows the network and the password, with a copy
@@ -552,7 +552,7 @@ no Wi-Fi or dash, and a demo GPS route so you can watch the dash UI on the phone
   Spanish). It does not promise a live map, and the link only lasts as long as iOS keeps the Wi-Fi,
   which is not guaranteed while locked. **Pocket mode** remains the reliable mode.
 - **Local Network permission**: iOS asks for it the first time the app looks for the dash; if you
-  deny it, turn it on in Settings ▸ OpenCfMoto ▸ Local Network.
+  deny it, turn it on in Settings ▸ RoadTrip ▸ Local Network.
 - **Fuel range**: the app only sees the km it measures while it is connected to the bike. It only
   notices a ride without it when the bike turns up more than about 1 km from where it last saw it (and
   then adds only the straight line); a ride that ends where it started, such as home to home, stays
@@ -636,7 +636,7 @@ No accounts, ads or usage analytics. The [local telemetry lab](PRIVACY.md#local-
 is optional and works offline. Bikes, trips, refuels and logs stay on the iPhone until you share
 them; Wi-Fi passwords live in the Keychain and are redacted in logs. Search, routing and map tiles
 query OpenStreetMap services. With **Apple Music on the dash** the song is read on the iPhone and
-OpenCfMoto sends it nowhere (no titles, artists or song ids in logs: each song shows as a code that
+RoadTrip sends it nowhere (no titles, artists or song ids in logs: each song shows as a code that
 changes every time the app starts); the cover of streamed songs is loaded by Apple's MusicKit from
 Apple's servers. With the TestFlight beta, Apple's TestFlight shows us the app's crashes, how often
 you use it, your iPhone model and its iOS version, and any feedback you send us, with details of the
@@ -648,7 +648,7 @@ name or e-mail, unless you type your e-mail in your feedback
 ## FAQ
 
 - **Does it work with CarPlay?** No. CarPlay only works with head units certified by Apple;
-  OpenCfMoto draws its own navigation UI for the bike's MotoPlay / EasyConnect dash.
+  RoadTrip draws its own navigation UI for the bike's MotoPlay / EasyConnect dash.
 - **Can I see Google Maps or Waze on my CFMOTO dash with an iPhone?** With mirror mode, yes: the dash
   shows the whole iPhone screen, but its touches do not control those apps (mirror mode may be
   unavailable in the sideload build).

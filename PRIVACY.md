@@ -3,14 +3,14 @@
 *Español primero · [English below](#english)*
 
 Última actualización: 23 de diciembre de 2026. Esta página describe lo que hace la app de iPhone
-**OpenCfMoto para iOS** según el código de este repositorio: la beta pública de TestFlight, la versión
+**RoadTrip** (antes OpenCfMoto para iOS) según el código de este repositorio: la beta pública de TestFlight, la versión
 para sideload de [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), las copias de
 TestFlight que cada persona compila para sí y las que se compilan con Xcode.
 
 ## En resumen
 
 - **Sin cuentas, anuncios, analítica de uso ni rastreo.** La app no lleva SDK de
-  terceros (ni de analítica ni de publicidad) y OpenCfMoto no tiene servidor propio: la app no nos envía
+  terceros (ni de analítica ni de publicidad) y RoadTrip no tiene servidor propio: la app no nos envía
   nada de tu iPhone. La excepción es TestFlight, de Apple: con la beta pública, TestFlight nos muestra
   los fallos y el uso de la app y los comentarios que envíes, sin tu nombre ni tu correo (salvo el correo
   que escribas en un comentario; ver [Si la instalas con TestFlight](#si-la-instalas-con-testflight)).
@@ -118,7 +118,7 @@ que pide su protocolo: «Apple» y el modelo de tu iPhone (o la marca y el model
 activas «Identificarse como teléfono Android»), un identificador y una clave de firma que la app crea de
 nuevo en cada arranque.
 
-En el modo Espejo («Duplicar toda la pantalla del iPhone»), iOS da a la extensión OpenCfMoto Mirror la
+En el modo Espejo («Duplicar toda la pantalla del iPhone»), iOS da a la extensión RoadTrip Mirror la
 imagen de la pantalla solo mientras dura la transmisión que tú inicias (la extensión no usa el sonido);
 iOS muestra el indicador rojo. La app la envía al tablero por el Wi-Fi de la moto: no se guarda (salvo
 que actives la grabación) ni sale a internet.
@@ -185,11 +185,11 @@ escribes tu correo al enviar un comentario, lo vemos solo en ese comentario. Si 
 correo desde TestFlight, vemos la dirección desde la que lo envías. Lo que Apple hace con estos datos lo
 explica su aviso.
 
-OpenCfMoto no añade nada a esto: la app sigue sin enviarnos datos; esto lo recoge TestFlight, no el
+RoadTrip no añade nada a esto: la app sigue sin enviarnos datos; esto lo recoge TestFlight, no el
 código de la app. Con la versión para sideload o con Xcode no pasa, y en tu propia copia de TestFlight
 (un *fork*) estos datos te llegan a ti, no a nosotros.
 
-Para dejar de compartirlos, sal de la beta: en TestFlight, abre OpenCfMoto, toca «Dejar de probar»
+Para dejar de compartirlos, sal de la beta: en TestFlight, abre RoadTrip (puede aparecer aún como OpenCfMoto), toca «Dejar de probar»
 (*Stop Testing*) y después borra la app. Lo que ya se envió sigue el aviso de privacidad de TestFlight.
 
 ## Contacto
@@ -202,7 +202,7 @@ en el historial del repositorio.
 
 ## English
 
-Last updated: December 23, 2026. This page describes what the **OpenCfMoto for iOS** iPhone app does,
+Last updated: December 23, 2026. This page describes what the **RoadTrip** (formerly OpenCfMoto for iOS) iPhone app does,
 according to the code in this repository: the public TestFlight beta, the sideload build from
 [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), the TestFlight copies each person
 builds for themselves, and builds made with Xcode.
@@ -210,7 +210,7 @@ builds for themselves, and builds made with Xcode.
 ### In short
 
 - **No accounts, ads, usage analytics or tracking.** The app contains no third-party SDKs
-  (no analytics, no advertising), and OpenCfMoto has no server of its own: the app sends us nothing from
+  (no analytics, no advertising), and RoadTrip has no server of its own: the app sends us nothing from
   your iPhone. The exception is Apple's TestFlight: with the public beta, TestFlight shows us the app's
   crashes and usage and the feedback you send, without your name or e-mail (unless you type your e-mail
   in your feedback; see [If you install it with TestFlight](#if-you-install-it-with-testflight)).
@@ -311,7 +311,7 @@ map video (with the song, if you turned on Apple Music on the dash). To link, it
 protocol asks for: "Apple" and your iPhone's model (or an Android phone's brand and model if you turn on
 "Identify as an Android phone"), and an identifier and a signing key the app makes anew at every launch.
 
-In Mirror mode ("Mirror the whole iPhone screen"), iOS gives the OpenCfMoto Mirror extension the screen
+In Mirror mode ("Mirror the whole iPhone screen"), iOS gives the RoadTrip Mirror extension the screen
 image only while the broadcast you start lasts (the extension does not use the sound); iOS shows the red
 indicator. The app sends it to the dash over the bike's Wi-Fi: it is not saved (unless you turn on the
 recording) and never goes to the internet.
@@ -373,11 +373,11 @@ Through the public link we do not see your name or e-mail: App Store Connect sho
 type your e-mail when you send feedback, we see it on that feedback only. If you send feedback by e-mail
 from TestFlight, we see the address you send it from. What Apple does with this data is in its notice.
 
-OpenCfMoto adds nothing to this: the app still sends us no data; TestFlight collects this, not the app's
+RoadTrip adds nothing to this: the app still sends us no data; TestFlight collects this, not the app's
 code. It does not happen with the sideload build or with Xcode, and in your own TestFlight copy (a fork)
 this data reaches you, not us.
 
-To stop sharing it, leave the beta: in TestFlight, open OpenCfMoto, tap Stop Testing, then delete the app.
+To stop sharing it, leave the beta: in TestFlight, open RoadTrip (it may still be listed as OpenCfMoto), tap Stop Testing, then delete the app.
 What was already sent follows Apple's TestFlight privacy notice.
 
 ### Contact

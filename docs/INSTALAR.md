@@ -1,4 +1,4 @@
-# Instalar OpenCfMoto en tu iPhone
+# Instalar RoadTrip en tu iPhone
 
 *Español primero · [English below](#english)*
 
@@ -8,7 +8,7 @@
 > 1. Instala [TestFlight](https://apps.apple.com/app/testflight/id899247664) desde la App Store (es gratis).
 > 2. En el iPhone, abre <https://testflight.apple.com/join/aWur6hxp> y, en TestFlight, toca **Aceptar** y
 >    después **Instalar**.
-> 3. Abre OpenCfMoto.
+> 3. Abre RoadTrip.
 >
 > Es la versión completa, que se une sola al Wi-Fi de la moto, y no necesita computador. Más detalles en
 > [TestFlight: la beta pública](#testflight-la-beta-pública).
@@ -23,9 +23,9 @@
 >    ([paso 4 de la opción 1](#opción-1-sidestore-sin-computador-después-de-instalarla)).
 > 2. En el iPhone, abre <https://kevinparra535.github.io/opencfmoto-ios/> en **Safari** y toca
 >    **«Añadir a SideStore»** o **«Añadir a AltStore»**.
-> 3. Instala OpenCfMoto desde esa fuente.
+> 3. Instala RoadTrip desde esa fuente.
 
-OpenCfMoto no está en la App Store. Hay cuatro formas de instalarla en un iPhone, y una app para Android:
+RoadTrip no está en la App Store. Hay cuatro formas de instalarla en un iPhone, y una app para Android:
 
 | Camino | Para quién | Coste | Wi-Fi de la moto | Dura |
 |---|---|---|---|---|
@@ -40,12 +40,12 @@ tablero sin tablero, con tu GPS real.
 
 ## TestFlight: la beta pública
 
-La forma más fácil de probarla: la versión completa de OpenCfMoto, con la app TestFlight de Apple.
+La forma más fácil de probarla: la versión completa de RoadTrip, con la app TestFlight de Apple.
 
 1. Instala [TestFlight](https://apps.apple.com/app/testflight/id899247664) desde la App Store (es gratis).
 2. En el iPhone, abre <https://testflight.apple.com/join/aWur6hxp> y, en TestFlight, toca **Aceptar** y
    después **Instalar**.
-3. Abre OpenCfMoto: permite la ubicación, la cámara y la red local, escanea el QR del tablero
+3. Abre RoadTrip: permite la ubicación, la cámara y la red local, escanea el QR del tablero
    (**Inicio ▸ Escanear**) y toca **Conectar**.
 
 - **Necesitas** un iPhone con **iOS 17** o posterior. Ni computador ni Modo de desarrollador.
@@ -57,10 +57,10 @@ La forma más fácil de probarla: la versión completa de OpenCfMoto, con la app
   caduca antes de que salga una nueva, la app no abre hasta entonces (mientras tanto, puedes usar la
   [opción A](#a-ipa-de-prueba-con-tu-apple-id-gratuito)).
 - **Es una beta:** puede tener fallos. Envía tus comentarios desde TestFlight o con una captura de
-  pantalla hecha en OpenCfMoto.
+  pantalla hecha en RoadTrip.
 - **Si la beta está llena** (TestFlight dice que está llena o que no acepta a nadie más), usa la
   [opción A](#a-ipa-de-prueba-con-tu-apple-id-gratuito).
-- **Para salir de la beta:** en TestFlight, abre OpenCfMoto, toca **Dejar de probar** (*Stop Testing*) y
+- **Para salir de la beta:** en TestFlight, abre RoadTrip (puede aparecer aún como OpenCfMoto), toca **Dejar de probar** (*Stop Testing*) y
   después borra la app.
 - **Privacidad:** TestFlight (de Apple) nos muestra los fallos y el uso de la app y los comentarios que
   envíes; con el enlace público, sin tu nombre ni tu correo, salvo el correo que escribas en un
@@ -114,7 +114,7 @@ iPhone. Es la variante «free» de la app: la misma, salvo que no puede unirse s
   necesitas una vez (y otra vez si caduca su *pairing file*, por ejemplo tras actualizar iOS); con
   AltStore, para instalarla y, si no usas Remote AltServer, para renovar; con Sideloadly, cada semana.
 - Un **Apple ID gratuito**. Mejor uno secundario, solo para esto, con la verificación en dos pasos
-  activada. OpenCfMoto nunca te pide tu Apple ID: solo lo usa la herramienta de instalación, para
+  activada. RoadTrip nunca te pide tu Apple ID: solo lo usa la herramienta de instalación, para
   firmar la app a tu nombre.
 - Descarga el IPA **solo** desde la página de
   [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases) de este repositorio y
@@ -145,7 +145,7 @@ iPhone. Es la variante «free» de la app: la misma, salvo que no puede unirse s
    https://github.com/Kevinparra535/opencfmoto-ios/releases/latest/download/altstore-source.json
    ```
 
-   Después instala OpenCfMoto desde esa fuente. También puedes ir a *My Apps* ▸ **+** y elegir el
+   Después instala RoadTrip desde esa fuente. También puedes ir a *My Apps* ▸ **+** y elegir el
    `.ipa` que descargaste.
 6. Cada 7 días, con Wi-Fi (no con datos móviles), antes de que caduque: conecta LocalDevVPN y pulsa
    SideStore ▸ *My Apps* ▸ **Refresh All**.
@@ -160,7 +160,7 @@ iPhone. Es la variante «free» de la app: la misma, salvo que no puede unirse s
 3. Activa el Modo de desarrollador y confía en tu Apple ID, como en la opción 1 (paso 4).
 4. En el iPhone, abre <https://kevinparra535.github.io/opencfmoto-ios/> en **Safari** y toca
    **«Añadir a AltStore»** (o, en AltStore, ve a *Browse* o *Sources* ▸ **+** y pega la misma
-   dirección de la opción 1). Después instala OpenCfMoto desde esa fuente (con AltServer abierto en
+   dirección de la opción 1). Después instala RoadTrip desde esa fuente (con AltServer abierto en
    el computador, en el mismo Wi-Fi, o con Remote AltServer). También puedes ir a *My Apps* ▸ **+** y
    elegir el `.ipa`.
 5. AltStore renueva las apps sola mientras el computador con AltServer está encendido en el mismo
@@ -177,9 +177,9 @@ iPhone. Es la variante «free» de la app: la misma, salvo que no puede unirse s
 4. Repite la instalación cada 7 días, con el mismo Apple ID.
 
 Si la herramienta te ofrece quitar las extensiones de la app, di que no si quieres probar el modo
-espejo: la extensión «OpenCfMoto Mirror» es la que duplica la pantalla.
+espejo: la extensión «RoadTrip Mirror» es la que duplica la pantalla.
 
-### Al abrir OpenCfMoto
+### Al abrir RoadTrip
 
 1. Permite la **ubicación** («Al usar la app», con ubicación exacta), la **cámara** (para el QR) y la
    **red local** (cuando conectes con la moto). Sin ellos la app no puede hablar con el tablero ni
@@ -188,7 +188,7 @@ espejo: la extensión «OpenCfMoto Mirror» es la que duplica la pantalla.
 3. Pulsa **Conectar**. Esta versión no puede unirse sola al Wi-Fi de la moto, así que te muestra el
    nombre de la red y la contraseña. Toca el botón de copiar junto a la contraseña (la copia dura
    2 minutos), abre **Ajustes ▸ Wi-Fi**, elige la red de la moto, pega la contraseña y vuelve a
-   OpenCfMoto: sigue sola, o toca **«Ya me he conectado»**. Si el iPhone sigue en el Wi-Fi de casa
+   RoadTrip: sigue sola, o toca **«Ya me he conectado»**. Si el iPhone sigue en el Wi-Fi de casa
    y la app no te muestra la red de la moto, únete tú primero: la contraseña está en **Garaje ▸ tu
    moto**.
 
@@ -205,11 +205,11 @@ ruta antes de salir.
 - **El modo espejo puede no estar disponible.** Con SideStore y AltStore debería funcionar si
   conservas la extensión: al firmar cambian el nombre del App Group que comparten la app y la
   extensión, y esta versión lo detecta. Con Sideloadly no está comprobado. El modo normal (el mapa de
-  OpenCfMoto en el tablero) no depende de esto.
+  RoadTrip en el tablero) no depende de esto.
 - **Caduca a los 7 días** si no la renuevas, como toda app firmada con un Apple ID gratuito.
 - Con un Apple ID gratuito caben **como máximo 3 apps** instaladas así en el iPhone (SideStore o
   AltStore cuentan como una), y se pueden registrar 10 identificadores de app cada 7 días
-  (OpenCfMoto usa 2: la app y la extensión de espejo).
+  (RoadTrip usa 2: la app y la extensión de espejo).
 - Si cambias de Apple ID, vuelve a escanear el QR de la moto: las contraseñas guardadas van ligadas
   a la firma.
 
@@ -262,7 +262,7 @@ Pasos:
 2. Sigue [TESTFLIGHT.md](TESTFLIGHT.md): la clave de la API de App Store Connect (de administrador) y
    sus 3 secretos, «Solo preparar», el App Group en los 2 identificadores, la app en App Store Connect,
    y después *Run workflow*.
-3. Instala OpenCfMoto con la app TestFlight, con el mismo Apple ID de tu cuenta de desarrollador.
+3. Instala RoadTrip con la app TestFlight, con el mismo Apple ID de tu cuenta de desarrollador.
 
 Esa copia es solo para ti (pruebas internas de TestFlight).
 
@@ -282,7 +282,7 @@ página y sigue su README, también para Android Auto. Aquí no se publican APK:
 
 ## Licencia y código fuente
 
-OpenCfMoto para iOS es software libre bajo la **GNU AGPL v3 o posterior** ([LICENSE](../LICENSE),
+RoadTrip es software libre bajo la **GNU AGPL v3 o posterior** ([LICENSE](../LICENSE),
 [NOTICE](../NOTICE)), y se ofrece **sin ninguna garantía**. Es un port de OpenCfMoto (Android), de
 Alexandru Popa (zanderp) y la comunidad open-cfmoto.
 
@@ -312,7 +312,7 @@ dentro del IPA. Ese código sigue disponible mientras se ofrezca el IPA. Si modi
 > 1. Install [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store (it is free).
 > 2. On the iPhone, open <https://testflight.apple.com/join/aWur6hxp> and, in TestFlight, tap **Accept**,
 >    then **Install**.
-> 3. Open OpenCfMoto.
+> 3. Open RoadTrip.
 >
 > It is the full version, which joins the bike Wi-Fi by itself, and it needs no computer. More in
 > [TestFlight: the public beta](#testflight-the-public-beta).
@@ -327,9 +327,9 @@ dentro del IPA. Ese código sigue disponible mientras se ofrezca el IPA. Si modi
 > 2. On the iPhone, open <https://kevinparra535.github.io/opencfmoto-ios/> in **Safari** and tap
 >    **"Add to SideStore"** or **"Add to AltStore"** (the buttons also say «Añadir a SideStore» /
 >    «Añadir a AltStore»).
-> 3. Install OpenCfMoto from that source.
+> 3. Install RoadTrip from that source.
 
-OpenCfMoto is not on the App Store. There are four ways to install it on an iPhone, and an app for
+RoadTrip is not on the App Store. There are four ways to install it on an iPhone, and an app for
 Android:
 
 | Path | For | Cost | Bike Wi-Fi | Lasts |
@@ -345,12 +345,12 @@ GPS.
 
 ### TestFlight: the public beta
 
-The easiest way to try it: the full version of OpenCfMoto, with Apple's TestFlight app.
+The easiest way to try it: the full version of RoadTrip, with Apple's TestFlight app.
 
 1. Install [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store (it is free).
 2. On the iPhone, open <https://testflight.apple.com/join/aWur6hxp> and, in TestFlight, tap **Accept**,
    then **Install**.
-3. Open OpenCfMoto: allow Location, the Camera and the Local Network, scan the dash QR (**Home ▸ Scan**)
+3. Open RoadTrip: allow Location, the Camera and the Local Network, scan the dash QR (**Home ▸ Scan**)
    and tap **Connect**.
 
 - **You need** an iPhone with **iOS 17** or later. No computer, no Developer Mode.
@@ -362,10 +362,10 @@ The easiest way to try it: the full version of OpenCfMoto, with Apple's TestFlig
   before a new one is out, the app will not open until then (meanwhile, you can use
   [option A](#a-sideload-ipa-with-your-free-apple-id)).
 - **It is a beta:** expect bugs. Send your feedback from TestFlight, or with a screenshot taken in
-  OpenCfMoto.
+  RoadTrip.
 - **If the beta is full** (TestFlight says it is full or not accepting anyone else), use
   [option A](#a-sideload-ipa-with-your-free-apple-id).
-- **To leave the beta:** in TestFlight, open OpenCfMoto, tap **Stop Testing**, then delete the app.
+- **To leave the beta:** in TestFlight, open RoadTrip (it may still be listed as OpenCfMoto), tap **Stop Testing**, then delete the app.
 - **Privacy:** Apple's TestFlight shows us the app's crashes and usage and the feedback you send; through
   the public link, without your name or e-mail, unless you type your e-mail in your feedback. Details:
   [PRIVACY.md](../PRIVACY.md#if-you-install-it-with-testflight).
@@ -415,7 +415,7 @@ app's "free" flavour: the same app, except that it cannot join Wi-Fi networks by
   SideStore (and again if its *pairing file* expires, for example after an iOS update); with AltStore,
   to install it and, unless you use Remote AltServer, to refresh; and every week with Sideloadly.
 - A **free Apple ID**. A secondary one, just for this, with two-factor authentication, is best.
-  OpenCfMoto never asks for your Apple ID: only the install tool uses it, to sign the app for you.
+  RoadTrip never asks for your Apple ID: only the install tool uses it, to sign the app for you.
 - Download the IPA **only** from this repository's
   [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases) page, and
   [check its SHA-256](#check-the-sha-256) before installing it.
@@ -443,7 +443,7 @@ app's "free" flavour: the same app, except that it cannot join Wi-Fi networks by
    https://github.com/Kevinparra535/opencfmoto-ios/releases/latest/download/altstore-source.json
    ```
 
-   Then install OpenCfMoto from that source. You can also go to *My Apps* ▸ **+** and pick the `.ipa`
+   Then install RoadTrip from that source. You can also go to *My Apps* ▸ **+** and pick the `.ipa`
    you downloaded.
 6. Every 7 days, on Wi-Fi (not mobile data), before it expires: connect LocalDevVPN and tap SideStore ▸
    *My Apps* ▸ **Refresh All**.
@@ -458,7 +458,7 @@ app's "free" flavour: the same app, except that it cannot join Wi-Fi networks by
 3. Turn on Developer Mode and trust your Apple ID, as in option 1 (step 4).
 4. On the iPhone, open <https://kevinparra535.github.io/opencfmoto-ios/> in **Safari** and tap
    **"Add to AltStore"** (or, in AltStore, go to *Browse* or *Sources* ▸ **+** and paste the same
-   address as in option 1). Then install OpenCfMoto from that source (with AltServer running on the
+   address as in option 1). Then install RoadTrip from that source (with AltServer running on the
    computer on the same Wi-Fi, or with Remote AltServer). You can also go to *My Apps* ▸ **+** and pick
    the `.ipa`.
 5. AltStore refreshes its apps by itself while the computer running AltServer is on the same Wi-Fi.
@@ -475,7 +475,7 @@ app's "free" flavour: the same app, except that it cannot join Wi-Fi networks by
 4. Install it again every 7 days, with the same Apple ID.
 
 If a tool offers to remove the app's extensions, say no if you want to try mirror mode: the
-"OpenCfMoto Mirror" extension is the one that mirrors the screen.
+"RoadTrip Mirror" extension is the one that mirrors the screen.
 
 #### First run
 
@@ -485,7 +485,7 @@ If a tool offers to remove the app's extensions, say no if you want to try mirro
 2. Pair your bike: **Home ▸ Scan** and point the camera at the dash QR.
 3. Tap **Connect**. This build cannot join the bike Wi-Fi by itself, so it shows the network name and
    the password. Tap the copy button next to the password (the copy lasts 2 minutes), open
-   **Settings ▸ Wi-Fi**, pick the bike's network, paste the password and come back to OpenCfMoto: it
+   **Settings ▸ Wi-Fi**, pick the bike's network, paste the password and come back to RoadTrip: it
    carries on by itself, or tap **"I've joined"**. If your iPhone is still on your home Wi-Fi and the
    app does not show the bike's network, join it yourself first: the password is in **Garage ▸ your
    bike**.
@@ -502,11 +502,11 @@ table the sideload row applies: you join the Wi-Fi yourself, as above). Set the 
   only). The app recognises the bike's network by its address.
 - **Mirror mode may be unavailable.** With SideStore and AltStore it should work if you keep the
   extension: they rename the App Group the app and the extension share when they sign them, and this
-  build follows the new name. With Sideloadly it is untested. Normal mode (the OpenCfMoto map on the
+  build follows the new name. With Sideloadly it is untested. Normal mode (the RoadTrip map on the
   dash) does not depend on it.
 - **It expires after 7 days** unless refreshed, like every app signed with a free Apple ID.
 - A free Apple ID fits **at most 3 apps** installed this way on the iPhone (SideStore or AltStore counts
-  as one), and can register 10 app identifiers every 7 days (OpenCfMoto uses 2: the app and the mirror
+  as one), and can register 10 app identifiers every 7 days (RoadTrip uses 2: the app and the mirror
   extension).
 - If you switch Apple ID, scan the bike's QR again: saved passwords are tied to the signature.
 
@@ -558,7 +558,7 @@ Steps:
 2. Follow [TESTFLIGHT.md](TESTFLIGHT.md#english): the App Store Connect API key (Admin) and its 3
    secrets, "Solo preparar" (setup only), the App Group on both identifiers, the app record in App Store
    Connect, then *Run workflow*.
-3. Install OpenCfMoto with the TestFlight app, signed in with your developer account's Apple ID.
+3. Install RoadTrip with the TestFlight app, signed in with your developer account's Apple ID.
 
 That copy is for you only (TestFlight internal testing).
 
@@ -578,7 +578,7 @@ page and follow its README, Android Auto included. No APKs are published here: a
 
 ### License and source code
 
-OpenCfMoto for iOS is free software under the **GNU AGPL v3 or later** ([LICENSE](../LICENSE),
+RoadTrip is free software under the **GNU AGPL v3 or later** ([LICENSE](../LICENSE),
 [NOTICE](../NOTICE)), and comes with **no warranty**. It is a port of OpenCfMoto (Android) by
 Alexandru Popa (zanderp) and the open-cfmoto community.
 
