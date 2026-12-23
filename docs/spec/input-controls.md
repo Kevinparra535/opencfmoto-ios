@@ -686,6 +686,9 @@ dash UI is driven by handlebar actions exactly like this **[PROP]**.
 | Menu panel visible | `gpx_end`, `gpx_park`, `gpx_go_home`, `gpx_set_home`, `gpx_recalc`, `gpx_record`, `gpx_create_circuit`, `gpx_follow`, `gpx_north`, `gpx_mute`, `gpx_zoom_out`, `gpx_zoom_in`, `gpx_menu_close` |
 | Otherwise (map) | `gpx_end_bar` (if the bottom HUD is visible); `gpx_search_pill` + `gpx_pill_circuit` (if the pill is visible); `gpx_btn_recenter`, `gpx_btn_overview`, `gpx_btn_zoom_in`, `gpx_btn_zoom_out`, `gpx_btn_mute`, `gpx_btn_north`, `gpx_open_menu` (gone ones are skipped). `gpx_pill_lap` is in **no** list, so the lap timer cannot be reached from the handlebar. iOS should add it **[PROP]**. |
 
+iOS addition: while the phone deck is up the map row is empty and the map shows none of those buttons;
+the first ★ / arrow / knob press only brings them back for 8 s (docs/spec/deck.md «A dash without buttons»).
+
 - `ensureFocus(prefer)` (`:2035-2055`):
   - If the list is empty, clear the ring.
   - `"go"` focuses `gpx_preview_go` if it is in the list; `"end"` focuses `gpx_end_bar` if present.

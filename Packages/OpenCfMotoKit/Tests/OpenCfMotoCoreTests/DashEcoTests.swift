@@ -9,8 +9,11 @@ import XCTest
 final class DashEcoTests: XCTestCase {
     private typealias F = DashFixtures
 
+    /// The ecosystem's drawing alone: the map keeps its buttons (their hiding is DashDeckQuietMapTests').
     private func list(_ m: DashModel, now: TimeInterval) -> DashDisplayList {
-        let ui = DashUIController()
+        var o = DashUIController.Options()
+        o.deckHidesMapButtonsAfter = nil
+        let ui = DashUIController(options: o)
         ui.update(m)
         return ui.displayList(now: now)
     }

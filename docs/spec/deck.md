@@ -87,6 +87,23 @@ On the dash (`DashEco`), only what helps:
 None of it shows while a dash sheet is open; without a deck and with nothing ahead the dash is exactly
 as before (the existing snapshots are unchanged).
 
+## A dash without buttons
+
+The map's buttons are on the phone while the deck is up (`DashEco.deckLinked`), so the dash hides them:
+the search pill with Circuit / Lap, the column of Recenter, +, −, compass and menu, and the
+now-playing tile. The map, the turn card, the trip numbers, the speed chip, the clock, the map credit
+and the ecosystem's cards stay. (`DashUIController.Options.deckHidesMapButtonsAfter`, 8 s.)
+
+- **The handlebar still works.** The first press of ★, ◀ ▶ ▲ ▼ or the knob only brings the buttons
+  back, with the knob on the usual item (Recenter while navigating): nothing the rider cannot see is
+  pressed. They go again 8 s after the last press.
+- HOME still opens the menu and the assistant key the search; BACK still cancels a preview.
+- A touch (touch dashes) brings them back when it ends: the tap itself only hits what was on screen.
+- Cards keep their buttons: the route preview, the arrival card and the confirm card answer at once.
+- Without the deck, or with the option off, the map is the same as before.
+
+Snapshots: `docs/screenshots/dash/land-deck-quiet.png`, `land-deck-quiet-nav.png`, `land-deck-peek-nav.png`.
+
 ## The pause
 
 When the bike is switched off at a stop on the way (`TripContinuityModel`), the deck turns into the

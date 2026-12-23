@@ -493,6 +493,24 @@ final class DashSnapshotTests: XCTestCase {
 
     // MARK: The deck ⇄ dash ecosystem (DashEco)
 
+    // MARK: A dash without buttons while the deck is up (docs/spec/deck.md «A dash without buttons»)
+
+    func testDeckQuietMap() {
+        var free = music(DashFixtures.freeRide())
+        free.eco = DashEco(deckLinked: true)
+        let quiet = frame(free, now: musicNow)
+        XCTAssertFalse(quiet.hitRegions.contains { ["pill", "fab.menu", "music.tile"].contains($0.id) })
+        assertHas(quiet, ["clock", "speed.chip"])
+        snapshot("land-deck-quiet", quiet)
+        var nav = music(DashFixtures.navigating())
+        nav.eco = DashEco(deckLinked: true)
+        snapshot("land-deck-quiet-nav", frame(nav, now: musicNow))
+        // One handlebar press brings them back for 8 s, on the usual item (Recenter while navigating).
+        let peek = frame(nav, now: musicNow) { ui in _ = ui.handle(.key(.right), now: self.musicNow) }
+        assertHas(peek, ["fab.recenter", "fab.menu", "music.tile"])
+        snapshot("land-deck-peek-nav", peek)
+    }
+
     private func eco(_ e: DashEco, _ canvas: DashSize = DashFixtures.land) -> DashModel {
         var m = DashFixtures.navigating(canvas)
         m.language = .es
