@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ along the route · %@ detour": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A %@ por la ruta · desvío de %@"
+          }
+        }
+      }
+    },
+    "%@ along the route · on the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A %@ por la ruta · sobre la ruta"
+          }
+        }
+      }
+    },
     "%@ lines": {
       "localizations": {
         "es": {
@@ -427,6 +447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lee también los ▲/▼ del tablero vigilando el volumen del teléfono. Cada pulsación cambia de verdad el volumen y muestra el indicador de volumen."
+          }
+        }
+      }
+    },
+    "Also: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También: %@"
           }
         }
       }
@@ -1517,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo conectar al Wi-Fi de la moto"
+          }
+        }
+      }
+    },
+    "Couldn't look for fuel stations. Check the internet connection.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron buscar gasolineras. Revisa la conexión a internet."
           }
         }
       }
@@ -3481,6 +3521,16 @@
         }
       }
     },
+    "Looking for fuel stations on the route…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando gasolineras en la ruta…"
+          }
+        }
+      }
+    },
     "Lost the bike link": {
       "localizations": {
         "es": {
@@ -3597,6 +3647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mapa, búsqueda, rutas y tracks GPX en el tablero"
+          }
+        }
+      }
+    },
+    "Map, speed limits and fuel stations along the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa, límites de velocidad y estaciones a lo largo de la ruta"
           }
         }
       }
@@ -3991,6 +4051,16 @@
         }
       }
     },
+    "No fuel station known on the route before the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay gasolineras conocidas en la ruta antes de la reserva"
+          }
+        }
+      }
+    },
     "No log lines yet.": {
       "localizations": {
         "es": {
@@ -4057,6 +4127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin resultados"
+          }
+        }
+      }
+    },
+    "No station known closer to the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay otra gasolinera conocida más cerca de la reserva"
           }
         }
       }
@@ -4467,6 +4547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estacionamiento"
+          }
+        }
+      }
+    },
+    "Part of the trip is saved · retrying": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte del viaje está guardada · reintentando"
           }
         }
       }
@@ -4901,6 +4991,16 @@
         }
       }
     },
+    "Ready to ride with no signal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo para rodar sin señal"
+          }
+        }
+      }
+    },
     "Recalculate": {
       "localizations": {
         "es": {
@@ -4987,6 +5087,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "La app se recuperó de un cierre inesperado"
+          }
+        }
+      }
+    },
+    "Refuel at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga en %@"
+          }
+        }
+      }
+    },
+    "Refuel early at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga antes en %@"
           }
         }
       }
@@ -5617,6 +5737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guarda los primeros 600 fotogramas enviados al tablero (H.264 sin procesar) para un informe de problemas."
+          }
+        }
+      }
+    },
+    "Saving the trip for offline use…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardando el viaje para usarlo sin señal…"
           }
         }
       }
@@ -6281,6 +6411,16 @@
         }
       }
     },
+    "Speed limits and stations saved. The map isn't: OpenStreetMap's servers don't allow downloading ahead.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límites de velocidad y estaciones guardados. El mapa no: los servidores de OpenStreetMap no permiten descargarlo por adelantado."
+          }
+        }
+      }
+    },
     "Start 5-minute capture": {
       "localizations": {
         "es": {
@@ -6717,6 +6857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se descartan la distancia y el tiempo grabados hasta ahora. No se guarda nada."
+          }
+        }
+      }
+    },
+    "The last one known before the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La última conocida antes de la reserva"
           }
         }
       }
@@ -7601,6 +7751,16 @@
         }
       }
     },
+    "Without coverage, the map shows what was saved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin cobertura, el mapa muestra lo guardado"
+          }
+        }
+      }
+    },
     "Without liters or a level, the range waits for your next full tank.": {
       "localizations": {
         "es": {
@@ -7847,6 +8007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alejar"
+          }
+        }
+      }
+    },
+    "a fuel station": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "una gasolinera"
           }
         }
       }

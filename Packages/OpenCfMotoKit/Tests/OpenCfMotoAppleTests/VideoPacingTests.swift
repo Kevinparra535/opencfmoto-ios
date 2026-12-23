@@ -99,7 +99,12 @@ final class VideoPacingTests: XCTestCase {
         _ = await q.next(timeout: 0.1)
         let start = Date()
         let r = await FramePull.next(from: q, timeout: 0.3) { q.lastKeyframe }
-        XCTAssertLessThan(Date().timeIntervalSince(start), 0.3, "must answer within the caller's timeout")
+        // The contract: the queue is waited on for the timeout minus the margin, so the answer comes before the
+        // caller gives up. The wall clock only checks that nothing waits much longer than that: a loaded CI
+        // runner can overshoot a 150 ms sleep by a few ms (0.301 s seen), which says nothing about the code.
+        XCTAssertEqual(FramePull.queueWait(for: 0.3), 0.3 - FramePull.safetyMargin, accuracy: 1e-9)
+        XCTAssertLessThan(FramePull.queueWait(for: 0.3), 0.3, "must answer within the caller's timeout")
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.3 + FramePull.safetyMargin, "no wait past the queue wait + slack")
         XCTAssertEqual(r.frame?.sequence, 1)
         XCTAssertTrue(r.usedFallback)
         XCTAssertTrue(q.isGateClosed, "next live frame must be an IDR")

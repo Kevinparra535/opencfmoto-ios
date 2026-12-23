@@ -40,6 +40,12 @@ public final class AppModel {
     public let navigation: NavigationModel
     /// Fuel MVP «Combustible»: range estimate, refuel log, «¿Cuál es tu moto?».
     public let fuel: FuelModel
+    /// Fuel step 1: where to refuel on the route on screen.
+    public let refuel: RefuelPlanModel
+    /// Trip continuity (§15): the trip survives the bike being switched off and iOS ending the app.
+    public let continuity: TripContinuityModel
+    /// The trip pack (§15): map, speed limits and stations along the route, stored when navigation starts.
+    public let tripPack: TripPackModel
     public let controls: ControlsModel
     /// Apple Music on the dash (iOS addition).
     public let music: MusicModel
@@ -85,6 +91,10 @@ public final class AppModel {
         trips = TripsModel(core: core)
         navigation = NavigationModel(core: core)
         fuel = FuelModel(core: core, garage: garage, settings: settings, navigation: navigation)
+        refuel = RefuelPlanModel(core: core, fuel: fuel, navigation: navigation)
+        continuity = TripContinuityModel(core: core, navigation: navigation)
+        tripPack = TripPackModel(core: core, navigation: navigation)
+        tripPack.refuel = refuel
         controls = ControlsModel(core: core, settings: settings)
         music = MusicModel(core: core)
         ride = RideModel(core: core, settings: settings, navigation: navigation, trips: trips)
@@ -118,6 +128,7 @@ public final class AppModel {
         // Exports of a previous run (trip GPX, logs, settings / map packs) are not needed any more.
         let purged = LogicData.purgeExports(in: core.services.files.exportsDirectory, olderThan: 0)
         if purged > 0 { Log.i("APP", "removed \(purged) old share export(s)") }
+        continuity.start() // a trip saved before iOS ended the app comes back before the dash does
         Log.i("APP", "Ready. Tap Connect to project the map to your dash.")
         if permissions.hasCompletedOnboarding { connection.maybeAutoConnect() }
     }
@@ -128,6 +139,7 @@ public final class AppModel {
         connection.scenePhaseChanged(phase)
         music.scenePhaseChanged(phase)
         fuel.scenePhaseChanged(phase)
+        continuity.scenePhaseChanged(phase)
         if phase == .background {
             // A jetsam kill or a force-quit from here on must not lose the ride log (review SPEC:CL-6).
             logs.persistSession()
@@ -295,7 +307,19 @@ public final class AppModel {
     /// session bike, the live CLIENT_INFO for «¿Cuál es tu moto?», the moving lock, the dash alert and removal.
     private func wireFuel() {
         let fuel = self.fuel
-        ride.onLocationFix = { [weak fuel] fix in fuel?.ingest(fix) }
+        let continuity = self.continuity
+        ride.onLocationFix = { [weak fuel, weak continuity] fix in
+            fuel?.ingest(fix)
+            continuity?.ingest(fix)
+        }
+        fuel.onCurrentChange = { [weak refuel] in refuel?.refresh() }
+        navigation.onSnapshotChange = { [weak refuel, weak continuity, weak tripPack] in
+            refuel?.refresh()
+            continuity?.snapshotChanged()
+            tripPack?.snapshotChanged()
+        }
+        connection.onDashLinkChange = { [weak continuity] state in continuity?.linkChanged(state) }
+        continuity.lastFixProvider = { [weak ride] in ride?.lastFix }
         fuel.sessionBikeProvider = { [weak connection] in connection?.sessionBikeId }
         fuel.isCountableProvider = { [weak connection] in connection?.isFuelCountable ?? false }
         connection.onFuelCountableChange = { [weak fuel] on in fuel?.countableChanged(on) }

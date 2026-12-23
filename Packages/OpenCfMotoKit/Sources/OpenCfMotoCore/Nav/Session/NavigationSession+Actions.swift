@@ -39,6 +39,7 @@ extension NavigationSession {
             let str = strings
             let name = (displayName?.isNavBlank == false ? displayName! : (track.name.isNavBlank ? "GPX" : track.name))
             s.mode = .gpx(name: name)
+            s.pausedSince = nil
             s.trackName = name
             s.destination = nil
             s.gpxTrack = track
@@ -83,6 +84,66 @@ extension NavigationSession {
     /// Navigates to `place` immediately (no preview), e.g. a handlebar saved-place slot.
     public func navigate(to place: Place) {
         mutate { startNavigationLocked(to: place, cached: nil) }
+    }
+
+    // MARK: - Trip continuity (§15)
+
+    /// The bike was switched off at a stop: guidance pauses (no voice, reroute or arrival while the rider walks
+    /// around) and keeps the route. No-op outside navigation or when already paused.
+    public func pauseGuidance() {
+        mutate {
+            guard s.mode.isNavigating, s.pausedSince == nil else { return }
+            s.pausedSince = clock.now()
+            s.offRouteSince = nil
+            Log.i("NAV", "[GPX] guidance paused (bike off)")
+            s.dirty = true
+        }
+    }
+
+    /// The bike is back: guidance goes on from the last fix («Seguimos a …» when `announce`). Off the route,
+    /// the usual 8 s rule reroutes. No-op when not paused.
+    public func resumeGuidance(announce: Bool = true) {
+        mutate {
+            guard let since = s.pausedSince else { return }
+            s.pausedSince = nil
+            s.offRouteSince = nil
+            Log.i("NAV", "[GPX] guidance resumed after \(Int(clock.now() - since)) s")
+            guard s.mode.isNavigating else { return }
+            if announce { speakLocked(.resumingTo(s.destination?.name ?? s.trackName)) }
+            if let fix = s.lastFix { refreshNavigationLocked(fix: fix) }
+            s.dirty = true
+        }
+    }
+
+    /// Resumes a saved trip (after iOS ended the app during a stop) with its own route: nothing is asked of a
+    /// server unless the rider is off it. A place without a saved route requests one as `navigate(to:)` does.
+    /// `paused`: the bike is still off — the trip comes back silent and paused (`resumeGuidance` announces it).
+    public func resumeTrip(_ trip: ActiveTrip, paused: Bool = false) {
+        switch trip.target {
+        case let .place(place):
+            mutate {
+                let mark = s.outEffects.count
+                startNavigationLocked(to: place, cached: trip.route, resuming: true)
+                if paused {
+                    // Silent: the rider is away from the bike. Keep the effects queued before this call.
+                    let added = s.outEffects[mark...].filter { if case .speak = $0 { return false } else { return true } }
+                    s.outEffects.removeSubrange(mark...)
+                    s.outEffects += added
+                    s.pausedSince = clock.now()
+                }
+            }
+        case let .track(track):
+            loadGpx(track, displayName: track.name, recordHistory: false)
+            mutate {
+                if paused {
+                    s.pausedSince = clock.now()
+                } else {
+                    speakLocked(.resumingTo(s.trackName))
+                }
+                s.dirty = true
+            }
+        }
+        Log.i("NAV", "[GPX] saved trip resumed\(paused ? " (paused: bike off)" : "")")
     }
 
     /// The text title Android showed for the session ("Free ride", "→ <dest>", "<track> · <km> · ↑<ascent>").
@@ -202,15 +263,18 @@ extension NavigationSession {
         }
     }
 
-    func startNavigationLocked(to place: Place, cached: Route?) {
+    func startNavigationLocked(to place: Place, cached: Route?, resuming: Bool = false) {
         cancelPreviewTaskLocked()
         let str = strings
         s.preview = nil
         s.previewToken &+= 1
         s.previewWaitingForFix = false
         s.headingUpBeforePreview = nil
-        places.pushHistory(place)
-        placesChangedLocked()
+        if !resuming {
+            places.pushHistory(place)
+            placesChangedLocked()
+        }
+        s.pausedSince = nil
         s.mode = .navTo(place)
         s.destination = place
         s.trackName = place.name
@@ -234,8 +298,8 @@ extension NavigationSession {
         s.pinsRevision = nil
         // Announce first: applying the route runs the first progress, which may finish the
         // navigation right away ("Already nearby") and must have the last word.
-        speakLocked(.navigatingTo(place.name))
-        Log.i("NAV", "[GPX] Go → \(place.name) (cached=\(cached != nil))")
+        speakLocked(resuming ? .resumingTo(place.name) : .navigatingTo(place.name))
+        Log.i("NAV", "[GPX] \(resuming ? "Resume" : "Go") → \(place.name) (cached=\(cached != nil))")
         if let cached, cached.points.count >= 2 {
             s.routeRequested = true
             statusLocked(.routeSummary(str.distance(cached.distanceM, units)))

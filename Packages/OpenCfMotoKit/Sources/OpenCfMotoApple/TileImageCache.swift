@@ -597,6 +597,11 @@ public final class TileImageCache: @unchecked Sendable {
     private var netPending = Set<TileCacheKey>()
     private var netStack: [TileCacheKey] = []
     private var prefetchQueue: [TileCacheKey] = []
+    /// Queued or downloading only ahead of need (corridor, trip pack): kept on disk, not decoded into memory,
+    /// no re-render. A visible request for one moves it ahead of the queue and makes it a normal download.
+    private var prefetchOnly = Set<TileCacheKey>()
+    /// The trip pack being downloaded (one at a time).
+    private var packJob: PackJob?
     private var activeDownloads = 0
     private var retryNotBefore: [TileCacheKey: TimeInterval] = [:]
     private var networkPausedUntil: TimeInterval = 0
@@ -652,9 +657,17 @@ public final class TileImageCache: @unchecked Sendable {
             generation &+= 1
             memory.removeAll()
             diskPending.removeAll(); diskStack.removeAll()
-            netPending.removeAll(); netStack.removeAll(); prefetchQueue.removeAll()
+            netPending.removeAll(); netStack.removeAll(); prefetchQueue.removeAll(); prefetchOnly.removeAll()
             retryNotBefore.removeAll()
+            let job = packJob
+            packJob = nil
             lock.unlock()
+            if var job {
+                job.progress.skipped += job.remaining.count
+                job.progress.outcome = .cancelled
+                job.onProgress(job.progress)
+                job.continuation?.resume(returning: job.progress)
+            }
             Log.i("OSM", "tile source → \(TileLogText.source(newValue))\(TileURLTemplate.isValid(newValue) ? "" : " (template looks invalid)")")
         }
     }
@@ -761,8 +774,21 @@ public final class TileImageCache: @unchecked Sendable {
         guard key.isValid else { return }
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock()
-        if memory.contains(MemoryKey(tile: key, variant: nil)) || diskPending.contains(key) || netPending.contains(key) {
+        if memory.contains(MemoryKey(tile: key, variant: nil)) || diskPending.contains(key) {
             lock.unlock()
+            return
+        }
+        if netPending.contains(key) {
+            // Queued only ahead of need (trip pack): the dash needs it now — first in line, and into memory.
+            var promoted = false
+            if prefetchOnly.remove(key) != nil, let i = prefetchQueue.firstIndex(of: key) {
+                prefetchQueue.remove(at: i)
+                netStack.append(key)
+                if netStack.count > configuration.maxQueuedRequests { netPending.remove(netStack.removeFirst()) }
+                promoted = true
+            }
+            lock.unlock()
+            if promoted { pumpNetwork() }
             return
         }
         if let until = retryNotBefore[key], now < until { lock.unlock(); return }
@@ -813,13 +839,181 @@ public final class TileImageCache: @unchecked Sendable {
                     continue
                 }
                 self.lock.withLock { () -> Void in
-                    if self.generation == gen, self.enqueueNetworkLocked(k, prefetch: true) { queued += 1 }
+                    if self.generation == gen, self.enqueueNetworkLocked(k, prefetch: true) {
+                        self.prefetchOnly.insert(k)
+                        queued += 1
+                    }
                 }
             }
             self.lock.withLock { () -> Void in self._stats.prefetchQueued += queued }
             self.pumpNetwork()
         }
         return keys.count
+    }
+
+    // MARK: trip pack
+
+    /// One trip pack download (guarded by `lock`).
+    private struct PackJob {
+        var generation: UInt64
+        var remaining: Set<TileCacheKey>
+        var progress: TripPackTileProgress
+        var transportFailuresInARow = 0
+        var onProgress: @Sendable (TripPackTileProgress) -> Void
+        var continuation: CheckedContinuation<TripPackTileProgress, Never>?
+    }
+
+    /// What to report after a pack tile settled (outside the lock).
+    struct PackStep {
+        var progress: TripPackTileProgress
+        var onProgress: @Sendable (TripPackTileProgress) -> Void
+        var continuation: CheckedContinuation<TripPackTileProgress, Never>?
+    }
+
+    /// This many transport failures in a row (no network) stop the pack: the rest is reported as skipped.
+    static let packOfflineAfter = 4
+
+    /// The trip pack (docs/spec/navigation-dash.md §15 «Trip pack»): downloads `tiles` to the disk cache, behind
+    /// every tile the dash asks for, skipping the ones already on disk and fresh. `progress` is called (any
+    /// thread) after each tile. Returns when every tile was tried, when the network is gone
+    /// (`packOfflineAfter`), when the source refuses prefetching (the OSMF servers), on `cancelPack()` or when
+    /// the tile source changes. One pack at a time: a new one cancels the previous one.
+    public func pack(_ tiles: [TripPackTile], progress: @escaping @Sendable (TripPackTileProgress) -> Void = { _ in })
+        async -> TripPackTileProgress {
+        cancelPack()
+        let maxZoom = configuration.maxFetchZoom
+        var seen = Set<TileCacheKey>()
+        let keys = tiles.map { TileCacheKey(z: $0.z, x: $0.x, y: $0.y) }
+            .filter { $0.isValid && $0.z <= maxZoom && seen.insert($0).inserted }
+        return await withCheckedContinuation { (cont: CheckedContinuation<TripPackTileProgress, Never>) in
+            ioQueue.async { [weak self] in
+                guard let self else {
+                    cont.resume(returning: TripPackTileProgress(total: keys.count, outcome: .cancelled))
+                    return
+                }
+                self.startPack(keys, progress: progress, continuation: cont)
+            }
+        }
+    }
+
+    /// On the I/O queue.
+    private func startPack(_ keys: [TileCacheKey], progress: @escaping @Sendable (TripPackTileProgress) -> Void,
+                           continuation cont: CheckedContinuation<TripPackTileProgress, Never>) {
+        let (allowed, gen, dir, expiry, tpl) = lock.withLock {
+            (prefetchAllowed, generation, sourceDirectory, configuration.expiry, template)
+        }
+        var p = TripPackTileProgress(total: keys.count)
+        guard allowed else {
+            Log.i("OSM", "trip pack skipped: \(TileLogText.source(tpl)) does not allow prefetching (OSM tile usage policy)")
+            p.skipped = keys.count
+            p.outcome = .refused
+            progress(p)
+            cont.resume(returning: p)
+            return
+        }
+        var missing: [TileCacheKey] = []
+        for k in keys {
+            if let created = fileDate(dir.appendingPathComponent(TileDiskLayout.relativePath(k))),
+               Date().timeIntervalSince(created) <= expiry {
+                p.cached += 1
+            } else {
+                missing.append(k)
+            }
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        lock.lock()
+        guard gen == generation else {
+            lock.unlock()
+            p.skipped += missing.count
+            p.outcome = .cancelled
+            progress(p)
+            cont.resume(returning: p)
+            return
+        }
+        var job = PackJob(generation: gen, remaining: [], progress: p, onProgress: progress, continuation: cont)
+        for k in missing {
+            if netPending.contains(k) { job.remaining.insert(k); continue } // already on its way
+            if let until = retryNotBefore[k], now < until { job.progress.failed += 1; continue }
+            if enqueueNetworkLocked(k, prefetch: true) {
+                prefetchOnly.insert(k)
+                job.remaining.insert(k)
+            } else {
+                job.progress.failed += 1
+            }
+        }
+        _stats.prefetchQueued += job.remaining.count
+        let first = job.progress
+        if job.remaining.isEmpty {
+            job.progress.outcome = .finished
+            let done = job.progress
+            lock.unlock()
+            Log.i("OSM", "trip pack: \(done.total) tile(s), \(done.cached) already on disk, nothing to download")
+            progress(done)
+            cont.resume(returning: done)
+            return
+        }
+        packJob = job
+        lock.unlock()
+        Log.i("OSM", "trip pack: \(first.total) tile(s), \(first.cached) already on disk, \(job.remaining.count) to download")
+        progress(first)
+        pumpNetwork()
+    }
+
+    /// Stops the pack: its queued tiles are dropped (the ones downloading finish), the call returns `.cancelled`.
+    public func cancelPack() {
+        lock.lock()
+        guard var job = packJob else { lock.unlock(); return }
+        packJob = nil
+        _ = dropQueuedLocked(job.remaining)
+        job.progress.skipped += job.remaining.count
+        job.progress.outcome = .cancelled
+        lock.unlock()
+        job.onProgress(job.progress)
+        job.continuation?.resume(returning: job.progress)
+    }
+
+    /// Removes these keys from the prefetch queue; returns how many there were. Lock held.
+    private func dropQueuedLocked(_ keys: Set<TileCacheKey>) -> Int {
+        var removed = 0
+        prefetchQueue.removeAll { k in
+            guard keys.contains(k) else { return false }
+            netPending.remove(k)
+            prefetchOnly.remove(k)
+            removed += 1
+            return true
+        }
+        return removed
+    }
+
+    /// Books a settled download against the pack. Lock held.
+    private func bookPackLocked(_ key: TileCacheKey, ok: Bool, transportError: Bool) -> PackStep? {
+        guard var job = packJob, job.remaining.remove(key) != nil else { return nil }
+        if ok {
+            job.progress.downloaded += 1
+            job.transportFailuresInARow = 0
+        } else {
+            job.progress.failed += 1
+            job.transportFailuresInARow = transportError ? job.transportFailuresInARow + 1 : 0
+        }
+        if job.transportFailuresInARow >= Self.packOfflineAfter {
+            // Offline: drop what is still queued; downloads already running settle on their own.
+            let dropped = dropQueuedLocked(job.remaining)
+            job.progress.skipped += job.remaining.count
+            _ = dropped
+            job.remaining.removeAll()
+            job.progress.outcome = .offline
+            packJob = nil
+            Log.w("OSM", "trip pack stopped: no network (\(job.progress.ready) of \(job.progress.total) tile(s) on disk)")
+            return PackStep(progress: job.progress, onProgress: job.onProgress, continuation: job.continuation)
+        }
+        if job.remaining.isEmpty {
+            job.progress.outcome = .finished
+            packJob = nil
+            Log.i("OSM", "trip pack done: \(job.progress.ready) of \(job.progress.total) tile(s) on disk, \(job.progress.failed) failed")
+            return PackStep(progress: job.progress, onProgress: job.onProgress, continuation: job.continuation)
+        }
+        packJob = job
+        return PackStep(progress: job.progress, onProgress: job.onProgress, continuation: nil)
     }
 
     /// Drops every decoded image (memory warning, background).
@@ -874,14 +1068,38 @@ public final class TileImageCache: @unchecked Sendable {
                     try? fileManager.removeItem(at: file) // corrupt
                 }
             }
+            // Not on disk: bring the nearest ancestor that is (the trip pack keeps z12…z17 along the route) into
+            // memory, so the map is drawn from it — scaled up — while the tile loads, or for good when offline.
+            let ancestor = loaded ? nil : loadAncestorFromDisk(of: key, generation: gen, directory: dir)
             lock.lock()
             diskPending.remove(key)
             if gen == generation, !loaded || stale { _ = enqueueNetworkLocked(key, prefetch: false) }
             let handler = _onTileLoaded
             lock.unlock()
             if loaded { handler?(key) }
+            if let ancestor { handler?(ancestor) }
             pumpNetwork()
         }
+    }
+
+    /// The nearest ancestor (up to `fallbackLevels` zooms up) on disk, decoded into memory; nil when one is
+    /// already in memory or none is on disk. On the I/O queue.
+    static let fallbackLevels = 4
+
+    private func loadAncestorFromDisk(of key: TileCacheKey, generation gen: UInt64, directory dir: URL) -> TileCacheKey? {
+        for levels in 1 ... Self.fallbackLevels {
+            guard let parent = key.ancestor(levels: levels) else { return nil }
+            if lock.withLock({ memory.contains(MemoryKey(tile: parent, variant: nil)) }) { return nil }
+            let file = dir.appendingPathComponent(TileDiskLayout.relativePath(parent))
+            guard fileDate(file) != nil, let data = try? Data(contentsOf: file), let image = Self.decode(data) else { continue }
+            return lock.withLock { () -> TileCacheKey? in
+                guard gen == generation else { return nil }
+                memory.set(MemoryKey(tile: parent, variant: nil), image)
+                _stats.diskHits += 1
+                return parent
+            }
+        }
+        return nil
     }
 
     /// Download date of a cached file (creation date; modification date is the LRU access stamp).
@@ -1049,11 +1267,15 @@ public final class TileImageCache: @unchecked Sendable {
             retryDelay = 3_600
         }
 
-        let (loaded, handler) = finishDownload(key, generation: gen, outcome: outcome, retryDelay: retryDelay,
-                                               pause: pause, transportError: transportError)
+        let (loaded, handler, visible, packStep) = finishDownload(key, generation: gen, outcome: outcome, retryDelay: retryDelay,
+                                                                  pause: pause, transportError: transportError)
         if loaded, let o = outcome {
             ioQueue.async { [weak self] in self?.writeToDisk(o.data, key: key, directory: dir) }
-            handler?(key)
+            if visible { handler?(key) }
+        }
+        if let packStep {
+            packStep.onProgress(packStep.progress)
+            packStep.continuation?.resume(returning: packStep.progress)
         }
         pumpNetwork()
     }
@@ -1061,7 +1283,8 @@ public final class TileImageCache: @unchecked Sendable {
     /// Books the result of a download (synchronous: called from the async download task).
     private func finishDownload(_ key: TileCacheKey, generation gen: UInt64, outcome: (image: CGImage, data: Data)?,
                                 retryDelay: TimeInterval?, pause initialPause: TimeInterval,
-                                transportError: Bool) -> (loaded: Bool, handler: (@Sendable (TileCacheKey) -> Void)?) {
+                                transportError: Bool)
+        -> (loaded: Bool, handler: (@Sendable (TileCacheKey) -> Void)?, visible: Bool, pack: PackStep?) {
         let now = ProcessInfo.processInfo.systemUptime
         var pause = initialPause
         var loaded = false
@@ -1069,10 +1292,16 @@ public final class TileImageCache: @unchecked Sendable {
         defer { lock.unlock() }
         activeDownloads = max(0, activeDownloads - 1)
         netPending.remove(key)
+        let visible = prefetchOnly.remove(key) == nil
         if gen == generation {
             if let o = outcome {
-                memory.set(MemoryKey(tile: key, variant: nil), o.image)
-                memory.removeAll { $0.tile == key && $0.variant != nil } // refreshed: rebuild its variants
+                if visible {
+                    memory.set(MemoryKey(tile: key, variant: nil), o.image)
+                    memory.removeAll { $0.tile == key && $0.variant != nil } // refreshed: rebuild its variants
+                } else if memory.contains(MemoryKey(tile: key, variant: nil)) {
+                    memory.set(MemoryKey(tile: key, variant: nil), o.image)
+                    memory.removeAll { $0.tile == key && $0.variant != nil }
+                }
                 _stats.downloads += 1
                 _stats.bytesDownloaded += Int64(o.data.count)
                 consecutiveNetworkErrors = 0
@@ -1088,7 +1317,8 @@ public final class TileImageCache: @unchecked Sendable {
             }
             if retryNotBefore.count > 4_096 { retryNotBefore = retryNotBefore.filter { $0.value > now } }
         }
-        return (loaded, _onTileLoaded)
+        let step = gen == generation ? bookPackLocked(key, ok: outcome != nil, transportError: transportError) : nil
+        return (loaded, _onTileLoaded, visible, step)
     }
 
     // MARK: private — images

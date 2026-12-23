@@ -141,6 +141,38 @@ public struct OverpassClient: Sendable {
         return places.filter { seen.insert(NavNumberFormat.fixed($0.lat, decimals: 5) + "," + NavNumberFormat.fixed($0.lon, decimals: 5)).inserted }
     }
 
+    // MARK: Fuel along a route (iOS addition, app-features.md §15.10)
+
+    /// Fuel stations within `radiusM` of a polyline (Overpass `around` with a vertex list is the distance to
+    /// the line through them): `node`/`way["amenity"="fuel"](around:1500,lat1,lon1,lat2,lon2,…)`. Vertices
+    /// are rounded to 3 decimals (~110 m, against a 1.5 km corridor) and repeats after rounding dropped.
+    public static func fuelAlongQuery(polyline: [TrackPoint], radiusM: Int, maxResults: Int) -> String? {
+        var coords: [String] = []
+        for p in polyline where GeoMath.isValidCoordinate(lat: p.lat, lon: p.lon) {
+            let c = NavNumberFormat.javaString(PlaceSearch.roundedCoordinate(p.lat, decimals: 3)) + ","
+                + NavNumberFormat.javaString(PlaceSearch.roundedCoordinate(p.lon, decimals: 3))
+            if coords.last != c { coords.append(c) }
+        }
+        guard !coords.isEmpty else { return nil }
+        let line = coords.joined(separator: ",")
+        return """
+        [out:json][timeout:25];
+        (
+          node["amenity"="fuel"](around:\(radiusM),\(line));
+          way["amenity"="fuel"](around:\(radiusM),\(line));
+        );
+        out center \(maxResults);
+        """
+    }
+
+    /// The stations along `polyline` (name = name → brand → operator → «Fuel»; subtitle brand · street).
+    public func fuelAlong(polyline: [TrackPoint], radiusM: Int = 1_500, maxResults: Int = 150) async throws -> [Place] {
+        guard let q = Self.fuelAlongQuery(polyline: polyline, radiusM: radiusM, maxResults: maxResults),
+              let first = polyline.first else { return [] }
+        let root = try await post(q)
+        return Self.parseNearby(root, value: "fuel", lat: first.lat, lon: first.lon, maxResults: maxResults)
+    }
+
     // MARK: Speed limit
 
     /// Uncached maxspeed lookup: first element's `tags.maxspeed` (trimmed); none → (nil, "—").

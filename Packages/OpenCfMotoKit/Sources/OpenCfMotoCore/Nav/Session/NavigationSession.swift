@@ -128,6 +128,8 @@ public final class NavigationSession: @unchecked Sendable {
         var rawSpeedLimit: SpeedLimit?
         var pins: [Place] = []
         var pinsRevision: UInt64?
+        /// Trip continuity: monotonic time the guidance paused (bike switched off at a stop); nil = live.
+        var pausedSince: TimeInterval?
         var revision: UInt64 = 0
         // Outbox, flushed after each locked section.
         var outEffects: [NavEffect] = []
@@ -374,7 +376,7 @@ public final class NavigationSession: @unchecked Sendable {
                            metrics: s.metrics, preview: s.preview, arrival: s.arrival,
                            showStraightLineToDestination: isNavTo && s.follower == nil && s.lastFix != nil,
                            puck: s.puck, puckBearingDeg: s.puckBearing, speedLimit: limit, pins: s.pins,
-                           revision: s.revision)
+                           revision: s.revision, guidancePaused: s.pausedSince != nil && navigating)
     }
 
     /// Seeded maneuver row while navigating without content yet: arrive icon, "GPS", "To <name>".
@@ -434,7 +436,7 @@ public final class NavigationSession: @unchecked Sendable {
             if let last = s.lastHeadingProcessAt, now - last < 0.12 { return }
             s.lastHeadingProcessAt = now
             guard let fix = s.lastFix else { return }
-            if s.preview == nil {
+            if s.preview == nil, s.pausedSince == nil {
                 // Join-route arrow refresh (onHeadingTick).
                 var prog: RouteProgress?
                 if s.follower != nil {
@@ -545,6 +547,13 @@ public final class NavigationSession: @unchecked Sendable {
     func processFixLocked(_ fix: LocationFix) {
         // 1. lastLoc + places sync (pins refresh lazily on the next snapshot).
         s.lastFix = fix
+        // Trip continuity: while the bike is off the rider walks around — the puck follows, nothing else runs
+        // (no progress, voice, reroute, arrival, route request or speed-limit lookup).
+        if s.pausedSince != nil, s.mode.isNavigating {
+            s.puck = fix.point
+            s.dirty = true
+            return
+        }
         let speed = fix.speedMps ?? 0
         // 3. Ride stats and lap timer.
         s.rideStats.onLocation(lat: fix.lat, lon: fix.lon, speedMps: speed, nowMs: nowMs)
@@ -827,6 +836,7 @@ public final class NavigationSession: @unchecked Sendable {
         s.metrics.left = "—"
         s.metrics.arrive = "—"
         s.pinsRevision = nil
+        s.pausedSince = nil
         let text = str.phrase(spoken)
         s.metrics.status = text
         s.metrics.statusWarning = false

@@ -59,6 +59,8 @@ struct NavigatePreviewCard: View {
 
             // Fuel MVP: «Llegas con ~60 km antes de la reserva» / «Justo: carga antes de salir» / …
             FuelVerdictLine()
+            // Fuel step 1: «Carga en Terpel · 142 km por la ruta · desvío de 400 m».
+            RefuelPlanLine()
 
             HStack(spacing: 10) {
                 Button {
@@ -224,6 +226,8 @@ struct NavigateRouteCard: View {
                     .font(.footnote)
                     .foregroundStyle(metrics.statusWarning ? NavigateColors.warning : Theme.textSecondary)
             }
+
+            TripPackStatus()
 
             HStack(spacing: 10) {
                 Button(role: .destructive) {
