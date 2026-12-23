@@ -82,6 +82,8 @@ public struct LinkTimings: Sendable, Equatable {
 /// Engine options that are not part of the frozen `LinkConfiguration` contract.
 public struct LinkOptions: Sendable {
     public var timings: LinkTimings = .standard
+    /// Optional, passive diagnostics for frames already received by the session.
+    public var telemetryLab: LocalTelemetryLab?
     /// Setup "Disable touchscreen": never advertise `supportScreenTouch` (wins over
     /// `LinkConfiguration.forceTouchscreen`). Not in `LinkConfiguration` (contract change requested).
     public var forceNonTouch: Bool = false

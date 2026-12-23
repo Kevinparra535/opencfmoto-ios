@@ -168,6 +168,15 @@ public final class EasyConnLink: @unchecked Sendable {
 
     // MARK: Session callbacks (internal; ignored for stale generations)
 
+    /// Never forward a late read from a stopped or replaced session to a new capture.
+    func observeInbound(generation g: UInt64, _ record: (LocalTelemetryLab) -> Void) {
+        guard let lab = options.telemetryLab, lab.isRecording else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        guard g == generation, session != nil else { return }
+        record(lab)
+    }
+
     func sessionStateChanged(_ s: LinkState, generation g: UInt64) {
         lock.lock()
         defer { lock.unlock() }

@@ -71,6 +71,43 @@ permiso de red local, el codificador de video del teléfono y el comportamiento 
 7. En una parada, apaga la moto un minuto y vuelve a encenderla: el iPhone no debe mostrar ninguna
    alarma. El estado dice «Moto apagada · se reconecta sola» y el mapa vuelve al tablero solo.
 
+## Telemetría local (experimental)
+
+Usa una compilación que incluya **Registros ▸ Más (···) ▸ Telemetría local**. La prueba observa
+lo que llega por el enlace normal de proyección. El tablero y el T-Box pueden ofrecer interfaces
+distintas. Esta prueba por sí sola no demuestra acceso directo al T-Box.
+
+1. Deja la moto estacionada con el motor apagado y el tablero encendido. Cierra la app oficial.
+   Desactiva los datos móviles del iPhone, deja el Wi-Fi activo y empareja la moto si hace falta.
+2. Pulsa **Iniciar captura de 5 minutos** antes de conectar para incluir el inicio de la sesión.
+   Cierra la hoja y vuelve al inicio. Conéctate a la moto como de costumbre. Comprueba que la
+   proyección arranca aunque el mapa no cargue teselas nuevas.
+3. Vuelve a **Telemetría local**. Espera al menos 30 segundos y comprueba si aumenta el número de
+   mensajes recibidos. Compara las posibles lecturas con lo que marque el tablero en ese momento.
+   Anota aparte el modelo, la versión del tablero, el canal, el código y el segundo de cada
+   coincidencia. Repite la prueba en otra sesión. Un cero en reposo no valida una señal.
+4. Pulsa **Detener captura**. También se detiene al finalizar la sesión o al alcanzar cinco minutos.
+   Usa **Compartir resumen (JSON) ▸ Guardar en Archivos ▸ En mi iPhone** para conservar el resumen
+   sin subirlo. La captura en memoria se pierde al terminar el proceso de la app. Para repetir,
+   pulsa **Borrar captura**. Al terminar, restablece los datos móviles si los usabas.
+
+| Resultado | Interpretación |
+|---|---|
+| Cero mensajes | Verifica que inició la proyección y que la captura estaba activa. |
+| Mensajes de control o vídeo sin campos reconocidos | Se observó el enlace. Puede haber formatos que el laboratorio todavía no reconoce. |
+| Mensajes sin clasificar | Son códigos pendientes de identificar. Un código desconocido no confirma una lectura. |
+| Posibles lecturas | Contrasta cada campo con el tablero en varias sesiones antes de usarlo. |
+
+Se distinguen hasta 64 grupos por canal y código en total. Se cuentan aparte los mensajes de
+grupos adicionales. Solo se examina el nivel superior de mensajes JSON de hasta 4096 bytes en
+control sin clasificar, `RVINFO` y `PERIODIC_NOTIFY`. Se admiten números plausibles en `rpm`,
+`gear`, `speedKmh`, `fuelLevelPercent`, `coolantTempC` y `batteryVoltage`. Son nombres de prueba.
+`QUERY_SPEED` corresponde al enlace Wi-Fi. La autonomía estimada y la velocidad de la app
+conservan sus fuentes habituales.
+
+El resumen solo contiene estadísticas, nombres de campos y tiempos relativos. Si decides compartirlo,
+usa el JSON de esta pantalla. Los registros generales pueden incluir otros datos de la sesión.
+
 ## Apple Music en el tablero
 
 Actívalo **en casa o con la moto parada**: Ajustes ▸ **Apple Music en el tablero** ▸ **«Mostrar Apple

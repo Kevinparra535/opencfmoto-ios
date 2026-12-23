@@ -1141,6 +1141,16 @@
         }
       }
     },
+    "Capture ended · %lld s": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captura finalizada · %lld s"
+          }
+        }
+      }
+    },
     "Change model": {
       "localizations": {
         "es": {
@@ -1271,6 +1281,16 @@
         }
       }
     },
+    "Clear capture": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar captura"
+          }
+        }
+      }
+    },
     "Clear parked spot": {
       "localizations": {
         "es": {
@@ -1311,12 +1331,32 @@
         }
       }
     },
+    "Clear this capture?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar esta captura?"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Cerrar"
+          }
+        }
+      }
+    },
+    "Closing this screen keeps the capture running. It stops after 5 minutes or when the session ends. Results stay in memory until cleared or the app quits.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La captura continúa al cerrar esta pantalla. Se detiene a los 5 minutos o al terminar la sesión. Los resultados quedan en memoria hasta que los borres o se cierre la app."
           }
         }
       }
@@ -2911,6 +2951,16 @@
         }
       }
     },
+    "Incoming messages": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensajes recibidos"
+          }
+        }
+      }
+    },
     "Info": {
       "localizations": {
         "es": {
@@ -3101,6 +3151,16 @@
         }
       }
     },
+    "Last sample at %lld s · %lld total": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última muestra en el segundo %lld · %lld en total"
+          }
+        }
+      }
+    },
     "Later": {
       "localizations": {
         "es": {
@@ -3221,6 +3281,16 @@
         }
       }
     },
+    "Listening · %lld s / 300 s": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuchando · %lld s / 300 s"
+          }
+        }
+      }
+    },
     "Liters (optional)": {
       "localizations": {
         "es": {
@@ -3297,6 +3367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Red local permitida"
+          }
+        }
+      }
+    },
+    "Local telemetry": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telemetría local"
           }
         }
       }
@@ -3891,6 +3971,16 @@
         }
       }
     },
+    "MotoPlay · Wi-Fi": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MotoPlay · Wi-Fi"
+          }
+        }
+      }
+    },
     "Moving time": {
       "localizations": {
         "es": {
@@ -4077,6 +4167,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay líneas de registro."
+          }
+        }
+      }
+    },
+    "No matching fields so far. The dash may only send projection messages.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin campos reconocidos por ahora. Puede que el tablero solo envíe mensajes de proyección."
+          }
+        }
+      }
+    },
+    "No messages received. Check the MotoPlay connection and try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se recibieron mensajes. Revisa la conexión a MotoPlay e inténtalo de nuevo."
           }
         }
       }
@@ -4471,6 +4581,16 @@
         }
       }
     },
+    "Outside the group limit": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuera del límite de grupos"
+          }
+        }
+      }
+    },
     "Pair your bike": {
       "localizations": {
         "es": {
@@ -4721,6 +4841,16 @@
         }
       }
     },
+    "Possible readings": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posibles lecturas"
+          }
+        }
+      }
+    },
     "Power mode": {
       "localizations": {
         "es": {
@@ -4891,6 +5021,16 @@
         }
       }
     },
+    "QUERY_SPEED measures the Wi-Fi link.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QUERY_SPEED mide el enlace Wi-Fi."
+          }
+        }
+      }
+    },
     "Quarter tank": {
       "localizations": {
         "es": {
@@ -4937,6 +5077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recalcular"
+          }
+        }
+      }
+    },
+    "Received": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recibidos"
           }
         }
       }
@@ -5841,6 +5991,16 @@
         }
       }
     },
+    "Share summary (JSON)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir resumen (JSON)"
+          }
+        }
+      }
+    },
     "Share the recording": {
       "localizations": {
         "es": {
@@ -6121,6 +6281,16 @@
         }
       }
     },
+    "Start 5-minute capture": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar captura de 5 minutos"
+          }
+        }
+      }
+    },
     "Start recording": {
       "localizations": {
         "es": {
@@ -6227,6 +6397,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detener y guardar"
+          }
+        }
+      }
+    },
+    "Stop capture": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener captura"
+          }
+        }
+      }
+    },
+    "Stop the bike to use the lab.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detén la moto para usar el laboratorio."
           }
         }
       }
@@ -6547,6 +6737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "El informe incluye la versión de la app, el perfil de la moto activa, el estado del enlace y el registro reciente."
+          }
+        }
+      }
+    },
+    "The summary excludes readings, message bodies and bike identifiers.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El resumen excluye las lecturas, el contenido de los mensajes y los identificadores de la moto."
           }
         }
       }
@@ -6961,6 +7161,16 @@
         }
       }
     },
+    "Unclassified": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin clasificar"
+          }
+        }
+      }
+    },
     "Under %@ to reserve": {
       "localizations": {
         "es": {
@@ -6997,6 +7207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desconocido"
+          }
+        }
+      }
+    },
+    "Unverified. Compare the last sample with the dash. These values never affect speed or range.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin verificar. Compara la última muestra con el tablero. Estos valores no afectan la velocidad ni la autonomía."
           }
         }
       }
@@ -7167,6 +7387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esperando al GPS…"
+          }
+        }
+      }
+    },
+    "Waiting for messages. Close this sheet and connect to the dash as usual.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando mensajes. Cierra esta pantalla y conéctate al tablero como de costumbre."
           }
         }
       }
@@ -7357,6 +7587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las contraseñas Wi-Fi y los números de serie aparecerán en los registros e informes compartidos. Actívalo solo para una sesión de depuración privada."
+          }
+        }
+      }
+    },
+    "With the bike parked, start here and connect to MotoPlay. The lab only listens to messages the dash sends to this app.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con la moto estacionada, inicia la captura y conéctate a MotoPlay. El laboratorio solo escucha los mensajes que el tablero envía a esta app."
           }
         }
       }

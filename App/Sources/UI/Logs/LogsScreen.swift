@@ -18,6 +18,7 @@ struct LogsScreen: View {
     @State private var autoScroll = true
     @State private var confirmClear = false
     @State private var showReport = false
+    @State private var showLab = false
     @State private var shareErrors = FeatureShareErrors()
 
     var body: some View {
@@ -113,6 +114,11 @@ struct LogsScreen: View {
                 }
                 Menu {
                     Button {
+                        showLab = true
+                    } label: {
+                        Label("Local telemetry", systemImage: "waveform.path.ecg")
+                    }
+                    Button {
                         showReport = true
                     } label: {
                         Label("Report a problem", systemImage: "exclamationmark.bubble")
@@ -136,6 +142,12 @@ struct LogsScreen: View {
         .alert("Export failed", isPresented: $shareErrors.isPresented) {
         } message: {
             Text(verbatim: shareErrors.message ?? "")
+        }
+        .sheet(isPresented: $showLab) {
+            NavigationStack {
+                LocalTelemetryScreen(lab: model.connection.telemetryLab)
+            }
+            .environment(model)
         }
         .sheet(isPresented: $showReport) {
             NavigationStack {

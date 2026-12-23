@@ -159,10 +159,10 @@ public final class ControlChannelHandler: @unchecked Sendable {
     /// burst and newer CFDL16 units gate the media ports on these acks).
     private func ackUnknown(_ frame: PxcFrame) -> ControlChannelResponse {
         let ack = PxcCmd.reply(to: frame.cmd)
-        let body = frame.payload.isEmpty ? "" : Self.loggable(frame)
-        let hex = frame.payload.isEmpty ? "" : " hex=" + frame.payload.prefix(48).hexString
+        // These can include private measurements, credentials or unknown identifiers. A hex
+        // prefix is also reversible. Keep only the command and size in the ordinary log.
         let marker = frame.cmd == PxcCmd.screenTouch ? " *** SCREEN_TOUCH ***" : ""
-        Log.i("LINK", "[\(tag)] CFDL26 ctrl \(frame.cmdHex) (\(PxcCmd.name(of: frame.cmd)))\(marker) len=\(frame.payload.count) \(body)\(hex) → ack \(PxcCmd.hex(ack)) (empty)")
+        Log.i("LINK", "[\(tag)] CFDL26 ctrl \(frame.cmdHex) (\(PxcCmd.name(of: frame.cmd)))\(marker) len=\(frame.payload.count) → ack \(PxcCmd.hex(ack)) (empty)")
         return ControlChannelResponse(replies: [PxcFrame(cmd: ack)], events: [.acked(request: frame.cmd)])
     }
 }

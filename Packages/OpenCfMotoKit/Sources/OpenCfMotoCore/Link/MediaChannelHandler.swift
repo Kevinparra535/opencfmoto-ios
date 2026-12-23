@@ -99,7 +99,7 @@ public final class MediaChannelHandler: @unchecked Sendable {
             touchSink(touch)
             return [.touch(touch)]
         default:
-            Log.i("LINK", "[\(tag)] media cmdType=\(message.cmdType) len=\(message.body.count) token=\(message.token) \(message.body.prefix(32).hexDump(limit: 32))")
+            Log.i("LINK", "[\(tag)] media cmdType=\(message.cmdType) len=\(message.body.count)")
             return [.unknown(message.cmdType)]
         }
     }
