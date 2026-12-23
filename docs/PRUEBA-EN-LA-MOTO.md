@@ -77,11 +77,12 @@ Usa una compilación que incluya **Registros ▸ Más (···) ▸ Telemetría l
 lo que llega por el enlace normal de proyección. El tablero y el T-Box pueden ofrecer interfaces
 distintas. Esta prueba por sí sola no demuestra acceso directo al T-Box.
 
-1. Deja la moto estacionada con el motor apagado y el tablero encendido. Cierra la app oficial.
-   Desactiva los datos móviles del iPhone, deja el Wi-Fi activo y empareja la moto si hace falta.
+1. Deja la moto estacionada con el tablero encendido. Cierra la app oficial y empareja la moto si
+   hace falta. Haz una captura con el motor apagado y otra con el motor en ralentí, siempre detenida:
+   las rpm y la temperatura solo cambian con el motor encendido.
 2. Pulsa **Iniciar captura de 5 minutos** antes de conectar para incluir el inicio de la sesión.
-   Cierra la hoja y vuelve al inicio. Conéctate a la moto como de costumbre. Comprueba que la
-   proyección arranca aunque el mapa no cargue teselas nuevas.
+   Cierra la hoja y vuelve al inicio. Conéctate a la moto como de costumbre y comprueba que la
+   proyección arranca.
 3. Vuelve a **Telemetría local**. Espera al menos 30 segundos y comprueba si aumenta el número de
    mensajes recibidos. Compara las posibles lecturas con lo que marque el tablero en ese momento.
    Anota aparte el modelo, la versión del tablero, el canal, el código y el segundo de cada
@@ -89,7 +90,7 @@ distintas. Esta prueba por sí sola no demuestra acceso directo al T-Box.
 4. Pulsa **Detener captura**. También se detiene al finalizar la sesión o al alcanzar cinco minutos.
    Usa **Compartir resumen (JSON) ▸ Guardar en Archivos ▸ En mi iPhone** para conservar el resumen
    sin subirlo. La captura en memoria se pierde al terminar el proceso de la app. Para repetir,
-   pulsa **Borrar captura**. Al terminar, restablece los datos móviles si los usabas.
+   pulsa **Borrar captura**.
 
 | Resultado | Interpretación |
 |---|---|

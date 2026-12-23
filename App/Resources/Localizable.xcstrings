@@ -3281,12 +3281,12 @@
         }
       }
     },
-    "Listening · %lld s / 300 s": {
+    "Listening · %lld s / %lld s": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escuchando · %lld s / 300 s"
+            "value": "Escuchando · %lld s / %lld s"
           }
         }
       }

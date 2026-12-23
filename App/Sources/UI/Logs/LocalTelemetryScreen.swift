@@ -77,7 +77,7 @@ struct LocalTelemetryScreen: View {
             if report.isRecording {
                 ProgressView(value: Double(report.elapsedSeconds), total: Double(LocalTelemetryLab.duration))
                     .tint(Theme.live)
-                Text("Listening · \(report.elapsedSeconds) s / 300 s")
+                Text("Listening · \(report.elapsedSeconds) s / \(LocalTelemetryLab.duration) s")
                     .font(.headline.monospacedDigit())
                 if report.frameCount == 0 {
                     Text("Waiting for messages. Close this sheet and connect to the dash as usual.")

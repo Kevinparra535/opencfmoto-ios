@@ -5,7 +5,7 @@
   "Closing this screen keeps the capture running. It stops after 5 minutes or when the session ends. Results stay in memory until cleared or the app quits.": "La captura continúa al cerrar esta pantalla. Se detiene a los 5 minutos o al terminar la sesión. Los resultados quedan en memoria hasta que los borres o se cierre la app.",
   "Incoming messages": "Mensajes recibidos",
   "Last sample at %lld s · %lld total": "Última muestra en el segundo %lld · %lld en total",
-  "Listening · %lld s / 300 s": "Escuchando · %lld s / 300 s",
+  "Listening · %lld s / %lld s": "Escuchando · %lld s / %lld s",
   "Local telemetry": "Telemetría local",
   "MotoPlay · Wi-Fi": "MotoPlay · Wi-Fi",
   "No matching fields so far. The dash may only send projection messages.": "Sin campos reconocidos por ahora. Puede que el tablero solo envíe mensajes de proyección.",
