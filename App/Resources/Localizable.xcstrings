@@ -61,6 +61,66 @@
         }
       }
     },
+    "%lld JSON inspected · %lld possibly binary": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld JSON analizados · %lld posiblemente binarios"
+          }
+        }
+      }
+    },
+    "%lld messages with a body": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mensajes con contenido"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld s · %lld messages · %lld groups": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s · %lld mensajes · %lld grupos"
+          }
+        }
+      }
+    },
+    "%lld setup · %lld projection": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de conexión · %lld de proyección"
+          }
+        }
+      }
+    },
+    "%lld with a body · %lld inspected · %lld with possible readings": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld con contenido · %lld analizados · %lld con posibles lecturas"
+          }
+        }
+      }
+    },
     "1. Copy the password.\n2. Open Settings, go back to the main list and tap Wi-Fi.\n3. Choose the bike's network and paste the password.\n4. Come back here — RoadTrip continues by itself, or tap “I've joined”.": {
       "localizations": {
         "es": {
@@ -341,6 +401,16 @@
         }
       }
     },
+    "Activity by minute": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actividad por minuto"
+          }
+        }
+      }
+    },
     "Add bike": {
       "localizations": {
         "es": {
@@ -417,6 +487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo"
+          }
+        }
+      }
+    },
+    "All received messages had empty bodies.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los mensajes recibidos llegaron sin contenido."
           }
         }
       }
@@ -607,6 +687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asistente (búsqueda en el tablero)"
+          }
+        }
+      }
+    },
+    "At idle": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ralentí"
           }
         }
       }
@@ -1181,6 +1271,16 @@
         }
       }
     },
+    "Candidate fields changed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiaron los campos candidatos"
+          }
+        }
+      }
+    },
     "Canvas": {
       "localizations": {
         "es": {
@@ -1211,6 +1311,16 @@
         }
       }
     },
+    "Capture length": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duración de la captura"
+          }
+        }
+      }
+    },
     "Change model": {
       "localizations": {
         "es": {
@@ -1237,6 +1347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Cambiar la ruta?"
+          }
+        }
+      }
+    },
+    "Changes from A to B": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios de A a B"
           }
         }
       }
@@ -1291,12 +1411,42 @@
         }
       }
     },
+    "Choose A": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir A"
+          }
+        }
+      }
+    },
+    "Choose B": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir B"
+          }
+        }
+      }
+    },
     "Choose GPX file…": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Elegir archivo GPX…"
+          }
+        }
+      }
+    },
+    "Choose a completed local telemetry JSON export (version 1 or 2, up to 512 KiB).": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige el JSON de una captura finalizada de telemetría local (versión 1 o 2, hasta 512 KiB)."
           }
         }
       }
@@ -1411,22 +1561,22 @@
         }
       }
     },
-    "Closing this screen keeps the capture running. It stops after 5 minutes or when the session ends. Results stay in memory until cleared or the app quits.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La captura continúa al cerrar esta pantalla. Se detiene a los 5 minutos o al terminar la sesión. Los resultados quedan en memoria hasta que los borres o se cierre la app."
-          }
-        }
-      }
-    },
     "Cold in %@": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Frío en %@"
+          }
+        }
+      }
+    },
+    "Compare captures": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparar capturas"
           }
         }
       }
@@ -1501,12 +1651,32 @@
         }
       }
     },
+    "Connection setup": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio de conexión"
+          }
+        }
+      }
+    },
     "Continue": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Continuar"
+          }
+        }
+      }
+    },
+    "Control message": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensaje de control"
           }
         }
       }
@@ -1577,6 +1747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Costo por %@"
+          }
+        }
+      }
+    },
+    "Could not read the summary": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer el resumen"
           }
         }
       }
@@ -1891,6 +2071,26 @@
         }
       }
     },
+    "Different candidate fields": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campos candidatos distintos"
+          }
+        }
+      }
+    },
+    "Different size ranges": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rangos de tamaño distintos"
+          }
+        }
+      }
+    },
     "Disable touchscreen": {
       "localizations": {
         "es": {
@@ -2051,6 +2251,16 @@
         }
       }
     },
+    "Empty body": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin contenido"
+          }
+        }
+      }
+    },
     "Empty file": {
       "localizations": {
         "es": {
@@ -2097,6 +2307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Terminar la ruta?"
+          }
+        }
+      }
+    },
+    "Engine off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motor apagado"
           }
         }
       }
@@ -2187,6 +2407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todo lo que aparece en la pantalla del iPhone se envía al tablero, sea cual sea la app abierta."
+          }
+        }
+      }
+    },
+    "Excluded by message type": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excluidos por tipo de mensaje"
           }
         }
       }
@@ -2347,6 +2577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Busca lugares de este tipo cerca de ti"
+          }
+        }
+      }
+    },
+    "First %lld s · last %lld s": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero a los %lld s · último a los %lld s"
           }
         }
       }
@@ -3111,6 +3351,16 @@
         }
       }
     },
+    "JSON objects inspected": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objetos JSON analizados"
+          }
+        }
+      }
+    },
     "Join the bike Wi-Fi": {
       "localizations": {
         "es": {
@@ -3147,6 +3397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seguir con la ruta"
+          }
+        }
+      }
+    },
+    "Keepalive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenimiento de la conexión"
           }
         }
       }
@@ -3861,6 +4121,26 @@
         }
       }
     },
+    "Messages with a body": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensajes con contenido"
+          }
+        }
+      }
+    },
+    "Messages with possible readings": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensajes con posibles lecturas"
+          }
+        }
+      }
+    },
     "Metric": {
       "localizations": {
         "es": {
@@ -3877,6 +4157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Millas desde que cargaste"
+          }
+        }
+      }
+    },
+    "Minute %lld · %lld messages": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuto %lld · %lld mensajes"
           }
         }
       }
@@ -3987,6 +4277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Moto Morini SoftAP (experimental)"
+          }
+        }
+      }
+    },
+    "MotoPlay session ended": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminó la sesión de MotoPlay"
           }
         }
       }
@@ -4201,6 +4501,16 @@
         }
       }
     },
+    "No eligible JSON object was available to check for readings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hubo objetos JSON aptos para buscar lecturas."
+          }
+        }
+      }
+    },
     "No fuel station known on the route before the reserve": {
       "localizations": {
         "es": {
@@ -4217,16 +4527,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay líneas de registro."
-          }
-        }
-      }
-    },
-    "No matching fields so far. The dash may only send projection messages.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin campos reconocidos por ahora. Puede que el tablero solo envíe mensajes de proyección."
           }
         }
       }
@@ -4307,6 +4607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin ruta"
+          }
+        }
+      }
+    },
+    "No setup messages seen. Start the next capture before connecting.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se detectó el inicio de sesión. Inicia la próxima captura antes de conectar."
           }
         }
       }
@@ -4551,6 +4861,16 @@
         }
       }
     },
+    "On a ride": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ruta"
+          }
+        }
+      }
+    },
     "On reserve": {
       "localizations": {
         "es": {
@@ -4631,6 +4951,36 @@
         }
       }
     },
+    "Only in A": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo en A"
+          }
+        }
+      }
+    },
+    "Only in B": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo en B"
+          }
+        }
+      }
+    },
+    "Only minutes with traffic are shown, starting at the beginning of the capture.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se muestran los minutos con mensajes, contados desde el inicio de la captura."
+          }
+        }
+      }
+    },
     "Open Settings": {
       "localizations": {
         "es": {
@@ -4647,6 +4997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Red abierta: no hace falta contraseña"
+          }
+        }
+      }
+    },
+    "Open two local JSON summaries, including exports from build 8. A is the reference.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre dos resúmenes JSON locales. Puedes usar los de la build 8. La captura A es la referencia."
           }
         }
       }
@@ -4701,6 +5061,16 @@
         }
       }
     },
+    "Other messages": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros mensajes"
+          }
+        }
+      }
+    },
     "Other route": {
       "localizations": {
         "es": {
@@ -4711,12 +5081,32 @@
         }
       }
     },
+    "Other text": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros textos"
+          }
+        }
+      }
+    },
     "Outside the group limit": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Fuera del límite de grupos"
+          }
+        }
+      }
+    },
+    "Over 4 KiB": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más de 4 KiB"
           }
         }
       }
@@ -5021,6 +5411,16 @@
         }
       }
     },
+    "Possible binary data": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posibles datos binarios"
+          }
+        }
+      }
+    },
     "Possible readings": {
       "localizations": {
         "es": {
@@ -5181,6 +5581,16 @@
         }
       }
     },
+    "Projection": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proyección"
+          }
+        }
+      }
+    },
     "Published figure · %@": {
       "localizations": {
         "es": {
@@ -5277,6 +5687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autonomía sin calcular: tu última carga no tiene litros."
+          }
+        }
+      }
+    },
+    "Rates use the full capture time, including connection delays. Equal sizes do not prove equal content.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las tasas usan el tiempo total de captura, incluida la espera para conectar. Dos mensajes del mismo tamaño pueden tener contenidos distintos."
           }
         }
       }
@@ -6661,6 +7081,16 @@
         }
       }
     },
+    "Size range changed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambió el rango de tamaños"
+          }
+        }
+      }
+    },
     "Skip for now": {
       "localizations": {
         "es": {
@@ -6731,6 +7161,16 @@
         }
       }
     },
+    "Some messages exceeded the group limit. The analysis is partial.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunos mensajes excedieron el límite de grupos. El análisis es parcial."
+          }
+        }
+      }
+    },
     "Source code": {
       "localizations": {
         "es": {
@@ -6781,12 +7221,12 @@
         }
       }
     },
-    "Start 5-minute capture": {
+    "Start capture": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar captura de 5 minutos"
+            "value": "Iniciar captura"
           }
         }
       }
@@ -6971,6 +7411,16 @@
         }
       }
     },
+    "Stopped manually": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se detuvo manualmente"
+          }
+        }
+      }
+    },
     "Stops the dash link and everything it projects": {
       "localizations": {
         "es": {
@@ -7111,6 +7561,16 @@
         }
       }
     },
+    "Test condition": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condición de prueba"
+          }
+        }
+      }
+    },
     "That file is not a text file.": {
       "localizations": {
         "es": {
@@ -7211,6 +7671,16 @@
         }
       }
     },
+    "The detectors differ between versions. New fields may reflect better detection.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las versiones usan detectores distintos. Los campos nuevos pueden deberse a una mejor detección."
+          }
+        }
+      }
+    },
     "The distance and time logged so far are thrown away. Nothing is saved — automatic logging then starts a new ride.": {
       "localizations": {
         "es": {
@@ -7227,6 +7697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se descartan la distancia y el tiempo grabados hasta ahora. No se guarda nada."
+          }
+        }
+      }
+    },
+    "The inspected messages contained no recognized readings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se reconocieron lecturas en los mensajes analizados."
           }
         }
       }
@@ -7427,6 +7907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiempo"
+          }
+        }
+      }
+    },
+    "Time limit reached": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se alcanzó el tiempo límite"
           }
         }
       }
@@ -7781,6 +8271,16 @@
         }
       }
     },
+    "Unlabeled": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin etiqueta"
+          }
+        }
+      }
+    },
     "Unverified. Compare the last sample with the dash. These values never affect speed or range.": {
       "localizations": {
         "es": {
@@ -8041,6 +8541,16 @@
         }
       }
     },
+    "What the lab checked": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué analizó el laboratorio"
+          }
+        }
+      }
+    },
     "What the trip meter showed before you reset it: the km since your previous refuel. It makes the measured economy exact.": {
       "localizations": {
         "es": {
@@ -8257,6 +8767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llegas con %@ de sobra"
+          }
+        }
+      }
+    },
+    "You can close this screen. Capture ends at the time limit or when the session ends. Save the summary before clearing it or quitting the app.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes cerrar esta pantalla. La captura se detiene al cumplirse el tiempo o al terminar la sesión. Guarda el resumen antes de borrarlo o cerrar la app."
           }
         }
       }

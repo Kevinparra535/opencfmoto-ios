@@ -24,6 +24,8 @@ struct LocalTelemetryScreen: View {
     private let lab: LocalTelemetryLab
     @State private var report: LocalTelemetryLab.Snapshot
     @State private var confirmClear = false
+    @State private var window: LocalTelemetryLab.Window = .quick
+    @State private var condition: LocalTelemetryLab.Condition = .unspecified
 
     init(lab: LocalTelemetryLab) {
         self.lab = lab
@@ -35,8 +37,18 @@ struct LocalTelemetryScreen: View {
             LazyVStack(alignment: .leading, spacing: 16) {
                 if model.fuel.canLogNow {
                     controls
+                    if !report.isRecording {
+                        NavigationLink {
+                            TelemetryComparisonScreen(capture: report.frameCount > 0 ? report : nil)
+                        } label: {
+                            Label("Compare captures", systemImage: "arrow.left.arrow.right")
+                        }
+                        .buttonStyle(TonalButtonStyle())
+                    }
                     if report.frameCount > 0 {
                         candidates
+                        coverage
+                        timeline
                         inventory
                     }
                 } else {
@@ -75,17 +87,22 @@ struct LocalTelemetryScreen: View {
             Label("MotoPlay · Wi-Fi", systemImage: "wifi")
                 .font(.headline)
             if report.isRecording {
-                ProgressView(value: Double(report.elapsedSeconds), total: Double(LocalTelemetryLab.duration))
+                ProgressView(value: Double(report.elapsedSeconds), total: Double(report.limitSeconds))
                     .tint(Theme.live)
-                Text("Listening · \(report.elapsedSeconds) s / \(LocalTelemetryLab.duration) s")
+                Text("Listening · \(report.elapsedSeconds) s / \(report.limitSeconds) s")
                     .font(.headline.monospacedDigit())
                 if report.frameCount == 0 {
                     Text("Waiting for messages. Close this sheet and connect to the dash as usual.")
                 }
                 stopButton
-            } else if report.frameCount > 0 || report.elapsedSeconds > 0 {
+            } else if let reason = report.endReason {
                 Text("Capture ended · \(report.elapsedSeconds) s")
                     .font(.headline.monospacedDigit())
+                switch reason {
+                case .manual: Text("Stopped manually")
+                case .sessionEnded: Text("MotoPlay session ended")
+                case .timeLimit: Text("Time limit reached")
+                }
                 if report.frameCount == 0 {
                     Text("No messages received. Check the MotoPlay connection and try again.")
                 } else {
@@ -101,15 +118,32 @@ struct LocalTelemetryScreen: View {
                     .frame(minHeight: 44)
             } else {
                 Text("With the bike parked, start here and connect to MotoPlay. The lab only listens to messages the dash sends to this app.")
+                Picker("Capture length", selection: $window) {
+                    ForEach(LocalTelemetryLab.Window.allCases, id: \.self) { length in
+                        Text("\(length.rawValue) min").tag(length)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Picker("Test condition", selection: $condition) {
+                    ForEach(LocalTelemetryLab.Condition.allCases, id: \.self) { test in
+                        Text(test.labTitle).tag(test)
+                    }
+                }
+                .pickerStyle(.menu)
                 Button {
-                    lab.start()
+                    guard model.fuel.canLogNow else { return }
+                    lab.start(window: window, condition: condition)
                     report = lab.snapshot()
                 } label: {
-                    Label("Start 5-minute capture", systemImage: "play.fill")
+                    Label("Start capture", systemImage: "play.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle())
             }
-            Text("Closing this screen keeps the capture running. It stops after 5 minutes or when the session ends. Results stay in memory until cleared or the app quits.")
+            if report.isRecording || report.endReason != nil {
+                LabeledContent("Test condition") { Text(report.condition.labTitle) }
+                    .font(.subheadline)
+            }
+            Text("You can close this screen. Capture ends at the time limit or when the session ends. Save the summary before clearing it or quitting the app.")
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
         }
@@ -131,7 +165,13 @@ struct LocalTelemetryScreen: View {
             Label("Possible readings", systemImage: "waveform.path.ecg")
                 .font(.headline)
             if matches.isEmpty {
-                Text("No matching fields so far. The dash may only send projection messages.")
+                if report.framesWithBody == 0 {
+                    Text("All received messages had empty bodies.")
+                } else if report.coverage.inspectedJSON == 0 {
+                    Text("No eligible JSON object was available to check for readings.")
+                } else {
+                    Text("The inspected messages contained no recognized readings.")
+                }
             } else {
                 Text("Unverified. Compare the last sample with the dash. These values never affect speed or range.")
                     .foregroundStyle(Theme.busy)
@@ -159,6 +199,68 @@ struct LocalTelemetryScreen: View {
         .cardStyle()
     }
 
+    private var coverage: some View {
+        let counts = report.coverage
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("What the lab checked").font(.headline)
+            LabeledContent("Messages with a body", value: String(report.framesWithBody))
+            LabeledContent("JSON objects inspected", value: String(counts.inspectedJSON))
+            LabeledContent("Messages with possible readings", value: String(report.framesWithCandidates))
+            if !report.sawSetup {
+                Text("No setup messages seen. Start the next capture before connecting.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.busy)
+            }
+            DisclosureGroup("Other messages") {
+                VStack(spacing: 6) {
+                    LabeledContent("Empty body", value: String(counts.empty))
+                    LabeledContent("Excluded by message type", value: String(counts.excluded))
+                    LabeledContent("Over 4 KiB", value: String(counts.oversized))
+                    LabeledContent("Possible binary data", value: String(counts.binary))
+                    LabeledContent("Other text", value: String(counts.otherText))
+                }
+                .font(.subheadline)
+                .padding(.top, 6)
+            }
+            if report.omittedFrames > 0 {
+                Text("Some messages exceeded the group limit. The analysis is partial.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.busy)
+            }
+        }
+        .cardStyle()
+    }
+
+    private var timeline: some View {
+        DisclosureGroup("Activity by minute") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Only minutes with traffic are shown, starting at the beginning of the capture.")
+                    .foregroundStyle(Theme.textSecondary)
+                ForEach(report.minutes) { minute in
+                    Divider()
+                    Text("Minute \(minute.startSecond / 60 + 1) · \(minute.frames) messages")
+                        .font(.subheadline.weight(.semibold))
+                    Text("\(minute.withBody) with a body · \(minute.inspectedJSON) inspected · \(minute.withCandidates) with possible readings")
+                    Text("\(minute.setup) setup · \(minute.projection) projection")
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .font(.footnote.monospacedDigit())
+            .padding(.top, 8)
+        }
+        .cardStyle()
+    }
+
+    private func roleTitle(_ role: LocalTelemetryLab.Role) -> LocalizedStringKey {
+        switch role {
+        case .setup: return "Connection setup"
+        case .keepAlive: return "Keepalive"
+        case .projection: return "Projection"
+        case .control: return "Control message"
+        case .unknown: return "Unclassified"
+        }
+    }
+
     private var inventory: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Incoming messages").font(.headline)
@@ -181,6 +283,12 @@ struct LocalTelemetryScreen: View {
                         }
                         Text(verbatim: "\(group.id) · \(group.minBytes)–\(group.maxBytes) B")
                             .foregroundStyle(Theme.textSecondary)
+                        Text(roleTitle(group.role)).foregroundStyle(Theme.logText)
+                        Text("First \(group.firstSecond) s · last \(group.lastSecond) s")
+                        if group.maxBytes > 0 {
+                            Text("\(group.coverage.inspectedJSON) JSON inspected · \(group.coverage.binary) possibly binary")
+                                .foregroundStyle(Theme.textSecondary)
+                        }
                     }
                     Spacer()
                     Text(verbatim: "×\(group.count)").foregroundStyle(Theme.logText)

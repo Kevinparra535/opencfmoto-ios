@@ -581,7 +581,7 @@ public final class ConnectionModel {
         stopLink()
         // Preserve a capture armed before the first Connect. Stop on teardown of a real
         // session (including a bike/mode switch) or an explicit Stop while still waiting.
-        if session != nil || !keepWifi { telemetryLab.stop() }
+        if session != nil || !keepWifi { telemetryLab.stop(sessionEnded: true) }
         wifiLostAt = nil
         isParked = false
         unconfirmedNetwork = nil
