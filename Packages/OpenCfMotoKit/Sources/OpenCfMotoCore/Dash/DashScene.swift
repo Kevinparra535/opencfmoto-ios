@@ -72,6 +72,8 @@ struct DashScene: Sendable {
     var fabs: [DashRect] = []
     /// The speed chip (gauge + limit room) as drawn — the last thing the scene draws (P0, D03).
     var speedChip: DashRect?
+    /// Chrome drawn on the map (cards, chips, pill): the ecosystem's cards keep clear of it (DashEco).
+    var ecoAvoid: [DashRect] = []
     /// Apple Music: what the time-dependent drawing (progress, times) was built for
     /// (`DashSceneBuilder.musicTimeKey`); nil = nothing in this scene moves with time.
     var musicTimeKey: Int?
@@ -242,6 +244,8 @@ struct DashSceneBuilder {
             lane = fabs + [tile?.frame, (tile?.hidesClock ?? false) ? nil : clock?.rect].compactMap { $0 }
         }
         scene.topChromeBottom = (navFrame?.maxY ?? pillFrame?.maxY ?? c.safe.minY) + c.dp(8)
+        scene.ecoAvoid = [pillFrame, navFrame, lapFrame, metrics?.frame, speed.frame, preview?.frame, arrive?.frame,
+                          tile?.frame].compactMap { $0 }
         // Map credit ("© OpenStreetMap" on OSMF tiles, iOS addition): in the map layer, under every piece of
         // chrome and sheet, and clear of all the chrome drawn on the map (navigation-dash.md §10.4).
         if mapDrawn, let credit = model.mapAttribution {
@@ -250,6 +254,7 @@ struct DashSceneBuilder {
             if let l = DashLayout.mapAttribution(c, text: credit, avoiding: chrome,
                                                  topLimit: navFrame?.maxY ?? pillFrame?.maxY ?? c.safe.minY) {
                 scene.commands.insert(contentsOf: Self.attributionCommands(l), at: mapLayerEnd)
+                scene.ecoAvoid.append(l.frame) // the credit stays readable under the ecosystem's cards
             }
         }
 
@@ -420,6 +425,15 @@ struct DashSceneBuilder {
                             widthDp: DashPalette.routeDoneWidth)
                 strokeRoute(route.points[k...], proj: proj, cull: cull, color: remain,
                             widthDp: DashPalette.routeRemainWidth, casing: casing, casingWidthDp: DashPalette.routeCasingWidth)
+                // Rain ahead (DashEco): the wet stretch still ahead, blue over the remaining route.
+                // Rain ahead (DashEco): light drops along the wet stretch still ahead, over the blue route.
+                if let wet = m.eco?.rain?.routePoints {
+                    let a = max(wet.lowerBound, k), b = min(wet.upperBound, route.points.count - 1)
+                    if b > a {
+                        strokeRoute(route.points[a ... b], proj: proj, cull: cull, color: DashEcoDraw.routeRain,
+                                    widthDp: DashEcoDraw.routeRainWidth, dash: DashEcoDraw.routeRainDash)
+                    }
+                }
             } else {
                 strokeRoute(route.points[...], proj: proj, cull: cull, color: remain,
                             widthDp: DashPalette.routeRemainWidth, casing: casing, casingWidthDp: DashPalette.routeCasingWidth)

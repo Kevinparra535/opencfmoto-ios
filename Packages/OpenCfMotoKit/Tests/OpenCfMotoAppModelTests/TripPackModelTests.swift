@@ -31,6 +31,7 @@ final class TripPackModelTests: XCTestCase {
         let limits = Locked(0)
         let stations = Locked(0)
         let offline = Locked(false)
+        let sky = Locked(0)
     }
 
     /// Queries answered by fakes: one 90 km/h way along the whole route, one station half way.
@@ -48,6 +49,17 @@ final class TripPackModelTests: XCTestCase {
             calls.stations.withLock { $0 += 1 }
             if calls.offline.current { throw HTTPClientError.noNetwork }
             return [Self.station]
+        }
+        pack.elevationQuery = { samples in
+            calls.sky.withLock { $0 += 1 }
+            if calls.offline.current { throw HTTPClientError.noNetwork }
+            return samples.map { RouteSkyElevation(alongM: $0.alongM, elevationM: 2_600 + $0.alongM / 100) }
+        }
+        let now = env.core.services.now().timeIntervalSince1970
+        pack.forecastQuery = { samples in
+            calls.sky.withLock { $0 += 1 }
+            if calls.offline.current { throw HTTPClientError.noNetwork }
+            return samples.map { RouteSkyPoint(alongM: $0.alongM, hours: [RouteSkyHour(time: now - 1800, tempC: 14, precipMm: 0, code: 3)]) }
         }
         return calls
     }
@@ -79,6 +91,10 @@ final class TripPackModelTests: XCTestCase {
         XCTAssertEqual(saved?.stations, [Self.station])
         XCTAssertEqual(saved?.speedCells.count, cells.count)
         XCTAssertEqual(saved?.limitRanges.count, 2)
+        XCTAssertEqual(calls.sky.current, 2, "one altitude and one weather request")
+        XCTAssertEqual(pack.sky?.elevation.count, 81, "40 km at 500 m")
+        XCTAssertEqual(pack.sky?.weather.count, 5, "40 km at 10 km")
+        XCTAssertEqual(saved?.sky, pack.sky)
 
         // Another snapshot of the same route packs nothing again.
         pack.snapshotChanged()
@@ -123,6 +139,7 @@ final class TripPackModelTests: XCTestCase {
         XCTAssertTrue(ready, "\(pack.status)")
         XCTAssertEqual(pack.limitsDone, 2)
         XCTAssertEqual(pack.stationsDone, 1)
+        XCTAssertNotNil(pack.sky)
     }
 
     func testEndingTheTripClearsThePack() async {
@@ -136,6 +153,7 @@ final class TripPackModelTests: XCTestCase {
         let idle = await eventually { pack.status == .idle }
         XCTAssertTrue(idle)
         XCTAssertNil(pack.store.load())
+        XCTAssertNil(pack.sky)
         XCTAssertTrue(env.core.navigation.speedLimits.packedCells.isEmpty)
         XCTAssertGreaterThanOrEqual(env.h.projection.packCancels, 1)
     }
@@ -158,6 +176,8 @@ final class TripPackModelTests: XCTestCase {
         XCTAssertTrue(ready, "\(pack2.status)")
         XCTAssertEqual(calls2.limits.current, 0, "nothing asked for again")
         XCTAssertEqual(calls2.stations.current, 0)
+        XCTAssertEqual(calls2.sky.current, 0)
+        XCTAssertEqual(pack2.sky, env.model.tripPack.sky)
         XCTAssertEqual(env2.core.navigation.speedLimits.packedCells, stored)
         XCTAssertEqual(pack2.limitsDone, 2)
         XCTAssertEqual(pack2.stationsDone, 1)
@@ -187,6 +207,13 @@ final class TripPackModelTests: XCTestCase {
         f.limitRanges = [0 ... 25_000]
         store.save(f)
         XCTAssertEqual(store.load(), f)
+        // A build-8 file (no sky) still loads.
+        let old = #"{"format":"opencfmoto.trippack","version":1,"key":"k","speedCells":{},"limitRanges":[],"stations":[],"stationRanges":[]}"#
+        try Data(old.utf8).write(to: store.url)
+        XCTAssertNil(try XCTUnwrap(store.load()).sky)
+        f.sky = RouteSky(elevation: [RouteSkyElevation(alongM: 0, elevationM: 1), RouteSkyElevation(alongM: 1, elevationM: 2)])
+        store.save(f)
+        XCTAssertEqual(store.load()?.sky, f.sky)
         f.version = 2
         store.save(f)
         XCTAssertNil(store.load())

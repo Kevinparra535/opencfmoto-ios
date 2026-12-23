@@ -8,7 +8,9 @@
 //   so the dash never asks the network for them on the way.
 // - Fuel stations along the whole route (one Overpass query per RefuelPlanner query span), seeded into
 //   RefuelPlanModel: the refuel plan works offline.
-// - Limits and stations are saved in `<support>/active-trip/trip-pack.json` (positions: never logged or
+// - The altitude profile and the weather along the route («Ruta viva», RouteSky): one Open-Meteo elevation request
+//   and one forecast request, read offline by RouteSkyModel for the deck and the dash.
+// - Limits, stations and the sky are saved in `<support>/active-trip/trip-pack.json` (positions: never logged or
 //   exported) so a trip resumed after iOS ended the app (§15 «Trip continuity») needs no network; tiles are
 //   already on disk. The file goes when the trip ends or another route starts.
 // - A start with no network retries later (`retryAfter`, doubling up to 10 min) while the route is active; the
@@ -47,6 +49,12 @@ public final class TripPackModel {
     public private(set) var limitsTotal = 0
     public private(set) var stationsDone = 0
     public private(set) var stationsTotal = 0
+    /// Altitude and weather along the route (nil until fetched).
+    public private(set) var sky: RouteSky? {
+        didSet { if sky != oldValue { onSkyChange?() } }
+    }
+    /// The sky arrived, was loaded with a saved pack, or went with the trip (the deck reads it again).
+    @ObservationIgnored var onSkyChange: (() -> Void)?
 
     /// Everything that can be stored, 0…1 (the map counts double).
     public var fraction: Double {
@@ -55,6 +63,7 @@ public final class TripPackModel {
         if let map { parts.append(map); weights.append(2) }
         if limitsTotal > 0 { parts.append(Double(limitsDone) / Double(limitsTotal)); weights.append(1) }
         if stationsTotal > 0 { parts.append(Double(stationsDone) / Double(stationsTotal)); weights.append(1) }
+        if status != .idle { parts.append(skyComplete ? 1 : 0); weights.append(1) }
         let w = weights.reduce(0, +)
         return w > 0 ? zip(parts, weights).map { $0 * $1 }.reduce(0, +) / w : 0
     }
@@ -66,6 +75,8 @@ public final class TripPackModel {
     @ObservationIgnored var tileTemplate: () -> String
     @ObservationIgnored var speedQuery: @Sendable ([TrackPoint]) async throws -> [SpeedLimitWay]
     @ObservationIgnored var stationQuery: @Sendable ([TrackPoint]) async throws -> [Place]
+    @ObservationIgnored var elevationQuery: @Sendable ([RouteSkySample]) async throws -> [RouteSkyElevation]
+    @ObservationIgnored var forecastQuery: @Sendable ([RouteSkySample]) async throws -> [RouteSkyPoint]
     @ObservationIgnored var retryAfter: TimeInterval = 60
     @ObservationIgnored var store: TripPackStore
 
@@ -93,6 +104,9 @@ public final class TripPackModel {
         store = TripPackStore(directory: TripContinuityModel.directory(core.services.files.tripsDirectory))
         let client = OverpassClient(http: core.http)
         speedQuery = { polyline in try await client.maxspeedAlong(polyline: polyline) }
+        let skyClient = RouteSkyClient(http: core.http)
+        elevationQuery = { samples in try await skyClient.elevation(samples) }
+        forecastQuery = { samples in try await skyClient.forecast(samples) }
         stationQuery = { polyline in try await client.fuelAlong(polyline: polyline) }
         let settings = core.settings
         let garage = core.garage
@@ -120,6 +134,7 @@ public final class TripPackModel {
         store.clear()
         job = nil
         status = .idle
+        sky = nil
         mapFraction = 0
         mapRefused = false
         limitsDone = 0; limitsTotal = 0; stationsDone = 0; stationsTotal = 0
@@ -143,6 +158,7 @@ public final class TripPackModel {
         job = Job(key: key, route: route, saved: saved, limitRanges: limits, stationRanges: stations)
         if !saved.speedCells.isEmpty { core.navigation.speedLimits.pack(saved.speedCells) }
         if !saved.stations.isEmpty { refuel?.seed(route: route, places: saved.stations, searched: saved.stationRanges) }
+        sky = saved.sky
         limitsTotal = limits.count
         stationsTotal = stations.count
         limitsDone = limits.filter { r in saved.limitRanges.contains(r) }.count
@@ -152,7 +168,8 @@ public final class TripPackModel {
         status = .preparing
         Log.i("PACK", "trip pack for \(RefuelPlanModel.km(lengthM)) km: \(limits.count) limit stretch(es), "
             + "\(stations.count) station stretch(es)\(mapRefused ? ", map refused by the tile source" : "")"
-            + (limitsDone + stationsDone > 0 ? ", \(limitsDone + stationsDone) already stored" : ""))
+            + (limitsDone + stationsDone > 0 ? ", \(limitsDone + stationsDone) already stored" : "")
+            + (saved.sky != nil ? ", sky stored" : ""))
         run()
     }
 
@@ -173,6 +190,10 @@ public final class TripPackModel {
         let stationsTodo = j.stationRanges.filter { !j.saved.stationRanges.contains($0) }
         let projection = core.services.projection
         let speedQuery = self.speedQuery, stationQuery = self.stationQuery
+        let elevationQuery = self.elevationQuery, forecastQuery = self.forecastQuery
+        let skyTodo = !Self.isComplete(j.saved.sky)
+        let oldSky = j.saved.sky
+        let wallNow = core.services.now
         let refuelPolicy = self.refuelPolicy
         let refuelRoute = RefuelRoute(route)
         let onTiles: @Sendable (TripPackTileProgress) -> Void = { [weak self] p in
@@ -182,6 +203,24 @@ public final class TripPackModel {
             // Tiles and Overpass run side by side (different servers); Overpass queries one at a time.
             async let tileResult: TripPackTileProgress? = tiles.isEmpty ? nil : projection.packTiles(tiles, progress: onTiles)
             var gaps = 0
+            if skyTodo {
+                // Altitude and weather first: two small requests the deck shows from the first kilometre.
+                var sky = oldSky ?? RouteSky()
+                var offline = false
+                if !sky.hasElevation {
+                    do { sky.elevation = try await elevationQuery(RouteSkyPlanner.elevationSamples(refuelRoute)) } catch {
+                        gaps += 1
+                        offline = Self.isOffline(error)
+                    }
+                }
+                if !sky.hasWeather, !offline, !Task.isCancelled {
+                    do {
+                        sky.weather = try await forecastQuery(RouteSkyPlanner.weatherSamples(refuelRoute))
+                        sky.fetchedAt = wallNow().timeIntervalSince1970
+                    } catch { gaps += 1 }
+                }
+                if sky.hasElevation || sky.hasWeather { self?.storeSky(sky, key: key) }
+            }
             for range in limitsTodo {
                 if Task.isCancelled { break }
                 let polyline = SpeedLimitCorridor.polyline(route.points, range: range)
@@ -216,6 +255,23 @@ public final class TripPackModel {
     nonisolated static func isOffline(_ error: Error) -> Bool {
         if let e = error as? HTTPClientError { return e == .noNetwork || e == .timeout }
         return false
+    }
+
+    /// Both the profile and the forecast are stored.
+    nonisolated static func isComplete(_ sky: RouteSky?) -> Bool {
+        guard let sky else { return false }
+        return sky.hasElevation && sky.hasWeather
+    }
+
+    var skyComplete: Bool { Self.isComplete(sky) }
+
+    private func storeSky(_ value: RouteSky, key: String) {
+        guard var j = job, j.key == key else { return }
+        j.saved.sky = value
+        job = j
+        sky = value
+        store.save(j.saved)
+        Log.i("PACK", "route sky stored: \(value.elevation.count) altitude point(s), \(value.weather.count) forecast point(s)")
     }
 
     private func tileProgress(_ p: TripPackTileProgress, key: String) {
@@ -255,6 +311,7 @@ public final class TripPackModel {
             j.tilesComplete = true
         }
         let complete = (mapRefused || j.tilesComplete) && limitsDone == limitsTotal && stationsDone == stationsTotal
+            && Self.isComplete(j.saved.sky)
         if complete {
             status = .ready
             j.failures = 0
@@ -266,7 +323,7 @@ public final class TripPackModel {
         job = j
         let map = mapRefused ? "refused" : "\(Int(((mapFraction ?? 0) * 100).rounded()))%"
         Log.i("PACK", "trip pack \(status.rawValue): map \(map), limits \(limitsDone)/\(limitsTotal), "
-            + "stations \(stationsDone)/\(stationsTotal)\(tiles.map { ", tiles \($0.ready)/\($0.total)" } ?? "")")
+            + "stations \(stationsDone)/\(stationsTotal), sky \(Self.isComplete(j.saved.sky) ? "yes" : "no")\(tiles.map { ", tiles \($0.ready)/\($0.total)" } ?? "")")
     }
 }
 
@@ -280,6 +337,8 @@ struct TripPackFile: Codable, Equatable {
     var limitRanges: [ClosedRange<Double>] = []
     var stations: [Place] = []
     var stationRanges: [ClosedRange<Double>] = []
+    /// Altitude and weather along the route (missing in a file from build 8: fetched again).
+    var sky: RouteSky?
 
     init(key: String) { self.key = key }
 }

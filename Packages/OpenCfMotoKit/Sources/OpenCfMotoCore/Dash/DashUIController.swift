@@ -359,7 +359,7 @@ public final class DashUIController: @unchecked Sendable {
     public func isAnimating(now: TimeInterval) -> Bool {
         lock.lock(); defer { lock.unlock() }
         advance(now)
-        return ease != nil
+        return ease != nil || (model.eco.map { DashEcoDraw.isAnimating($0, now: now) } ?? false)
     }
 
     // MARK: - Geometry helpers
@@ -1271,6 +1271,16 @@ public final class DashUIController: @unchecked Sendable {
     private func overlays(_ sc: DashScene, now: TimeInterval) -> [DashDrawCommand] {
         let c = layoutContext
         var cmds: [DashDrawCommand] = []
+        // The deck ⇄ dash ecosystem (DashEco): under the focus ring, the banner and the toasts; with a sheet open only
+        // the thread stays.
+        if let eco = model.eco {
+            var shown = eco
+            if sheet != .none { shown.rain = nil; shown.profile = nil; shown.songCardAt = nil }
+            var drawn = model
+            drawn.music = shownMusic
+            cmds += DashEcoDraw.commands(shown, model: drawn, c: c, avoid: sc.ecoAvoid, fabs: sc.fabs, topY: sc.topChromeBottom,
+                                         now: now)
+        }
         // Focus ring (P0, D09): outline only, never a fill over the control; circular for round controls. The
         // music tile's outset ring (fix F3) became the rule for every control: 0…5 dp outside it, black with a
         // white core. In a scroll container the ring is clipped to the viewport grown by its 5 dp.

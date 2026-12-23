@@ -100,7 +100,10 @@ public final class AppModel {
         ride = RideModel(core: core, settings: settings, navigation: navigation, trips: trips)
         connection = ConnectionModel(core: core, garage: garage, settings: settings, ride: ride,
                                      controls: controls)
-        deck = DeckModel(ride: ride, navigation: navigation, music: music, settings: settings, trips: trips)
+        let eco = EcoModel(core: core, ride: ride, navigation: navigation, tripPack: tripPack, music: music,
+                           continuity: continuity, refuel: refuel)
+        deck = DeckModel(ride: ride, navigation: navigation, music: music, settings: settings, trips: trips,
+                         continuity: continuity, eco: eco)
         wire()
     }
 
@@ -313,11 +316,15 @@ public final class AppModel {
             continuity?.ingest(fix)
         }
         fuel.onCurrentChange = { [weak refuel] in refuel?.refresh() }
-        navigation.onSnapshotChange = { [weak refuel, weak continuity, weak tripPack] in
+        let eco = deck.eco
+        navigation.onSnapshotChange = { [weak refuel, weak continuity, weak tripPack, weak eco] in
             refuel?.refresh()
             continuity?.snapshotChanged()
             tripPack?.snapshotChanged()
+            eco?.snapshotChanged()
         }
+        tripPack.onSkyChange = { [weak eco] in eco?.snapshotChanged() }
+        ride.ecoProvider = { [weak eco] in eco?.dashEco() }
         connection.onDashLinkChange = { [weak continuity] state in continuity?.linkChanged(state) }
         continuity.lastFixProvider = { [weak ride] in ride?.lastFix }
         fuel.sessionBikeProvider = { [weak connection] in connection?.sessionBikeId }

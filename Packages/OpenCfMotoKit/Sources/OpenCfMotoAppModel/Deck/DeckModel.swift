@@ -14,6 +14,10 @@
 //
 // The selector shows what the dash really shows: the rider's pick, reconciled with the dash's state — the
 // Music sheet closing by itself (10 s idle while moving) or a recenter from the handlebar puts «Mapa» back.
+//
+// The ecosystem (EcoModel): every deck command sparks the thread on the dash; «Gasolina» reads the range and the
+// refuel pick; «Perfil» (in «Ruta») puts the altitude and the temperature ahead on the dash; and while the bike is
+// off at a stop the deck turns into the pause screen — what waits ahead, and «Retomar ruta».
 
 import Foundation
 import Observation
@@ -28,6 +32,8 @@ public enum DeckView: String, Sendable, CaseIterable {
     case route
     /// The dash's Music sheet (transport buttons on the deck).
     case music
+    /// The range and the refuel pick on the deck; the dash keeps the map.
+    case fuel
 }
 
 /// One deck button's outcome.
@@ -53,6 +59,10 @@ public enum DeckAction: Hashable, Sendable {
     case confirmYes, confirmNo
     /// Arrival card: done / park here.
     case arrivalDone, arrivalPark
+    /// The altitude and temperature profile on the dash ⇄ the map.
+    case dashProfile
+    /// The pause screen: go on with the route now.
+    case resumeTrip
 }
 
 /// How a deck button looks.
@@ -100,10 +110,13 @@ public enum DeckPage: Sendable, Equatable {
     case confirm(DashConfirmKind, tiles: [DeckTile])
     /// The arrival card is on the dash.
     case arrival(title: String, tiles: [DeckTile])
+    /// The bike is off at a stop on the way: what waits ahead, «Retomar ruta» / «Terminar».
+    case paused(DeckPauseInfo, tiles: [DeckTile])
 
     public var tiles: [DeckTile] {
         switch self {
-        case let .main(_, tiles), let .preview(_, _, tiles), let .confirm(_, tiles), let .arrival(_, tiles): return tiles
+        case let .main(_, tiles), let .preview(_, _, tiles), let .confirm(_, tiles), let .arrival(_, tiles),
+             let .paused(_, tiles): return tiles
         }
     }
 }
@@ -116,6 +129,9 @@ public final class DeckModel {
     @ObservationIgnored let music: MusicModel
     @ObservationIgnored let settings: SettingsModel
     @ObservationIgnored let trips: TripsModel
+    @ObservationIgnored let continuity: TripContinuityModel
+    /// The ecosystem: the road ahead, the thread, lyrics, the dash's frame.
+    public let eco: EcoModel
 
     /// Favourites offered in «Ruta» without a route (home takes the first button).
     public static let destinationSlots = 5
@@ -123,12 +139,15 @@ public final class DeckModel {
     /// The view the rider last picked with the selector.
     public private(set) var chosen: DeckView = .map
 
-    init(ride: RideModel, navigation: NavigationModel, music: MusicModel, settings: SettingsModel, trips: TripsModel) {
+    init(ride: RideModel, navigation: NavigationModel, music: MusicModel, settings: SettingsModel, trips: TripsModel,
+         continuity: TripContinuityModel, eco: EcoModel) {
         self.ride = ride
         self.navigation = navigation
         self.music = music
         self.settings = settings
         self.trips = trips
+        self.continuity = continuity
+        self.eco = eco
     }
 
     // MARK: State
@@ -146,9 +165,12 @@ public final class DeckModel {
             // dash there is no sheet to show — the transport buttons stay.
             return music.isShownOnDash ? .map : .music
         case .route:
-            // Navigating, «Ruta» is the held overview: a recenter (handlebar, Recalc, a Go) ends it.
-            if navigation.snapshot.mode.isNavigating, dash.camera.follow { return .map }
+            // Navigating, «Ruta» is the held overview: a recenter (handlebar, Recalc, a Go) ends it — unless the
+            // profile is what the dash shows.
+            if navigation.snapshot.mode.isNavigating, dash.camera.follow, !eco.showsProfileOnDash { return .map }
             return .route
+        case .fuel:
+            return .fuel
         }
     }
 
@@ -176,6 +198,12 @@ public final class DeckModel {
                 DeckTile(.arrivalPark, rows: 2),
             ])
         }
+        if let pause = eco.pauseInfo {
+            return .paused(pause, tiles: [
+                DeckTile(.resumeTrip, style: .primary, columns: 2, rows: 2),
+                DeckTile(.endRoute, style: .caution, rows: 2),
+            ])
+        }
         let view = self.view
         return .main(view: view, tiles: tiles(for: view, navigating: snap.mode.isNavigating, headingUp: dash.camera.headingUp))
     }
@@ -193,8 +221,9 @@ public final class DeckModel {
             let favorites = navigation.favorites
             if navigating {
                 var tiles = [DeckTile(.recalc), DeckTile(.voice, isOn: voiceOn), DeckTile(.endRoute, style: .caution),
-                             DeckTile(.home, isEnabled: navigation.home != nil)]
-                for i in favorites.indices.prefix(2) { tiles.append(DeckTile(.favorite(i), title: favorites[i].name)) }
+                             DeckTile(.home, isEnabled: navigation.home != nil),
+                             DeckTile(.dashProfile, isOn: eco.showsProfileOnDash, isEnabled: eco.canShowProfile)]
+                for i in favorites.indices.prefix(1) { tiles.append(DeckTile(.favorite(i), title: favorites[i].name)) }
                 return tiles
             }
             var tiles = [DeckTile(.home, isEnabled: navigation.home != nil)]
@@ -208,6 +237,9 @@ public final class DeckModel {
                 DeckTile(.musicPlayPause, isOn: playing, isEnabled: usable, rows: 2),
                 DeckTile(.musicNext, isEnabled: usable, rows: 2),
             ]
+        case .fuel:
+            // Read-only: the range and the refuel pick fill the deck; nothing here changes the route.
+            return []
         }
     }
 
@@ -226,7 +258,11 @@ public final class DeckModel {
             if navigation.snapshot.mode.isNavigating { ride.performDashIntent(.routeOverview) }
         case .music:
             if music.isShownOnDash { ride.performDashIntent(.openMusic) }
+        case .fuel:
+            break // the dash keeps what it shows
         }
+        if view != .route, eco.showsProfileOnDash { eco.toggleProfileOnDash() }
+        eco.noteDeckCommand()
         Log.i("DECK", "view \(view.rawValue)")
     }
 
@@ -237,6 +273,9 @@ public final class DeckModel {
             return
         }
         Log.i("DECK", Self.logName(action))
+        if action != .dashProfile { // the profile sparks the thread itself
+            eco.noteDeckCommand(skipsSong: action == .musicNext || action == .musicPrevious)
+        }
         switch action {
         case .zoomOut: ride.performDashIntent(.zoomOut)
         case .zoomIn: ride.performDashIntent(.zoomIn)
@@ -267,6 +306,11 @@ public final class DeckModel {
         case .confirmNo: ride.performDashIntent(.closeSheets)
         case .arrivalDone: ride.performDashIntent(.dismissArrival)
         case .arrivalPark: ride.performDashIntent(.markArrivalParking)
+        case .dashProfile:
+            eco.toggleProfileOnDash()
+            // The profile stands over a still map: the overview, not the follow camera.
+            if eco.showsProfileOnDash, ride.dashUIState.camera.follow { ride.performDashIntent(.routeOverview) }
+        case .resumeTrip: continuity.resumeNow()
         }
     }
 

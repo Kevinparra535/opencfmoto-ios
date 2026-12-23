@@ -149,6 +149,14 @@ public final class TripContinuityModel {
         lastRouteKey = nil
     }
 
+    /// «Retomar ruta» (the deck's pause screen): go on now, before the dash link or the speed says so.
+    public func resumeNow() {
+        guard pausedSince != nil else { return }
+        Log.i("TRIP", "resumed by hand")
+        apply(tracker.resumeByHand() ?? .resume, announce: true)
+        stopTicking()
+    }
+
     // MARK: Inputs
 
     /// Every navigation snapshot (AppModel chains it after the refuel plan).
