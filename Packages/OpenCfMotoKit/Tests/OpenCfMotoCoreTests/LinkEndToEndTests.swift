@@ -74,6 +74,42 @@ final class LinkEndToEndTests: XCTestCase {
     /// Fixed acks of the CFDL26 burst (cmd + 1, empty).
     private func ack(_ cmd: UInt32) -> Data { PxcFrame(cmd: cmd + 1).encoded() }
 
+    func testPassiveLabSeesOnlyInboundFramesAndPreservesNormalReplies() async throws {
+        let lab = LocalTelemetryLab()
+        let h = makeHarness { $0.telemetryLab = lab }
+        lab.start()
+        h.link.start()
+        defer { h.link.stop() }
+        let probed = await linkEventually { h.dash.acceptedCount.current == 1 }
+        XCTAssertTrue(probed)
+        let ctrl = try h.dash.openControl()
+        try await ctrl.send(PxcFrame(cmd: PxcCmd.channelCarData))
+        let select = try await ctrl.nextRaw()
+        XCTAssertEqual(select, ack(PxcCmd.channelCarData))
+        let before = Log.shared.lines().last?.id ?? 0
+        let body = #"{"rpm":3271,"id":"privateDashField"}"#
+        try await ctrl.send(cmd: 0x12345, json: body)
+        let response = try await ctrl.nextRaw()
+        XCTAssertEqual(response, ack(0x12345))
+        let media = try h.dash.openMedia(port: 10921)
+        try await media.send(cmd: MediaCmd.reqHeartbeat)
+        let reply = try await media.reply()
+        XCTAssertEqual(reply.message, MediaMessage.reply(MediaCmd.rlyHeartbeat))
+        let report = lab.snapshot()
+        XCTAssertEqual(report.frameCount, 3)
+        XCTAssertEqual(report.groups.map(\.channel), ["CAR_DATA", "CAR_DATA", "MEDIA_10921"])
+        XCTAssertEqual(report.groups.flatMap(\.candidates).first?.lastValue, 3271)
+        XCTAssertEqual(h.net.connectLog, ["192.168.0.1:10930"])
+        let log = Log.shared.lines().filter { $0.id > before && $0.tag == "LINK" }.map(\.message).joined()
+        XCTAssertFalse(log.contains("privateDashField"))
+        XCTAssertFalse(log.contains(Data(body.utf8).hexString))
+        lab.stop()
+        try await ctrl.send(PxcFrame(cmd: PxcCmd.heartbeat))
+        let heartbeat = try await ctrl.nextRaw()
+        XCTAssertEqual(heartbeat, ack(PxcCmd.heartbeat))
+        XCTAssertEqual(lab.snapshot().frameCount, 3)
+    }
+
     // MARK: - CFDL16 (BIKE A) full session + touch + disconnect/reconnect
 
     func testCFDL16SessionThenTouchThenReconnect() async throws {

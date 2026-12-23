@@ -130,6 +130,7 @@ public final class ConnectionModel {
     @ObservationIgnored let settings: SettingsModel
     @ObservationIgnored let ride: RideModel
     @ObservationIgnored let controls: ControlsModel
+    @ObservationIgnored public let telemetryLab: LocalTelemetryLab
 
     public private(set) var phase: ConnectionPhase = .idle
     /// Second status line (Android detail strings, localized), "" when none.
@@ -273,6 +274,7 @@ public final class ConnectionModel {
         self.settings = settings
         self.ride = ride
         self.controls = controls
+        telemetryLab = LocalTelemetryLab(clock: core.services.clock)
         // CLIENT_INFO identity: one random phoneUUID per process (Android parity, control-plane §8.2).
         phone = PhoneIdentity(phoneBrand: "Apple", phoneModel: core.services.system.deviceModel)
         core.services.mirror.onExtensionConnectionChange = { [weak self] connected in
@@ -559,6 +561,9 @@ public final class ConnectionModel {
         blockCheckTask = nil
         finishManualJoinSignal()
         stopLink()
+        // Preserve a capture armed before the first Connect. Stop on teardown of a real
+        // session (including a bike/mode switch) or an explicit Stop while still waiting.
+        if session != nil || !keepWifi { telemetryLab.stop() }
         wifiLostAt = nil
         isParked = false
         unconfirmedNetwork = nil
@@ -976,6 +981,7 @@ public final class ConnectionModel {
             stallReconnectCooldown: tuning.stallReconnectCooldown, maxReconnectAttempts: tuning.maxReconnectAttempts,
             framePullTimeout: tuning.framePullTimeout)
         var options = LinkOptions()
+        options.telemetryLab = telemetryLab
         options.timings = tuning.linkTimings
         if !st.autoRecovery { options.timings.errorRearmInterval = nil }
         options.forceNonTouch = st.forceNonTouch

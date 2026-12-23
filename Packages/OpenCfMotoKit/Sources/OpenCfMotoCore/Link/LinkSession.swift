@@ -508,6 +508,7 @@ final class LinkSession: @unchecked Sendable {
                 return
             }
             let response = handler.handle(frame)
+            owner?.observeInbound(generation: generation) { $0.receive(frame, channel: handler.channel) }
             // Publish first (profile / dash info are current by the time the dash reads the reply);
             // the heartbeat's first beat is one interval after the select, so it still follows the ack.
             for event in response.events {
@@ -559,6 +560,7 @@ final class LinkSession: @unchecked Sendable {
                 Log.i("LINK", "[\(tag)] \(error)")
                 return
             }
+            owner?.observeInbound(generation: generation) { $0.receive(message, port: conn.port) }
             let events: [MediaChannelEvent]
             do {
                 events = try await handler.handle(message) { data in try await stream.write(data) }

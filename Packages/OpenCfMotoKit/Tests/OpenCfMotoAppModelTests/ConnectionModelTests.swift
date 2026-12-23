@@ -25,6 +25,25 @@ final class ConnectionModelTests: XCTestCase {
     // MARK: Connect → join → link, Stop
 
     @MainActor
+    func testTelemetryCanBeArmedBeforeConnectAndNeverContinuesPastStop() async {
+        let h = AppTestHarness()
+        _ = h.addBike()
+        let lab = h.connection.telemetryLab
+        XCTAssertFalse(lab.snapshot().isRecording)
+        lab.start()
+        h.connection.stop()
+        XCTAssertFalse(lab.snapshot().isRecording)
+        lab.start()
+        h.connection.connect()
+        let linked = await eventually { h.connection.link != nil }
+        XCTAssertTrue(linked)
+        XCTAssertTrue(h.connection.link?.options.telemetryLab === lab)
+        XCTAssertTrue(lab.snapshot().isRecording)
+        h.connection.stop()
+        XCTAssertFalse(lab.snapshot().isRecording)
+    }
+
+    @MainActor
     func testConnectJoinsTheBikeWifiStartsTheLinkAndStopReleasesEverything() async {
         let h = AppTestHarness()
         let (bike, qr) = h.addBike()
