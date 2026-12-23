@@ -76,9 +76,12 @@ enum FramePull {
     /// Time kept back from the caller's timeout so the answer is never late.
     static let safetyMargin: TimeInterval = 0.15
 
+    /// How long the queue is waited on for a caller's `timeout`.
+    static func queueWait(for timeout: TimeInterval) -> TimeInterval { max(0.01, timeout - safetyMargin) }
+
     static func next(from queue: FrameQueue, timeout: TimeInterval,
                      fallbackKeyframe: () -> EncodedFrame?) async -> (frame: EncodedFrame?, usedFallback: Bool) {
-        let wait = max(0.01, timeout - safetyMargin)
+        let wait = queueWait(for: timeout)
         if let f = await queue.next(timeout: wait) { return (f, false) }
         guard let key = fallbackKeyframe(), key.isKeyframe, !key.accessUnit.isEmpty else { return (nil, false) }
         queue.resynchronize()
