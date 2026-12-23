@@ -290,9 +290,9 @@ def source_document(ipa: dict, args, version: str) -> dict:
         f"source at {site}")
     tint = tint_color(args.colorset)
     app = {
-        "name": "OpenCfMoto",
+        "name": "RoadTrip",
         "bundleIdentifier": str(info.get("CFBundleIdentifier")),
-        "developerName": "OpenCfMoto for iOS contributors",
+        "developerName": "RoadTrip contributors",
         "subtitle": "Map and turn-by-turn on your bike's dash",
         "localizedDescription": description,
         "iconURL": icon,
@@ -316,7 +316,7 @@ def source_document(ipa: dict, args, version: str) -> dict:
         "appPermissions": permissions(ipa),
     }
     source = {
-        "name": "OpenCfMoto for iOS",
+        "name": "RoadTrip",
         "identifier": f"io.github.{owner.lower()}.opencfmoto.source",
         "subtitle": "Own navigation UI on CFMOTO / Carbit EasyConnect dashes",
         "description": (f"Community iOS port of OpenCfMoto (Android, by Alexandru Popa / zanderp). Not "
@@ -343,7 +343,7 @@ def release_notes(ipa: dict, args, version: str) -> str:
     built_by = f"[workflow run]({args.run_url})" if args.run_url else "`.github/workflows/release.yml`"
     minos = str(info.get("MinimumOSVersion") or "17.0")
     lines = [
-        f"## OpenCfMoto for iOS {args.tag} — sideload build (beta)",
+        f"## RoadTrip {args.tag} — sideload build (beta)",
         "",
         f"**ES:** versión para instalar con tu propio Apple ID, sin cuenta de pago (SideStore, AltStore o "
         f"Sideloadly). Guía paso a paso: [docs/INSTALAR.md]({guide}).",

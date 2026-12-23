@@ -92,7 +92,7 @@ final class PlatformAudioTests: XCTestCase {
             XCTAssertFalse(text.isEmpty)
             XCTAssertTrue(text.unicodeScalars.allSatisfy { (0x20 ... 0x7E).contains($0.value) }, "not printable ASCII: \(text)")
         }
-        XCTAssertEqual(m.title, "OpenCfMoto")
+        XCTAssertEqual(m.title, "RoadTrip")
         XCTAssertTrue(m.artist.hasPrefix("< > move"), m.artist)
         XCTAssertEqual(m.durationSeconds, 3600)
     }
@@ -105,7 +105,7 @@ final class PlatformAudioTests: XCTestCase {
         XCTAssertEqual(HandlebarNowPlayingMetadata().artist, HandlebarNowPlayingMetadata.hint(.en))
         for language in DashLanguage.allCases {
             let m = HandlebarNowPlayingMetadata(language: language)
-            XCTAssertEqual(m.title, "OpenCfMoto")
+            XCTAssertEqual(m.title, "RoadTrip")
             XCTAssertEqual(m.durationSeconds, 3600)
             for text in [m.title, m.artist, m.album] {
                 XCTAssertTrue(text.unicodeScalars.allSatisfy { (0x20 ... 0x7E).contains($0.value) }, "not printable ASCII: \(text)")
