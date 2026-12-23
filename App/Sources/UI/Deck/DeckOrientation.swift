@@ -7,6 +7,7 @@
 import SwiftUI
 import UIKit
 import OpenCfMotoAppModel
+import OpenCfMotoCore
 
 @MainActor
 enum DeckOrientation {
