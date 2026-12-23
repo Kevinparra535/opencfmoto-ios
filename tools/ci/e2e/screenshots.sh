@@ -100,13 +100,21 @@ shoot es_settings 5 "${DEMO[@]}" -uiScreen settings -AppleLanguages "(es)" -Appl
 shoot es_settings_music 5 "${DEMO[@]}" -uiScreen settings -uiSettingsAnchor music -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_dash 9 "${DEMO[@]}" -uiScreen dash -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_dash_music 7 "${DEMO[@]}" -uiScreen dash -uiDashSheet music -AppleLanguages "(es)" -AppleLocale es_ES
+# The landscape deck (docs/spec/deck.md): «Mapa», «Ruta» without a route, and a route preview to answer.
+# The deck turns the interface to landscape right itself; -uiOrientation does it first (same side).
+shoot deck_raw 7 "${DEMO[@]}" -uiScreen deck -uiOrientation landscape
+shoot es_deck_raw 7 "${DEMO[@]}" -uiScreen deck -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
+shoot es_deck_route_raw 7 "${DEMO[@]}" -uiScreen deckroute -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
+shoot es_deck_preview_raw 12 "${DEMO[@]}" -uiScreen deckpreview -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
 xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
 
 # The Simulator framebuffer stays portrait: the landscape-right interface is drawn rotated 90°
 # clockwise, so rotate the shot back by 270°.
-if [ -f "$DIR/dash_landscape_raw.png" ]; then
-  mv "$DIR/dash_landscape_raw.png" "$DIR/dash_landscape.png" && sips -r 270 "$DIR/dash_landscape.png" > /dev/null
-fi
+for raw in "$DIR"/*_raw.png; do
+  [ -f "$raw" ] || continue
+  shot="${raw%_raw.png}.png"
+  mv "$raw" "$shot" && sips -r 270 "$shot" > /dev/null
+done
 
 # Keep the artifact branch small: long side 1400 px.
 for f in "$DIR"/*.png; do

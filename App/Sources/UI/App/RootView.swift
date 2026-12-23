@@ -93,10 +93,16 @@ struct RootView: View {
                 .connectionIssueAlert(isActive: true)
                 .pendingImportAlert(isActive: true)
         }
-        .fullScreenCover(isPresented: rideModeBinding) {
-            RideModeOverlay()
-                .connectionIssueAlert(isActive: true)
-                .pendingImportAlert(isActive: true)
+        .fullScreenCover(item: rootCoverBinding) { cover in
+            // One cover for both: switching between pocket mode and the deck swaps what it shows.
+            Group {
+                switch cover {
+                case .pocket: RideModeOverlay()
+                case .deck: DeckScreen()
+                }
+            }
+            .connectionIssueAlert(isActive: true)
+            .pendingImportAlert(isActive: true)
         }
         .onChange(of: model.permissions.hasCompletedOnboarding) { _, completed in
             // Settings ▸ "Show onboarding again": show it right away instead of under the stack.
@@ -190,7 +196,36 @@ struct RootView: View {
             Log.i("UI", "-uiScreen fuelMoving (location preview on)")
         case .routeVerdict:
             await openRouteVerdict()
+        case .deck:
+            // The demo GPS reports while something needs it: the location preview shows the speed and cue.
+            Log.i("UI", "-uiScreen deck")
+            model.ride.startLocationPreview()
+            MainDeck.enter(model.ride)
+        case .deckRoute:
+            Log.i("UI", "-uiScreen deckroute")
+            model.ride.startLocationPreview()
+            MainDeck.enter(model.ride)
+            model.deck.select(.route)
+        case .deckPreview:
+            await openDeckPreview()
         }
+    }
+
+    /// `-uiScreen deckpreview`: the deck answering a route preview to the demo favourite «Monserrate».
+    private func openDeckPreview() async {
+        let navigation = model.navigation
+        guard let place = navigation.favorites.first(where: { $0.name == "Monserrate" }) ?? navigation.favorites.first else {
+            Log.w("UI", "-uiScreen deckpreview: no favourite")
+            return
+        }
+        MainDeck.enter(model.ride)
+        model.ride.startLocationPreview()
+        // The preview needs a position: wait for the demo GPS (≤ 5 s).
+        for _ in 0 ..< 50 where model.ride.lastFix == nil {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        navigation.preview(place)
+        Log.i("UI", "-uiScreen deckpreview")
     }
 
     /// `-uiScreen routeverdict`: the Map hub previewing a route to the demo favourite «Monserrate», so the
@@ -279,7 +314,7 @@ struct RootView: View {
     /// Something is presented from the root (the root itself cannot show an alert then).
     private var isRootPresenting: Bool {
         router.scanRequest != nil || model.connection.manualJoin != nil || model.ride.isRideModeActive
-            || model.fuel.sheet != nil
+            || model.ride.isDeckActive || model.fuel.sheet != nil
     }
 
     /// The fuel sheet: shown while the model has one (set only by a rider tap); a swipe-down closes it.
@@ -316,13 +351,14 @@ struct RootView: View {
         )
     }
 
-    private var rideModeBinding: Binding<Bool> {
+    /// The full-screen cover: the deck or «Modo bolsillo» (never both — RideModel).
+    private var rootCoverBinding: Binding<RootCover?> {
         Binding(
-            get: { model.ride.isRideModeActive },
-            set: { active in
-                if !active, model.ride.isRideModeActive {
-                    model.ride.exitRideMode()
-                }
+            get: { model.ride.isDeckActive ? .deck : (model.ride.isRideModeActive ? .pocket : nil) },
+            set: { cover in
+                guard cover == nil else { return }
+                if model.ride.isDeckActive { model.ride.exitDeck() }
+                if model.ride.isRideModeActive { model.ride.exitRideMode() }
             }
         )
     }
@@ -340,6 +376,12 @@ struct RootView: View {
             model.connection.startMirror()
         }
     }
+}
+
+/// What the root's full-screen cover shows.
+enum RootCover: String, Identifiable {
+    case pocket, deck
+    var id: String { rawValue }
 }
 
 /// UI/UX P0 hooks of the root: an opened GPX track brings the Map hub up (UX-17), and what only the UI
@@ -380,6 +422,8 @@ private struct RootP0Hooks: ViewModifier {
                 model.ride.isAssistiveTechnologyRunning = {
                     UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
                 }
+                // A phone in landscape (mounted on the bike) gets the deck when the dash goes live.
+                model.ride.isInterfaceLandscape = { DeckOrientation.isLandscapeNow() }
             }
     }
 

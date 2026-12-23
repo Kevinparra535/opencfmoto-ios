@@ -27,6 +27,9 @@ public enum DashIntent: Sendable, Equatable {
     /// Android's hidden "Fit route" FAB: free pan, north-up, fit the remaining route ("Route
     /// overview · north up"), else centre on the destination / rider at zoom 14 ("Overview · north up").
     case overview
+    /// The phone deck's «Ruta» view (iOS addition, docs/spec/deck.md): the same fit as `overview`, held — no
+    /// 12-s auto-recenter. It stays until a recenter (the deck's «Mapa», the recenter FAB, Recalc, a Go).
+    case routeOverview
     /// Menu FAB / HOME key.
     case openMenu
     /// Search pill / ASSISTANT key. The app should prompt "Type your search on the phone"
@@ -132,6 +135,7 @@ public enum DashIntent: Sendable, Equatable {
     public var isUIOnly: Bool {
         switch self {
         case .recenter, .zoomIn, .zoomOut, .toggleCompass, .toggleHeadingUp, .toggleFollow, .overview,
+             .routeOverview,
              .openMenu, .openSearch, .closeSheets, .openMusic:
             return true
         default:

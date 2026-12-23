@@ -37,11 +37,17 @@ enum RootLaunchScreen: Equatable {
     case fuelLevel
     /// Fuel MVP: Home while the demo GPS rides at 45 km/h (location preview on): the fuel card's moving lock.
     case fuelMoving
+    /// The landscape deck on «Mapa» (docs/spec/deck.md).
+    case deck
+    /// The deck on «Ruta» without a route: home and the favourites.
+    case deckRoute
+    /// The deck answering a route preview (Go / Cancel / Other route).
+    case deckPreview
 
     /// The names accepted by `-uiScreen` (lower-case).
     static let names = ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "about",
                         "mirror", "onboarding", "scan", "ride", "gpx", "pocketoffer", "fuel", "refuel", "fuelpicker",
-                        "routeverdict", "fueledit", "fuellevel", "fuelmoving"]
+                        "routeverdict", "fueledit", "fuellevel", "fuelmoving", "deck", "deckroute", "deckpreview"]
 
     /// The screens that need the rider stopped (a fuel sheet refuses to open while moving): they imply
     /// `-demoStill` (AppLaunchOptions).
@@ -72,6 +78,9 @@ enum RootLaunchScreen: Equatable {
         case "fueledit": self = .fuelEdit
         case "fuellevel": self = .fuelLevel
         case "fuelmoving": self = .fuelMoving
+        case "deck": self = .deck
+        case "deckroute", "deck_route": self = .deckRoute
+        case "deckpreview", "deck_preview": self = .deckPreview
         default: return nil
         }
     }

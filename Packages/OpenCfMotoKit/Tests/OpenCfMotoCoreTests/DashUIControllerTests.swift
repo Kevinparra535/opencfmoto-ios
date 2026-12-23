@@ -746,6 +746,41 @@ final class DashUIControllerTests: XCTestCase {
         XCTAssertEqual(free.state.toast, "Overview · north up")
     }
 
+    /// The phone deck's «Ruta» (docs/spec/deck.md): the same fit as the overview, held — no auto-recenter —
+    /// until a recenter; the plain overview still recenters itself after 12 s.
+    func testRouteOverviewIsTheOverviewHeldUntilARecenter() throws {
+        let m = DashFixtures.navigating()
+        let held = controller(m)
+        XCTAssertEqual(held.perform(.routeOverview, now: 5), [.routeOverview])
+        XCTAssertTrue(DashIntent.routeOverview.isUIOnly)
+        let cam = held.state.camera
+        XCTAssertFalse(cam.follow)
+        XCTAssertFalse(cam.headingUp)
+        XCTAssertEqual(cam.bearingDeg, 0)
+        XCTAssertNil(cam.autoRecenterAt, "held: no 12-s recenter")
+        XCTAssertEqual(held.state.toast, "Route overview · north up")
+        let plain = controller(m)
+        _ = plain.perform(.overview, now: 5)
+        XCTAssertEqual(plain.state.camera.center, cam.center, "the same fit as the overview")
+        XCTAssertEqual(plain.state.camera.zoom, cam.zoom)
+        _ = held.tick(now: 5 + 60)
+        XCTAssertFalse(held.state.camera.follow, "still the route a minute later")
+        _ = plain.tick(now: 5 + 12.01)
+        XCTAssertTrue(plain.state.camera.follow)
+        _ = held.perform(.recenter, now: 70)
+        XCTAssertTrue(held.state.camera.follow, "a recenter ends it")
+    }
+
+    func testTheConfirmCardKindIsInTheUIState() {
+        let ui = controller(DashFixtures.navigating())
+        XCTAssertNil(ui.state.confirmKind)
+        XCTAssertEqual(ui.perform(.endNavigation, now: 1), [], "ending a running route asks first")
+        XCTAssertEqual(ui.state.sheet, .confirm)
+        XCTAssertEqual(ui.state.confirmKind, .endRoute)
+        _ = ui.perform(.closeSheets, now: 2)
+        XCTAssertNil(ui.state.confirmKind)
+    }
+
     func testSpanishChrome() {
         var m = DashFixtures.preview()
         m.language = .es

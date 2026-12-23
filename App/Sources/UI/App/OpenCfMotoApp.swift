@@ -12,6 +12,8 @@ import OpenCfMotoAppModel
 @main
 struct OpenCfMotoApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    /// Only for the allowed orientations: the deck is landscape only (DeckOrientation.swift).
+    @UIApplicationDelegateAdaptor(OpenCfMotoAppDelegate.self) private var appDelegate
 
     init() {
         // Exactly once per process (Android: Application.onCreate + the first MainActivity.onCreate).

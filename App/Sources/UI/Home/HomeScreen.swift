@@ -46,9 +46,7 @@ struct HomeScreen: View {
         HomeHeader()
         HomeStatusCard()
         HomeConnectButton()
-        if model.ride.isProjecting {
-            HomeRideModeButton()
-        }
+        HomeRideButtons()
         // Fuel MVP: the range estimate, or «¿Cuál es tu moto?» (a card, never a sheet by itself).
         FuelHomeCard()
     }
@@ -229,18 +227,31 @@ private struct HomeConnectButton: View {
     }
 }
 
-/// «Modo bolsillo» / Pocket mode by hand (it is also offered by itself after Connect and Go).
-private struct HomeRideModeButton: View {
+/// «Deck» — the landscape companion screen with big buttons (docs/spec/deck.md; it also opens by itself when
+/// the dash goes live with the phone in landscape) — and «Modo bolsillo» / Pocket mode by hand, which is
+/// also offered by itself after Connect and Go. The deck is always here, so it can be tried at home with
+/// the Dash view; pocket mode only while the dash is live.
+private struct HomeRideButtons: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button {
-            MainRideMode.enter(model.ride)
-        } label: {
-            Label("Pocket mode", systemImage: "moon.zzz.fill")
+        HStack(spacing: 12) {
+            Button {
+                MainDeck.enter(model.ride)
+            } label: {
+                Label("Deck", systemImage: "square.grid.3x2.fill")
+            }
+            .accessibilityHint(Text("Landscape screen with big buttons to control the dash."))
+            if model.ride.isProjecting {
+                Button {
+                    MainRideMode.enter(model.ride)
+                } label: {
+                    Label("Pocket mode", systemImage: "moon.zzz.fill")
+                }
+                .accessibilityHint(Text("Black screen that keeps the dash live. Press and hold to exit."))
+            }
         }
         .buttonStyle(TonalButtonStyle())
-        .accessibilityHint(Text("Black screen that keeps the dash live. Press and hold to exit."))
     }
 }
 
