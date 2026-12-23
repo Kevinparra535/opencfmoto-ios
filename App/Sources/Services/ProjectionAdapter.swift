@@ -127,6 +127,16 @@ final class ProjectionAdapter: DashProjecting, @unchecked Sendable {
         tiles.prefetch(corridor: points, zooms: Self.corridorZooms, radiusMeters: Self.corridorRadiusMeters)
     }
 
+    /// The trip pack (nav spec §15): the route's tiles to disk, behind what the dash asks for.
+    func packTiles(_ tiles: [TripPackTile], progress: @escaping @Sendable (TripPackTileProgress) -> Void) async
+        -> TripPackTileProgress {
+        await self.tiles.pack(tiles, progress: progress)
+    }
+
+    func cancelTilePack() {
+        tiles.cancelPack()
+    }
+
     func setTileURLTemplate(_ template: String) {
         tiles.urlTemplate = template
     }

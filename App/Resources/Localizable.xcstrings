@@ -3821,6 +3821,16 @@
         }
       }
     },
+    "Map, speed limits and fuel stations along the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa, límites de velocidad y estaciones a lo largo de la ruta"
+          }
+        }
+      }
+    },
     "Margins apply right away. The profile default follows Settings ▸ Bike profile (Auto uses the dash it detects).": {
       "localizations": {
         "es": {
@@ -4711,6 +4721,16 @@
         }
       }
     },
+    "Part of the trip is saved · retrying": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte del viaje está guardada · reintentando"
+          }
+        }
+      }
+    },
     "Partial": {
       "localizations": {
         "es": {
@@ -5137,6 +5157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo"
+          }
+        }
+      }
+    },
+    "Ready to ride with no signal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo para rodar sin señal"
           }
         }
       }
@@ -5707,6 +5737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guarda los primeros 600 fotogramas enviados al tablero (H.264 sin procesar) para un informe de problemas."
+          }
+        }
+      }
+    },
+    "Saving the trip for offline use…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardando el viaje para usarlo sin señal…"
           }
         }
       }
@@ -6367,6 +6407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Límite de velocidad %@"
+          }
+        }
+      }
+    },
+    "Speed limits and stations saved. The map isn't: OpenStreetMap's servers don't allow downloading ahead.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límites de velocidad y estaciones guardados. El mapa no: los servidores de OpenStreetMap no permiten descargarlo por adelantado."
           }
         }
       }
@@ -7697,6 +7747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con la moto estacionada, inicia la captura y conéctate a MotoPlay. El laboratorio solo escucha los mensajes que el tablero envía a esta app."
+          }
+        }
+      }
+    },
+    "Without coverage, the map shows what was saved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin cobertura, el mapa muestra lo guardado"
           }
         }
       }

@@ -44,6 +44,8 @@ public final class AppModel {
     public let refuel: RefuelPlanModel
     /// Trip continuity (§15): the trip survives the bike being switched off and iOS ending the app.
     public let continuity: TripContinuityModel
+    /// The trip pack (§15): map, speed limits and stations along the route, stored when navigation starts.
+    public let tripPack: TripPackModel
     public let controls: ControlsModel
     /// Apple Music on the dash (iOS addition).
     public let music: MusicModel
@@ -91,6 +93,8 @@ public final class AppModel {
         fuel = FuelModel(core: core, garage: garage, settings: settings, navigation: navigation)
         refuel = RefuelPlanModel(core: core, fuel: fuel, navigation: navigation)
         continuity = TripContinuityModel(core: core, navigation: navigation)
+        tripPack = TripPackModel(core: core, navigation: navigation)
+        tripPack.refuel = refuel
         controls = ControlsModel(core: core, settings: settings)
         music = MusicModel(core: core)
         ride = RideModel(core: core, settings: settings, navigation: navigation, trips: trips)
@@ -309,9 +313,10 @@ public final class AppModel {
             continuity?.ingest(fix)
         }
         fuel.onCurrentChange = { [weak refuel] in refuel?.refresh() }
-        navigation.onSnapshotChange = { [weak refuel, weak continuity] in
+        navigation.onSnapshotChange = { [weak refuel, weak continuity, weak tripPack] in
             refuel?.refresh()
             continuity?.snapshotChanged()
+            tripPack?.snapshotChanged()
         }
         connection.onDashLinkChange = { [weak continuity] state in continuity?.linkChanged(state) }
         continuity.lastFixProvider = { [weak ride] in ride?.lastFix }

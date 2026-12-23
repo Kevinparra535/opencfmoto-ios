@@ -19,6 +19,9 @@ public final class SpeedLimitService: @unchecked Sendable {
     private let lock = NSLock()
     private var lastRefreshAt: TimeInterval?
     private var cache: [String: (at: TimeInterval, value: SpeedLimit)] = [:]
+    /// Trip pack cells (SpeedLimitCorridor): answered without the network until `clearPacked`.
+    let packLock = NSLock()
+    var packed: [String: SpeedLimit] = [:]
 
     public init(overpass: OverpassClient, clock: MonotonicClock = SystemMonotonicClock()) {
         self.overpass = overpass
@@ -51,6 +54,7 @@ public final class SpeedLimitService: @unchecked Sendable {
     /// Cached lookup; never throws (errors → `SpeedLimit(kmh: nil, label: "—")`, not cached).
     public func lookup(lat: Double, lon: Double) async -> SpeedLimit {
         let key = Self.cacheKey(lat: lat, lon: lon)
+        if let hit = packedLimit(key) { return hit }
         if let hit = cached(key) { return hit }
         do {
             let v = try await overpass.maxspeed(lat: lat, lon: lon)

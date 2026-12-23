@@ -1633,6 +1633,40 @@ the phone may stay locked in a pocket for an hour and iOS may end the app. The t
   and is not a new history entry. A trip saved with the bike off comes back paused and silent until the bike is
   back.
 
+### Trip pack (iOS addition)
+
+Riders cross long stretches with no coverage. When navigation starts (or the route changes), the app fetches
+once everything the ride needs along the route and keeps it until the trip ends, so the dash never loses its
+map and the rider never asks the network for anything on the way (`TripPackModel`, `TripPackPlanner`,
+`SpeedLimitCorridor`, `TileImageCache.pack`).
+
+* **Map tiles.** Bands around the route, nearest first: z16 within 350 m, z14 within 1.5 km, z12 within 6 km,
+  then z17 within 160 m and z15 within 700 m (`TripPackPolicy.standard`), at most 4000 tiles. Tiles are sorted
+  by 5 km stretch from the start, so a short coverage window still stores the start of the trip. When the
+  budget runs out, the first band is cut along the route and later bands that do not fit are dropped (a
+  100 km route stores every band, about 3000 tiles; 300 km keeps z12, z14 and z16). The download goes to the
+  disk cache only (not decoded into memory, no re-render), behind every tile the dash asks for: a tile the
+  dash needs jumps the queue. Tiles already on disk and fresh are skipped. Four network failures in a row stop
+  it (offline). **The OpenStreetMap Foundation servers refuse it** (OSM tile usage policy, as for the corridor
+  prefetch); the phone says so and the map then has only what was already seen.
+* **Map with no coverage.** A tile the dash asks for that is not on disk is drawn from its nearest ancestor
+  (up to 4 zooms up) read from disk, scaled up, so the stored z12…z17 bands cover the dash's z18 view.
+* **Speed limits.** One Overpass query per 25 km of route: the `maxspeed` ways within 30 m of the route
+  (vertices every 30 m). The route is sampled every 20 m and each SpeedLimitService cell it crosses gets the
+  limit of the nearest way (or «—»). SpeedLimitService answers from these cells before its cache and before
+  the network.
+* **Fuel stations.** One station search per RefuelPlanner query span (80 points every 2 km) over the whole
+  route, seeded into the refuel plan as searched stretches: the plan works offline.
+* **Kept across launches.** Limits and stations go to `<support>/active-trip/trip-pack.json` (format
+  `opencfmoto.trippack` v1, keyed by the route), so a trip resumed after iOS ended the app (Trip continuity)
+  needs no network; the file goes when the trip ends or another route starts. It holds positions: it is never
+  logged, exported or shared.
+* **Retry.** A pack left partial (no network) retries while the route is active, after 60 s doubling up to
+  10 min; only what is missing is fetched again.
+* **Phone.** The route card shows a ring that fills while the pack downloads, then a check: «Ready to ride with
+  no signal». Reduce Motion drops the animations.
+* **Logs** carry counts and kilometres only (`PACK`, `OSM`), never positions or names.
+
 ## 16. Open questions / risks
 
 * **R1 — Arrival logic.** The shipping Android code appears never to show the Arrived sheet (§4.8). Confirm intent with maintainers / a ride log (`[GPX] near dest at nav start`) before choosing iOS semantics.

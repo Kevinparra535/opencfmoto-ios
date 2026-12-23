@@ -317,6 +317,123 @@ final class VideoTileCacheAppleTests: XCTestCase {
         }
     }
 
+    // MARK: trip pack (navigation-dash.md §15 «Trip pack»)
+
+    private func tiles(_ n: Int, z: Int = 15, x0: Int = 18_000, y0: Int = 11_000) -> [TripPackTile] {
+        (0 ..< n).map { TripPackTile(z: z, x: x0 + $0 % 8, y: y0 + $0 / 8) }
+    }
+
+    private func diskFile(_ dir: URL, _ template: String, _ k: TileCacheKey) -> URL {
+        dir.appendingPathComponent(TileDiskLayout.sourceKey(for: template), isDirectory: true)
+            .appendingPathComponent(TileDiskLayout.relativePath(k))
+    }
+
+    /// Offline with the pack on disk: a deeper tile the dash asks for is drawn from its ancestor read from disk
+    /// (memory was empty), instead of a blank map.
+    func testAMissingTileIsDrawnFromAnAncestorOnDisk() throws {
+        let server = FakeTileServer()
+        server.offline = true
+        let dir = tempDir()
+        let parent = TileCacheKey(z: 15, x: 50, y: 100)
+        let file = diskFile(dir, Self.customTemplate, parent)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try makePNG().write(to: file)
+        let (cache, loaded) = makeCache(server, dir: dir, template: Self.customTemplate)
+        XCTAssertNil(cache.fallbackImage(z: 17, x: 200, y: 400, night: false))
+        cache.request(z: 17, x: 200, y: 400) // two levels below 15/50/100, top-left quadrant
+        XCTAssertTrue(pollUntil { loaded.current.contains(parent) }, "the ancestor is loaded and reported")
+        let img = try XCTUnwrap(cache.fallbackImage(z: 17, x: 200, y: 400, night: false))
+        XCTAssertEqual(img.width, 64)
+        XCTAssertNil(cache.image(z: 17, x: 200, y: 400, night: false), "the tile itself is still missing")
+    }
+
+    func testThePackDownloadsToDiskWithoutFillingMemory() async throws {
+        let server = FakeTileServer()
+        let dir = tempDir()
+        let (cache, loaded) = makeCache(server, dir: dir, template: Self.customTemplate)
+        let want = tiles(12)
+        let reports = Locked<[TripPackTileProgress]>([])
+        let p = await cache.pack(want) { r in reports.withLock { $0.append(r) } }
+        XCTAssertEqual(p.outcome, .finished)
+        XCTAssertEqual(p.total, 12)
+        XCTAssertEqual(p.downloaded, 12)
+        XCTAssertEqual(p.readyFraction, 1)
+        XCTAssertEqual(server.requests.count, 12)
+        XCTAssertGreaterThanOrEqual(reports.current.count, 12)
+        XCTAssertEqual(reports.current.last, p)
+        XCTAssertTrue(loaded.current.isEmpty, "packed tiles do not trigger re-renders")
+        for t in want {
+            XCTAssertNil(cache.image(z: t.z, x: t.x, y: t.y, night: false), "not decoded into memory")
+            let k = TileCacheKey(z: t.z, x: t.x, y: t.y)
+            XCTAssertTrue(pollUntil { FileManager.default.fileExists(atPath: self.diskFile(dir, Self.customTemplate, k).path) })
+        }
+        // The same trip again: everything is on disk, nothing is downloaded.
+        let again = await cache.pack(want + want)
+        XCTAssertEqual(again.outcome, .finished)
+        XCTAssertEqual(again.total, 12, "duplicates counted once")
+        XCTAssertEqual(again.cached, 12)
+        XCTAssertEqual(server.requests.count, 12)
+    }
+
+    func testThePackStopsWhenTheNetworkIsGone() async throws {
+        let server = FakeTileServer()
+        server.offline = true
+        let (cache, _) = makeCache(server, dir: tempDir(), template: Self.customTemplate)
+        let p = await cache.pack(tiles(40))
+        XCTAssertEqual(p.outcome, .offline)
+        XCTAssertEqual(p.downloaded, 0)
+        XCTAssertGreaterThanOrEqual(p.failed, TileImageCache.packOfflineAfter)
+        XCTAssertGreaterThan(p.skipped, 0)
+        XCTAssertEqual(p.done, 40)
+        XCTAssertLessThan(server.requests.count, 40, "the rest was never tried")
+    }
+
+    func testTheOSMFServersRefuseThePack() async throws {
+        let server = FakeTileServer()
+        let (cache, _) = makeCache(server, dir: tempDir())
+        let p = await cache.pack(tiles(5))
+        XCTAssertEqual(p.outcome, .refused)
+        XCTAssertEqual(p.skipped, 5)
+        Thread.sleep(forTimeInterval: 0.2)
+        XCTAssertEqual(server.requests.count, 0)
+    }
+
+    /// The dash never waits behind the pack: a tile it asks for jumps the queue and lands in memory.
+    func testAVisibleTileJumpsThePackQueue() async throws {
+        let server = FakeTileServer()
+        server.delay = 0.05
+        let (cache, loaded) = makeCache(server, dir: tempDir(), template: Self.customTemplate)
+        let want = tiles(40)
+        let late = want[39]
+        let run = Task { await cache.pack(want) }
+        XCTAssertTrue(pollUntil { server.requests.count >= 2 })
+        cache.request(z: late.z, x: late.x, y: late.y)
+        let key = TileCacheKey(z: late.z, x: late.x, y: late.y)
+        XCTAssertTrue(pollUntil { loaded.current.contains(key) })
+        let path = "/\(late.z)/\(late.x)/\(late.y).png"
+        let order = server.requests.map(\.url.path)
+        let at = try XCTUnwrap(order.firstIndex(of: path))
+        XCTAssertLessThan(at, 10, "asked for by the dash: not the 40th download")
+        XCTAssertNotNil(cache.image(z: late.z, x: late.x, y: late.y, night: false))
+        let p = await run.value
+        XCTAssertEqual(p.outcome, .finished)
+        XCTAssertEqual(p.downloaded, 40, "the promoted tile still counts for the pack")
+    }
+
+    func testCancellingThePackDropsItsQueue() async throws {
+        let server = FakeTileServer()
+        server.delay = 0.1
+        let (cache, _) = makeCache(server, dir: tempDir(), template: Self.customTemplate)
+        let run = Task { await cache.pack(self.tiles(40)) }
+        XCTAssertTrue(pollUntil { server.requests.count >= 2 })
+        cache.cancelPack()
+        let p = await run.value
+        XCTAssertEqual(p.outcome, .cancelled)
+        XCTAssertGreaterThan(p.skipped, 30)
+        Thread.sleep(forTimeInterval: 0.4)
+        XCTAssertLessThan(server.requests.count, 10)
+    }
+
     /// A corridor queued for a custom server is dropped when the template becomes an OSMF one: none of it
     /// is ever fetched from the new server.
     func testAQueuedCorridorNeverMovesToTheOSMFServer() throws {

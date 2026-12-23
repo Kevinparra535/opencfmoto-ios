@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The trip pack (§15) in the app model: navigation starting packs the map, the speed limits and the stations
+// once; the OSMF tile servers refuse the map part only; no network leaves it partial and it retries later; the
+// trip ending clears it; a trip resumed after iOS ended the app uses the stored pack without the network.
+import Foundation
+import XCTest
+@testable import OpenCfMotoAppModel
+@testable import OpenCfMotoCore
+
+@MainActor
+final class TripPackModelTests: XCTestCase {
+    nonisolated private static let mPerDegLat = GeoMath.metresPerDegree
+    nonisolated private static let base = GeoPoint(lat: FuelFix.baseLat, lon: FuelFix.baseLon)
+    nonisolated private static let customTemplate = "https://tiles.example.com/{z}/{x}/{y}.png"
+
+    private static func route(km: Int) -> Route {
+        let pts = (0 ... km * 2).map { TrackPoint(lat: base.lat + Double($0) * 500 / mPerDegLat, lon: base.lon) }
+        return Route(points: pts, distanceM: Double(km) * 1000, durationSec: Double(km) * 60, label: "Fast")
+    }
+
+    private static let dest = Place(name: "Demo town", lat: base.lat + 40_000 / mPerDegLat, lon: base.lon, category: "city")
+    nonisolated private static let station = Place(name: "Demo fuel", lat: base.lat + 20_000 / mPerDegLat, lon: base.lon + 0.0003,
+                                       category: "fuel")
+
+    private func trip(_ env: FuelTestEnv) -> ActiveTrip {
+        ActiveTrip(target: .place(Self.dest), route: Self.route(km: 40), doneM: 0, startedAtMs: env.nowMs,
+                   savedAtMs: env.nowMs, lastPoint: Self.base, pausedAtMs: nil)
+    }
+
+    private final class Calls: @unchecked Sendable {
+        let limits = Locked(0)
+        let stations = Locked(0)
+        let offline = Locked(false)
+    }
+
+    /// Queries answered by fakes: one 90 km/h way along the whole route, one station half way.
+    private func fake(_ env: FuelTestEnv, template: String = customTemplate) -> Calls {
+        let calls = Calls()
+        let pack = env.model.tripPack
+        pack.tileTemplate = { template }
+        let wayPoints = Self.route(km: 40).points
+        pack.speedQuery = { _ in
+            calls.limits.withLock { $0 += 1 }
+            if calls.offline.current { throw HTTPClientError.noNetwork }
+            return [SpeedLimitWay(limit: SpeedLimit(kmh: 90, label: "90"), points: wayPoints)]
+        }
+        pack.stationQuery = { _ in
+            calls.stations.withLock { $0 += 1 }
+            if calls.offline.current { throw HTTPClientError.noNetwork }
+            return [Self.station]
+        }
+        return calls
+    }
+
+    func testNavigatingPacksTheMapTheLimitsAndTheStations() async {
+        let env = FuelTestEnv()
+        let calls = fake(env)
+        let pack = env.model.tripPack
+        env.core.navigation.resumeTrip(trip(env))
+        let ready = await eventually { pack.status == .ready }
+        XCTAssertTrue(ready, "\(pack.status)")
+        XCTAssertEqual(env.h.projection.packRequests.count, 1)
+        let tiles = env.h.projection.packRequests.first ?? []
+        XCTAssertGreaterThan(tiles.count, 100)
+        XCTAssertEqual(Set(tiles.map(\.z)), [12, 14, 15, 16, 17])
+        XCTAssertEqual(pack.mapFraction, 1)
+        XCTAssertFalse(pack.mapRefused)
+        XCTAssertEqual(pack.limitsTotal, 2, "40 km: two 25 km stretches")
+        XCTAssertEqual(pack.limitsDone, 2)
+        XCTAssertEqual(pack.stationsTotal, 1)
+        XCTAssertEqual(pack.stationsDone, 1)
+        XCTAssertEqual(pack.fraction, 1, accuracy: 1e-9)
+        XCTAssertEqual(calls.limits.current, 2)
+        XCTAssertEqual(calls.stations.current, 1)
+        let cells = env.core.navigation.speedLimits.packedCells
+        XCTAssertGreaterThan(cells.count, 100, "the cells along 40 km")
+        XCTAssertTrue(cells.values.allSatisfy { $0.kmh == 90 })
+        let saved = pack.store.load()
+        XCTAssertEqual(saved?.stations, [Self.station])
+        XCTAssertEqual(saved?.speedCells.count, cells.count)
+        XCTAssertEqual(saved?.limitRanges.count, 2)
+
+        // Another snapshot of the same route packs nothing again.
+        pack.snapshotChanged()
+        XCTAssertEqual(env.h.projection.packRequests.count, 1)
+        XCTAssertEqual(calls.limits.current, 2)
+    }
+
+    func testTheOSMFServersRefuseTheMapOnly() async {
+        let env = FuelTestEnv()
+        let calls = fake(env, template: BikeSettings().tileURLTemplate)
+        let pack = env.model.tripPack
+        env.core.navigation.resumeTrip(trip(env))
+        let ready = await eventually { pack.status == .ready }
+        XCTAssertTrue(ready, "\(pack.status)")
+        XCTAssertTrue(pack.mapRefused)
+        XCTAssertNil(pack.mapFraction)
+        XCTAssertTrue(env.h.projection.packRequests.isEmpty, "not one tile asked for")
+        XCTAssertEqual(calls.limits.current, 2)
+        XCTAssertEqual(calls.stations.current, 1)
+        XCTAssertEqual(pack.fraction, 1, accuracy: 1e-9, "the refused map does not count")
+    }
+
+    func testNoNetworkLeavesItPartialAndItRetriesLater() async {
+        let env = FuelTestEnv()
+        let calls = fake(env)
+        calls.offline.withLock { $0 = true }
+        let pack = env.model.tripPack
+        env.core.navigation.resumeTrip(trip(env))
+        let partial = await eventually { pack.status == .partial }
+        XCTAssertTrue(partial, "\(pack.status)")
+        XCTAssertEqual(calls.limits.current, 1, "offline: the other stretch is not tried")
+        XCTAssertEqual(calls.stations.current, 1)
+        XCTAssertEqual(pack.limitsDone, 0)
+
+        calls.offline.withLock { $0 = false }
+        pack.snapshotChanged()
+        XCTAssertEqual(pack.status, .partial, "not before the retry delay")
+        XCTAssertEqual(calls.limits.current, 1)
+        env.clock.jump(61)
+        pack.snapshotChanged()
+        let ready = await eventually { pack.status == .ready }
+        XCTAssertTrue(ready, "\(pack.status)")
+        XCTAssertEqual(pack.limitsDone, 2)
+        XCTAssertEqual(pack.stationsDone, 1)
+    }
+
+    func testEndingTheTripClearsThePack() async {
+        let env = FuelTestEnv()
+        _ = fake(env)
+        let pack = env.model.tripPack
+        env.core.navigation.resumeTrip(trip(env))
+        _ = await eventually { pack.status == .ready }
+        XCTAssertNotNil(pack.store.load())
+        env.model.navigation.endNavigation()
+        let idle = await eventually { pack.status == .idle }
+        XCTAssertTrue(idle)
+        XCTAssertNil(pack.store.load())
+        XCTAssertTrue(env.core.navigation.speedLimits.packedCells.isEmpty)
+        XCTAssertGreaterThanOrEqual(env.h.projection.packCancels, 1)
+    }
+
+    /// iOS ended the app at a stop with no coverage: the resumed trip gets its limits and stations from the file.
+    func testAResumedTripUsesTheStoredPackWithoutTheNetwork() async {
+        let env = FuelTestEnv()
+        _ = fake(env)
+        env.core.navigation.resumeTrip(trip(env))
+        _ = await eventually { env.model.tripPack.status == .ready }
+        let stored = env.core.navigation.speedLimits.packedCells
+
+        let files = env.core.services.files
+        let env2 = FuelTestEnv(kv: env.kv, secrets: env.secrets, wall: env.wall, seedBike: false) { s in s.files = files }
+        let calls2 = fake(env2)
+        calls2.offline.withLock { $0 = true }
+        let pack2 = env2.model.tripPack
+        env2.core.navigation.resumeTrip(trip(env2))
+        let ready = await eventually { pack2.status == .ready }
+        XCTAssertTrue(ready, "\(pack2.status)")
+        XCTAssertEqual(calls2.limits.current, 0, "nothing asked for again")
+        XCTAssertEqual(calls2.stations.current, 0)
+        XCTAssertEqual(env2.core.navigation.speedLimits.packedCells, stored)
+        XCTAssertEqual(pack2.limitsDone, 2)
+        XCTAssertEqual(pack2.stationsDone, 1)
+    }
+
+    /// A different route drops the stored pack of the old one.
+    func testANewRouteReplacesTheStoredPack() async {
+        let env = FuelTestEnv()
+        _ = fake(env)
+        let pack = env.model.tripPack
+        env.core.navigation.resumeTrip(trip(env))
+        _ = await eventually { pack.status == .ready }
+        let oldKey = pack.store.load()?.key
+        var other = trip(env)
+        other.route = Self.route(km: 30)
+        env.core.navigation.resumeTrip(other)
+        let replaced = await eventually { pack.store.load().map { $0.key != oldKey } ?? false && pack.status == .ready }
+        XCTAssertTrue(replaced)
+        XCTAssertEqual(pack.limitsTotal, 2, "30 km: 25 + 5")
+    }
+
+    func testTheStoreRejectsAnotherFormat() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = TripPackStore(directory: dir)
+        var f = TripPackFile(key: "k")
+        f.speedCells = ["4.600,-74.080": SpeedLimit(kmh: 60, label: "60")]
+        f.limitRanges = [0 ... 25_000]
+        store.save(f)
+        XCTAssertEqual(store.load(), f)
+        f.version = 2
+        store.save(f)
+        XCTAssertNil(store.load())
+        store.clear()
+        XCTAssertNil(store.load())
+        try? FileManager.default.removeItem(at: dir)
+    }
+}

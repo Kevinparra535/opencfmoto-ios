@@ -341,6 +341,27 @@ public final class PreviewProjection: DashProjecting, @unchecked Sendable {
         }
     }
     public func prefetchCorridor(_ points: [GeoPoint]) {}
+    /// ADDITION (trip pack): every pack asked for, and the answer (tests script it; default: every tile
+    /// downloaded). `packGate` holds the pack until the test releases it.
+    public private(set) var packRequests: [[TripPackTile]] = []
+    public private(set) var packCancels = 0
+    public var packAnswer: @Sendable ([TripPackTile]) -> TripPackTileProgress = { tiles in
+        var p = TripPackTileProgress(total: tiles.count, outcome: .finished)
+        p.downloaded = tiles.count
+        return p
+    }
+    public func packTiles(_ tiles: [TripPackTile], progress: @escaping @Sendable (TripPackTileProgress) -> Void) async
+        -> TripPackTileProgress {
+        let answer = lock.withLock { () -> @Sendable ([TripPackTile]) -> TripPackTileProgress in
+            packRequests.append(tiles)
+            return packAnswer
+        }
+        progress(TripPackTileProgress(total: tiles.count))
+        let p = answer(tiles)
+        progress(p)
+        return p
+    }
+    public func cancelTilePack() { lock.withLock { packCancels += 1 } }
     public func setTileURLTemplate(_ template: String) { lock.lock(); tileURLTemplate = template; lock.unlock() }
     public func clearTileCache() {}
     /// ADDITION (music): the images registered for `DashDrawCommand.image` (id → encoded bytes) and

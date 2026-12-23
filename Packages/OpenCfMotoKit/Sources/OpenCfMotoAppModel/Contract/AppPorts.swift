@@ -515,6 +515,12 @@ public protocol DashProjecting: AnyObject, Sendable {
     func requestTiles(_ tiles: [DashMapTile])
     /// Capped corridor prefetch along the route (OSM tile policy).
     func prefetchCorridor(_ points: [GeoPoint])
+    /// ADDITION (trip pack, nav spec §15): download the trip's map tiles to the disk cache, behind the tiles the
+    /// dash asks for (TileImageCache.pack). `progress` is called on any thread. Default: refused.
+    func packTiles(_ tiles: [TripPackTile], progress: @escaping @Sendable (TripPackTileProgress) -> Void) async
+        -> TripPackTileProgress
+    /// ADDITION (trip pack): stop the running pack. Default: nothing.
+    func cancelTilePack()
     func setTileURLTemplate(_ template: String)
     func clearTileCache()
     /// ADDITION (fix-media, MED:MP-6): called (any thread) with the canvas the encoder was just
@@ -564,6 +570,14 @@ public extension DashProjecting {
     }
 
     func prepareHoldPicture(expectedCanvas: VideoCanvas) { prepareHoldPicture() }
+    func packTiles(_ tiles: [TripPackTile], progress: @escaping @Sendable (TripPackTileProgress) -> Void) async
+        -> TripPackTileProgress {
+        var p = TripPackTileProgress(total: tiles.count, outcome: .refused)
+        p.skipped = tiles.count
+        progress(p)
+        return p
+    }
+    func cancelTilePack() {}
     func startWireDump(to url: URL, maxFrames: Int) throws { throw CocoaError(.featureUnsupported) }
     func stopWireDump() {}
     var isWireDumpFinished: Bool { false }

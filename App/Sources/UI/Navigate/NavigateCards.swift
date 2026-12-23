@@ -227,6 +227,8 @@ struct NavigateRouteCard: View {
                     .foregroundStyle(metrics.statusWarning ? NavigateColors.warning : Theme.textSecondary)
             }
 
+            TripPackStatus()
+
             HStack(spacing: 10) {
                 Button(role: .destructive) {
                     navigation.endNavigation()

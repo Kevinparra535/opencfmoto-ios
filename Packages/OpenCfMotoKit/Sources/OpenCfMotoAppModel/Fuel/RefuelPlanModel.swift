@@ -186,6 +186,28 @@ public final class RefuelPlanModel {
         refresh()
     }
 
+    /// The trip pack's stations (TripPackModel): placed on `route` and counted as searched, so the plan needs no
+    /// search there. A station already known (same position) is not added twice.
+    func seed(route: Route, places: [Place], searched: [ClosedRange<Double>]) {
+        let key = Self.key(route)
+        if state?.key != key {
+            searchTask?.cancel()
+            searchTask = nil
+            isSearching = false
+            searchFailed = false
+            state = RouteState(key: key, route: RefuelRoute(route))
+        }
+        guard var s = state else { return }
+        let known = Set(s.stations.map { "\($0.place.lat),\($0.place.lon)" })
+        let fresh = RefuelPlanner.project(places, on: s.route).filter { !known.contains("\($0.place.lat),\($0.place.lon)") }
+        s.stations += fresh
+        s.searched += searched
+        s.failedAt = nil
+        state = s
+        searchFailed = false
+        refresh()
+    }
+
     /// `range` lies inside one searched stretch (5 km of slack: the window creeps as the estimate learns).
     static func covered(_ range: ClosedRange<Double>, by searched: [ClosedRange<Double>]) -> Bool {
         searched.contains { $0.lowerBound <= range.lowerBound + 5_000 && $0.upperBound >= range.upperBound - 5_000 }
