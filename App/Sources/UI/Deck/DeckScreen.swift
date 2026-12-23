@@ -39,7 +39,8 @@ struct DeckScreen: View {
         let page = model.deck.page
         let showsButtons = !page.tiles.isEmpty
         GeometryReader { proxy in
-            let buttons = min(max(proxy.size.width * 0.36, 260), 400)
+            // Gloves: the buttons get the larger share; the living panel takes what is left.
+            let buttons = min(max(proxy.size.width * 0.44, 300), 460)
             HStack(spacing: 12) {
                 DeckRail(page: page)
                     .frame(width: 92)
@@ -362,7 +363,7 @@ private struct DeckGrid: View {
                 ForEach(Self.place(tiles), id: \.tile.id) { slot in
                     let w = cellW * CGFloat(slot.tile.columns) + Self.spacing * CGFloat(slot.tile.columns - 1)
                     let h = cellH * CGFloat(slot.tile.rows) + Self.spacing * CGFloat(slot.tile.rows - 1)
-                    DeckTileButton(tile: slot.tile, confirmKind: confirmKind, onTap: onTap)
+                    DeckTileButton(tile: slot.tile, confirmKind: confirmKind, width: w, onTap: onTap)
                         .frame(width: w, height: h)
                         .offset(x: CGFloat(slot.column) * (cellW + Self.spacing),
                                 y: CGFloat(slot.row) * (cellH + Self.spacing))
@@ -401,7 +402,11 @@ private struct DeckGrid: View {
 private struct DeckTileButton: View {
     let tile: DeckTile
     let confirmKind: DashConfirmKind?
+    /// The button's width: its words get the largest font (up to the usual one) that keeps each word whole.
+    let width: CGFloat
     let onTap: (DeckAction) -> Void
+    @ScaledMetric(relativeTo: .headline) private var smallFont: CGFloat = 17
+    @ScaledMetric(relativeTo: .title2) private var bigFont: CGFloat = 22
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Taps on this button: its symbol answers each with a short bounce.
     @State private var taps = 0
@@ -418,13 +423,14 @@ private struct DeckTileButton: View {
                     .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: reduceMotion ? 0 : taps)
                     .accessibilityHidden(true)
-                title
-                    .font(big ? .title2.weight(.bold) : .headline.weight(.bold))
+                Text(verbatim: title)
+                    .font(.system(size: Self.fitting(title, base: big ? bigFont : smallFont, width: width - 16),
+                                  weight: .bold))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(10)
+            .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(foreground)
             .background(background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -440,9 +446,23 @@ private struct DeckTileButton: View {
         .opacity(tile.isEnabled ? 1 : 0.35)
     }
 
-    private var title: Text {
+    private var title: String {
         if tile.action == .confirmYes, let confirmKind { return DeckLabels.yes(confirmKind) }
-        return DeckLabels.title(tile)
+        return DeckLabels.titleString(tile)
+    }
+
+    /// The largest size ≤ `base` (down to 60 %) at which the widest word fits `width`: «Acercar» or «Siguiente»
+    /// shrink a little instead of breaking into «Acer-car».
+    static func fitting(_ text: String, base: CGFloat, width: CGFloat) -> CGFloat {
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard width > 0, !words.isEmpty else { return base }
+        func widest(_ size: CGFloat) -> CGFloat {
+            let font = UIFont.systemFont(ofSize: size, weight: .bold)
+            return words.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        }
+        let atBase = widest(base)
+        guard atBase > width else { return base }
+        return max(base * 0.6, (base * width / atBase).rounded(.down))
     }
 
     private var foreground: Color {

@@ -148,10 +148,13 @@ private struct DeckMapPanel: View {
         let snapshot = model.navigation.snapshot
         if let viewport = eco.dashViewport {
             ZStack(alignment: .bottomLeading) {
-                DeckContextMap(viewport: viewport, route: snapshot.route?.points ?? [],
-                               doneIndex: snapshot.progress?.nearestIndex ?? 0, wet: eco.rainVertices,
+                // A route preview shows the proposed route; otherwise the route being followed.
+                let previewed = snapshot.preview?.selectedRoute
+                DeckContextMap(viewport: viewport, route: (previewed ?? snapshot.route)?.points ?? [],
+                               doneIndex: previewed == nil ? (snapshot.progress?.nearestIndex ?? 0) : 0,
+                               wet: previewed == nil ? eco.rainVertices : nil,
                                puck: snapshot.puck, puckBearing: snapshot.puckBearingDeg,
-                               destination: snapshot.destination)
+                               destination: snapshot.preview?.place ?? snapshot.destination)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .accessibilityLabel(Text("Map around you, with what the dash shows framed in amber"))
                 Label("On the dash", systemImage: "rectangle.dashed")
@@ -183,6 +186,8 @@ private struct DeckContextMap: View {
     static let context = 2.6
     /// At most this many route vertices drawn (a long route stays light).
     static let maxVertices = 900
+    /// Grid spacings, in metres.
+    static let gridSteps: [Double] = [250, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000]
 
     var body: some View {
         Canvas { ctx, size in
@@ -194,9 +199,9 @@ private struct DeckContextMap: View {
                 CGPoint(x: size.width / 2 + (lon - center.lon) * GeoMath.metresPerDegree * cosLat / mPerPt,
                         y: size.height / 2 - (lat - center.lat) * GeoMath.metresPerDegree / mPerPt)
             }
-            // Ground and a faint grid that moves with the map (about every 500 m).
+            // Ground and a faint grid that moves with the map: the first of 250 m … 50 km at least 36 pt apart.
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x0E1116)))
-            let gridM = 500.0
+            let gridM = Self.gridSteps.first { $0 / mPerPt >= 36 } ?? Self.gridSteps[Self.gridSteps.count - 1]
             let stepPt = gridM / mPerPt
             if stepPt > 14 {
                 var grid = Path()

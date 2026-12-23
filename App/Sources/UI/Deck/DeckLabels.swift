@@ -26,30 +26,31 @@ enum DeckLabels {
         }
     }
 
-    static func title(_ tile: DeckTile) -> Text {
-        if let verbatim = tile.title { return Text(verbatim: verbatim) }
+    /// The button's words, localized (a button sizes its font so that no word is split).
+    static func titleString(_ tile: DeckTile) -> String {
+        if let verbatim = tile.title { return verbatim }
         switch tile.action {
-        case .zoomOut: return Text("Zoom out")
-        case .zoomIn: return Text("Zoom in")
-        case .compass: return tile.isOn == true ? Text("Heading up") : Text("North up")
-        case .voice: return tile.isOn == true ? Text("Voice on") : Text("Voice muted")
-        case .home: return Text("Go home")
-        case .record: return tile.isOn == true ? Text("Recording") : Text("Record ride")
-        case .recalc: return Text("Recalculate")
-        case .endRoute: return Text("End route")
-        case .favorite: return Text(verbatim: "")
-        case .musicPrevious: return Text("Previous")
-        case .musicPlayPause: return tile.isOn == true ? Text("Pause") : Text("Play")
-        case .musicNext: return Text("Next")
-        case .go: return Text("Go")
-        case .otherRoute: return Text("Other route")
-        case .cancelPreview: return Text("Cancel")
-        case .confirmYes: return Text("Yes, change it")
-        case .confirmNo: return Text("Keep the route")
-        case .arrivalDone: return Text("All done")
-        case .arrivalPark: return Text("Park here")
-        case .dashProfile: return tile.isOn == true ? Text("Profile on the dash") : Text("Profile")
-        case .resumeTrip: return Text("Resume route")
+        case .zoomOut: return String(localized: "Zoom out")
+        case .zoomIn: return String(localized: "Zoom in")
+        case .compass: return tile.isOn == true ? String(localized: "Heading up") : String(localized: "North up")
+        case .voice: return tile.isOn == true ? String(localized: "Voice on") : String(localized: "Voice muted")
+        case .home: return String(localized: "Go home")
+        case .record: return tile.isOn == true ? String(localized: "Recording") : String(localized: "Record ride")
+        case .recalc: return String(localized: "Recalculate")
+        case .endRoute: return String(localized: "End route")
+        case .favorite: return ""
+        case .musicPrevious: return String(localized: "Previous")
+        case .musicPlayPause: return tile.isOn == true ? String(localized: "Pause") : String(localized: "Play")
+        case .musicNext: return String(localized: "Next")
+        case .go: return String(localized: "Go")
+        case .otherRoute: return String(localized: "Other route")
+        case .cancelPreview: return String(localized: "Cancel")
+        case .confirmYes: return String(localized: "Yes, change it")
+        case .confirmNo: return String(localized: "Keep the route")
+        case .arrivalDone: return String(localized: "All done")
+        case .arrivalPark: return String(localized: "Park here")
+        case .dashProfile: return tile.isOn == true ? String(localized: "Profile on the dash") : String(localized: "Profile")
+        case .resumeTrip: return String(localized: "Resume route")
         }
     }
 
@@ -87,10 +88,10 @@ enum DeckLabels {
         }
     }
 
-    static func yes(_ kind: DashConfirmKind) -> Text {
+    static func yes(_ kind: DashConfirmKind) -> String {
         switch kind {
-        case .endRoute: return Text("Yes, end it")
-        case .changeRoute: return Text("Yes, change it")
+        case .endRoute: return String(localized: "Yes, end it")
+        case .changeRoute: return String(localized: "Yes, change it")
         }
     }
 }

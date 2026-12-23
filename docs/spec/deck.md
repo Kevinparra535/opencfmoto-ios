@@ -40,20 +40,20 @@ the living panel, labels, orientation).
   or the trip is paused, the tabs wait (dimmed).
 - **Living panel** (the middle): a glance strip (link dot, speed, next turn) over the chosen subject
   in more depth — see below.
-- **Buttons** (right, ~36 %, 260–400 pt): a 3 × 2 grid (a banner on top while the dash asks something).
+- **Buttons** (right, ~44 %, 300–460 pt: gloves get the larger share): a 3 × 2 grid (a banner on top while the dash asks something).
   A button may span columns and rows (`DeckTile.columns/rows`); the grid places them first-fit in reading
   order and never overlaps them. A view without buttons («Gasolina») gives the panel the whole width.
 - **The thread**: a thin amber line along the top edge — the dash draws the same one at its bottom edge
   while the deck is up. Each command runs a spark along both (420 ms).
 - Black, big type, toggles name their current state («Voz activada» / «Voz silenciada»), disabled
-  buttons dimmed. Motion is short and has a reason (the tab pill, a symbol bounce on each tap, the
+  buttons dimmed, and a button's font shrinks a little rather than split a word («Acercar», «Siguiente»). Motion is short and has a reason (the tab pill, a symbol bounce on each tap, the
   panel's content sliding in, the song card); **Reduce Motion** turns it into plain fades.
 
 ## The tabs
 
 | View | On the dash | Living panel | Its buttons |
 |------|-------------|--------------|-------------|
-| Mapa | closes any sheet and recenters | a north-up map about 2.6× the dash's span: route (done grey, ahead blue, rain as drops), rider, destination, and **the dash's frame in amber**, turned with a heading-up dash and growing with each zoom out | Alejar, Acercar, Rumbo/Norte arriba, Voz, Ir a casa, Grabar viaje |
+| Mapa | closes any sheet and recenters | a north-up map about 2.6× the dash's span: route (done grey, ahead blue, rain as drops), rider, destination, and **the dash's frame in amber** in the middle, turned with a heading-up dash (the map around it follows the dash's zoom; a route preview shows the proposed route) | Alejar, Acercar, Rumbo/Norte arriba, Voz, Ir a casa, Grabar viaje |
 | Ruta, navigating | `DashIntent.routeOverview`: the whole route, north up, **held**; with «Perfil» on, the altitude/temperature profile instead | **Ruta viva**: altitude · temperature now · the cold ahead (or the highest point), the whole route's profile (rain as blue bands, line coloured by temperature, the part done grey, the rider breathing on it), the rain ahead in one line, the Open-Meteo credit | Recalcular, Voz, Terminar ruta, Ir a casa, **Perfil** (on/off; enabled with a stored profile), one favourite |
 | Ruta, no route | nothing on the dash | «Sin ruta» | Ir a casa + five favourites (a preview each) |
 | Música | opens the dash's Music sheet | the cover (the same image the dash shows), title, artist, progress; **stopped** (under 2 km/h for 3 s), the song's own lyrics, the line being sung large and amber | Anterior, Reproducir/Pausa, Siguiente (tall) |
