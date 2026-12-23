@@ -95,6 +95,8 @@ public final class FuelModel {
     /// The announced alert turned pointless before any channel delivered it (the estimate turned aged /
     /// unknown): RideModel empties the slot and, when nothing was delivered, calls `fuelAlertDropped`.
     @ObservationIgnored var onDashAlertUndeliveredDrop: (() -> Void)?
+    /// `current` changed (the refuel plan follows the estimate).
+    @ObservationIgnored var onCurrentChange: (() -> Void)?
     @ObservationIgnored var regionCodeProvider: () -> String? = { Locale.current.region?.identifier }
     @ObservationIgnored var undoWindow: TimeInterval = 10
     @ObservationIgnored var blindAfter: TimeInterval = 120
@@ -826,12 +828,18 @@ public final class FuelModel {
 
     private func rebuildCurrent() {
         guard let id = currentBikeId, knows(id) else {
-            if current != nil { current = nil }
+            if current != nil {
+                current = nil
+                onCurrentChange?()
+            }
             return
         }
         let s = state(for: id)
         logEstimateTransition(id, s.estimate)
-        if s != current { current = s }
+        if s != current {
+            current = s
+            onCurrentChange?()
+        }
     }
 
     /// Logs estimate state transitions (kind + aged), with the rounded display value only.

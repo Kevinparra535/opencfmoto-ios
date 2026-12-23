@@ -40,6 +40,8 @@ public final class AppModel {
     public let navigation: NavigationModel
     /// Fuel MVP «Combustible»: range estimate, refuel log, «¿Cuál es tu moto?».
     public let fuel: FuelModel
+    /// Fuel step 1: where to refuel on the route on screen.
+    public let refuel: RefuelPlanModel
     public let controls: ControlsModel
     /// Apple Music on the dash (iOS addition).
     public let music: MusicModel
@@ -85,6 +87,7 @@ public final class AppModel {
         trips = TripsModel(core: core)
         navigation = NavigationModel(core: core)
         fuel = FuelModel(core: core, garage: garage, settings: settings, navigation: navigation)
+        refuel = RefuelPlanModel(core: core, fuel: fuel, navigation: navigation)
         controls = ControlsModel(core: core, settings: settings)
         music = MusicModel(core: core)
         ride = RideModel(core: core, settings: settings, navigation: navigation, trips: trips)
@@ -296,6 +299,8 @@ public final class AppModel {
     private func wireFuel() {
         let fuel = self.fuel
         ride.onLocationFix = { [weak fuel] fix in fuel?.ingest(fix) }
+        fuel.onCurrentChange = { [weak refuel] in refuel?.refresh() }
+        navigation.onSnapshotChange = { [weak refuel] in refuel?.refresh() }
         fuel.sessionBikeProvider = { [weak connection] in connection?.sessionBikeId }
         fuel.isCountableProvider = { [weak connection] in connection?.isFuelCountable ?? false }
         connection.onFuelCountableChange = { [weak fuel] on in fuel?.countableChanged(on) }

@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ along the route · %@ detour": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A %@ por la ruta · desvío de %@"
+          }
+        }
+      }
+    },
+    "%@ along the route · on the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A %@ por la ruta · sobre la ruta"
+          }
+        }
+      }
+    },
     "%@ lines": {
       "localizations": {
         "es": {
@@ -427,6 +447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lee también los ▲/▼ del tablero vigilando el volumen del teléfono. Cada pulsación cambia de verdad el volumen y muestra el indicador de volumen."
+          }
+        }
+      }
+    },
+    "Also: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También: %@"
           }
         }
       }
@@ -1517,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo conectar al Wi-Fi de la moto"
+          }
+        }
+      }
+    },
+    "Couldn't look for fuel stations. Check the internet connection.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron buscar gasolineras. Revisa la conexión a internet."
           }
         }
       }
@@ -3481,6 +3521,16 @@
         }
       }
     },
+    "Looking for fuel stations on the route…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando gasolineras en la ruta…"
+          }
+        }
+      }
+    },
     "Lost the bike link": {
       "localizations": {
         "es": {
@@ -4161,6 +4211,16 @@
         }
       }
     },
+    "No fuel station known on the route before the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay gasolineras conocidas en la ruta antes de la reserva"
+          }
+        }
+      }
+    },
     "No log lines yet.": {
       "localizations": {
         "es": {
@@ -4227,6 +4287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin resultados"
+          }
+        }
+      }
+    },
+    "No station known closer to the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay otra gasolinera conocida más cerca de la reserva"
           }
         }
       }
@@ -5157,6 +5227,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "La app se recuperó de un cierre inesperado"
+          }
+        }
+      }
+    },
+    "Refuel at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga en %@"
+          }
+        }
+      }
+    },
+    "Refuel early at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga antes en %@"
           }
         }
       }
@@ -6721,6 +6811,16 @@
         }
       }
     },
+    "The last one known before the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La última conocida antes de la reserva"
+          }
+        }
+      }
+    },
     "The range counts down to this level, never to an empty tank.": {
       "localizations": {
         "es": {
@@ -7847,6 +7947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alejar"
+          }
+        }
+      }
+    },
+    "a fuel station": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "una gasolinera"
           }
         }
       }

@@ -2326,21 +2326,23 @@ Core = `Packages/OpenCfMotoKit/Sources/OpenCfMotoCore`, AppModel = `Packages/Ope
 | [`Core/Fuel/FuelStats.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/FuelStats.swift) | Measured km/L from full-to-full fills, cost per km (§15.6) |
 | [`Core/Fuel/RangeEstimator.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/RangeEstimator.swift) | The estimate and its states (§15.5) |
 | [`Core/Fuel/FuelVerdict.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/FuelVerdict.swift) | "Do I get there?" for the route preview (§15.7) |
+| [`Core/Fuel/RefuelPlanner.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/RefuelPlanner.swift), [`AppModel/Fuel/RefuelPlanModel.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoAppModel/Fuel/RefuelPlanModel.swift) | Where to refuel on the route: window, OSM corridor search, pick and backups (§15.7.1) |
 | [`Core/Fuel/FuelAlertPolicy.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/FuelAlertPolicy.swift), [`Core/Dash/DashFuelText.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashFuelText.swift) | The once-per-crossing dash alert and its EN / ES toast and voice lines (§15.8) |
 | [`Core/Fuel/FuelFormat.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/FuelFormat.swift) | Units (km / mi, L / US gal, km/L / US mpg; storage is metric), range rounding, locale-aware price parsing |
 | [`Core/Fuel/FuelStore.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/FuelStore.swift) | Persistence under scoped keys only (§15.10) |
 | [`AppModel/Fuel/FuelModel.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoAppModel/Fuel/FuelModel.swift), [`FuelModelTypes.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoAppModel/Fuel/FuelModelTypes.swift) | `@Observable` model: per-bike state, odometer feed, setup prompt, refuel writes, moving lock, route verdict, dash alert emission |
 | `AppModel/Ride/RideModel.swift` (`onLocationFix`, `announceFuel`, `retryPendingFuelAlert`), `Connection/ConnectionModel.swift` (`sessionBikeId`, `isFuelCountable`, `onFuelCountableChange`), `Garage/GarageModel.swift` (`observeRemoval`), `App/AppModel.swift` (`wireFuel`, Problem Report keys) | The seams FuelModel is wired through; TripRecorder and TripsModel are untouched |
 | [`AppModel/Testing/DemoFuel.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoAppModel/Testing/DemoFuel.swift) | Demo fuel data for `-demoSeed` (modes `ok`, `low`, `aged`, `setup`, `reserve`, `check`, `norefuel`, `partial`, `gap`, `nogps`) |
-| `App/Sources/UI/Fuel/` | Home card, «¿Cuál es tu moto?» picker, profile editor, «Cargué gasolina» sheet, «Corregir nivel» sheet, undo bar, Garage «Combustible» section, route verdict line (§15.9) |
+| `App/Sources/UI/Fuel/` | Home card, «¿Cuál es tu moto?» picker, profile editor, «Cargué gasolina» sheet, «Corregir nivel» sheet, undo bar, Garage «Combustible» section, route verdict line (§15.9), where-to-refuel line (§15.7.1) |
 
 Tests: `Tests/OpenCfMotoCoreTests/` `FuelCatalogTests`, `BikeCandidatesTests`, `FuelProfileTests`,
-`RefuelLogTests`, `FuelOdometerTests`, `FuelStatsTests`, `RangeEstimatorTests`, `FuelVerdictTests`,
+`RefuelLogTests`, `FuelOdometerTests`, `FuelStatsTests`, `RangeEstimatorTests`, `FuelVerdictTests`, `RefuelPlannerTests`,
 `FuelAlertPolicyTests`, `FuelFormatTests`, `FuelStoreTests`, `DashFuelTextTests` (+ fuel states in
 `DashSafetyRulesTests`, 3 snapshots in `DashSnapshotTests`: `docs/screenshots/dash/land-fuel-low-es.png`,
 `land-fuel-reserve.png`, `clc450-544-fuel-low-es.png`); `Tests/OpenCfMotoAppModelTests/` `FuelModelTests`,
 `FuelSetupPromptTests`, `FuelOdometerFeedTests`, `FuelCountingTests`, `FuelDashAlertTests`,
-`FuelAlertDeferralTests`, `FuelMovingLockTests`, `FuelPersistenceTests`, `DemoFuelTests`, `FuelReviewFixTests`.
+`FuelAlertDeferralTests`, `FuelMovingLockTests`, `FuelPersistenceTests`, `DemoFuelTests`, `FuelReviewFixTests`,
+`RefuelPlanModelTests`.
 
 ### 15.2 Which bike it is: catalog and «¿Cuál es tu moto?»
 
@@ -2598,6 +2600,41 @@ For the route preview's selected route (`FuelModel.previewVerdict`), margin = km
 
 No line without a profile, and none for a straight-line fallback (`Route.isDirectFallback`: label "Direct" or an
 "offline" step), whose chord under-states the road distance.
+
+### 15.7.1 Where to refuel on the route (`RefuelPlanner`, fuel step 1)
+
+When the verdict says the rider will not reach the end with ~25 km to spare, the preview card also says **where**
+to refuel (`RefuelPlanLine`, under the verdict line). It plans only the **next** refuel, from the km really left
+to the reserve, never from an assumed full tank.
+
+| Step | Rule |
+|---|---|
+| Route | The active route while navigating (from the rider's progress: `RouteProgress.doneM` scaled from polyline metres to the router's `distanceM`), else the preview's selected route from its start. No plan for a straight-line fallback, a route without 2 points, or an estimate that is unknown / `checkRefuel`. |
+| Need | Not on reserve and km to the reserve − km left on the route ≥ 25 → `notNeeded(margin)`. Otherwise the reserve point = progress + km to the reserve (on reserve: + the reserve's own range = tank × reserve % × km/L); the **window** is the last 60 km before the reserve point (or the route end when the route ends sooner), never behind the rider. |
+| Stations | One OSM Overpass query over the window: `amenity=fuel` nodes and ways `around:1500` m of the route polyline (points about every 2 km, at most 80, coordinates rounded to 3 decimals), `out center 150`. A window with no station searches the 60 km before it once more. Results are kept per route and reused while the window stays inside what was searched (5 km slack); a failed search waits 60 s before trying again. |
+| Pick | Stations within 1.5 km of the route, ahead of the rider, reachable before the reserve point (along + off-route ≤ window end), one per 60 m. In the window: the earliest station whose detour (2 × off-route) is within 250 m of the smallest detour. No station in the window: the last one before it (**early**). |
+| Options | The pick, then the next one after it, the one before it, then the rest of the window: at most 3. The last reachable station is flagged «la última conocida antes de la reserva». |
+
+Lines (EN / ES): «Carga en {estación}» or «Carga antes en {estación}» (early), «A {N km} por la ruta · desvío de
+{400 m}» / «· sobre la ruta» (detour < 150 m), «También: {estación} ({N km}) · …», «Buscando gasolineras en la
+ruta…», «No se pudieron buscar gasolineras. Revisa la conexión a internet.», «No hay gasolineras conocidas en la
+ruta antes de la reserva». An OSM station without a name or brand reads «una gasolinera».
+
+Privacy and load: the query sends the rounded corridor points to overpass-api.de (same host and 1 request/s
+throttle as nearby search, `ThrottledHTTPClient`), only when a refuel is needed. `FUEL` log lines carry km along
+the route, detours in metres and counts, never station names or coordinates: `plan needed window km 140–200 pick
+km 180 detour=200 m options=2`, `plan search km 140–200 points=31`, `plan search found 12`, `plan search failed:
+<error type>`.
+
+Code: [`Core/Fuel/RefuelPlanner.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/RefuelPlanner.swift)
+(`RefuelPolicy`, `RefuelRoute`, `RefuelPlanner.need / primarySearch / fallbackSearch / queryPolyline / project /
+rank`), `OverpassClient.fuelAlongQuery / fuelAlong`,
+[`AppModel/Fuel/RefuelPlanModel.swift`](../../Packages/OpenCfMotoKit/Sources/OpenCfMotoAppModel/Fuel/RefuelPlanModel.swift)
+(refreshed by `NavigationModel.onSnapshotChange` and `FuelModel.onCurrentChange`), `App/Sources/UI/Fuel/RefuelPlanLine.swift`.
+Tests: `RefuelPlannerTests` (Core), `RefuelPlanModelTests` (AppModel).
+
+Not yet: the dash shows no station (fuel step 3), the deck has no «Gasolina» page (step 2), prices and opening
+hours are not known, and the fuel level always comes from the estimate (step 4 would use a measured level).
 
 ### 15.8 Dash alert (zero input)
 

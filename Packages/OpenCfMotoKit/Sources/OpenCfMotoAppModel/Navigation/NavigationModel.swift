@@ -50,6 +50,8 @@ public final class NavigationModel {
 
     /// Latest navigation snapshot (mode, destination, route, progress, cue, preview, arrival…).
     public private(set) var snapshot: NavSnapshot
+    /// The snapshot changed (the refuel plan follows the route and the progress).
+    @ObservationIgnored var onSnapshotChange: (() -> Void)?
     /// Search text (setting it runs the debounced search).
     public var query: String = "" {
         didSet { queryChanged() }
@@ -391,6 +393,7 @@ public final class NavigationModel {
         // Deliveries are ordered; never step back to an older revision (the initial read may be newer).
         guard snap.revision >= snapshot.revision, snap != snapshot else { return }
         snapshot = snap
+        onSnapshotChange?()
     }
 
     private func handle(_ effect: NavEffect) {
