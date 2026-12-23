@@ -30,6 +30,8 @@ public final class PreviewMusic: MusicPlaying {
     public var artworkMisses: [String: Int] = [:]
     /// Every `artwork` call: the track id asked for.
     public private(set) var artworkRequests: [String] = []
+    /// Lyrics per track id (LRC or plain text) — what `lyrics(trackID:)` returns for the current song.
+    public var lyricsByTrack: [String: String] = [:]
     /// The queue; `index` is the loaded song.
     public var queue: [MusicTrack]
     public private(set) var index = 0
@@ -93,6 +95,11 @@ public final class PreviewMusic: MusicPlaying {
     public func pause() { commands.append("pause"); settle(); setPlaying(false); publish() }
     public func skipToNext() { commands.append("next"); move(1) }
     public func skipToPrevious() { commands.append("previous"); move(-1) }
+    public func lyrics(trackID: String) async -> String? {
+        guard isObserving, snapshot.track?.id == trackID else { return nil }
+        return lyricsByTrack[trackID]
+    }
+
     public func skipToBeginning() {
         commands.append("beginning")
         position = 0

@@ -70,8 +70,12 @@ struct DashScene: Sendable {
     /// Bottom of the top chrome (pill / nav card / banner) — toasts go below it.
     var topChromeBottom: Double = 0
     var fabs: [DashRect] = []
+    /// Built without the map's buttons (the deck is up, DashUIController.Options.deckHidesMapButtonsAfter).
+    var hidesMapButtons = false
     /// The speed chip (gauge + limit room) as drawn — the last thing the scene draws (P0, D03).
     var speedChip: DashRect?
+    /// Chrome drawn on the map (cards, chips, pill): the ecosystem's cards keep clear of it (DashEco).
+    var ecoAvoid: [DashRect] = []
     /// Apple Music: what the time-dependent drawing (progress, times) was built for
     /// (`DashSceneBuilder.musicTimeKey`); nil = nothing in this scene moves with time.
     var musicTimeKey: Int?
@@ -101,6 +105,8 @@ struct DashSceneInput: Sendable {
     var musicNow: TimeInterval = 0
     /// What the confirm card asks while `sheet == .confirm` (P0, D01).
     var confirm: DashConfirmKind? = nil
+    /// The deck is up and the handlebar has been still: no search pill, FAB column or now-playing tile on the map.
+    var hidesMapButtons = false
 }
 
 struct DashSceneBuilder {
@@ -177,7 +183,9 @@ struct DashSceneBuilder {
     mutating func build() -> DashScene {
         let navigating = model.navigating
         let fabs = DashLayout.fabColumn(c)
-        scene.fabs = fabs
+        let buttons = !input.hidesMapButtons
+        scene.fabs = buttons ? fabs : []
+        scene.hidesMapButtons = input.hidesMapButtons
         if input.sheet == .music, let music = model.music {
             buildMusicSheet(music, navigating: navigating)
             return scene
@@ -185,9 +193,9 @@ struct DashSceneBuilder {
         let mapDrawn = drawMap()
         let mapLayerEnd = scene.commands.count // the map credit joins the map layer once the chrome is placed
 
-        // Search pill (free ride & preview)
+        // Search pill (free ride & preview; not while the deck has it)
         var pillFrame: DashRect?
-        if !navigating {
+        if !navigating && buttons {
             pillFrame = drawSearchPill()
         }
         // Bottom-left geometry decided up front (lap card + speed chip depend on it)
@@ -227,29 +235,36 @@ struct DashSceneBuilder {
         // The confirm card stands in for the preview card it asks about («Change route?»): one card at a time.
         if let preview, let p = model.nav.preview, confirm == nil { drawPreview(preview, p) }
         if let arrive { drawArrive(arrive) }
-        // FAB lane (no sheet): FABs, the Apple Music now-playing tile under them, the clock chip.
+        // FAB lane (no sheet): FABs, the Apple Music now-playing tile under them, the clock chip. With the deck up
+        // only the clock stays: the buttons are on the phone.
         var tile: DashMusicTileLayout?
         var lane: [DashRect] = []
         if input.sheet == .none {
             let clock = model.showClock ? clockChip(fabs) : nil
-            if model.music != nil {
+            if model.music != nil, buttons {
                 let cards = [metrics?.frame, speed.frame, preview?.frame, arrive?.frame, lapFrame].compactMap { $0 }
                 tile = DashLayout.musicTile(c, fabs: fabs, clock: clock?.rect, avoiding: cards)
             }
-            drawFabs(fabs)
+            if buttons { drawFabs(fabs) }
             if let tile, let music = model.music { drawMusicTile(tile, music) }
             if let clock, !(tile?.hidesClock ?? false) { drawClock(clock) }
-            lane = fabs + [tile?.frame, (tile?.hidesClock ?? false) ? nil : clock?.rect].compactMap { $0 }
+            lane = (buttons ? fabs : []) + [tile?.frame, (tile?.hidesClock ?? false) ? nil : clock?.rect].compactMap { $0 }
         }
         scene.topChromeBottom = (navFrame?.maxY ?? pillFrame?.maxY ?? c.safe.minY) + c.dp(8)
+        // The dash's own media pill (DashLayout.dashMediaPill) counts as chrome for the credit; the ecosystem's
+        // cards keep clear of it themselves (DashEcoDraw.commands), so a card on the right does not rise for it.
+        let mediaPill = DashLayout.dashMediaPill(c)
+        scene.ecoAvoid = [pillFrame, navFrame, lapFrame, metrics?.frame, speed.frame, preview?.frame, arrive?.frame,
+                          tile?.frame].compactMap { $0 }
         // Map credit ("© OpenStreetMap" on OSMF tiles, iOS addition): in the map layer, under every piece of
         // chrome and sheet, and clear of all the chrome drawn on the map (navigation-dash.md §10.4).
         if mapDrawn, let credit = model.mapAttribution {
-            let chrome = [pillFrame, navFrame, lapFrame, metrics?.frame, speed.frame, preview?.frame, arrive?.frame]
+            let chrome = [pillFrame, navFrame, lapFrame, metrics?.frame, speed.frame, preview?.frame, arrive?.frame, mediaPill]
                 .compactMap { $0 } + lane
             if let l = DashLayout.mapAttribution(c, text: credit, avoiding: chrome,
                                                  topLimit: navFrame?.maxY ?? pillFrame?.maxY ?? c.safe.minY) {
                 scene.commands.insert(contentsOf: Self.attributionCommands(l), at: mapLayerEnd)
+                scene.ecoAvoid.append(l.frame) // the credit stays readable under the ecosystem's cards
             }
         }
 
@@ -420,6 +435,15 @@ struct DashSceneBuilder {
                             widthDp: DashPalette.routeDoneWidth)
                 strokeRoute(route.points[k...], proj: proj, cull: cull, color: remain,
                             widthDp: DashPalette.routeRemainWidth, casing: casing, casingWidthDp: DashPalette.routeCasingWidth)
+                // Rain ahead (DashEco): the wet stretch still ahead, blue over the remaining route.
+                // Rain ahead (DashEco): light drops along the wet stretch still ahead, over the blue route.
+                if let wet = m.eco?.rain?.routePoints {
+                    let a = max(wet.lowerBound, k), b = min(wet.upperBound, route.points.count - 1)
+                    if b > a {
+                        strokeRoute(route.points[a ... b], proj: proj, cull: cull, color: DashEcoDraw.routeRain,
+                                    widthDp: DashEcoDraw.routeRainWidth, dash: DashEcoDraw.routeRainDash)
+                    }
+                }
             } else {
                 strokeRoute(route.points[...], proj: proj, cull: cull, color: remain,
                             widthDp: DashPalette.routeRemainWidth, casing: casing, casingWidthDp: DashPalette.routeCasingWidth)
@@ -885,7 +909,8 @@ struct DashSceneBuilder {
     }
 
     private mutating func drawMusicSheet(_ music: DashNowPlaying, reserved: DashRect?, avoid: DashRect?) {
-        let l = DashLayout.musicSheet(c, music: music, language: L, reserved: reserved, avoid: avoid)
+        let l = DashLayout.musicSheet(c, music: music, language: L, reserved: reserved, avoid: avoid,
+                                      pill: DashLayout.dashMediaPill(c))
         fill(DashPath.rect(l.sheet), DashPalette.musicSheet)
         widget("music.sheet", l.sheet, .blocker)
         if l.arrangement != .textOnly { drawArtwork(l.artworkRect, radius: l.artworkRadius, artworkId: music.artworkId) }
@@ -1180,6 +1205,7 @@ struct DashSceneBuilder {
             ids += ["pill", "pill.circuit"]
             if input.lapReachableByHandlebar { ids.append("pill.lap") }
         }
+        guard !input.hidesMapButtons else { return [] } // the deck is up: nothing to focus until a press shows them
         ids += ["fab.recenter", "fab.zoomIn", "fab.zoomOut", "fab.compass", "fab.menu"]
         // The now-playing tile closes the map list: one knob step back from the first item.
         if tileVisible { ids.append(DashFocusEngine.musicTileId) }

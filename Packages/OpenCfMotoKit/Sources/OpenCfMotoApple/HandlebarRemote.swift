@@ -125,8 +125,8 @@ public struct HandlebarNowPlayingMetadata: Sendable, Equatable {
     public var album: String
     public var durationSeconds: Double
 
-    public init(title: String = "OpenCfMoto", artist: String = HandlebarNowPlayingMetadata.hint(.en),
-                album: String = "OpenCfMoto", durationSeconds: Double = 3600) {
+    public init(title: String = "RoadTrip", artist: String = HandlebarNowPlayingMetadata.hint(.en),
+                album: String = "RoadTrip", durationSeconds: Double = 3600) {
         self.title = title
         self.artist = artist
         self.album = album

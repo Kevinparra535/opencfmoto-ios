@@ -978,7 +978,8 @@ doubt it picks the OSMF side.
   * Place (`DashLayout.mapAttribution`): the map's bottom-left corner, 8 dp from the safe area's left and
     bottom edges, raised to end 6 dp above every piece of chrome it would come within 6 dp of — the metrics
     card / bar, the preview, arrive and lap cards, the speed chip (and, for completeness, the pill, the nav
-    card and the FAB lane with the music tile and the clock). It therefore sits just above the bottom-left
+    card and the FAB lane with the music tile and the clock), and on the 800 × 384 CFDL16 canvas the dash's
+    own media pill (`DashLayout.dashMediaPill`, y 244–298: the credit ends at y 238 there). It therefore sits just above the bottom-left
     stack: free ride landscape → the corner; navigating → above the metrics card (and the lap card); preview /
     arrival → above the card; portrait free ride → above the speed chip. It never touches a control, a card,
     the music tile, the speed chip or the clock on any supported canvas (DashLayoutInvariantTests,
@@ -1432,6 +1433,16 @@ live) drop their lines and spacing. Compression ladder: full → no album → ti
 transport (52 / 64 dp) → no artist → no times. ✕ (48 dp, `.closeSheets`) on the artwork's top-right
 corner, inset 8 dp. No seek, queue, volume, marquee or animation; targets ≥ 48 dp. 800×384: artwork
 432–784 × 16–368, ⏮ ⏯ ⏭ x 92–156 / 176–256 / 276–340.
+
+**The dash's own media pill** (iOS addition; ios-platform-facts.md "Where the pill sits"). On the
+800 × 384 CFDL16 canvas the dash draws its AVRCP now-playing pill over x 16–292, y 252–291, and
+`musicSheet(pill:)` keeps the block clear of `DashLayout.dashMediaPill` (x 0–304, y 244–298): a block
+clear of it stays as it is; else the whole block moves up, centred in the room above it, when it fits there
+at step ≤ 2 (free ride: nothing dropped, ⏯ 80 dp ends 11 dp above the pill); else the text (title 1 line,
+then the artist and the times give way, the album goes) stays above it and the buttons go below it, ⏯ 80
+or 64 dp, centred between the pill and 8 dp above the safe area's bottom (navigating: title, artist and
+bar above, ⏮ ⏯ ⏭ 52 / 64 dp below). The text-only sheet keeps title, bar and buttons, the title using the
+✕ row. Other canvases are unchanged (DashMediaPillTests).
 
 **Ids and intents.** `music.tile` (`.openMusic`), `music.sheet` (full-canvas blocker), `music.previous`
 (`.musicPrevious`), `music.playPause` (`.musicPlayPause`), `music.next` (`.musicNext`), `music.close`

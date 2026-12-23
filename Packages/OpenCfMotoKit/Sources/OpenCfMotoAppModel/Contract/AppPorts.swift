@@ -413,6 +413,13 @@ public protocol MusicPlaying: AnyObject {
     func skipToPrevious()
     /// Restarts the current song.
     func skipToBeginning()
+    /// The CURRENT song's lyrics as stored with it (LRC or plain text), nil when it has none or `trackID` is not
+    /// the current song any more. The deck shows them only while the bike stands still.
+    func lyrics(trackID: String) async -> String?
+}
+
+public extension MusicPlaying {
+    func lyrics(trackID: String) async -> String? { nil }
 }
 
 /// The null music port (platforms without a system music player, services that do not set one).

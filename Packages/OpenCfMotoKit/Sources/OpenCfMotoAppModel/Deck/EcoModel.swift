@@ -1,0 +1,320 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The deck ⇄ dash ecosystem, the model side (docs/spec/deck.md §«Ecosistema»). The phone on the handlebar and the
+// bike's screen behave as one: what the rider does on the deck shows on the dash at once (the thread's spark, the
+// song card), and both read the same road ahead — the altitude and the weather stored with the trip pack at the
+// start of the trip (RouteSky), read again as the rider moves, with no request on the way.
+//
+// Everything here is cheap and local: the reading runs on each navigation snapshot and every 30 s (the hours move
+// on), from the stored sky only. Lyrics come from the song itself (the Music app) and only while the bike stands
+// still. Logs carry no positions, places, songs or weather.
+
+import Foundation
+import Observation
+import OpenCfMotoCore
+
+/// What the deck's pause screen shows before the rider sets off again.
+public struct DeckPauseInfo: Sendable, Equatable {
+    /// Wall clock of the stop.
+    public var since: Date
+    /// Distance left (router metres).
+    public var remainingM: Double?
+    /// Rain the rider meets ahead.
+    public var rain: RouteSkyRain?
+    /// Noticeably colder ahead.
+    public var cold: RouteSkySpot?
+    /// The refuel pick ahead (metres from here) and whether a refuel is needed on this route.
+    public var refuelInM: Double?
+    public var refuelNeeded: Bool
+    /// Map, limits, stations and sky are stored: the rest of the trip needs no signal.
+    public var offlineReady: Bool
+
+    public init(since: Date, remainingM: Double?, rain: RouteSkyRain?, cold: RouteSkySpot?, refuelInM: Double?,
+                refuelNeeded: Bool, offlineReady: Bool) {
+        self.since = since; self.remainingM = remainingM; self.rain = rain; self.cold = cold; self.refuelInM = refuelInM
+        self.refuelNeeded = refuelNeeded; self.offlineReady = offlineReady
+    }
+}
+
+/// The part of the map the dash shows, for the deck's context map.
+public struct DeckDashViewport: Sendable, Equatable {
+    public var center: GeoPoint
+    /// Ground metres across the dash's width / height.
+    public var widthM: Double
+    public var heightM: Double
+    /// The map's rotation (0 = north up).
+    public var bearingDeg: Double
+
+    public init(center: GeoPoint, widthM: Double, heightM: Double, bearingDeg: Double) {
+        self.center = center; self.widthM = widthM; self.heightM = heightM; self.bearingDeg = bearingDeg
+    }
+
+    /// Ground metres per screen pixel at `zoom` for 256-px tiles drawn `tileSize` px wide.
+    public static func metresPerPixel(latitude: Double, zoom: Double, tileSize: Double) -> Double {
+        let lat = max(-85, min(85, latitude)) * .pi / 180
+        return 156_543.033_92 * cos(lat) / pow(2, zoom) * 256 / max(tileSize, 1)
+    }
+}
+
+@MainActor
+@Observable
+public final class EcoModel {
+    @ObservationIgnored let core: AppCore
+    @ObservationIgnored let ride: RideModel
+    @ObservationIgnored let navigation: NavigationModel
+    @ObservationIgnored let tripPack: TripPackModel
+    @ObservationIgnored let music: MusicModel
+    @ObservationIgnored let continuity: TripContinuityModel
+    @ObservationIgnored let refuel: RefuelPlanModel
+
+    // MARK: Observable
+
+    /// The road ahead (nil: no route, or nothing stored for it).
+    public private(set) var insights: RouteSkyInsights?
+    /// The profile is on the dash (asked from the deck).
+    public private(set) var showsProfileOnDash = false
+    /// Counts the deck's commands: the thread sparks on each.
+    public private(set) var pulse = 0
+    /// The bike stands still (under 2 km/h for 3 s): the deck may show the lyrics.
+    public private(set) var isStopped = true
+    /// The current song's lyrics (nil: none, or not loaded yet). Loaded at a stop and kept for that song while
+    /// riding: the deck shows them only while `isStopped`.
+    public private(set) var lyrics: Lyrics?
+
+    // MARK: Seams (tests)
+
+    /// Rain further than this is not on the dash yet (the deck still shows it).
+    @ObservationIgnored var rainDashRangeM: Double = 30_000
+    /// The song card follows a deck skip when the song changes within this time.
+    @ObservationIgnored var songCardWindow: TimeInterval = 6
+    @ObservationIgnored var rereadInterval: TimeInterval = 30
+
+    // MARK: Private
+
+    @ObservationIgnored private var pulseAt: TimeInterval?
+    @ObservationIgnored private var songCardAt: TimeInterval?
+    @ObservationIgnored private var songSkipAt: TimeInterval?
+    @ObservationIgnored private var lastTrackID: String?
+    @ObservationIgnored private var rainCard: (key: Int, since: TimeInterval)?
+    @ObservationIgnored private var routeCache: (key: String, route: RefuelRoute)?
+    @ObservationIgnored private var stop = StopDetector(stopped: true)
+    @ObservationIgnored private var lyricsTrackID: String?
+    @ObservationIgnored private var lyricsTask: Task<Void, Never>?
+    @ObservationIgnored private var lastReadAt: TimeInterval?
+    @ObservationIgnored private var lastEco: DashEco?
+
+    init(core: AppCore, ride: RideModel, navigation: NavigationModel, tripPack: TripPackModel, music: MusicModel,
+         continuity: TripContinuityModel, refuel: RefuelPlanModel) {
+        self.core = core
+        self.ride = ride
+        self.navigation = navigation
+        self.tripPack = tripPack
+        self.music = music
+        self.continuity = continuity
+        self.refuel = refuel
+    }
+
+    private var mono: TimeInterval { core.services.clock.now() }
+
+    // MARK: Inputs
+
+    /// Every navigation snapshot (AppModel), and the deck's tick.
+    func snapshotChanged() {
+        read()
+    }
+
+    /// The deck's UI loop (about twice a second while the deck is up): the stop detector, the lyrics, the hours.
+    public func tick() {
+        let now = mono
+        let kmh = ride.lastFix?.speedMps.map { $0 * 3.6 }
+        if stop.update(speedKmh: kmh, now: now) { isStopped = stop.isStopped }
+        if let last = lastReadAt, now - last >= rereadInterval { read() }
+        loadLyricsIfNeeded()
+    }
+
+    /// A deck command reached the dash: the thread sparks.
+    func noteDeckCommand(skipsSong: Bool = false) {
+        let now = mono
+        pulse &+= 1
+        pulseAt = now
+        if skipsSong {
+            songSkipAt = now
+            lastTrackID = music.snapshot.track?.id
+        }
+        ride.setNeedsModelUpdate()
+    }
+
+    /// «Perfil» on the deck: the altitude and temperature view on the dash, or back to the map.
+    public func toggleProfileOnDash() {
+        guard canShowProfile else {
+            if showsProfileOnDash { showsProfileOnDash = false; ride.setNeedsModelUpdate() }
+            return
+        }
+        showsProfileOnDash.toggle()
+        Log.i("DECK", "dash profile \(showsProfileOnDash ? "on" : "off")")
+        noteDeckCommand()
+    }
+
+    /// A profile needs a route and at least two altitudes along it.
+    public var canShowProfile: Bool {
+        navigation.snapshot.mode.isNavigating && (insights?.profile.count ?? 0) >= 2
+    }
+
+    // MARK: The road ahead
+
+    private func read() {
+        lastReadAt = mono
+        let snap = navigation.snapshot
+        guard snap.mode.isNavigating, let route = snap.route, route.points.count >= 2, let sky = tripPack.sky,
+              sky.hasElevation || sky.hasWeather else {
+            if insights != nil { insights = nil }
+            if showsProfileOnDash { showsProfileOnDash = false }
+            routeCache = nil
+            updateRainCard(nil)
+            ride.setNeedsModelUpdate()
+            return
+        }
+        let r = refuelRoute(route)
+        let done = r.routeMetres(fromPolylineM: snap.progress?.doneM ?? 0)
+        let remainSec = snap.progress?.etaSec.map(Double.init)
+        let next = RouteSkyReader.read(sky, lengthM: r.lengthM, durationSec: route.durationSec, doneM: done,
+                                       now: core.services.now().timeIntervalSince1970, remainSec: remainSec,
+                                       gpsAltitudeM: ride.lastFix?.altitudeM)
+        if next != insights { insights = next }
+        if next.profile.count < 2, showsProfileOnDash { showsProfileOnDash = false }
+        updateRainCard(next.rain.flatMap { $0.inM <= rainDashRangeM ? $0 : nil })
+        ride.setNeedsModelUpdate()
+    }
+
+    private func refuelRoute(_ route: Route) -> RefuelRoute {
+        let key = RefuelPlanModel.key(route)
+        if let c = routeCache, c.key == key { return c.route }
+        let r = RefuelRoute(route)
+        routeCache = (key, r)
+        return r
+    }
+
+    /// A new wet stretch (a different start, to the kilometre) shows the card again; the same one keeps its time.
+    private func updateRainCard(_ rain: RouteSkyRain?) {
+        guard let rain else {
+            if rainCard != nil { rainCard = nil }
+            return
+        }
+        // The stretch's start along the route; raining here is one stretch however far the rider goes in it.
+        let key = rain.inM <= 0 ? -1 : Int(rain.startM / 1000)
+        if rainCard?.key != key {
+            rainCard = (key, mono)
+            Log.i("DECK", "rain ahead on the dash")
+        }
+    }
+
+    // MARK: The dash
+
+    /// What the ecosystem adds to the dash now (RideModel.buildModel). nil keeps the dash exactly as without it.
+    func dashEco() -> DashEco? {
+        let now = mono
+        // The song card: a song change soon after a deck skip.
+        let track = music.snapshot.track?.id
+        if track != lastTrackID {
+            if let at = songSkipAt, now - at <= songCardWindow, track != nil { songCardAt = now; songSkipAt = nil }
+            lastTrackID = track
+        }
+        let snap = navigation.snapshot
+        var eco = DashEco(deckLinked: ride.isDeckActive)
+        if let at = pulseAt, now - at < DashEco.pulseDuration + 1 { eco.pulseAt = at }
+        if let at = songCardAt, now - at < DashEco.songCardDuration + 1 { eco.songCardAt = at }
+        if let card = rainCard, let rain = insights?.rain, let route = snap.route {
+            let r = refuelRoute(route)
+            let cold = insights?.coldAhead.flatMap { $0.alongM >= rain.endM - 1 ? $0.tempC : nil }
+            eco.rain = DashEco.Rain(inM: rain.inM, start: Date(timeIntervalSince1970: rain.startTime),
+                                    durationMin: max(1, Int((rain.durationSec / 60).rounded())), intensity: rain.intensity,
+                                    coldAfterC: cold, routePoints: Self.vertices(r, from: rain.startM, to: rain.endM),
+                                    cardSince: card.since)
+        }
+        if showsProfileOnDash, let i = insights, i.profile.count >= 2, i.routeLengthM > 0 {
+            let points = i.profile.map {
+                DashEco.ProfilePoint(fraction: $0.alongM / i.routeLengthM, elevationM: $0.elevationM, tempC: $0.tempC, wet: $0.wet)
+            }
+            let cold = i.coldAhead
+            eco.profile = DashEco.Profile(altitudeM: i.altitudeM, tempNowC: i.tempNowC, coldC: cold?.tempC,
+                                          coldInMin: cold.map { max(0, Int((($0.time - core.services.now().timeIntervalSince1970) / 60).rounded())) },
+                                          points: points, doneFraction: i.doneM / i.routeLengthM)
+        }
+        let empty = !eco.deckLinked && eco.pulseAt == nil && eco.songCardAt == nil && eco.rain == nil && eco.profile == nil
+        lastEco = empty ? nil : eco
+        return lastEco
+    }
+
+    /// Route vertices between two router metres (one vertex of margin each side).
+    nonisolated static func vertices(_ r: RefuelRoute, from a: Double, to b: Double) -> ClosedRange<Int>? {
+        guard r.alongM.count >= 2, b > a else { return nil }
+        let first = max(0, (r.alongM.firstIndex { $0 >= a } ?? r.alongM.count - 1) - 1)
+        let last = min(r.alongM.count - 1, (r.alongM.lastIndex { $0 <= b } ?? 0) + 1)
+        return last > first ? first ... last : nil
+    }
+
+    /// The route vertices under the rain ahead, for the deck's map (nil: no rain on the route).
+    public var rainVertices: ClosedRange<Int>? {
+        guard let rain = insights?.rain, let route = routeCache?.route else { return nil }
+        return Self.vertices(route, from: rain.startM, to: rain.endM)
+    }
+
+    /// The dash's map frame, for the deck's context map (nil: no camera yet).
+    public var dashViewport: DeckDashViewport? {
+        _ = ride.revision
+        let cam = ride.dashUIState.camera
+        guard let center = cam.center else { return nil }
+        let canvas = ride.canvasSize
+        let tile = 256 * DashDensity.scale(canvasWidth: canvas.width, overrideDpi: nil)
+        let mpp = DeckDashViewport.metresPerPixel(latitude: center.lat, zoom: cam.zoom, tileSize: tile)
+        return DeckDashViewport(center: center, widthM: mpp * canvas.width, heightM: mpp * canvas.height,
+                                bearingDeg: cam.bearingDeg)
+    }
+
+    // MARK: The pause
+
+    /// The pause screen's checklist (nil: not paused).
+    public var pauseInfo: DeckPauseInfo? {
+        guard let since = continuity.pausedSince, navigation.snapshot.mode.isNavigating else { return nil }
+        let snap = navigation.snapshot
+        let need = refuel.plan.need
+        let refuelIn = need?.pick.map { max(0, $0.station.alongM - need!.progressM) }
+        return DeckPauseInfo(since: since, remainingM: snap.progress?.remainM ?? insights.map { $0.routeLengthM - $0.doneM },
+                             rain: insights?.rain, cold: insights?.coldAhead, refuelInM: refuelIn,
+                             refuelNeeded: need != nil, offlineReady: tripPack.status == .ready)
+    }
+
+    // MARK: Lyrics
+
+    /// Seconds into the current song now: the last sample run forward while it plays (nil without a song).
+    public func songPosition() -> TimeInterval? {
+        let s = music.snapshot
+        guard s.track != nil else { return nil }
+        guard s.state == .playing else { return s.position }
+        return s.position + max(0, mono - s.sampledAt) * (s.rate > 0 ? s.rate : 1)
+    }
+
+    /// The line of the lyrics being sung now (nil: plain lyrics, none, or before the first line).
+    public func currentLyricsLine() -> Int? {
+        guard let lyrics, let position = songPosition() else { return nil }
+        return lyrics.currentIndex(at: position)
+    }
+
+    private func loadLyricsIfNeeded() {
+        let track = music.snapshot.track?.id
+        guard isStopped, let track else {
+            if track != lyricsTrackID { lyrics = nil; lyricsTrackID = nil; lyricsTask?.cancel(); lyricsTask = nil }
+            return
+        }
+        guard track != lyricsTrackID else { return }
+        lyricsTrackID = track
+        lyrics = nil
+        lyricsTask?.cancel()
+        lyricsTask = Task { [weak self] in
+            guard let self else { return }
+            let found = await self.music.lyrics(trackID: track)
+            guard !Task.isCancelled, self.lyricsTrackID == track else { return }
+            self.lyrics = found
+            Log.d("DECK", "lyrics \(found == nil ? "none" : found!.isSynced ? "synced" : "plain")")
+        }
+    }
+}

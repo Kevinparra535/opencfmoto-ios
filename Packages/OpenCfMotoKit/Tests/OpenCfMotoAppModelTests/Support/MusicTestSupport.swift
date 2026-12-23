@@ -64,8 +64,12 @@ final class ScriptedMusic: MusicPlaying {
     private(set) var artworkRequests: [String] = []
     private(set) var commands: [String] = []
     private(set) var refreshes = 0
+    /// What `lyrics(trackID:)` answers per track id.
+    var lyricsByTrack: [String: String] = [:]
 
     init() {}
+
+    func lyrics(trackID: String) async -> String? { lyricsByTrack[trackID] }
 
     func requestAuthorization() async -> MusicAuthorizationState { authorization }
 

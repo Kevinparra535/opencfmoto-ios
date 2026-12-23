@@ -5,8 +5,15 @@ stream deck: the rider picks what the **dash** shows and answers what it asks, w
 typing. The dash keeps its own handlebar controls; the deck only adds a second way to drive the same
 dash UI.
 
+Step 2, «Un solo ser» (the ecosystem): the deck and the dash act as one thing. The deck shows the same
+subject as the dash in more depth, each command sparks an amber thread on both screens, and the road
+ahead (rain, cold, altitude) reaches the dash only when it matters.
+
 Code: `Packages/OpenCfMotoKit/Sources/OpenCfMotoAppModel/Deck/DeckModel.swift` (what the deck shows and
-does, Linux-tested in `DeckModelTests`), `App/Sources/UI/Deck/` (the SwiftUI screen, labels, orientation).
+does, Linux-tested in `DeckModelTests`), `Deck/EcoModel.swift` (the road ahead, the thread, the profile,
+the lyrics, the pause; `EcoModelTests`), `OpenCfMotoCore/Dash/DashEco.swift` (what the dash draws for it;
+`DashEcoTests`, snapshots `docs/screenshots/dash/eco-*.png`), `App/Sources/UI/Deck/` (the SwiftUI screen,
+the living panel, labels, orientation).
 
 ## When it is on screen
 
@@ -28,29 +35,88 @@ does, Linux-tested in `DeckModelTests`), `App/Sources/UI/Deck/` (the SwiftUI scr
 
 ## Layout (iPhone 14 Pro Max landscape: 932 × 430 pt)
 
-- **Left panel** (~30 %, 220–300 pt): link status, speed (large), next turn, fuel range, song,
-  «Bolsillo» and «Salir».
-- **Right**: a 76-pt top row and a 3 × 2 grid of buttons (about 170 × 150 pt each). A button may span
-  columns and rows (`DeckTile.columns/rows`); the grid places them first-fit in reading order and
-  never overlaps them.
-- Black background, static, no map and no animation: it must read at a glance and cost little power.
-  Toggles name their current state («Voz activada» / «Voz silenciada»). Disabled buttons are dimmed.
+- **Rail** (92 pt, left): the four tabs **Mapa · Ruta · Música · Gasolina** — what the dash shows —
+  then «Bolsillo» and «Salir». The amber pill slides to the chosen tab. While the dash asks something
+  or the trip is paused, the tabs wait (dimmed).
+- **Living panel** (the middle): a glance strip (link dot, speed, next turn) over the chosen subject
+  in more depth — see below.
+- **Buttons** (right, ~44 %, 300–460 pt: gloves get the larger share): a 3 × 2 grid (a banner on top while the dash asks something).
+  A button may span columns and rows (`DeckTile.columns/rows`); the grid places them first-fit in reading
+  order and never overlaps them. A view without buttons («Gasolina») gives the panel the whole width.
+- **The thread**: a thin amber line along the top edge — the dash draws the same one at its bottom edge
+  while the deck is up. Each command runs a spark along both (420 ms).
+- Black, big type, toggles name their current state («Voz activada» / «Voz silenciada»), disabled
+  buttons dimmed, and a button's font shrinks a little rather than split a word («Acercar», «Siguiente»). Motion is short and has a reason (the tab pill, a symbol bounce on each tap, the
+  panel's content sliding in, the song card); **Reduce Motion** turns it into plain fades.
 
-## The top row
+## The tabs
 
-On the main page it is the selector **Mapa · Ruta · Música** — what the dash shows:
+| View | On the dash | Living panel | Its buttons |
+|------|-------------|--------------|-------------|
+| Mapa | closes any sheet and recenters | a north-up map about 2.6× the dash's span: route (done grey, ahead blue, rain as drops), rider, destination, and **the dash's frame in amber** in the middle, turned with a heading-up dash (the map around it follows the dash's zoom; a route preview shows the proposed route) | Alejar, Acercar, Rumbo/Norte arriba, Voz, Ir a casa, Grabar viaje |
+| Ruta, navigating | `DashIntent.routeOverview`: the whole route, north up, **held**; with «Perfil» on, the altitude/temperature profile instead | **Ruta viva**: altitude · temperature now · the cold ahead (or the highest point), the whole route's profile (rain as blue bands, line coloured by temperature, the part done grey, the rider breathing on it), the rain ahead in one line, the Open-Meteo credit | Recalcular, Voz, Terminar ruta, Ir a casa, **Perfil** (on/off; enabled with a stored profile), one favourite |
+| Ruta, no route | nothing on the dash | «Sin ruta» | Ir a casa + five favourites (a preview each) |
+| Música | opens the dash's Music sheet | the cover (the same image the dash shows), title, artist, progress; **stopped** (under 2 km/h for 3 s), the song's own lyrics, the line being sung large and amber | Anterior, Reproducir/Pausa, Siguiente (tall) |
+| Gasolina | nothing (the dash keeps the map) | the range, and where to refuel on the route (the station, how far, «última antes de la reserva») or the margin to arrive | none |
 
-| View | Selecting it does | Its six buttons |
-|------|-------------------|-----------------|
-| Mapa | closes any sheet and recenters (the map follows the rider) | Alejar, Acercar, Rumbo/Norte arriba, Voz, Ir a casa, Grabar viaje |
-| Ruta, navigating | `DashIntent.routeOverview`: the whole route, north up, **held** (no 12-s auto-recenter) | Recalcular, Voz, Terminar ruta, Ir a casa, two favourites |
-| Ruta, no route | nothing on the dash | Ir a casa + five favourites (a preview each) |
-| Música | opens the dash's Music sheet | Anterior, Reproducir/Pausa, Siguiente (tall) |
+The rail follows the dash: the Music sheet closing by itself, or a recenter from the handlebar,
+puts «Mapa» back (`DeckModel.view` reconciles the rider's pick with `DashUIState`); «Ruta» stays while
+the profile is on the dash; any other tab puts the map back on the dash.
 
-The selector follows the dash: the Music sheet closing by itself, or a recenter from the handlebar,
-puts «Mapa» back (`DeckModel.view` reconciles the rider's pick with `DashUIState`).
+## The road ahead (route sky)
 
-While the dash waits for an answer the top row says what it asks and the buttons answer it:
+When a trip with a route starts, the trip pack asks Open-Meteo once for the altitude (≤ 100 points, every
+≥ 500 m) and the hourly weather (≤ 40 points, every ≥ 10 km) along it, with coordinates rounded to 3
+decimals, and saves the answer with the pack (`RouteSky`). On the way nothing is asked: `RouteSkyReader`
+reads the stored sky again as the rider moves (every snapshot, and every 30 s for the hours): the
+altitude here, the temperature now, the first rain ahead (where, when, how long, how strong), the
+coldest, warmest and highest points ahead, and the profile.
+
+On the dash (`DashEco`), only what helps:
+
+- **Rain ahead** (within 30 km, or here): a card at the bottom right — «LLUVIA ADELANTE · 8 km · Lluvia
+  · 08:33 · 40 min · luego 7° en el alto» — that slides in and after 12 s folds into a chip (a drop and
+  the distance); the wet stretch is drawn as light drops over the route. Out of the way of the turn
+  card, the metrics, the speed, the buttons and the map credit: it ends 8 dp above whatever is right under
+  it (`DashEcoDraw.cardBottom`), so a credit or a card on the left does not lift it. On the CFDL16 none of
+  the cards goes under the dash's own media pill (`DashLayout.dashMediaPill`).
+- **The song card**: when a deck skip changes the song, a card unfolds from the top edge for 4 s
+  (cover, «DESDE EL DECK», title, artist).
+- **The profile** (asked with «Perfil»): ALTITUD · AHORA · FRÍO EN N MIN, big, over the strip, in the
+  largest free area of the map.
+- **The thread** while the deck is up, and its spark on each deck command.
+
+None of it shows while a dash sheet is open; without a deck and with nothing ahead the dash is exactly
+as before (the existing snapshots are unchanged).
+
+## A dash without buttons
+
+The map's buttons are on the phone while the deck is up (`DashEco.deckLinked`), so the dash hides them:
+the search pill with Circuit / Lap, the column of Recenter, +, −, compass and menu, and the
+now-playing tile. The map, the turn card, the trip numbers, the speed chip, the clock, the map credit
+and the ecosystem's cards stay. (`DashUIController.Options.deckHidesMapButtonsAfter`, 8 s.)
+
+- **The handlebar still works.** The first press of ★, ◀ ▶ ▲ ▼ or the knob only brings the buttons
+  back, with the knob on the usual item (Recenter while navigating): nothing the rider cannot see is
+  pressed. They go again 8 s after the last press.
+- HOME still opens the menu and the assistant key the search; BACK still cancels a preview.
+- A touch (touch dashes) brings them back when it ends: the tap itself only hits what was on screen.
+- Cards keep their buttons: the route preview, the arrival card and the confirm card answer at once.
+- Without the deck, or with the option off, the map is the same as before.
+
+Snapshots: `docs/screenshots/dash/land-deck-quiet.png`, `land-deck-quiet-nav.png`, `land-deck-peek-nav.png`.
+
+## The pause
+
+When the bike is switched off at a stop on the way (`TripContinuityModel`), the deck turns into the
+pause screen: how long ago, what is left, the rain ahead (or «Sin lluvia en la ruta»), the cold ahead,
+where to refuel, and whether the map is saved for no signal. **Retomar ruta** (big) resumes the
+guidance at once (`TripContinuityModel.resumeNow()`), without waiting for the bike's link; «Terminar
+ruta» asks on the dash first, as always.
+
+## What the dash asks
+
+While the dash waits for an answer a banner says what it asks and the buttons answer it:
 
 | Dash | Deck buttons |
 |------|--------------|
@@ -65,10 +131,13 @@ While the dash waits for an answer the top row says what it asks and the buttons
   `NavigationModel` (a favourite opens a preview, never a route by itself).
 - A tap on a button that is not on the current page, or is disabled, does nothing (a stale tap from
   the page before can never end a route).
-- Logs say `DECK view x` / `DECK <action>`; a favourite is `favorite N`, never a place name.
+- Logs say `DECK view x` / `DECK <action>`; a favourite is `favorite N`, never a place name. The road
+  ahead logs only what happened («rain ahead on the dash», «dash profile on»), never a place, a
+  temperature or a song; lyrics log «synced», «plain» or «none».
+- Lyrics are the song's own (`MPMediaItem.lyrics`), read on the phone, never looked up online, and shown
+  only while stopped.
 
 ## Next steps
 
-2. Auto-open with the rotation lock on (Core Motion), an «al conectar» setting, a range/refuel button
-   with the moving lock. 3. New dash views (speed only, trip stats, fuel card). 4. Custom buttons.
-5. The app's own name and look.
+Auto-open with the rotation lock on (Core Motion), an «al conectar» setting; the refuel flow on the deck
+and the dash; bike telemetry for the real fuel level; custom buttons.

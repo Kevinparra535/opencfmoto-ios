@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OpenCfMoto para iPhone: instalar</title>
-<meta name="description" content="Instala OpenCfMoto en tu iPhone: tu propio mapa, navegación giro a giro y Apple Music en el tablero de tu moto, por el Wi-Fi de la moto. Gratis y de código abierto. / Install OpenCfMoto on your iPhone.">
+<title>RoadTrip para iPhone: instalar</title>
+<meta name="description" content="Instala RoadTrip en tu iPhone: tu propio mapa, navegación giro a giro y Apple Music en el tablero de tu moto, por el Wi-Fi de la moto. Gratis y de código abierto. / Install RoadTrip on your iPhone.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
 <meta name="format-detection" content="telephone=no">
 <meta property="og:type" content="website">
-<meta property="og:title" content="OpenCfMoto para iPhone / for iPhone">
+<meta property="og:title" content="RoadTrip para iPhone / for iPhone">
 <meta property="og:description" content="Tu propio mapa, navegación giro a giro y Apple Music en el tablero de tu moto. Gratis, código abierto. · Your own map, turn-by-turn guidance and Apple Music on your bike's dash. Free, open source.">
 <meta property="og:url" content="https://kevinparra535.github.io/opencfmoto-ios/">
 <meta property="og:image" content="https://kevinparra535.github.io/opencfmoto-ios/icon-180.png">
@@ -26,26 +26,26 @@
   --field-border: #6b7280;
   --text: #111418;
   --muted: #4b5563;
-  --accent: #b3410e;
-  --button-bg: #b3410e;
-  --button-text: #ffffff;
-  --callout-bg: #fff4e5;
+  --accent: #8f5b00;
+  --button-bg: #ffb627;
+  --button-text: #0b0d10;
+  --callout-bg: #fff6e0;
   --code-bg: #eef0f3;
   --focus: #1d63d6;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1116;
-    --surface: #171b22;
-    --border: #2c333f;
-    --field-border: #8a94a3;
-    --text: #f2f5fa;
-    --muted: #9aa4b2;
-    --accent: #ff6a2c;
-    --button-bg: #ff6a2c;
-    --button-text: #0e1116;
-    --callout-bg: #231a12;
-    --code-bg: #1f242e;
+    --bg: #0b0d10;
+    --surface: #15191f;
+    --border: #2b313b;
+    --field-border: #8a93a3;
+    --text: #f4f1ea;
+    --muted: #a3a9b3;
+    --accent: #ffb627;
+    --button-bg: #ffb627;
+    --button-text: #0b0d10;
+    --callout-bg: #221a0b;
+    --code-bg: #1e232b;
     --focus: #7cb4ff;
   }
 }
@@ -245,7 +245,7 @@ li { margin-bottom: 6px; }
   <nav class="top" aria-label="Idioma / Language"><a href="#english" lang="en" hreflang="en">English ↓</a></nav>
   <div class="hero">
     <img src="icon-180.png" width="88" height="88" alt="">
-    <h1 class="hero-title">OpenCfMoto para iPhone</h1>
+    <h1 class="hero-title">RoadTrip para iPhone</h1>
     <p class="lead">Tu propio mapa, navegación giro a giro y Apple Music en el tablero de tu moto, por el Wi-Fi de la moto.</p>
     <p class="claim">Gratis, código abierto, sin cuentas ni anuncios</p>
     <p class="fine">Para tableros CFMOTO MotoPlay y otros Carbit / EasyConnect. Proyecto comunitario, sin afiliación con CFMOTO.</p>
@@ -261,7 +261,7 @@ li { margin-bottom: 6px; }
   <ol class="tf-steps">
     <li>Instala <a href="https://apps.apple.com/app/testflight/id899247664">TestFlight</a> desde la App Store (es gratis).</li>
     <li>En el iPhone, toca «Probar en TestFlight». En TestFlight, toca «Aceptar» y después «Instalar».</li>
-    <li>Abre OpenCfMoto.</li>
+    <li>Abre RoadTrip.</li>
   </ol>
   <ul class="facts">
     <li><strong>La versión completa:</strong> se une sola al <span class="nowrap">Wi-Fi</span> de la moto.</li>
@@ -277,11 +277,11 @@ li { margin-bottom: 6px; }
 <h2 class="alt-title" id="sin-testflight-titulo">¿Sin TestFlight? Instálala gratis con tu Apple ID</h2>
 <p>La versión para sideload: una herramienta la instala con tu propio Apple ID gratuito. Te unes tú al <span class="nowrap">Wi-Fi</span> de la moto y hay que renovarla cada 7 días. En tres pasos:</p>
 <p class="callout">Abre esta página en Safari en tu iPhone: <strong class="url">kevinparra535.github.io/<wbr><span class="nowrap">opencfmoto-ios</span></strong>. Los botones del paso&nbsp;2 solo funcionan ahí (no en el navegador de otras apps ni en un computador). Si se abrió dentro de otra app (WhatsApp, Telegram, GitHub…), toca ⋯ o el botón de compartir y elige «Abrir en Safari».</p>
-<p class="needs">Necesitas un iPhone con iOS 17 o posterior, un Apple ID gratuito (mejor uno secundario, solo para esto) y un computador: con SideStore, para configurarla (y otra vez si caduca su <i>pairing file</i>); con AltStore sin Remote AltServer y con Sideloadly, también para instalar y renovar cada 7 días. OpenCfMoto nunca te pide tu Apple ID: solo lo usa la herramienta de instalación, para firmar la app a tu nombre.</p>
+<p class="needs">Necesitas un iPhone con iOS 17 o posterior, un Apple ID gratuito (mejor uno secundario, solo para esto) y un computador: con SideStore, para configurarla (y otra vez si caduca su <i>pairing file</i>); con AltStore sin Remote AltServer y con Sideloadly, también para instalar y renovar cada 7 días. RoadTrip nunca te pide tu Apple ID: solo lo usa la herramienta de instalación, para firmar la app a tu nombre.</p>
 
 <section class="step" id="paso-1" aria-labelledby="paso-1-titulo">
   <h3 class="step-title" id="paso-1-titulo"><span class="n" aria-hidden="true">1</span> Elige una herramienta</h3>
-  <p>OpenCfMoto no está en la App Store: una de estas herramientas la instala con tu propio Apple ID. Instálala siguiendo su guía oficial y vuelve aquí.</p>
+  <p>RoadTrip no está en la App Store: una de estas herramientas la instala con tu propio Apple ID. Instálala siguiendo su guía oficial y vuelve aquí.</p>
   <div class="cards">
     <article class="card recommended" aria-labelledby="sidestore-es">
       <h4 class="card-title" id="sidestore-es">SideStore <span class="badge">Recomendada</span></h4>
@@ -321,8 +321,8 @@ li { margin-bottom: 6px; }
 </section>
 
 <section class="step" id="paso-2" aria-labelledby="paso-2-titulo">
-  <h3 class="step-title" id="paso-2-titulo"><span class="n" aria-hidden="true">2</span> Añade OpenCfMoto</h3>
-  <p>Con la herramienta ya instalada en este iPhone, toca su botón: se abre con la fuente de OpenCfMoto. Añade la fuente e instala OpenCfMoto desde ella.</p>
+  <h3 class="step-title" id="paso-2-titulo"><span class="n" aria-hidden="true">2</span> Añade RoadTrip</h3>
+  <p>Con la herramienta ya instalada en este iPhone, toca su botón: se abre con la fuente de RoadTrip. Añade la fuente e instala RoadTrip desde ella.</p>
   <div class="actions" id="botones">
     <a class="button" href="sidestore://source?url=https%3A%2F%2Fgithub.com%2FKevinparra535%2Fopencfmoto-ios%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json">Añadir a SideStore <span class="en" lang="en">Add to SideStore</span></a>
     <a class="button" href="altstore-classic://source?url=https%3A%2F%2Fgithub.com%2FKevinparra535%2Fopencfmoto-ios%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json">Añadir a AltStore <span class="en" lang="en">Add to AltStore</span></a>
@@ -350,10 +350,10 @@ li { margin-bottom: 6px; }
 <section class="step" id="paso-3" aria-labelledby="paso-3-titulo">
   <h3 class="step-title" id="paso-3-titulo"><span class="n" aria-hidden="true">3</span> En el iPhone</h3>
   <ul>
-    <li><strong>Si usaste Sideloadly:</strong> activa el Modo de desarrollador y confía en tu Apple ID como en el paso&nbsp;1, antes de abrir OpenCfMoto.</li>
+    <li><strong>Si usaste Sideloadly:</strong> activa el Modo de desarrollador y confía en tu Apple ID como en el paso&nbsp;1, antes de abrir RoadTrip.</li>
     <li><strong>Renuévala cada 7 días:</strong> con un Apple ID gratuito la app caduca a los 7 días. Hazlo antes desde tu herramienta (en SideStore, con Wi-Fi y LocalDevVPN conectada: <i>My Apps</i> ▸ <i>Refresh All</i>).</li>
-    <li><strong>Límites del Apple ID gratuito:</strong> como máximo 3 apps instaladas así (SideStore o AltStore cuentan como una) y 10 identificadores de app por semana. OpenCfMoto usa 2: la app y su extensión de espejo.</li>
-    <li><strong>El Wi-Fi de la moto, a mano:</strong> esta versión no puede unirse sola al Wi-Fi de la moto. Al conectar, la app te muestra la red y la contraseña, con un botón para copiarla (la copia dura 2 minutos): únete en Ajustes ▸ Wi-Fi y vuelve a OpenCfMoto.</li>
+    <li><strong>Límites del Apple ID gratuito:</strong> como máximo 3 apps instaladas así (SideStore o AltStore cuentan como una) y 10 identificadores de app por semana. RoadTrip usa 2: la app y su extensión de espejo.</li>
+    <li><strong>El Wi-Fi de la moto, a mano:</strong> esta versión no puede unirse sola al Wi-Fi de la moto. Al conectar, la app te muestra la red y la contraseña, con un botón para copiarla (la copia dura 2 minutos): únete en Ajustes ▸ Wi-Fi y vuelve a RoadTrip.</li>
   </ul>
   <p class="tip"><strong>¿Sin moto?</strong> Pruébala en <b>Inicio ▸ Vista de tablero</b>: dibuja la pantalla del tablero con tu GPS real.</p>
 </section>
@@ -362,7 +362,7 @@ li { margin-bottom: 6px; }
 <section class="legal" id="aviso" aria-labelledby="aviso-titulo">
   <h2 class="sub-title" id="aviso-titulo">Seguridad y licencia</h2>
   <p class="safety"><strong>Nunca manipules el teléfono mientras conduces.</strong> Fija la ruta antes de salir, usa un soporte seguro y no dependas de la app para una navegación crítica.</p>
-  <p>OpenCfMoto para iOS es software libre bajo la GNU AGPL v3 o posterior y se ofrece sin ninguna garantía. Es un port para iOS de OpenCfMoto (Android), de Alexandru Popa (zanderp) y la comunidad open-cfmoto. Proyecto comunitario independiente, sin afiliación con CFMOTO, Carbit ni Apple.</p>
+  <p>RoadTrip es software libre bajo la GNU AGPL v3 o posterior y se ofrece sin ninguna garantía. Es un port para iOS de OpenCfMoto (Android), de Alexandru Popa (zanderp) y la comunidad open-cfmoto. Proyecto comunitario independiente, sin afiliación con CFMOTO, Carbit ni Apple.</p>
   <ul class="links">
     <li><a href="https://github.com/Kevinparra535/opencfmoto-ios/blob/main/docs/INSTALAR.md">Guía completa de instalación</a></li>
     <li><a href="https://github.com/Kevinparra535/opencfmoto-ios/blob/main/PRIVACY.md">Privacidad</a></li>
@@ -376,7 +376,7 @@ li { margin-bottom: 6px; }
 <section class="english" id="english" lang="en" aria-labelledby="english-title">
   <nav class="top" aria-label="Language / Idioma"><a href="#inicio" lang="es" hreflang="es">Español ↑</a></nav>
   <div class="hero">
-    <h2 class="hero-title" id="english-title">OpenCfMoto for iPhone</h2>
+    <h2 class="hero-title" id="english-title">RoadTrip for iPhone</h2>
     <p class="lead">Your own map, turn-by-turn guidance and Apple Music on your motorcycle's dash, over the bike's Wi-Fi.</p>
     <p class="claim">Free, open source, no accounts and no ads</p>
     <p class="fine">For CFMOTO MotoPlay and other Carbit / EasyConnect dashes. A community project, not affiliated with CFMOTO.</p>
@@ -390,7 +390,7 @@ li { margin-bottom: 6px; }
     <ol class="tf-steps">
       <li>Install <a href="https://apps.apple.com/app/testflight/id899247664">TestFlight</a> from the App Store (it is free).</li>
       <li>On the iPhone, tap "Try it on TestFlight". In TestFlight, tap Accept, then Install.</li>
-      <li>Open OpenCfMoto.</li>
+      <li>Open RoadTrip.</li>
     </ol>
     <ul class="facts">
       <li><strong>The full version:</strong> it joins the bike <span class="nowrap">Wi-Fi</span> by itself.</li>
@@ -406,11 +406,11 @@ li { margin-bottom: 6px; }
   <h3 class="alt-title" id="without-testflight-title">No TestFlight? Install it free with your Apple ID</h3>
   <p>The sideload build: an install tool installs it with your own free Apple ID. You join the bike <span class="nowrap">Wi-Fi</span> yourself, and it must be refreshed every 7 days. Three steps:</p>
   <p class="callout">Open this page in Safari on your iPhone: <strong class="url">kevinparra535.github.io/<wbr><span class="nowrap">opencfmoto-ios</span></strong>. The step&nbsp;2 buttons only work there (not in other apps' browsers or on a computer). If it opened inside another app (WhatsApp, Telegram, GitHub…), tap ⋯ or the share button and choose "Open in Safari".</p>
-  <p class="needs">You need an iPhone with iOS 17 or later, a free Apple ID (a secondary one, just for this, is best) and a computer: with SideStore, to set it up (and again if its <i>pairing file</i> expires); with AltStore without Remote AltServer, and with Sideloadly, also to install and refresh every 7 days. OpenCfMoto never asks for your Apple ID: only the install tool uses it, to sign the app for you.</p>
+  <p class="needs">You need an iPhone with iOS 17 or later, a free Apple ID (a secondary one, just for this, is best) and a computer: with SideStore, to set it up (and again if its <i>pairing file</i> expires); with AltStore without Remote AltServer, and with Sideloadly, also to install and refresh every 7 days. RoadTrip never asks for your Apple ID: only the install tool uses it, to sign the app for you.</p>
 
   <section class="step" id="step-1" aria-labelledby="step-1-title">
     <h4 class="step-title" id="step-1-title"><span class="n" aria-hidden="true">1</span> Pick an install tool</h4>
-    <p>OpenCfMoto is not on the App Store: one of these tools installs it with your own Apple ID. Install it by following its official guide, then come back here.</p>
+    <p>RoadTrip is not on the App Store: one of these tools installs it with your own Apple ID. Install it by following its official guide, then come back here.</p>
     <div class="cards">
       <article class="card recommended" aria-labelledby="sidestore-en">
         <h5 class="card-title" id="sidestore-en">SideStore <span class="badge">Recommended</span></h5>
@@ -450,8 +450,8 @@ li { margin-bottom: 6px; }
   </section>
 
   <section class="step" id="step-2" aria-labelledby="step-2-title">
-    <h4 class="step-title" id="step-2-title"><span class="n" aria-hidden="true">2</span> Add OpenCfMoto</h4>
-    <p>With the tool installed on this iPhone, tap its button in <a href="#botones">step&nbsp;2 above</a>: «<span lang="es">Añadir a SideStore</span>» (Add to SideStore) or «<span lang="es">Añadir a AltStore</span>» (Add to AltStore). The tool opens with the OpenCfMoto source: add the source, then install OpenCfMoto from it.</p>
+    <h4 class="step-title" id="step-2-title"><span class="n" aria-hidden="true">2</span> Add RoadTrip</h4>
+    <p>With the tool installed on this iPhone, tap its button in <a href="#botones">step&nbsp;2 above</a>: «<span lang="es">Añadir a SideStore</span>» (Add to SideStore) or «<span lang="es">Añadir a AltStore</span>» (Add to AltStore). The tool opens with the RoadTrip source: add the source, then install RoadTrip from it.</p>
     <p>To install from the source: in SideStore, on Wi-Fi with LocalDevVPN connected; in AltStore, with AltServer running on the computer on the same Wi-Fi (or with Remote AltServer set up).</p>
     <p class="note">Button does nothing, or Safari says the address is invalid? That tool is not installed on this iPhone yet (go back to step&nbsp;1), or your AltStore is older than 2.2: update it or copy the address below. Does iOS ask for Developer Mode or say the developer is not trusted? Do the end of step&nbsp;1, then tap the button again.</p>
     <div class="copy">
@@ -471,10 +471,10 @@ li { margin-bottom: 6px; }
   <section class="step" id="step-3" aria-labelledby="step-3-title">
     <h4 class="step-title" id="step-3-title"><span class="n" aria-hidden="true">3</span> On the iPhone</h4>
     <ul>
-      <li><strong>If you used Sideloadly:</strong> turn on Developer Mode and trust your Apple ID as in step&nbsp;1, before opening OpenCfMoto.</li>
+      <li><strong>If you used Sideloadly:</strong> turn on Developer Mode and trust your Apple ID as in step&nbsp;1, before opening RoadTrip.</li>
       <li><strong>Refresh it every 7 days:</strong> with a free Apple ID the app expires after 7 days. Refresh it before then with your tool (in SideStore, on Wi-Fi with LocalDevVPN connected: <i>My Apps</i> ▸ <i>Refresh All</i>).</li>
-      <li><strong>Free Apple ID limits:</strong> at most 3 apps installed this way (SideStore or AltStore counts as one) and 10 app identifiers a week. OpenCfMoto uses 2: the app and its mirror extension.</li>
-      <li><strong>The bike Wi-Fi, by hand:</strong> this build cannot join the bike Wi-Fi by itself. When you connect, the app shows the network and the password, with a copy button (the copy lasts 2 minutes): join it in Settings ▸ Wi-Fi and come back to OpenCfMoto.</li>
+      <li><strong>Free Apple ID limits:</strong> at most 3 apps installed this way (SideStore or AltStore counts as one) and 10 app identifiers a week. RoadTrip uses 2: the app and its mirror extension.</li>
+      <li><strong>The bike Wi-Fi, by hand:</strong> this build cannot join the bike Wi-Fi by itself. When you connect, the app shows the network and the password, with a copy button (the copy lasts 2 minutes): join it in Settings ▸ Wi-Fi and come back to RoadTrip.</li>
     </ul>
     <p class="tip"><strong>No bike?</strong> Try it in <b>Home ▸ Dash view</b>: it draws the dash picture with your real GPS.</p>
   </section>
@@ -483,7 +483,7 @@ li { margin-bottom: 6px; }
   <section class="legal" aria-labelledby="notice-title">
     <h3 class="sub-title" id="notice-title">Safety and license</h3>
     <p class="safety"><strong>Never handle the phone while riding.</strong> Set the route before you go, use a secure mount and do not rely on the app for critical navigation.</p>
-    <p>OpenCfMoto for iOS is free software under the GNU AGPL v3 or later and comes with no warranty. It is an iOS port of OpenCfMoto (Android) by Alexandru Popa (zanderp) and the open-cfmoto community. An independent community project, not affiliated with CFMOTO, Carbit or Apple.</p>
+    <p>RoadTrip is free software under the GNU AGPL v3 or later and comes with no warranty. It is an iOS port of OpenCfMoto (Android) by Alexandru Popa (zanderp) and the open-cfmoto community. An independent community project, not affiliated with CFMOTO, Carbit or Apple.</p>
     <ul class="links">
       <li><a href="https://github.com/Kevinparra535/opencfmoto-ios/blob/main/docs/INSTALAR.md#english">Full install guide</a></li>
       <li><a href="https://github.com/Kevinparra535/opencfmoto-ios/blob/main/PRIVACY.md#english">Privacy</a></li>

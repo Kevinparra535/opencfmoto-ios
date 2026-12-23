@@ -106,6 +106,7 @@ shoot deck_raw 7 "${DEMO[@]}" -uiScreen deck -uiOrientation landscape
 shoot es_deck_raw 7 "${DEMO[@]}" -uiScreen deck -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_deck_route_raw 7 "${DEMO[@]}" -uiScreen deckroute -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_deck_preview_raw 12 "${DEMO[@]}" -uiScreen deckpreview -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
+shoot es_deck_music_raw 8 "${DEMO[@]}" -uiScreen deckmusic -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
 xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
 
 # The Simulator framebuffer stays portrait: the landscape-right interface is drawn rotated 90°

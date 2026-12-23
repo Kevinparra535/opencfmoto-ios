@@ -105,7 +105,11 @@ public final class MusicModel {
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     /// The image published on the dash and the song it belongs to.
-    @ObservationIgnored private var published: (trackID: String, imageID: String)?
+    @ObservationIgnored private var published: (trackID: String, imageID: String)? {
+        didSet { if published == nil, cover != nil { cover = nil } }
+    }
+    /// The current song's cover for the deck: the bytes the dash shows (nil until known, or when not observing).
+    public private(set) var cover: MusicCover?
     /// Every image id handed to the renderer and not removed yet.
     @ObservationIgnored private(set) var registeredImageIDs: Set<String> = []
     /// Most recent first.
@@ -524,6 +528,7 @@ public final class MusicModel {
         core.services.projection.setDashImage(id: imageID, data: artwork.data)
         registeredImageIDs.insert(imageID)
         published = (track.id, imageID)
+        cover = MusicCover(trackID: track.id, data: artwork.data)
         artworkTask = nil
         lastArtworkSource = artwork.source.rawValue
         let ms = Self.milliseconds(since: startedAt, now: core.services.clock.now())
@@ -589,5 +594,25 @@ public final class MusicModel {
         let ms = (now - start) * 1000
         guard ms.isFinite, ms > 0 else { return 0 }
         return ms >= Double(Int32.max) ? Int(Int32.max) : Int(ms.rounded())
+    }
+}
+
+/// A song's cover as the deck shows it.
+public struct MusicCover: Sendable, Equatable {
+    public var trackID: String
+    public var data: Data
+    public init(trackID: String, data: Data) { self.trackID = trackID; self.data = data }
+}
+
+// MARK: - Lyrics (the deck, stopped)
+
+extension MusicModel {
+    /// The current song's lyrics, parsed (nil: none, or the song changed while reading them).
+    public func lyrics(trackID: String) async -> Lyrics? {
+        guard isObserving, snapshot.track?.id == trackID else { return nil }
+        guard let text = await core.services.music.lyrics(trackID: trackID) else { return nil }
+        guard snapshot.track?.id == trackID else { return nil }
+        guard let parsed = Lyrics.parse(text), !parsed.lines.isEmpty else { return nil }
+        return parsed
     }
 }

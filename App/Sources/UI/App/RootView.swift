@@ -208,6 +208,11 @@ struct RootView: View {
             model.deck.select(.route)
         case .deckPreview:
             await openDeckPreview()
+        case .deckMusic:
+            // No location preview: the rider stands still, so the deck shows the demo song's lyrics.
+            Log.i("UI", "-uiScreen deckmusic")
+            MainDeck.enter(model.ride)
+            model.deck.select(.music)
         }
     }
 

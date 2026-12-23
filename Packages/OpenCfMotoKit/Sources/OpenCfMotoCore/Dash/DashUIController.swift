@@ -98,6 +98,13 @@ public final class DashUIController: @unchecked Sendable {
         /// P0 (D01): the confirm card ("End the route?", "Change route?") closes by itself — committing nothing,
         /// like its safe option — after this long without dash input; nil = never.
         public var confirmIdleTimeout: TimeInterval? = 8
+        /// iOS addition (deck ⇄ dash, docs/spec/deck.md «A dash without buttons»): while the deck is up
+        /// (`model.eco?.deckLinked`) the map's buttons — the search pill with Circuit / Lap, the zoom / compass /
+        /// menu / recenter column, the now-playing tile — live on the phone, so the dash hides them. A handlebar
+        /// press or a touch brings them back for this long; the first press only shows them (nothing blind is
+        /// pressed). Cards keep their buttons (preview, arrival, confirm) and HOME / the assistant key still open
+        /// the menu / search. nil = always shown.
+        public var deckHidesMapButtonsAfter: TimeInterval? = 8
         public init() {}
     }
 
@@ -120,6 +127,8 @@ public final class DashUIController: @unchecked Sendable {
     private var toast: (text: String, until: TimeInterval)?
     private var lastTouchAt: TimeInterval?
     private var lastKeyAt: TimeInterval?
+    /// Last handlebar press, or end of a touch: the map's buttons show for `deckHidesMapButtonsAfter` from here.
+    private var mapButtonsShownAt: TimeInterval?
     private var savedCamera: (follow: Bool, headingUp: Bool, speedZoom: Bool)?
     private var scene: DashScene?
     /// Scroll the focused control into view at the next scene build (set by focus moves).
@@ -196,6 +205,8 @@ public final class DashUIController: @unchecked Sendable {
         musicFocusReturn = nil // the rider acted on what the dash showed: no jump afterwards
         if sheet == .music { musicActivityAt = max(musicActivityAt, now) } // any dash input keeps it open
         if sheet == .confirm { confirmActivityAt = max(confirmActivityAt, now) }
+        // The deck is up and the map shows no buttons: a press that would act on one only shows them.
+        let revealOnly = sheet == .none && !model.inPreview && !model.showsArrival && mapButtonsHidden(now: now)
         switch input {
         case let .touch(t):
             lastTouchAt = now
@@ -203,12 +214,24 @@ public final class DashUIController: @unchecked Sendable {
             let p = DashPoint(min(max(0, Double(t.x)), max(0, model.canvas.width - 1)),
                               min(max(0, Double(t.y)), max(0, model.canvas.height - 1)))
             let events = gestures.process(t, point: p, now: now, hitTest: { self.hitTarget($0, sc) })
+            // The buttons come back when the touch ends: down and up both hit the picture the rider saw.
+            if t.action == .up { showMapButtons(now, focusDefault: revealOnly) }
             return apply(events, now: now)
         case let .key(k):
             lastKeyAt = now
+            if revealOnly, [.enter, .left, .right, .up, .down].contains(k) {
+                showMapButtons(now, focusDefault: true)
+                return []
+            }
+            mapButtonsShownAt = now
             return handleKey(k, now: now)
         case let .knob(d):
             lastKeyAt = now
+            if revealOnly {
+                showMapButtons(now, focusDefault: true)
+                return []
+            }
+            mapButtonsShownAt = now
             moveFocus(d)
             return []
         case let .savedPlace(slot):
@@ -359,7 +382,7 @@ public final class DashUIController: @unchecked Sendable {
     public func isAnimating(now: TimeInterval) -> Bool {
         lock.lock(); defer { lock.unlock() }
         advance(now)
-        return ease != nil
+        return ease != nil || (model.eco.map { DashEcoDraw.isAnimating($0, now: now) } ?? false)
     }
 
     // MARK: - Geometry helpers
@@ -759,6 +782,8 @@ public final class DashUIController: @unchecked Sendable {
             toast = nil
             scene = nil
         }
+        // The deck's quiet map: the buttons go when the handlebar has been still long enough, and come back.
+        if let sc = scene, sc.hidesMapButtons != mapButtonsHidden(now: now) { scene = nil }
         // Apple Music: rebuild only when the time-dependent drawing changes (a whole second on the
         // sheet, a whole px of the tile's bar), never for the steady advance in between.
         let musicNow = max(lastNow ?? now, now)
@@ -796,7 +821,8 @@ public final class DashUIController: @unchecked Sendable {
                                    lapReachableByHandlebar: options.lapReachableByHandlebar,
                                    handlebarReachesSettings: options.handlebarReachesSettings,
                                    musicNow: lastNow ?? shown.music?.positionAt ?? 0,
-                                   confirm: sheet == .confirm ? confirmKind : nil)
+                                   confirm: sheet == .confirm ? confirmKind : nil,
+                                   hidesMapButtons: mapButtonsHidden(now: lastNow ?? 0))
         var b = DashSceneBuilder(input: input, measurer: measurer)
         return b.build()
     }
@@ -1064,6 +1090,20 @@ public final class DashUIController: @unchecked Sendable {
         }
     }
 
+    /// The deck is up and the rider has not used the dash's own controls for `deckHidesMapButtonsAfter`.
+    private func mapButtonsHidden(now: TimeInterval) -> Bool {
+        guard model.eco?.deckLinked == true, let after = options.deckHidesMapButtonsAfter else { return false }
+        return now - (mapButtonsShownAt ?? -.infinity) >= after
+    }
+
+    /// Brings the map's buttons back for `deckHidesMapButtonsAfter`; the knob starts on the usual item.
+    private func showMapButtons(_ now: TimeInterval, focusDefault: Bool) {
+        mapButtonsShownAt = now
+        guard focusDefault else { return }
+        pendingPreference = DashFocusEngine.defaultPreference(inPreview: model.inPreview, navigating: model.navigating)
+        scene = nil
+    }
+
     private func moveFocus(_ delta: Int) {
         let sc = ensureScene()
         focus.move(sc.focusOrder, by: delta)
@@ -1271,6 +1311,16 @@ public final class DashUIController: @unchecked Sendable {
     private func overlays(_ sc: DashScene, now: TimeInterval) -> [DashDrawCommand] {
         let c = layoutContext
         var cmds: [DashDrawCommand] = []
+        // The deck ⇄ dash ecosystem (DashEco): under the focus ring, the banner and the toasts; with a sheet open only
+        // the thread stays.
+        if let eco = model.eco {
+            var shown = eco
+            if sheet != .none { shown.rain = nil; shown.profile = nil; shown.songCardAt = nil }
+            var drawn = model
+            drawn.music = shownMusic
+            cmds += DashEcoDraw.commands(shown, model: drawn, c: c, avoid: sc.ecoAvoid, fabs: sc.fabs, topY: sc.topChromeBottom,
+                                         now: now)
+        }
         // Focus ring (P0, D09): outline only, never a fill over the control; circular for round controls. The
         // music tile's outset ring (fix F3) became the rule for every control: 0…5 dp outside it, black with a
         // white core. In a scroll container the ring is clipped to the viewport grown by its 5 dp.

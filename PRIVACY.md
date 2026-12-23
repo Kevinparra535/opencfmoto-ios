@@ -3,14 +3,14 @@
 *Español primero · [English below](#english)*
 
 Última actualización: 23 de diciembre de 2026. Esta página describe lo que hace la app de iPhone
-**OpenCfMoto para iOS** según el código de este repositorio: la beta pública de TestFlight, la versión
+**RoadTrip** (antes OpenCfMoto para iOS) según el código de este repositorio: la beta pública de TestFlight, la versión
 para sideload de [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), las copias de
 TestFlight que cada persona compila para sí y las que se compilan con Xcode.
 
 ## En resumen
 
 - **Sin cuentas, anuncios, analítica de uso ni rastreo.** La app no lleva SDK de
-  terceros (ni de analítica ni de publicidad) y OpenCfMoto no tiene servidor propio: la app no nos envía
+  terceros (ni de analítica ni de publicidad) y RoadTrip no tiene servidor propio: la app no nos envía
   nada de tu iPhone. La excepción es TestFlight, de Apple: con la beta pública, TestFlight nos muestra
   los fallos y el uso de la app y los comentarios que envíes, sin tu nombre ni tu correo (salvo el correo
   que escribas en un comentario; ver [Si la instalas con TestFlight](#si-la-instalas-con-testflight)).
@@ -110,6 +110,7 @@ petición, y tiene su propia política de privacidad. A los servicios de mapas l
 | openrouteservice, api.openrouteservice.org (HeiGIT), **solo si pones tu propia clave** en Ajustes | Calcular rutas: primero las que evitan peajes o autovías, y de reserva si los otros fallan | Lo mismo que los de arriba, y tu clave. |
 | Apple Maps (MapKit), de Apple | El mapa de las pantallas Mapa y Viajes del iPhone | Lo que iOS pide a Apple para dibujar ese mapa (la zona que muestras). |
 | Apple Music (MusicKit), de Apple, solo con Apple Music en el tablero | La portada de una canción en streaming que no trae la suya | La petición de esa portada a los servidores de Apple. |
+| Open-Meteo, api.open-meteo.com (Open-Meteo, datos con licencia CC BY 4.0) | La altitud y el clima a lo largo de la ruta (lluvia por delante, frío, perfil) | Una vez al empezar un viaje con ruta: puntos de la ruta **redondeados a 3 decimales** (cerca de 100 m), como mucho 100 para la altitud y 40 para el clima. La respuesta se guarda con el viaje y no se vuelve a pedir por el camino. |
 
 **El tablero de la moto** no es un servicio de internet: la app le habla por el Wi-Fi de la moto y le
 envía el vídeo del mapa (con la canción, si activaste Apple Music en el tablero). Para enlazar le envía lo
@@ -117,13 +118,15 @@ que pide su protocolo: «Apple» y el modelo de tu iPhone (o la marca y el model
 activas «Identificarse como teléfono Android»), un identificador y una clave de firma que la app crea de
 nuevo en cada arranque.
 
-En el modo Espejo («Duplicar toda la pantalla del iPhone»), iOS da a la extensión OpenCfMoto Mirror la
+En el modo Espejo («Duplicar toda la pantalla del iPhone»), iOS da a la extensión RoadTrip Mirror la
 imagen de la pantalla solo mientras dura la transmisión que tú inicias (la extensión no usa el sonido);
 iOS muestra el indicador rojo. La app la envía al tablero por el Wi-Fi de la moto: no se guarda (salvo
 que actives la grabación) ni sale a internet.
 
 Fuera de estos servicios y del tablero, la app no se conecta a nada: ni a GitHub ni a ningún servidor
-nuestro. La autonomía estimada («Combustible») no añade ningún servicio: se calcula en el iPhone. Los
+nuestro. La autonomía estimada («Combustible») no añade ningún servicio: se calcula en el iPhone. La letra
+de una canción en el deck se lee de la propia canción en tu iPhone (solo las que la traen): no se busca en
+internet. Los
 enlaces de la pantalla Acerca de, y los de la fuente de cada dato del catálogo de combustible («Dato
 oficial» / «Dato publicado»), se abren en Safari solo si los tocas.
 
@@ -184,11 +187,11 @@ escribes tu correo al enviar un comentario, lo vemos solo en ese comentario. Si 
 correo desde TestFlight, vemos la dirección desde la que lo envías. Lo que Apple hace con estos datos lo
 explica su aviso.
 
-OpenCfMoto no añade nada a esto: la app sigue sin enviarnos datos; esto lo recoge TestFlight, no el
+RoadTrip no añade nada a esto: la app sigue sin enviarnos datos; esto lo recoge TestFlight, no el
 código de la app. Con la versión para sideload o con Xcode no pasa, y en tu propia copia de TestFlight
 (un *fork*) estos datos te llegan a ti, no a nosotros.
 
-Para dejar de compartirlos, sal de la beta: en TestFlight, abre OpenCfMoto, toca «Dejar de probar»
+Para dejar de compartirlos, sal de la beta: en TestFlight, abre RoadTrip (puede aparecer aún como OpenCfMoto), toca «Dejar de probar»
 (*Stop Testing*) y después borra la app. Lo que ya se envió sigue el aviso de privacidad de TestFlight.
 
 ## Contacto
@@ -201,7 +204,7 @@ en el historial del repositorio.
 
 ## English
 
-Last updated: December 23, 2026. This page describes what the **OpenCfMoto for iOS** iPhone app does,
+Last updated: December 23, 2026. This page describes what the **RoadTrip** (formerly OpenCfMoto for iOS) iPhone app does,
 according to the code in this repository: the public TestFlight beta, the sideload build from
 [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), the TestFlight copies each person
 builds for themselves, and builds made with Xcode.
@@ -209,7 +212,7 @@ builds for themselves, and builds made with Xcode.
 ### In short
 
 - **No accounts, ads, usage analytics or tracking.** The app contains no third-party SDKs
-  (no analytics, no advertising), and OpenCfMoto has no server of its own: the app sends us nothing from
+  (no analytics, no advertising), and RoadTrip has no server of its own: the app sends us nothing from
   your iPhone. The exception is Apple's TestFlight: with the public beta, TestFlight shows us the app's
   crashes and usage and the feedback you send, without your name or e-mail (unless you type your e-mail
   in your feedback; see [If you install it with TestFlight](#if-you-install-it-with-testflight)).
@@ -303,19 +306,22 @@ request, and has its own privacy policy. To the map services the app introduces 
 | openrouteservice, api.openrouteservice.org (HeiGIT), **only if you enter your own key** in Settings | Routing: first for routes that avoid tolls or highways, and as a fallback when the others fail | The same as above, and your key. |
 | Apple Maps (MapKit), by Apple | The map on the iPhone's Map and Trips screens | What iOS asks Apple for to draw that map (the area you look at). |
 | Apple Music (MusicKit), by Apple, only with Apple Music on the dash | The cover of a streamed song that has none of its own | The request for that cover to Apple's servers. |
+| Open-Meteo, api.open-meteo.com (Open-Meteo, data licensed CC BY 4.0) | Altitude and weather along the route (rain ahead, cold, profile) | Once when a trip with a route starts: points of the route **rounded to 3 decimals** (about 100 m), at most 100 for altitude and 40 for weather. The answer is saved with the trip and not asked again on the way. |
 
 **The bike's dash** is not an internet service: the app talks to it over the bike's Wi-Fi and sends it the
 map video (with the song, if you turned on Apple Music on the dash). To link, it sends what the dash's
 protocol asks for: "Apple" and your iPhone's model (or an Android phone's brand and model if you turn on
 "Identify as an Android phone"), and an identifier and a signing key the app makes anew at every launch.
 
-In Mirror mode ("Mirror the whole iPhone screen"), iOS gives the OpenCfMoto Mirror extension the screen
+In Mirror mode ("Mirror the whole iPhone screen"), iOS gives the RoadTrip Mirror extension the screen
 image only while the broadcast you start lasts (the extension does not use the sound); iOS shows the red
 indicator. The app sends it to the dash over the bike's Wi-Fi: it is not saved (unless you turn on the
 recording) and never goes to the internet.
 
 Apart from these services and the dash, the app connects to nothing: not to GitHub, not to any server of
-ours. The estimated fuel range ("Fuel & range") adds no service: it is worked out on the iPhone. The
+ours. The estimated fuel range ("Fuel & range") adds no service: it is worked out on the iPhone. A song's
+lyrics on the deck are read from the song itself on your iPhone (only songs that carry them): they are
+never looked up online. The
 links on the About screen, and the source links of the fuel catalog figures ("Official figure" /
 "Published figure"), open in Safari only if you tap them.
 
@@ -371,11 +377,11 @@ Through the public link we do not see your name or e-mail: App Store Connect sho
 type your e-mail when you send feedback, we see it on that feedback only. If you send feedback by e-mail
 from TestFlight, we see the address you send it from. What Apple does with this data is in its notice.
 
-OpenCfMoto adds nothing to this: the app still sends us no data; TestFlight collects this, not the app's
+RoadTrip adds nothing to this: the app still sends us no data; TestFlight collects this, not the app's
 code. It does not happen with the sideload build or with Xcode, and in your own TestFlight copy (a fork)
 this data reaches you, not us.
 
-To stop sharing it, leave the beta: in TestFlight, open OpenCfMoto, tap Stop Testing, then delete the app.
+To stop sharing it, leave the beta: in TestFlight, open RoadTrip (it may still be listed as OpenCfMoto), tap Stop Testing, then delete the app.
 What was already sent follows Apple's TestFlight privacy notice.
 
 ### Contact

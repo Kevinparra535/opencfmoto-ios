@@ -135,6 +135,9 @@ public struct DashModel: Sendable, Equatable {
     /// navigation-dash.md §10.4): "© OpenStreetMap" while the tiles come from the OSMF servers
     /// (`MapTileSource.attribution(template:)`); nil = no label (a tile server the rider configured).
     public var mapAttribution: String?
+    /// The deck ⇄ dash ecosystem (iOS addition, DashEco): the thread, rain ahead, the song card, the profile. nil =
+    /// none of it.
+    public var eco: DashEco? = nil
 
     public init(canvas: DashSize = DashSize(width: 800, height: 384), margins: ScreenMargins = .zero,
                 densityDpiOverride: Int? = nil, nav: NavSnapshot = NavSnapshot(), fix: LocationFix? = nil,

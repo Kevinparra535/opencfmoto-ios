@@ -1,6 +1,6 @@
 # Credits / Créditos
 
-> **Resumen en español.** OpenCfMoto para iOS es un port a Swift de
+> **Resumen en español.** RoadTrip (antes OpenCfMoto para iOS) es un port a Swift de
 > [OpenCfMoto para Android](https://github.com/zanderp/open-cfmoto), de **Alexandru Popa
 > ([@zanderp](https://github.com/zanderp))**. Ese proyecto continúa el trabajo de la comunidad
 > open-cfmoto: dcoletto / coletz, richardbizik, BojanJ, ionutradu252, eugen0309, Martin Escudero,
@@ -18,7 +18,7 @@
 > Gracias a todos los que probaron motos y compartieron registros. ¿Falta alguien
 > o hay un error? Abre una incidencia.
 
-This file lists the people, projects, code and services that OpenCfMoto for iOS is built on.
+This file lists the people, projects, code and services that RoadTrip (formerly OpenCfMoto for iOS) is built on.
 If a credit is missing or wrong, please [open an issue](https://github.com/Kevinparra535/opencfmoto-ios/issues).
 
 ## 1. The app this is ported from

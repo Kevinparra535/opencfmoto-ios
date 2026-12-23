@@ -246,6 +246,12 @@ public struct TripPauseTracker: Sendable, Equatable {
         fastSince = nil
     }
 
+    /// The rider resumes by hand (the deck's «Retomar ruta»): no new pause until the link drops again.
+    public mutating func resumeByHand() -> Event? {
+        linkDownSince = nil
+        return endPause()
+    }
+
     /// Forget everything (the trip ended or a new one started).
     public mutating func reset() {
         pausedSince = nil; linkUp = nil; linkDownSince = nil; lastSpeedMps = nil; lastSpeedAt = nil; fastSince = nil

@@ -10,7 +10,7 @@
 > the table). Then share the logs (Logs ▸ Share) in a
 > [field report](https://github.com/Kevinparra535/opencfmoto-ios/issues/new?template=field-report.yml).
 
-Esta guía es para la **primera prueba real** de OpenCfMoto para iOS con tu tablero CFMoto / Carbit.
+Esta guía es para la **primera prueba real** de RoadTrip con tu tablero CFMoto / Carbit.
 Todo lo que se pudo probar sin moto ya pasó:
 
 - **Más de 1900 pruebas automáticas.**
@@ -48,13 +48,13 @@ permiso de red local, el codificador de video del teléfono y el comportamiento 
 
 1. Enciende el tablero y abre su pantalla de **conexión del teléfono / QR** (la misma que usa la app
    oficial de CFMoto). **Cierra la app oficial de CFMoto** en el iPhone, porque ocupa los mismos puertos.
-2. En OpenCfMoto: **Escanear** → apunta al QR del tablero. Debe aparecer tu moto en el Garaje.
+2. En RoadTrip: **Escanear** → apunta al QR del tablero. Debe aparecer tu moto en el Garaje.
 3. Pulsa **Conectar con <tu moto>**. Lo esperado, en orden:
 
    | Paso | Qué verás en el iPhone | Tiempo típico |
    |---|---|---|
    | Unirse al Wi-Fi (TestFlight, o Xcode con `OCM_FLAVOR = full`) | iOS pregunta «¿Conectarse a la red CFMOTO…?» → **Conectar** | 2–10 s |
-   | Unirse al Wi-Fi (versión sideload, o Xcode con `OCM_FLAVOR = free`) | La hoja **«Conéctate al Wi-Fi de la moto»**: copia la contraseña con su botón (la copia dura 2 minutos), ve a Ajustes ▸ Wi-Fi, elige la red de la moto, pégala y vuelve a OpenCfMoto; sigue sola o toca **«Ya me he conectado»**. Si el iPhone ya estaba en la red de la moto, la hoja no aparece | a tu ritmo |
+   | Unirse al Wi-Fi (versión sideload, o Xcode con `OCM_FLAVOR = free`) | La hoja **«Conéctate al Wi-Fi de la moto»**: copia la contraseña con su botón (la copia dura 2 minutos), ve a Ajustes ▸ Wi-Fi, elige la red de la moto, pégala y vuelve a RoadTrip; sigue sola o toca **«Ya me he conectado»**. Si el iPhone ya estaba en la red de la moto, la hoja no aparece | a tu ritmo |
    | Red local | La primera vez, iOS pide **permiso de red local** → **Permitir** (imprescindible) | — |
    | Vinculando | «Vinculando al panel…» | 1–5 s |
    | En vivo | «Conectado: proyectando al tablero» (verde) y **el mapa aparece en el tablero** | < 1 s |
@@ -147,7 +147,7 @@ canción es un código que cambia en cada arranque de la app, por ejemplo
 canción justo tras una pausa).
 
 1. **Permiso**: el texto del aviso de iOS. Con **No permitir** no aparece música en el tablero;
-   actívalo luego en Ajustes de iOS ▸ OpenCfMoto ▸ **Multimedia y Apple Music** y, al volver a la
+   actívalo luego en Ajustes de iOS ▸ RoadTrip ▸ **Multimedia y Apple Music** y, al volver a la
    app, aparece la portada sin reiniciarla.
 2. **Una canción descargada**: la portada en el recuadro del mapa (abajo a la derecha), la barra de
    progreso y, al tocarlo, la hoja **Música** con ⏮ ⏯ ⏭. **Pausar con ⏯ deja la hoja abierta** y
@@ -156,9 +156,9 @@ canción justo tras una pausa).
    `no song in the reading`, iOS dio un instante sin canción y el tablero siguió con la anterior.
 3. **Una canción en streaming** que no está en tu biblioteca: si sale la portada (registro
    `artwork source=mp`, `musickit` o `none`, y `ms=`). Repítelo con los **datos móviles desactivados
-   para OpenCfMoto** (Ajustes de iOS ▸ Datos móviles).
+   para RoadTrip** (Ajustes de iOS ▸ Datos móviles).
 4. **Una radio o emisora en directo**: sin barra ni tiempos, con el título.
-5. **Música en primer plano y OpenCfMoto en segundo plano**: al pasar de canción en Música, el
+5. **Música en primer plano y RoadTrip en segundo plano**: al pasar de canción en Música, el
    tablero cambia en unos 2 s; el ⏯ del tablero funciona.
 6. **Tablero sin táctil** (Ajustes ▸ «Desactivar pantalla táctil») **con el mando multimedia del
    teléfono activado** (Controles): ◀ lleva al recuadro (el aro blanco lo rodea; sin recuadro, ◀ es el
@@ -273,7 +273,7 @@ parada: en marcha la app no deja escribir y dice «Detente para…».
    del Historial de cargas (desliza ▸ **Eliminar** ▸ «¿Eliminar este ajuste de nivel?»): la autonomía
    vuelve a contar desde tu última carga. Con la luz de reserva de la moto encendida, **Corregir nivel**
    ▸ **Reserva** deja la tarjeta en «En reserva».
-8. **Sin GPS preciso** (en casa, con la moto encendida y parada): en Ajustes de iOS ▸ OpenCfMoto ▸
+8. **Sin GPS preciso** (en casa, con la moto encendida y parada): en Ajustes de iOS ▸ RoadTrip ▸
    Ubicación, desactiva **Ubicación exacta**, conecta y espera 2 minutos. La tarjeta muestra la cifra
    con «?» y «La app no pudo medir los km (sin GPS preciso). Revisa el indicador de la moto.». Vuelve a
    activar **Ubicación exacta**; si el aviso sigue, se quita con tu próxima carga o con **Corregir
@@ -308,7 +308,7 @@ Antes de salir:
 
 1. Instala la última versión: con TestFlight o, si usas la versión sideload, el IPA nuevo de
    Releases con la misma herramienta y el mismo Apple ID ([INSTALAR.md](INSTALAR.md#actualizar)).
-2. En Ajustes de iOS ▸ OpenCfMoto:
+2. En Ajustes de iOS ▸ RoadTrip:
    - Ubicación: «Mientras se usa la app», con «Ubicación exacta» activada;
    - «Red local» activada;
    - «Actualización en segundo plano» activada.
@@ -372,11 +372,11 @@ Qué significa cada resultado (con el iPhone bloqueado):
   elige el modelo exacto en Ajustes ▸ **Perfil de moto** y ajusta **Márgenes de la pantalla…**.
 - **«Cierra la app oficial de CFMoto»**: otra app ocupa los puertos 10920–10922. Ciérrala desde el
   selector de apps y pulsa **Reintentar**.
-- **«El acceso a la red local está desactivado»**: Ajustes de iOS ▸ OpenCfMoto ▸ **Red local** → activar.
+- **«El acceso a la red local está desactivado»**: Ajustes de iOS ▸ RoadTrip ▸ **Red local** → activar.
 - **«Algo en el teléfono bloquea el Wi-Fi de la moto (VPN, restricción de datos o filtro)»**: la red
   local está permitida, pero iOS cortó igualmente la conexión con el tablero. Desactiva la VPN (o su
   opción de bloquear el tráfico fuera de la VPN), los filtros de contenido o la restricción de datos
-  Wi-Fi para OpenCfMoto, y vuelve a conectar. La app lo reintenta sola cada 20 s.
+  Wi-Fi para RoadTrip, y vuelve a conectar. La app lo reintenta sola cada 20 s.
 - **«El teléfono bloqueó la conexión con el tablero»**: iOS no dijo por qué. Revisa las dos cosas de
   arriba (red local activada, ninguna VPN ni restricción) y comparte los registros.
 - **Versión sideload: la hoja «Conéctate al Wi-Fi de la moto» no se cierra al volver de Ajustes**:
@@ -406,7 +406,7 @@ Qué significa cada resultado (con el iPhone bloqueado):
 3. Si el mapa se ve completo, nítido y fluido, y si los toques responden en el lugar correcto.
 4. **Espejo con el iPhone en horizontal** (por ejemplo, un vídeo de YouTube a pantalla completa): si
    la imagen se ve derecha en el tablero girando el iPhone hacia un lado y hacia el otro. Y con los
-   **botones del manillar** activados, si el recuadro de música del tablero dice «OpenCfMoto < > move»
+   **botones del manillar** activados, si el recuadro de música del tablero dice «RoadTrip < > move»
    sin cuadros vacíos.
 5. **Autonomía**: el modelo que elegiste, si estaba en la lista (y en qué lugar), el **ID de modelo** de
    Garaje ▸ tu moto, y en cada lleno los litros, los km de la app y los del trip de la moto, y lo que

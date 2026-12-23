@@ -207,6 +207,8 @@ public final class RideModel {
 
     /// The Music app's now playing for `DashModel.music` (MusicModel.dashNowPlaying).
     @ObservationIgnored var nowPlayingProvider: (() -> DashNowPlaying?)?
+    /// The deck ⇄ dash ecosystem (EcoModel.dashEco): nil keeps the dash as without it.
+    @ObservationIgnored var ecoProvider: (() -> DashEco?)?
     /// The dash's ⏮ ⏯ ⏭ (`DashIntent.musicPrevious / musicPlayPause / musicNext`) → MusicModel.perform
     /// (command, fromDash).
     @ObservationIgnored var musicCommandSink: ((MusicCommand, Bool) -> Void)?
@@ -951,12 +953,14 @@ public final class RideModel {
         let lap = core.navigation.lapCard().map { DashLapTimer(title: $0.current, meta: $0.meta) }
         // The clock chip shows HH:mm: a minute-aligned date keeps the model stable within a minute.
         let minute = Date(timeIntervalSince1970: (wall.timeIntervalSince1970 / 60).rounded(.down) * 60)
-        return DashModel(canvas: canvas, margins: margins, nav: navSnapshot, fix: lastFix, compassHeadingDeg: compassDeg,
+        var model = DashModel(canvas: canvas, margins: margins, nav: navSnapshot, fix: lastFix, compassHeadingDeg: compassDeg,
                          preferences: s.map, isNight: night, date: minute, timeZone: .current, language: dashLanguage,
                          places: places, search: dashSearch, recording: core.tripRecorder.isRecording, lapTimer: lap,
                          toastText: nil, linkBanner: linkBanner, holdMessage: nil, showClock: true,
                          handlebarFocus: s.handlebarControl, music: nowPlayingProvider?(),
                          mapAttribution: MapTileSource.attribution(template: s.tileURLTemplate)) // OSMF tiles: "© OpenStreetMap"
+        model.eco = ecoProvider?()
+        return model
     }
 
     /// The dash picture changed: re-render, warm the visible tiles, redraw the phone preview.

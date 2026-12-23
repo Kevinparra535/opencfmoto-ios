@@ -490,4 +490,66 @@ final class DashSnapshotTests: XCTestCase {
     func testMorini1024MusicSheet() {
         snapshot("morini-1024-music-sheet", sheet(touchDash(music(DashFixtures.freeRide(DashSize(width: 1024, height: 464))))))
     }
+
+    // MARK: The deck ⇄ dash ecosystem (DashEco)
+
+    // MARK: A dash without buttons while the deck is up (docs/spec/deck.md «A dash without buttons»)
+
+    func testDeckQuietMap() {
+        var free = music(DashFixtures.freeRide())
+        free.eco = DashEco(deckLinked: true)
+        let quiet = frame(free, now: musicNow)
+        XCTAssertFalse(quiet.hitRegions.contains { ["pill", "fab.menu", "music.tile"].contains($0.id) })
+        assertHas(quiet, ["clock", "speed.chip"])
+        snapshot("land-deck-quiet", quiet)
+        var nav = music(DashFixtures.navigating())
+        nav.eco = DashEco(deckLinked: true)
+        snapshot("land-deck-quiet-nav", frame(nav, now: musicNow))
+        // One handlebar press brings them back for 8 s, on the usual item (Recenter while navigating).
+        let peek = frame(nav, now: musicNow) { ui in _ = ui.handle(.key(.right), now: self.musicNow) }
+        assertHas(peek, ["fab.recenter", "fab.menu", "music.tile"])
+        snapshot("land-deck-peek-nav", peek)
+    }
+
+    private func eco(_ e: DashEco, _ canvas: DashSize = DashFixtures.land) -> DashModel {
+        var m = DashFixtures.navigating(canvas)
+        m.language = .es
+        m.eco = e
+        return m
+    }
+
+    private static let ecoRain = DashEco.Rain(inM: 8_000, start: Date(timeIntervalSince1970: 1_793_003_600), durationMin: 40,
+                                              intensity: .moderate, coldAfterC: 7, routePoints: 3 ... 9, cardSince: 90)
+
+    func testEcoRainCard() {
+        snapshot("eco-rain-card", frame(eco(DashEco(deckLinked: true, rain: Self.ecoRain)), now: 95))
+        snapshot("eco-rain-card-1280", frame(eco(DashEco(deckLinked: true, rain: Self.ecoRain), DashSize(width: 1280, height: 480)),
+                                             now: 95))
+    }
+
+    func testEcoRainChip() {
+        snapshot("eco-rain-chip", frame(eco(DashEco(deckLinked: true, rain: Self.ecoRain)), now: 110))
+    }
+
+    func testEcoThreadSpark() {
+        snapshot("eco-thread-spark", frame(eco(DashEco(deckLinked: true, pulseAt: 99.8)), now: 100))
+    }
+
+    func testEcoSongCard() {
+        var m = music(eco(DashEco(deckLinked: true, songCardAt: 99.5)))
+        m.language = .es
+        snapshot("eco-song-card", frame(m, now: 100))
+    }
+
+    func testEcoProfile() {
+        let points = (0 ... 40).map { i -> DashEco.ProfilePoint in
+            let x = Double(i) / 40
+            let elevation = 2_300 + 820 * sin(x * .pi * 1.3) + 90 * sin(x * 17)
+            return DashEco.ProfilePoint(fraction: x, elevationM: elevation, tempC: 21 - 14 * sin(x * .pi * 1.3),
+                                        wet: (16 ... 22).contains(i))
+        }
+        let p = DashEco.Profile(altitudeM: 2_640, tempNowC: 14, coldC: 7, coldInMin: 36, points: points, doneFraction: 0.32)
+        snapshot("eco-profile", frame(eco(DashEco(deckLinked: true, profile: p))))
+        snapshot("eco-profile-1280", frame(eco(DashEco(deckLinked: true, profile: p), DashSize(width: 1280, height: 480))))
+    }
 }

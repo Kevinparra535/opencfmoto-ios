@@ -167,7 +167,7 @@ class AltSourceTest(unittest.TestCase):
         with open(ipa, "rb") as fh:
             data = fh.read()
         doc = self.source()
-        self.assertEqual(doc["name"], "OpenCfMoto for iOS")
+        self.assertEqual(doc["name"], "RoadTrip")
         self.assertEqual(doc["identifier"], "io.github.example.opencfmoto.source")
         self.assertEqual(doc["website"], "https://github.com/Example/opencfmoto-ios")
         self.assertEqual(doc["news"], [])
@@ -346,7 +346,7 @@ class AltSourceTest(unittest.TestCase):
         with open(ipa, "rb") as fh:
             sha = hashlib.sha256(fh.read()).hexdigest()
         notes = self.notes()
-        self.assertTrue(notes.startswith("## OpenCfMoto for iOS v0.1.0 — sideload build (beta)\n"))
+        self.assertTrue(notes.startswith("## RoadTrip v0.1.0 — sideload build (beta)\n"))
         for needle in (f"`{sha}`", "`OpenCfMoto-v0.1.0-sideload.ipa`", "SHA256SUMS.txt",
                        "https://github.com/Example/opencfmoto-ios/releases/latest/download/altstore-source.json",
                        f"tag `v0.1.0` = commit `{COMMIT}`", "(https://github.com/Example/opencfmoto-ios/actions/runs/1)",
