@@ -77,7 +77,9 @@ On the dash (`DashEco`), only what helps:
 - **Rain ahead** (within 30 km, or here): a card at the bottom right — «LLUVIA ADELANTE · 8 km · Lluvia
   · 08:33 · 40 min · luego 7° en el alto» — that slides in and after 12 s folds into a chip (a drop and
   the distance); the wet stretch is drawn as light drops over the route. Out of the way of the turn
-  card, the metrics, the speed, the buttons and the map credit.
+  card, the metrics, the speed, the buttons and the map credit: it ends 8 dp above whatever is right under
+  it (`DashEcoDraw.cardBottom`), so a credit or a card on the left does not lift it. On the CFDL16 none of
+  the cards goes under the dash's own media pill (`DashLayout.dashMediaPill`).
 - **The song card**: when a deck skip changes the song, a card unfolds from the top edge for 4 s
   (cover, «DESDE EL DECK», title, artist).
 - **The profile** (asked with «Perfil»): ALTITUD · AHORA · FRÍO EN N MIN, big, over the strip, in the

@@ -799,6 +799,14 @@ photos): that font drew ◀ ▶ as empty boxes ("OpenCfMoto ▯ ▯ mov…"); �
 and another photo shows "oup", the end of the artist. The metadata is printable ASCII
 only (`HandlebarNowPlayingMetadata`, input-controls.md §9.1).
 
+**Where the pill sits.** Measured on four field photos of the CFDL16 (build 8, 800 × 384 canvas): about
+x 16–292, y 252–291, bottom-left, over whatever we draw there (it hid the Music sheet's ⏮ and ⏯). We can
+neither move nor hide it, so our UI keeps clear of it: `DashLayout.dashMediaPill` reserves x 0–304,
+y 244–298 on the 800 × 384 canvas only (other dashes: not seen, nothing reserved). Inside it there is no
+text, button or card of ours: the Music sheet's block moves above it (or splits: text above, buttons
+below), the map credit rises above it, and the ecosystem's cards keep clear of it (navigation-dash.md §15,
+DashMediaPillTests).
+
 **Silent audio loop.** It works technically and the Android port uses an equivalent. It is an App Review
 risk under 2.5.4: the standard rejection is "unable to play any audible content when the app was running in
 the background". Present it as an opt-in "handlebar capture" mode that is tied to audible prompts, and

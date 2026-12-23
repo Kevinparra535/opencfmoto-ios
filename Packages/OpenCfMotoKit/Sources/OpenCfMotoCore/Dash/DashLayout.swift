@@ -1236,6 +1236,15 @@ public enum DashLayout {
         return DashMapAttributionLayout(frame: frame, text: shown, font: font, cornerRadius: c.dp(DashPalette.attributionRadius))
     }
 
+    /// The dash's own media pill (iOS addition): while the phone plays music the CFMOTO CFDL16 dash (800 × 384)
+    /// draws the song's title in a dark pill of its own over our picture, bottom-left — x 16–292, y 252–291 on four
+    /// field photos (build 8). Nothing of ours that the rider needs goes under it: the Music sheet's text and
+    /// buttons, the map credit, the ecosystem's cards. 8 px of margin; nil = a dash whose pill we have not seen.
+    public static func dashMediaPill(_ c: DashLayoutContext) -> DashRect? {
+        guard c.canvas.width == 800, c.canvas.height == 384 else { return nil }
+        return DashRect(x: 0, y: 244, width: 304, height: 54)
+    }
+
     // MARK: Apple Music (iOS addition)
 
     /// The now-playing tile: a square of min(64 dp, room) (at least the 46-dp FAB size), right-aligned
@@ -1356,6 +1365,33 @@ public enum DashLayout {
                           play: play, side: side, rowWidth: side + c.dp(20) + play + c.dp(20) + side)
     }
 
+    /// The block split around the dash's media pill: the text (title, artist, bar, times) centred in the room above
+    /// it, the buttons centred in the room below it. The most complete text first, the 80-dp ⏯ before the 64-dp one;
+    /// nil when not even the title over one row of small buttons fits. Returns the block, the text's top and the
+    /// buttons' top. `extras` false (the text-only sheet): the title, the bar and the buttons only, as at step 5.
+    private static func musicBlockAround(_ c: DashLayoutContext, _ m: MusicContent, _ full: MusicBlock, column: DashRect,
+                                         pill p: DashRect, extras: Bool) -> (MusicBlock, Double, Double)? {
+        let above = p.minY - column.minY, below = column.maxY - p.maxY
+        guard above > 0, below > 0 else { return nil }
+        let titleH = c.lineHeight(musicTitleFont(c, stacked: false))
+        let artistH = c.dp(4) + c.lineHeight(c.font(17, .medium))
+        let barH = m.hasDuration ? c.dp(14) + c.dp(6) : 0
+        let timesH = c.dp(4) + c.lineHeight(c.font(14, digits: true))
+        for (artist, times) in extras ? [(true, true), (true, false), (false, true), (false, false)] : [(false, false)] {
+            let a = artist && m.hasArtist, t = times && m.hasDuration
+            let head = titleH + (a ? artistH : 0) + barH + (t ? timesH : 0)
+            guard head <= above else { continue }
+            for (play, side) in [(80.0, 64.0), (64.0, 52.0)] {
+                let pd = c.dp(play), sd = c.dp(side), row = sd + c.dp(20) + pd + c.dp(20) + sd
+                guard pd <= below, row <= column.width else { continue }
+                let b = MusicBlock(step: max(full.step, play == 80 ? 1 : 3), height: head + c.dp(14) + pd, titleLines: 1,
+                                   artist: a, album: false, bar: m.hasDuration, times: t, play: pd, side: sd, rowWidth: row)
+                return (b, column.minY + (above - head) / 2, p.maxY + (below - pd) / 2)
+            }
+        }
+        return nil
+    }
+
     /// The least compressed step whose block fits `width` × `maxHeight` (nil: none does).
     private static func musicBlock(_ c: DashLayoutContext, _ m: MusicContent, width: Double, maxHeight: Double,
                                    stacked: Bool, titleLines: Int) -> MusicBlock? {
@@ -1382,7 +1418,7 @@ public enum DashLayout {
     /// `avoid` (P0, D03): the speed chip, drawn over the sheet — the artwork (with its ✕), the text column and
     /// the stacked block keep 12 dp clear of it (a smaller artwork, or one moved below / above the chip).
     public static func musicSheet(_ c: DashLayoutContext, music: DashNowPlaying, language: DashLanguage,
-                                  reserved: DashRect?, avoid: DashRect? = nil) -> DashMusicSheetLayout {
+                                  reserved: DashRect?, avoid: DashRect? = nil, pill: DashRect? = nil) -> DashMusicSheetLayout {
         let s = c.safe
         let m = c.dp(DashDimens.musicSheetMargin), gap = c.dp(DashDimens.musicSheetGap)
         let textMin = c.dp(DashDimens.musicSheetTextMin), artMin = c.dp(DashDimens.musicArtMin)
@@ -1481,10 +1517,12 @@ public enum DashLayout {
 
         let arrangement: DashMusicSheetArrangement
         let art: DashRect, column: DashRect, block: MusicBlock, close: DashRect
+        var aroundPill: DashRect // where the block may spread around the dash's media pill
         if let best {
             arrangement = best.arrangement
             art = best.art
             column = best.column
+            aroundPill = best.column
             block = best.block
             close = DashRect(x: art.maxX - closeInset - closeSide, y: art.minY + closeInset, width: closeSide, height: closeSide)
         } else {
@@ -1499,14 +1537,36 @@ public enum DashLayout {
             let below = close.maxY + gap
             column = free.maxY - below >= block.height
                 ? DashRect(x: free.minX, y: below, width: free.width, height: free.maxY - below) : free
+            aroundPill = free // the title keeps clear of the ✕ (below)
         }
+        // Around the pill the buttons may use the bottom margin, down to 8 dp from the edge.
+        aroundPill = DashRect(x: aroundPill.minX, y: aroundPill.minY, width: aroundPill.width,
+                              height: max(aroundPill.maxY, s.maxY - c.dp(8)) - aroundPill.minY)
 
         // Block internals, top → bottom, vertically centred in the column.
         let titleFont = musicTitleFont(c, stacked: arrangement == .stacked)
         let artistFont = c.font(17, .medium), albumFont = c.font(15), timeFont = c.font(14, digits: true)
         let x = column.minX, w = column.width
-        var y = column.minY + (column.height - block.height) / 2
-        var titleRect = DashRect(x: x, y: y, width: w, height: Double(block.titleLines) * c.lineHeight(titleFont))
+        var placed = block
+        var y = column.minY + (column.height - placed.height) / 2
+        var rowTop: Double? // nil: 14 dp under the text, as one block
+        // The dash's own media pill (dashMediaPill): nothing of the block goes under it. A block clear of it stays
+        // as it is; else the whole block moves above it when it fits there almost whole (step ≤ 2); else the text
+        // stays above it and the buttons go below it (the artist, then the times, give way first).
+        if let p = pill, DashRect(x: x, y: y, width: w, height: placed.height).intersects(p) {
+            let room = p.minY - column.minY
+            if let b = musicBlock(c, content, width: w, maxHeight: room, stacked: arrangement == .stacked,
+                                  titleLines: block.titleLines), b.step <= 2 {
+                placed = b
+                y = column.minY + (room - b.height) / 2
+            } else if let (b, headTop, buttonsTop) = musicBlockAround(c, content, block, column: aroundPill, pill: p,
+                                                                      extras: arrangement != .textOnly) {
+                placed = b
+                y = headTop
+                rowTop = buttonsTop
+            }
+        }
+        var titleRect = DashRect(x: x, y: y, width: w, height: Double(placed.titleLines) * c.lineHeight(titleFont))
         if arrangement == .textOnly, titleRect.intersects(close) {
             // Keep the (centred) title clear of the ✕: the same inset on both sides.
             let inset = min(w / 2, titleRect.maxX - close.minX + gap)
@@ -1514,22 +1574,22 @@ public enum DashLayout {
         }
         y = titleRect.maxY
         var artistRect: DashRect?, albumRect: DashRect?
-        if block.artist {
+        if placed.artist {
             y += c.dp(4)
             artistRect = DashRect(x: x, y: y, width: w, height: c.lineHeight(artistFont))
             y += c.lineHeight(artistFont)
         }
-        if block.album {
+        if placed.album {
             y += c.dp(2)
             albumRect = DashRect(x: x, y: y, width: w, height: c.lineHeight(albumFont))
             y += c.lineHeight(albumFont)
         }
         var progressRect: DashRect?, elapsedRect: DashRect?, remainingRect: DashRect?
-        if block.bar {
+        if placed.bar {
             y += c.dp(14)
             progressRect = DashRect(x: x, y: y, width: w, height: c.dp(6))
             y += c.dp(6)
-            if block.times {
+            if placed.times {
                 y += c.dp(4)
                 let h = c.lineHeight(timeFont)
                 elapsedRect = DashRect(x: x, y: y, width: w / 2, height: h)
@@ -1537,17 +1597,17 @@ public enum DashLayout {
                 y += h
             }
         }
-        y += c.dp(14)
-        let rowX = x + (w - block.rowWidth) / 2
-        let previous = DashRect(x: rowX, y: y + (block.play - block.side) / 2, width: block.side, height: block.side)
-        let playPause = DashRect(x: previous.maxX + c.dp(20), y: y, width: block.play, height: block.play)
-        let next = DashRect(x: playPause.maxX + c.dp(20), y: previous.minY, width: block.side, height: block.side)
+        y = rowTop ?? y + c.dp(14)
+        let rowX = x + (w - placed.rowWidth) / 2
+        let previous = DashRect(x: rowX, y: y + (placed.play - placed.side) / 2, width: placed.side, height: placed.side)
+        let playPause = DashRect(x: previous.maxX + c.dp(20), y: y, width: placed.play, height: placed.play)
+        let next = DashRect(x: playPause.maxX + c.dp(20), y: previous.minY, width: placed.side, height: placed.side)
         return DashMusicSheetLayout(
             arrangement: arrangement, sheet: DashRect(x: 0, y: 0, width: c.canvas.width, height: c.canvas.height),
             artworkRect: art, artworkRadius: c.dp(DashDimens.musicArtRadius), closeRect: close,
-            titleRect: titleRect, titleFont: titleFont, titleMaxLines: block.titleLines,
+            titleRect: titleRect, titleFont: titleFont, titleMaxLines: placed.titleLines,
             artistRect: artistRect, artistFont: artistFont, albumRect: albumRect, albumFont: albumFont,
             progressRect: progressRect, elapsedRect: elapsedRect, remainingRect: remainingRect, timeFont: timeFont,
-            previousRect: previous, playPauseRect: playPause, nextRect: next, compressionStep: block.step)
+            previousRect: previous, playPauseRect: playPause, nextRect: next, compressionStep: placed.step)
     }
 }

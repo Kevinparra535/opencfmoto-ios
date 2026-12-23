@@ -72,28 +72,37 @@ final class DashMapAttributionTests: XCTestCase {
         XCTAssertEqual(inset.maxY, 384 - 10 - 8, accuracy: 1e-9)
     }
 
-    /// Bottom-left cards push it up: it ends 6 dp above the topmost one it would touch.
+    /// Bottom-left cards push it up: it ends 6 dp above the topmost one it would touch. On the CFDL16 canvas
+    /// (800 × 384) the dash's own media pill counts as one (DashLayout.dashMediaPill: y 244…298).
     func testRisesAboveTheBottomLeftCards() throws {
         func region(_ list: DashDisplayList, _ id: String) throws -> DashRect {
             try XCTUnwrap(list.hitRegions.last { $0.id == id }?.rect, id)
         }
-        // landscape navigating: above the metrics card
-        var list = frame(DashFixtures.navigating())
+        let pillTop = 244.0
+        // a canvas without that pill: above the metrics card
+        let wide = DashFixtures.navigating(DashFixtures.wide)
+        var list = frame(wide)
         var r = try XCTUnwrap(Self.credits(list).first)
-        XCTAssertEqual(r.maxY, try region(list, "metrics.card").minY - 6, accuracy: 1e-9)
+        let wideGap = DashLayoutContext(model: wide, measurer: ApproximateTextMeasurer()).dp(6)
+        XCTAssertEqual(r.maxY, try region(list, "metrics.card").minY - wideGap, accuracy: 1e-9)
+        XCTAssertNil(DashLayout.dashMediaPill(DashLayoutContext(model: wide, measurer: ApproximateTextMeasurer())))
+        // landscape navigating: above the metrics card and the dash's pill
+        list = frame(DashFixtures.navigating())
+        r = try XCTUnwrap(Self.credits(list).first)
+        XCTAssertEqual(r.maxY, min(try region(list, "metrics.card").minY, pillTop) - 6, accuracy: 1e-9)
         XCTAssertEqual(r.minX, 8, accuracy: 1e-9)
         // + the lap card over the metrics card: above both
         var lap = DashFixtures.navigating()
         lap.lapTimer = DashLapTimer(title: "LAP 2  0:31.20", meta: "LAST 0:30.00   BEST 0:30.00")
         list = frame(lap)
         r = try XCTUnwrap(Self.credits(list).first)
-        XCTAssertEqual(r.maxY, try region(list, "lap.card").minY - 6, accuracy: 1e-9)
+        XCTAssertEqual(r.maxY, min(try region(list, "lap.card").minY, pillTop) - 6, accuracy: 1e-9)
         // preview / arrival cards
         for m in [DashFixtures.preview(), DashFixtures.arrival()] {
             list = frame(m)
             r = try XCTUnwrap(Self.credits(list).first)
             let card = try region(list, m.inPreview ? "preview.card" : "arrive.card")
-            XCTAssertEqual(r.maxY, card.minY - 6, accuracy: 1e-9)
+            XCTAssertEqual(r.maxY, min(card.minY, pillTop) - 6, accuracy: 1e-9)
         }
         // portrait free ride: the speed chip holds the corner
         list = frame(DashFixtures.freeRide(DashFixtures.port))

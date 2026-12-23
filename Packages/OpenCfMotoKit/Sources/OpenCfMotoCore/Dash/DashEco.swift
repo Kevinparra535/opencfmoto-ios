@@ -224,12 +224,12 @@ public enum DashEcoDraw {
         var out: [DashDrawCommand] = []
         let lane = fabs.map(\.minX).min() ?? c.safe.maxX
         let right = min(lane - c.dp(10), c.safe.maxX - c.dp(8))
-        let bottomCards = avoid.filter { $0.minY > c.safe.midY }
-        let bottomY = (bottomCards.map(\.minY).min() ?? c.safe.maxY) - c.dp(8)
-        if let p = eco.profile, let frame = profileFrame(c: c, avoid: avoid, right: right, topY: topY) {
+        // The dash's own media pill (bottom-left on the CFDL16): no card goes under it.
+        let pill = DashLayout.dashMediaPill(c)
+        if let p = eco.profile, let frame = profileFrame(c: c, avoid: avoid + [pill].compactMap { $0 }, right: right, topY: topY) {
             out += profile(p, model: model, c: c, frame: frame)
         } else if let r = eco.rain {
-            out += rain(r, model: model, c: c, right: right, bottom: bottomY, now: now)
+            out += rain(r, model: model, c: c, right: right, avoid: avoid, now: now)
         }
         if let at = eco.songCardAt, let music = model.music, now >= at, now - at < DashEco.songCardDuration {
             out += songCard(music, model: model, c: c, right: right, top: c.safe.minY + c.dp(10), t: now - at)
@@ -268,8 +268,17 @@ public enum DashEcoDraw {
         ])
     }
 
-    static func rain(_ r: DashEco.Rain, model: DashModel, c: DashLayoutContext, right: Double, bottom: Double,
+    /// The bottom edge of a card spanning x0…x1 at the bottom of the map: 8 dp above the chrome under it in the lower
+    /// half (cards, chips, the map credit, the dash's own media pill), else 8 dp above the safe area's bottom.
+    static func cardBottom(_ x0: Double, _ x1: Double, avoid: [DashRect], c: DashLayoutContext) -> Double {
+        let under = (avoid + [DashLayout.dashMediaPill(c)].compactMap { $0 })
+            .filter { $0.minY > c.safe.midY && $0.maxX > x0 && $0.minX < x1 }
+        return (under.map(\.minY).min() ?? c.safe.maxY) - c.dp(8)
+    }
+
+    static func rain(_ r: DashEco.Rain, model: DashModel, c: DashLayoutContext, right: Double, avoid: [DashRect],
                      now: TimeInterval) -> [DashDrawCommand] {
+        func bottomEdge(_ x0: Double, _ x1: Double) -> Double { cardBottom(x0, x1, avoid: avoid, c: c) }
         let L = model.language
         let imperial = model.preferences.units == .imperial
         let t = now - r.cardSince
@@ -281,7 +290,7 @@ public enum DashEcoDraw {
             guard w > c.dp(180) else { return [] }
             let slide = t < 0.36 ? (1 - easeBack(t / 0.36)) : 0
             let fade = t > DashEco.rainCardDuration - 0.3 ? (DashEco.rainCardDuration - t) / 0.3 : 1
-            let frame = DashRect(x: right - w + slide * (w + c.dp(20)), y: bottom - h, width: w, height: h)
+            let frame = DashRect(x: right - w + slide * (w + c.dp(20)), y: bottomEdge(right - w, right) - h, width: w, height: h)
             out.append(.save)
             out.append(.clip(DashPath.rect(DashRect(x: c.safe.minX, y: c.safe.minY, width: right - c.safe.minX + c.dp(2),
                                                     height: c.safe.height))))
@@ -328,7 +337,7 @@ public enum DashEcoDraw {
             let font = c.font(15, .bold, digits: true)
             let label = r.inM < 50 ? DashEcoText.rainHere.text(L).capitalized : dist
             let w = c.width(label, font) + c.dp(46), h = c.dp(36)
-            let frame = DashRect(x: right - w, y: bottom - h, width: w, height: h)
+            let frame = DashRect(x: right - w, y: bottomEdge(right - w, right) - h, width: w, height: h)
             let grow = ease((t - DashEco.rainCardDuration) / 0.3)
             out.append(.fill(DashPath.roundedRect(frame, radius: h / 2), cardFill.withAlpha(0.9 * grow), .nonZero))
             out.append(.stroke(DashPath.roundedRect(frame.insetBy(dx: c.dp(0.75), dy: c.dp(0.75)), radius: h / 2),

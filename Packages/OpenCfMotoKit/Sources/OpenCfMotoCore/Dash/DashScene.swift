@@ -251,12 +251,15 @@ struct DashSceneBuilder {
             lane = (buttons ? fabs : []) + [tile?.frame, (tile?.hidesClock ?? false) ? nil : clock?.rect].compactMap { $0 }
         }
         scene.topChromeBottom = (navFrame?.maxY ?? pillFrame?.maxY ?? c.safe.minY) + c.dp(8)
+        // The dash's own media pill (DashLayout.dashMediaPill) counts as chrome for the credit; the ecosystem's
+        // cards keep clear of it themselves (DashEcoDraw.commands), so a card on the right does not rise for it.
+        let mediaPill = DashLayout.dashMediaPill(c)
         scene.ecoAvoid = [pillFrame, navFrame, lapFrame, metrics?.frame, speed.frame, preview?.frame, arrive?.frame,
                           tile?.frame].compactMap { $0 }
         // Map credit ("© OpenStreetMap" on OSMF tiles, iOS addition): in the map layer, under every piece of
         // chrome and sheet, and clear of all the chrome drawn on the map (navigation-dash.md §10.4).
         if mapDrawn, let credit = model.mapAttribution {
-            let chrome = [pillFrame, navFrame, lapFrame, metrics?.frame, speed.frame, preview?.frame, arrive?.frame]
+            let chrome = [pillFrame, navFrame, lapFrame, metrics?.frame, speed.frame, preview?.frame, arrive?.frame, mediaPill]
                 .compactMap { $0 } + lane
             if let l = DashLayout.mapAttribution(c, text: credit, avoiding: chrome,
                                                  topLimit: navFrame?.maxY ?? pillFrame?.maxY ?? c.safe.minY) {
@@ -906,7 +909,8 @@ struct DashSceneBuilder {
     }
 
     private mutating func drawMusicSheet(_ music: DashNowPlaying, reserved: DashRect?, avoid: DashRect?) {
-        let l = DashLayout.musicSheet(c, music: music, language: L, reserved: reserved, avoid: avoid)
+        let l = DashLayout.musicSheet(c, music: music, language: L, reserved: reserved, avoid: avoid,
+                                      pill: DashLayout.dashMediaPill(c))
         fill(DashPath.rect(l.sheet), DashPalette.musicSheet)
         widget("music.sheet", l.sheet, .blocker)
         if l.arrangement != .textOnly { drawArtwork(l.artworkRect, radius: l.artworkRadius, artworkId: music.artworkId) }

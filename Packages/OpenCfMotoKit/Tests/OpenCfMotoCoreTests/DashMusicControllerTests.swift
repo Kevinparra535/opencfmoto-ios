@@ -115,9 +115,10 @@ final class DashMusicControllerTests: XCTestCase {
         XCTAssertFalse(list.hitRegions.contains { $0.id.hasPrefix("fab.") || $0.id == "music.tile" || $0.id == "pill" })
         let previous = try! XCTUnwrap(region(list, "music.previous")?.rect)
         // P0 (D03): the speed chip is drawn over the sheet; the artwork ends above it (264 px), the text column
-        // is wider and the transport row moves right (⏮ was at x 92)
+        // is wider and the transport row moves right (⏮ was at x 92). The whole block sits above the dash's own
+        // media pill (⏮ was at y 223, under it).
         XCTAssertEqual(previous.minX, 136, accuracy: 0.5)
-        XCTAssertEqual(previous.minY, 223, accuracy: 0.5)
+        XCTAssertEqual(previous.minY, 160.8, accuracy: 0.5)
         let chip = try! XCTUnwrap(region(list, "speed.chip")?.rect)
         for id in ["music.previous", "music.playPause", "music.next", "music.close"] {
             XCTAssertFalse(try! XCTUnwrap(region(list, id)?.rect).intersects(chip), id)
@@ -317,9 +318,15 @@ final class DashMusicControllerTests: XCTestCase {
         XCTAssertTrue(texts(list).contains("350 m"))
         XCTAssertTrue(texts(list).contains("Ruta del Sol (Remastered 2012)"))
         XCTAssertTrue(texts(list).contains("Los Pistones"))
-        XCTAssertTrue(texts(list).contains("Ruta Sessions"))
-        XCTAssertTrue(texts(list).contains("2:13"))
-        XCTAssertTrue(texts(list).contains("-3:51"))
+        // CFDL16 (800 × 384): the dash's own media pill sits between the text and the buttons; the album and the
+        // times give way (DashLayout.dashMediaPill), nothing of the sheet goes under it
+        XCTAssertFalse(texts(list).contains("Ruta Sessions"))
+        XCTAssertFalse(texts(list).contains("2:13"))
+        let pill = try XCTUnwrap(DashLayout.dashMediaPill(DashLayoutContext(model: music(DashFixtures.navigating()),
+                                                                             measurer: ApproximateTextMeasurer())))
+        for id in ["music.previous", "music.playPause", "music.next"] {
+            XCTAssertFalse(try XCTUnwrap(region(list, id)).rect.intersects(pill), id)
+        }
         XCTAssertFalse(list.commands.contains { if case .tile = $0 { return true }; return false }, "opaque sheet: no map under it")
         XCTAssertFalse(has(list, "metrics.end"))
         // P0 (D03): the speed gauge and limit are drawn last, over the sheet, and never covered
@@ -1094,7 +1101,7 @@ final class DashMusicControllerTests: XCTestCase {
     }
 
     func testSpanishLabels() {
-        var m = music(DashFixtures.navigating(), DashFixtures.song(title: ""))
+        var m = music(DashFixtures.freeRide(), DashFixtures.song(title: ""))
         m.language = .es
         let ui = controller(m)
         _ = ui.handle(.key(.home), now: t0)
