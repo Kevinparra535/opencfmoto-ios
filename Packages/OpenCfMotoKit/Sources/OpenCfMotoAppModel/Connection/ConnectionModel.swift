@@ -192,7 +192,25 @@ public final class ConnectionModel {
     @ObservationIgnored var onFuelCountableChange: ((Bool) -> Void)?
     @ObservationIgnored private var lastFuelCountable = false
 
+    /// ADDITION (trip continuity, nav spec §15): the dash link as the trip sees it — live, down inside a running session
+    /// (an ignition cycle at a stop, a Wi-Fi drop) or no session at all. Fired on the main actor on every change.
+    @ObservationIgnored var onDashLinkChange: ((DashLinkState) -> Void)?
+    @ObservationIgnored private var lastDashLink: DashLinkState = .noSession
+
+    var dashLinkState: DashLinkState {
+        guard isSessionActive else { return .noSession }
+        return phase.isLive ? .live : .down
+    }
+
+    private func noteDashLink() {
+        let now = dashLinkState
+        guard now != lastDashLink else { return }
+        lastDashLink = now
+        onDashLinkChange?(now)
+    }
+
     private func noteFuelCountable() {
+        noteDashLink()
         let now = isFuelCountable
         guard now != lastFuelCountable else { return }
         lastFuelCountable = now

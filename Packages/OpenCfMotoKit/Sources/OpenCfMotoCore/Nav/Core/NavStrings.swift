@@ -13,6 +13,8 @@ public enum NavPhrase: Sendable, Equatable {
     // Voice (docs/spec/navigation-dash.md §5.3)
     case routeUpdated, routeReady, arrived, navigationFinished, typeSearchOnPhone
     case navigatingTo(String)
+    /// Trip continuity: the guidance goes on after the bike was switched off, or a saved trip is resumed.
+    case resumingTo(String)
     case saved, homeSet, markerAdded, parkingMarked, parkingUpdated, parkingCleared
     case backOnTrack, centered, buildingCircuit, lapTimerArmed, pinDropped, destinationReached
     case arrivingAt(String)
@@ -423,6 +425,7 @@ public struct NavStrings: Sendable, Equatable {
         case .navigationFinished: return es ? "Navegación finalizada" : "Navigation finished"
         case .typeSearchOnPhone: return es ? "Escribe tu búsqueda en el teléfono" : "Type your search on the phone"
         case let .navigatingTo(n): return es ? "Navegando a \(n)" : "Navigating to \(n)"
+        case let .resumingTo(n): return es ? "Seguimos a \(n)" : "Resuming to \(n)"
         case .saved: return es ? "Guardado" : "Saved"
         case .homeSet: return es ? "Casa guardada" : "Home set"
         case .markerAdded: return es ? "Marcador añadido" : "Marker added"

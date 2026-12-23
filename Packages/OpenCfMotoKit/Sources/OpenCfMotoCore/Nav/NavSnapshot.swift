@@ -104,15 +104,19 @@ public struct NavSnapshot: Sendable, Equatable {
     public var pins: [Place]
     /// Monotonic counter, bumped on every change.
     public var revision: UInt64
+    /// Trip continuity (§15): the guidance is paused while the bike is switched off at a stop — no voice, no
+    /// reroute, no arrival; the route, destination and puck stay.
+    public var guidancePaused: Bool
 
     public init(mode: NavMode = .freeRide, destination: Place? = nil, route: Route? = nil, progress: RouteProgress? = nil,
                 cue: HudCue? = nil, metrics: HudMetrics = HudMetrics(), preview: RoutePreview? = nil, arrival: ArrivalCard? = nil,
                 showStraightLineToDestination: Bool = false, puck: GeoPoint? = nil, puckBearingDeg: Double = 0,
-                speedLimit: SpeedLimit? = nil, pins: [Place] = [], revision: UInt64 = 0) {
+                speedLimit: SpeedLimit? = nil, pins: [Place] = [], revision: UInt64 = 0, guidancePaused: Bool = false) {
         self.mode = mode; self.destination = destination; self.route = route; self.progress = progress
         self.cue = cue; self.metrics = metrics; self.preview = preview; self.arrival = arrival
         self.showStraightLineToDestination = showStraightLineToDestination; self.puck = puck
         self.puckBearingDeg = puckBearingDeg; self.speedLimit = speedLimit; self.pins = pins; self.revision = revision
+        self.guidancePaused = guidancePaused
     }
 }
 

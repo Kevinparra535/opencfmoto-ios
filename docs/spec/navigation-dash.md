@@ -1606,6 +1606,33 @@ the hold picture (the engine's, e.g. a locked phone) or another toast is up, and
 for silence and for no turn cue within 500 m; Mirror sessions get the voice only. No `DashModel` field, intent,
 hit region or focus target. Rules, strings and the estimate: `app-features.md` §15.8.
 
+### Trip continuity (iOS addition)
+
+Riders always switch the bike off at a stop (fuel, food, a viewpoint). The dash link drops with the ignition,
+the phone may stay locked in a pocket for an hour and iOS may end the app. The trip survives both
+(`Nav/Trip/ActiveTrip.swift`, `AppModel/Navigation/TripContinuityModel.swift`):
+
+* **Saved trip.** While navigating, the destination (or the GPX track), the road route already computed, the
+  progress along it, the last position, the accepted refuel stop and the pause time are saved to one JSON file
+  (`<Application Support>/active-trip/active-trip.json`, atomic writes): at once when the route changes or the
+  guidance pauses or resumes, otherwise at most every 30 s, and when the app goes to the background. The file is
+  removed when the trip ends (arrival, End, free ride). It holds positions: never logged, never exported.
+* **Bike off.** The dash link down inside a running session while the bike is stopped (≤ 5 km/h, or no fix for
+  20 s) for 15 s pauses the guidance (`NavigationSession.pauseGuidance`): the puck follows the rider, but there
+  is no voice, no progress, no reroute, no arrival and no route or speed-limit request while they walk around.
+  `NavSnapshot.guidancePaused` is true. A Wi-Fi drop while riding never pauses (the bike is not stopped). The
+  rider stopping the session on purpose is not a stop.
+* **Bike back.** The link up again (or 10 s above 15 km/h without it) resumes the guidance with «Seguimos a
+  …» / "Resuming to …" from the last fix; still off the route, the usual 8 s rule reroutes. After riding away
+  without the link, a later stop does not pause again until the link has come back and dropped once more (a red
+  light must never silence the next turn).
+* **Relaunch.** At launch a saved trip at most 6 h old resumes by itself when the rider is within 3 km of where
+  it stopped or of the route ahead (or the position is not known yet); up to 24 h, or elsewhere, the phone and
+  the deck offer it («¿Seguir a Villa de Leyva? · 103 km» — Seguir / Terminar); older, or within 300 m of the
+  end, it is dropped. A resumed trip follows its saved route (no server request unless the rider is off it)
+  and is not a new history entry. A trip saved with the bike off comes back paused and silent until the bike is
+  back.
+
 ## 16. Open questions / risks
 
 * **R1 — Arrival logic.** The shipping Android code appears never to show the Arrived sheet (§4.8). Confirm intent with maintainers / a ride log (`[GPX] near dest at nav start`) before choosing iOS semantics.
