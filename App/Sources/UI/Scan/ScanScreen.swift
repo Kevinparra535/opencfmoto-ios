@@ -161,7 +161,7 @@ struct ScanScreen: View {
         case .denied:
             cameraMessage(
                 title: "Camera access is off",
-                message: "OpenCfMoto uses the camera only to scan the pairing QR on your dash; frames are never stored. Allow it in Settings, or import the QR from a photo or enter the Wi-Fi manually.",
+                message: "Manubrio uses the camera only to scan the pairing QR on your dash; frames are never stored. Allow it in Settings, or import the QR from a photo or enter the Wi-Fi manually.",
                 showsSettings: true)
         case .restricted:
             cameraMessage(

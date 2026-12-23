@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Manubrio mark: a motorcycle handlebar seen from the seat with the phone mounted at its centre. -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later. Original artwork for this app (also the app icon). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="31" viewBox="150 377 724 310">
+  <path d="M190 640 V560 Q190 470 280 470 H312 Q362 470 390 516 L414 556 Q436 592 478 592 H546 Q588 592 610 556 L634 516 Q662 470 712 470 H744 Q834 470 834 560 V640" fill="none" stroke="#000000" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="490" y="500" width="44" height="92" fill="#000000"/>
+  <rect x="424" y="384" width="176" height="146" rx="34" fill="#000000"/>
+</svg>

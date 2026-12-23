@@ -70,7 +70,7 @@ struct MirrorScreen: View {
                 bullet("Everything on the iPhone screen is sent to the dash, whatever app is open.")
                 bullet("The dash can't control the iPhone: touches and handlebar buttons don't reach mirrored apps.")
                 bullet("Notifications appear on the dash too — turn on a Focus (for example Driving) to keep them private.")
-                bullet("Mirroring stops when the iPhone locks. To ride with the phone in your pocket, use Connect — the OpenCfMoto map.")
+                bullet("Mirroring stops when the iPhone locks. To ride with the phone in your pocket, use Connect — the Manubrio map.")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -159,7 +159,7 @@ struct MirrorScreen: View {
             .frame(width: 96, height: 96)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Start screen broadcast"))
-            Text("Tap the button, choose OpenCfMoto Mirror, then Start Broadcast.")
+            Text("Tap the button, choose Manubrio Mirror, then Start Broadcast.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)

@@ -2,7 +2,7 @@
 // Ported from OpenCfMoto (Android) TripRouteThumb.kt, TripsListActivity.kt (cards), TripActivity.kt
 //
 // Pieces of the trip screens (docs/spec/app-features.md §5.6–§5.10): the route thumbnail drawn
-// from `TripsModel.thumbnail(for:width:height:)` (brand-orange stroke on surface-high, green start
+// from `TripsModel.thumbnail(for:width:height:)` (brand-amber stroke on surface-high, green start
 // dot, red end dot, stroke max(4, min·0.035) and dot radius max(5, min·0.045) in points), the
 // saved-trip card (time range + DISTANCE / TIME / AVG / MAX) and the trip formatting helpers.
 // Trip screens are metric like Android (`TripActivity.kt:111-115`).

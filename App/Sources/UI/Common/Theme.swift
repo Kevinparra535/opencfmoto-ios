@@ -1,37 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Shared look of the phone app: the dark "cockpit" theme of the Android app (docs/spec/app-features.md
-// §7.1 palette). Every screen uses it; screen-specific helpers live in their own folders.
+// Shared look of the phone app: Manubrio's «Ámbar vía» palette (docs/identity.md), a dark cockpit theme
+// with road-line amber as the brand colour. It replaced the Android app's orange (docs/spec/app-features.md
+// §7.1): amber on the asphalt background is 11.1:1, the orange was 6.6:1, so buttons read better in sun
+// and through a tinted visor. Every screen uses it; screen-specific helpers live in their own folders.
 //
-// UI/UX P0: text and icons on the orange, green and red fills are dark (`onAccent`, 6.2–8.5:1 —
-// white was 2.2–3.1:1, under WCAG AA, and those buttons are read outdoors at the bike), and the
-// session's Stop is a neutral button with red words (`StopButtonStyle`), never the orange of Connect.
+// UI/UX P0: text and icons on the amber, green and red fills are dark (`onAccent` — white is under
+// WCAG AA on all three, and those buttons are read outdoors at the bike), and the session's Stop is a
+// neutral button with red words (`StopButtonStyle`), never the amber of Connect.
 
 import SwiftUI
 import OpenCfMotoAppModel
 
 enum Theme {
-    static let brand = Color(hex: 0xFF6A2C)
-    static let brandDark = Color(hex: 0xE85A1E)
-    static let background = Color(hex: 0x0E1116)
-    static let surface = Color(hex: 0x171B22)
-    static let surfaceHigh = Color(hex: 0x1F242E)
-    static let outline = Color(hex: 0x2C333F)
-    static let text = Color(hex: 0xF2F5FA)
-    static let textSecondary = Color(hex: 0x9AA4B2)
+    static let brand = Color(hex: 0xFFB627)
+    static let brandDark = Color(hex: 0xE09A0A)
+    static let background = Color(hex: 0x0B0D10)
+    static let surface = Color(hex: 0x15191F)
+    static let surfaceHigh = Color(hex: 0x1E232B)
+    static let outline = Color(hex: 0x2B313B)
+    static let text = Color(hex: 0xF4F1EA)
+    static let textSecondary = Color(hex: 0xA3A9B3)
     static let live = Color(hex: 0x34C759)
-    static let busy = Color(hex: 0xFFB020)
+    static let busy = Color(hex: 0xFF8A3D)
     static let error = Color(hex: 0xFF5A52)
     static let idle = Color(hex: 0x8A93A3)
     /// Monospaced log text.
     static let logText = Color(hex: 0x9CDCFE)
-    /// Text and icons on the orange (`brand`), green (`live`), red (`error`) and amber (`busy`) fills:
-    /// 6.6:1 on orange, 8.5:1 on green, 6.2:1 on red (white was 2.9, 2.2 and 3.1:1).
-    static let onAccent = Color(hex: 0x0E1116)
+    /// Text and icons on the amber (`brand`), green (`live`), red (`error`) and orange (`busy`) fills:
+    /// 11.1:1 on amber, 8.8:1 on green, 6.3:1 on red, 8.3:1 on orange.
+    static let onAccent = Color(hex: 0x0B0D10)
 
     static let cornerRadius: CGFloat = 16
     static let padding: CGFloat = 16
 
-    /// Status tint for a connection phase (§7.3): live green, error red, busy amber, else idle.
+    /// Status tint for a connection phase (§7.3): live green, error red, busy orange (not the brand amber), else idle.
     static func tint(for phase: ConnectionPhase) -> Color {
         if phase.isLive { return live }
         if phase == .error { return error }

@@ -46,7 +46,7 @@ struct ControlsScreen: View {
             Button("Turn on") { model.controls.setRemoteEnabled(true) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("OpenCfMoto will play silent audio to become the iPhone's Now Playing app, so the bike's ◀ ▶ ★ buttons reach the dash. Music from other apps pauses while this is on. Experimental: not every dash sends these buttons.")
+            Text("Manubrio will play silent audio to become the iPhone's Now Playing app, so the bike's ◀ ▶ ★ buttons reach the dash. Music from other apps pauses while this is on. Experimental: not every dash sends these buttons.")
         }
         .confirmationDialog(Text(verbatim: pendingPreset.map(ControlsLabels.title) ?? ""),
                             isPresented: Binding(get: { pendingPreset != nil },
@@ -84,7 +84,7 @@ struct ControlsScreen: View {
         let controls = model.controls
         return Section {
             FeatureToggleRow(title: "Use the phone media remote",
-                             detail: Text("Experimental. OpenCfMoto becomes the iPhone's Now Playing app with a silent audio session so the ◀ ▶ ★ buttons the bike sends over Bluetooth reach the dash UI."),
+                             detail: Text("Experimental. Manubrio becomes the iPhone's Now Playing app with a silent audio session so the ◀ ▶ ★ buttons the bike sends over Bluetooth reach the dash UI."),
                              isOn: Binding(get: { model.controls.isRemoteEnabled },
                                            set: { on in
                                                if on {
@@ -329,7 +329,7 @@ struct ControlsScreen: View {
     private var presenceSection: some View {
         let presence = model.settings.presence
         return Section {
-            FeatureNote("Which buttons does this bike actually send? Mark a source Absent if it never reaches the phone, or leave it Unknown and OpenCfMoto finds out by itself.")
+            FeatureNote("Which buttons does this bike actually send? Mark a source Absent if it never reaches the phone, or leave it Unknown and Manubrio finds out by itself.")
             FeatureChoiceRow(title: "▲/▼ volume rocker",
                              options: ControlsLabels.teachChoices,
                              selection: Binding(get: { model.settings.presence.volumeRocker },
@@ -345,7 +345,7 @@ struct ControlsScreen: View {
         } header: {
             Text("Teach my handlebar")
         } footer: {
-            FeatureNote("OpenCfMoto learns which buttons this bike sends: ◀/▶/★ track keys and, with Volume buttons on, ▲/▼. After about 90 s of streaming with no ▲/▼ the rocker is marked absent automatically.")
+            FeatureNote("Manubrio learns which buttons this bike sends: ◀/▶/★ track keys and, with Volume buttons on, ▲/▼. After about 90 s of streaming with no ▲/▼ the rocker is marked absent automatically.")
         }
         .featureRowBackground()
     }

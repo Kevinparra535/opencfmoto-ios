@@ -2,7 +2,7 @@
 // Ported from OpenCfMoto (Android) TripMapActivity.kt, TripsListActivity.kt (Export GPX, delete)
 //
 // One saved trip (docs/spec/app-features.md §5.8, §5.9): MapKit polyline of the track (brand
-// orange, green "start" and red "end" markers, framed on the bounding box), the stats
+// amber, green "start" and red "end" markers, framed on the bounding box), the stats
 // (distance · moving time · avg · max, date and time range), GPX export through ShareLink (the
 // file is written by TripsModel.exportGPX only when a share target is picked; failures are shown)
 // and delete with confirmation.
