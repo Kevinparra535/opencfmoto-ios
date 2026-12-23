@@ -147,28 +147,39 @@ private struct DeckMapPanel: View {
         let eco = model.deck.eco
         let snapshot = model.navigation.snapshot
         if let viewport = eco.dashViewport {
+            // A route preview shows the whole proposed route (the dash fits it beside its card, so its frame
+            // is far wider than the route); otherwise the dash's frame on a wider map.
+            let previewed = snapshot.preview?.selectedRoute
             ZStack(alignment: .bottomLeading) {
-                // A route preview shows the proposed route; otherwise the route being followed.
-                let previewed = snapshot.preview?.selectedRoute
                 DeckContextMap(viewport: viewport, route: (previewed ?? snapshot.route)?.points ?? [],
                                doneIndex: previewed == nil ? (snapshot.progress?.nearestIndex ?? 0) : 0,
                                wet: previewed == nil ? eco.rainVertices : nil,
                                puck: snapshot.puck, puckBearing: snapshot.puckBearingDeg,
-                               destination: snapshot.preview?.place ?? snapshot.destination)
+                               destination: snapshot.preview?.place ?? snapshot.destination,
+                               fitsRoute: previewed != nil)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .accessibilityLabel(Text("Map around you, with what the dash shows framed in amber"))
-                Label("On the dash", systemImage: "rectangle.dashed")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Theme.brand)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.black.opacity(0.65), in: Capsule())
-                    .padding(10)
+                    .accessibilityLabel(previewed != nil ? Text("Map of the proposed route")
+                                                         : Text("Map around you, with what the dash shows framed in amber"))
+                if previewed == nil {
+                    DeckOnDashLabel()
+                }
             }
         } else {
             DeckEmptyState(symbol: "location.slash", title: Text("Waiting for GPS"),
                            detail: Text("The map shows up with the first position."))
         }
+    }
+}
+
+private struct DeckOnDashLabel: View {
+    var body: some View {
+        Label("On the dash", systemImage: "rectangle.dashed")
+            .font(.caption.weight(.bold))
+            .foregroundStyle(Theme.brand)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.black.opacity(0.65), in: Capsule())
+            .padding(10)
     }
 }
 
@@ -182,6 +193,8 @@ private struct DeckContextMap: View {
     let puck: GeoPoint?
     let puckBearing: Double
     let destination: Place?
+    /// A route preview: the map fits the route, the rider and the destination, and the dash's frame is left out.
+    var fitsRoute = false
 
     static let context = 2.6
     /// At most this many route vertices drawn (a long route stays light).
@@ -192,8 +205,15 @@ private struct DeckContextMap: View {
     var body: some View {
         Canvas { ctx, size in
             guard size.width > 1, size.height > 1, viewport.widthM > 0, viewport.heightM > 0 else { return }
-            let mPerPt = max(viewport.widthM * Self.context / size.width, viewport.heightM * Self.context / size.height)
-            let center = viewport.center
+            var mPerPt = max(viewport.widthM * Self.context / size.width, viewport.heightM * Self.context / size.height)
+            var center = viewport.center
+            if fitsRoute, let box = routeBox() {
+                center = GeoPoint(lat: (box.minLat + box.maxLat) / 2, lon: (box.minLon + box.maxLon) / 2)
+                let c = cos(center.lat * .pi / 180)
+                let wM = (box.maxLon - box.minLon) * GeoMath.metresPerDegree * c
+                let hM = (box.maxLat - box.minLat) * GeoMath.metresPerDegree
+                mPerPt = max(wM / (size.width * 0.8), hM / (size.height * 0.8), 0.5)
+            }
             let cosLat = cos(center.lat * .pi / 180)
             func pt(_ lat: Double, _ lon: Double) -> CGPoint {
                 CGPoint(x: size.width / 2 + (lon - center.lon) * GeoMath.metresPerDegree * cosLat / mPerPt,
@@ -250,13 +270,15 @@ private struct DeckContextMap: View {
                 ctx.fill(Path(ellipseIn: CGRect(x: d.x - 3.5, y: d.y - 3.5, width: 7, height: 7)), with: .color(.white))
             }
             // The dash's frame, turned with a heading-up dash.
-            let fw = viewport.widthM / mPerPt, fh = viewport.heightM / mPerPt
-            var frame = ctx
-            frame.translateBy(x: size.width / 2, y: size.height / 2)
-            frame.rotate(by: .degrees(viewport.bearingDeg))
-            let rect = CGRect(x: -fw / 2, y: -fh / 2, width: fw, height: fh)
-            frame.fill(Path(roundedRect: rect, cornerRadius: 10), with: .color(Theme.brand.opacity(0.07)))
-            frame.stroke(Path(roundedRect: rect, cornerRadius: 10), with: .color(Theme.brand), lineWidth: 2.5)
+            if !fitsRoute {
+                let fw = viewport.widthM / mPerPt, fh = viewport.heightM / mPerPt
+                var frame = ctx
+                frame.translateBy(x: size.width / 2, y: size.height / 2)
+                frame.rotate(by: .degrees(viewport.bearingDeg))
+                let rect = CGRect(x: -fw / 2, y: -fh / 2, width: fw, height: fh)
+                frame.fill(Path(roundedRect: rect, cornerRadius: 10), with: .color(Theme.brand.opacity(0.07)))
+                frame.stroke(Path(roundedRect: rect, cornerRadius: 10), with: .color(Theme.brand), lineWidth: 2.5)
+            }
             // The rider.
             if let puck {
                 let p = pt(puck.lat, puck.lon)
@@ -273,6 +295,17 @@ private struct DeckContextMap: View {
                 rider.stroke(arrow, with: .color(.black.opacity(0.8)), lineWidth: 1.5)
             }
         }
+    }
+}
+
+private extension DeckContextMap {
+    /// The box around the route, the rider and the destination (nil: nothing to fit).
+    func routeBox() -> (minLat: Double, maxLat: Double, minLon: Double, maxLon: Double)? {
+        var lats = route.map(\.lat), lons = route.map(\.lon)
+        if let puck { lats.append(puck.lat); lons.append(puck.lon) }
+        if let destination { lats.append(destination.lat); lons.append(destination.lon) }
+        guard let minLat = lats.min(), let maxLat = lats.max(), let minLon = lons.min(), let maxLon = lons.max() else { return nil }
+        return (minLat, maxLat, minLon, maxLon)
     }
 }
 

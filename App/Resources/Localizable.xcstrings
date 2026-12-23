@@ -3741,6 +3741,16 @@
         }
       }
     },
+    "Map of the proposed route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa de la ruta propuesta"
+          }
+        }
+      }
+    },
     "Map saved for no signal": {
       "localizations": {
         "es": {
