@@ -3,13 +3,13 @@
    (the Info.plist base values) and es.lproj/InfoPlist.strings. */
 
 /* Camera alert: the QR pairing scanner. */
-"NSCameraUsageDescription" = "Manubrio uses the camera to scan the pairing QR code shown on your bike's dash.";
+"NSCameraUsageDescription" = "RoadTrip uses the camera to scan the pairing QR code shown on your bike's dash.";
 
 /* Location alert: background use while riding (screen locked) and the online map services. */
-"NSLocationWhenInUseUsageDescription" = "Manubrio uses your location, also while your iPhone is locked during a ride, to show the map and turn-by-turn guidance on your bike's dash and to log your rides on this iPhone. To find places, routes and speed limits, it sends your searches and positions to OpenStreetMap-based online services.";
+"NSLocationWhenInUseUsageDescription" = "RoadTrip uses your location, also while your iPhone is locked during a ride, to show the map and turn-by-turn guidance on your bike's dash and to log your rides on this iPhone. To find places, routes and speed limits, it sends your searches and positions to OpenStreetMap-based online services.";
 
 /* Local Network alert: the dash link over the bike's Wi-Fi. */
-"NSLocalNetworkUsageDescription" = "Manubrio talks to your motorcycle's dashboard over its Wi-Fi to show the map on the dash.";
+"NSLocalNetworkUsageDescription" = "RoadTrip talks to your motorcycle's dashboard over its Wi-Fi to show the map on the dash.";
 
 /* Media & Apple Music alert: the Music app's song, cover and controls on the dash (Settings toggle). */
-"NSAppleMusicUsageDescription" = "Manubrio shows the song playing in the Music app (title, artist and cover) on your bike's dash and lets you play, pause and skip it from there. It doesn't collect or share your music data.";
+"NSAppleMusicUsageDescription" = "RoadTrip shows the song playing in the Music app (title, artist and cover) on your bike's dash and lets you play, pause and skip it from there. It doesn't collect or share your music data.";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Shared look of the phone app: Manubrio's «Ámbar vía» palette (docs/identity.md), a dark cockpit theme
+// Shared look of the phone app: RoadTrip's «Ámbar vía» palette (docs/identity.md), a dark cockpit theme
 // with road-line amber as the brand colour. It replaced the Android app's orange (docs/spec/app-features.md
 // §7.1): amber on the asphalt background is 11.1:1, the orange was 6.6:1, so buttons read better in sun
 // and through a tinted visor. Every screen uses it; screen-specific helpers live in their own folders.

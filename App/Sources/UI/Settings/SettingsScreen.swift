@@ -398,7 +398,7 @@ struct SettingsScreen: View {
         } header: {
             Text("Privacy & logs")
         } footer: {
-            FeatureNote("Manubrio has no account and sends nothing by itself: rides, logs and settings stay on this iPhone until you share them.")
+            FeatureNote("RoadTrip has no account and sends nothing by itself: rides, logs and settings stay on this iPhone until you share them.")
         }
         .featureRowBackground()
     }
@@ -435,7 +435,7 @@ struct SettingsScreen: View {
         } header: {
             Text("Permissions")
         } footer: {
-            FeatureNote("Local Network lets Manubrio reach the dash over its Wi-Fi. Location draws the map, guides you and logs your rides.")
+            FeatureNote("Local Network lets RoadTrip reach the dash over its Wi-Fi. Location draws the map, guides you and logs your rides.")
         }
         .featureRowBackground()
     }
@@ -446,7 +446,7 @@ struct SettingsScreen: View {
         let mapFile = FeatureLazyFile<FeatureJSONKind>(make: shareErrors.guarded { try settings.exportMapData() })
         return Group {
             Section {
-                ShareLink(item: settingsFile, preview: SharePreview("Manubrio bike tuning")) {
+                ShareLink(item: settingsFile, preview: SharePreview("RoadTrip bike tuning")) {
                     Label("Share JSON", systemImage: "square.and.arrow.up")
                 }
                 Button {
@@ -463,7 +463,7 @@ struct SettingsScreen: View {
             .featureRowBackground()
 
             Section {
-                ShareLink(item: mapFile, preview: SharePreview("Manubrio map data")) {
+                ShareLink(item: mapFile, preview: SharePreview("RoadTrip map data")) {
                     Label("Export map data…", systemImage: "square.and.arrow.up")
                 }
                 Button {

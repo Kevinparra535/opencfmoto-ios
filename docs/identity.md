@@ -1,14 +1,18 @@
-# Identity: Manubrio
+# Identity: RoadTrip
 
-The iOS app is called **Manubrio** (Spanish for *handlebar*): the phone mounted on the handlebar, used as a
-companion screen (the landscape deck) next to the bike's dash, and driven by the handlebar keys. It began as
+The iOS app is called **RoadTrip**: the companion for a ride with a destination — the route on the bike's
+dash, the phone on the handlebar as a second screen (the landscape deck), fuel stops planned along the way
+and the trip kept across every stop. It was called Manubrio until build 7. It began as
 the iOS port of [OpenCfMoto for Android](https://github.com/zanderp/open-cfmoto) by Alexandru Popa (zanderp)
 and keeps its credits, its licence (GNU AGPL v3 or later) and its file formats.
 
 ## Name
 
-- Shown name: `Manubrio` (home screen, Settings, permission alerts, in-app texts); the screen mirroring
-  extension is `Manubrio Mirror`.
+- Shown name: `RoadTrip` (home screen, Settings, permission alerts, in-app texts); the screen mirroring
+  extension is `RoadTrip Mirror`.
+- The App Store Connect record keeps its own name (TestFlight lists the app by it) until the owner changes
+  it in App Store Connect ▸ App Information; App Store names are unique, so the listing may need a longer
+  form of the name.
 - The upstream project keeps its own name wherever it is credited: «OpenCfMoto for Android», «adapted from
   OpenCfMoto for Android», the About links and `// Ported from OpenCfMoto (Android)` notes in the sources.
 - No motorcycle brand in the name or the icon. CFMOTO is named only to say which dashes work with the app.
@@ -42,11 +46,12 @@ The bike's dash keeps its own palette (`DashPalette`, docs/spec/navigation-dash.
 
 ## Mark and icon
 
-A handlebar seen from the seat, with the phone mounted at its centre.
+A winding road running into a rising amber sun on the horizon: the trip ahead.
 
 - App icon source: `docs/media/brand/app-icon.svg` (1024 × 1024), exported as the opaque
   `App/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`.
 - In-app mark: `BrandMark` (template vector, `MainBrandMark` in `MainComponents.swift`), tinted `brand`, on
-  the Home header, the welcome screen and About.
-- The concepts were explored with Higgsfield (Recraft vector); the shipped drawing was redrawn by hand as
-  plain SVG paths.
+  the Home header, the welcome screen and About; one colour, so the sun sits above the road with a gap.
+- The drawing is plain SVG paths (sun, road with perspective widths, centre dashes). The Manubrio mark (a
+  handlebar with the phone at its centre) was explored with Higgsfield (Recraft vector) and redrawn by hand
+  the same way.

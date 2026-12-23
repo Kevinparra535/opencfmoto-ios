@@ -37,7 +37,7 @@ struct HomeScreen: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle(Text(verbatim: "Manubrio"))
+        .navigationTitle(Text(verbatim: "RoadTrip"))
         .toolbar(.hidden, for: .navigationBar)
     }
 
@@ -70,9 +70,9 @@ private struct HomeHeader: View {
         HStack(spacing: 10) {
             NavigationLink(value: MainRoute.about) {
                 HStack(spacing: 10) {
-                    MainBrandMark(height: 16)
+                    MainBrandMark(height: 26)
                         .foregroundStyle(Theme.brand)
-                    Text(verbatim: "Manubrio")
+                    Text(verbatim: "RoadTrip")
                         .font(.title3.bold())
                         .foregroundStyle(Theme.text)
                     Text(verbatim: "v\(model.appVersion)")
@@ -83,7 +83,7 @@ private struct HomeHeader: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Manubrio, version \(model.appVersion)"))
+            .accessibilityLabel(Text("RoadTrip, version \(model.appVersion)"))
             .accessibilityHint(Text("Shows About & credits"))
             .accessibilityAddTraits(.isButton)
 
@@ -199,7 +199,7 @@ private struct HomeConnectButton: View {
                     .padding(.horizontal, 12)
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .accessibilityHint(Text("Joins the bike Wi-Fi and shows the Manubrio map on the dash"))
+                .accessibilityHint(Text("Joins the bike Wi-Fi and shows the RoadTrip map on the dash"))
             }
 
             if phase == .error && connection.isSessionActive {
@@ -405,9 +405,9 @@ private struct HomeTipsCard: View {
     /// bike Wi-Fi in Settings (review NEWCOMER-3). Two whole strings, so each is translated as a unit.
     private var tips: Text {
         if model.flavor == .free {
-            return Text("• Connect — shows the bike Wi-Fi name and password to join in Settings ▸ Wi-Fi, then the Manubrio map on the dash (becomes Stop while linked).\n• Map — search places, plan routes and load GPX tracks, even while connecting; the dash follows.\n• Mirror — shows the whole iPhone screen on the dash (no touch back).\n• Dash view & Controls — the live dash picture on the phone and the handlebar pad.\n• Pocket mode — a black screen that keeps the dash live with the iPhone unlocked. It starts by itself 5 s after Connect or Go; tap Stay here to keep using the phone.")
+            return Text("• Connect — shows the bike Wi-Fi name and password to join in Settings ▸ Wi-Fi, then the RoadTrip map on the dash (becomes Stop while linked).\n• Map — search places, plan routes and load GPX tracks, even while connecting; the dash follows.\n• Mirror — shows the whole iPhone screen on the dash (no touch back).\n• Dash view & Controls — the live dash picture on the phone and the handlebar pad.\n• Pocket mode — a black screen that keeps the dash live with the iPhone unlocked. It starts by itself 5 s after Connect or Go; tap Stay here to keep using the phone.")
         }
-        return Text("• Connect — joins the bike Wi-Fi and shows the Manubrio map on the dash (becomes Stop while linked).\n• Map — search places, plan routes and load GPX tracks, even while connecting; the dash follows.\n• Mirror — shows the whole iPhone screen on the dash (no touch back).\n• Dash view & Controls — the live dash picture on the phone and the handlebar pad.\n• Pocket mode — a black screen that keeps the dash live with the iPhone unlocked. It starts by itself 5 s after Connect or Go; tap Stay here to keep using the phone.")
+        return Text("• Connect — joins the bike Wi-Fi and shows the RoadTrip map on the dash (becomes Stop while linked).\n• Map — search places, plan routes and load GPX tracks, even while connecting; the dash follows.\n• Mirror — shows the whole iPhone screen on the dash (no touch back).\n• Dash view & Controls — the live dash picture on the phone and the handlebar pad.\n• Pocket mode — a black screen that keeps the dash live with the iPhone unlocked. It starts by itself 5 s after Connect or Go; tap Stay here to keep using the phone.")
     }
 }
 

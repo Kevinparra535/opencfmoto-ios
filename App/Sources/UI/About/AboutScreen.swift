@@ -20,7 +20,7 @@ struct AboutScreen: View {
                 license
                 credits
                 disclaimer
-                Text("© 2026 the Manubrio contributors · OpenCfMoto © 2026 Alexandru")
+                Text("© 2026 the RoadTrip contributors · OpenCfMoto © 2026 Alexandru")
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity)
@@ -41,10 +41,10 @@ struct AboutScreen: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                MainBrandMark(height: 22)
+                MainBrandMark(height: 40)
                     .foregroundStyle(Theme.brand)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "Manubrio")
+                    Text(verbatim: "RoadTrip")
                         .font(.title.bold())
                         .foregroundStyle(Theme.text)
                     Text("Version \(model.appVersion)  ·  build \(model.buildNumber)")
@@ -63,9 +63,9 @@ struct AboutScreen: View {
 
     private var sourceCode: some View {
         AboutCard(title: "Source code") {
-            Text("Manubrio is free software: the complete source of this app is public, and so is the Android app it was ported from.")
+            Text("RoadTrip is free software: the complete source of this app is public, and so is the Android app it was ported from.")
                 .aboutBody()
-            AboutLink(title: "Manubrio (this app)", systemImage: "chevron.left.forwardslash.chevron.right",
+            AboutLink(title: "RoadTrip (this app)", systemImage: "chevron.left.forwardslash.chevron.right",
                       url: AboutLinks.iosSource)
             AboutLink(title: "OpenCfMoto for Android (original project)", systemImage: "chevron.left.forwardslash.chevron.right",
                       url: AboutLinks.upstreamSource)
@@ -93,7 +93,7 @@ struct AboutScreen: View {
 
     private var credits: some View {
         AboutCard(title: "Credits") {
-            Text("Manubrio is a port of OpenCfMoto for Android by Alexandru Popa (zanderp). The dash protocol, bike profiles, navigation, trip logging and settings formats come from that project and its community.")
+            Text("RoadTrip is a port of OpenCfMoto for Android by Alexandru Popa (zanderp). The dash protocol, bike profiles, navigation, trip logging and settings formats come from that project and its community.")
                 .aboutBody()
             AboutLink(title: "Alexandru (zanderp) — alexandru.rocks", systemImage: "person.crop.circle",
                       url: AboutLinks.upstreamAuthor)
@@ -112,7 +112,7 @@ struct AboutScreen: View {
 
     private var disclaimer: some View {
         AboutCard(title: "Disclaimer") {
-            Text("Manubrio is an independent community project. It is not affiliated with, endorsed by, or sponsored by CFMOTO, Carbit, Apple, Google or any motorcycle brand that licenses EasyConnect-style dashes. CFMOTO, MotoPlay, EasyConn, Carbit and related marks are trademarks of their respective owners.")
+            Text("RoadTrip is an independent community project. It is not affiliated with, endorsed by, or sponsored by CFMOTO, Carbit, Apple, Google or any motorcycle brand that licenses EasyConnect-style dashes. CFMOTO, MotoPlay, EasyConn, Carbit and related marks are trademarks of their respective owners.")
                 .aboutBody()
             Label {
                 Text("Use at your own risk. Set your route before you ride and never interact with the phone or the dash while riding.")

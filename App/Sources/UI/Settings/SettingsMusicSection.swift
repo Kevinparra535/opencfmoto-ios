@@ -41,7 +41,7 @@ struct SettingsMusicSection: View {
                     Label("Open Settings", systemImage: "gear")
                 }
             } else if needsAsk {
-                Label("Manubrio needs access to Media & Apple Music to show the song.",
+                Label("RoadTrip needs access to Media & Apple Music to show the song.",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote)
                     .foregroundStyle(Theme.busy)

@@ -202,16 +202,16 @@ private enum MirrorMessage: CustomStringConvertible {
         switch self {
         case .appGroupMissing:
             return spanish
-                ? "La duplicación no está disponible en esta instalación de Manubrio (falta el App Group). Si la compilaste con Xcode, añade la capacidad App Group a la app y a la extensión. Si la instalaste con otra herramienta, prueba con SideStore o AltStore sin quitar la extensión."
-                : "Mirroring is not available in this Manubrio install (the App Group is missing). If you built it with Xcode, add the App Group capability to the app and the extension. If you installed it with another tool, try SideStore or AltStore and keep the extension."
+                ? "La duplicación no está disponible en esta instalación de RoadTrip (falta el App Group). Si la compilaste con Xcode, añade la capacidad App Group a la app y a la extensión. Si la instalaste con otra herramienta, prueba con SideStore o AltStore sin quitar la extensión."
+                : "Mirroring is not available in this RoadTrip install (the App Group is missing). If you built it with Xcode, add the App Group capability to the app and the extension. If you installed it with another tool, try SideStore or AltStore and keep the extension."
         case .hostUnreachable:
             return spanish
-                ? "Manubrio no está listo para duplicar. Abre Manubrio, toca Espejo y vuelve a iniciar la transmisión."
-                : "Manubrio is not ready to mirror. Open Manubrio, tap Mirror, then start the broadcast again."
+                ? "RoadTrip no está listo para duplicar. Abre RoadTrip, toca Espejo y vuelve a iniciar la transmisión."
+                : "RoadTrip is not ready to mirror. Open RoadTrip, tap Mirror, then start the broadcast again."
         case .hostStopped:
             return spanish
-                ? "La duplicación se detuvo en Manubrio."
-                : "Mirroring was stopped in Manubrio."
+                ? "La duplicación se detuvo en RoadTrip."
+                : "Mirroring was stopped in RoadTrip."
         }
     }
 }

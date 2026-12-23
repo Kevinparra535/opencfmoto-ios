@@ -51,7 +51,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Manubrio
+        CFBundleDisplayName: RoadTrip
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
@@ -67,13 +67,13 @@ targets:
         UIBackgroundModes: [location, audio]
         ITSAppUsesNonExemptEncryption: false
         # Purpose strings: keep in sync with App/Resources/{en,es}.lproj/InfoPlist.strings (localized).
-        NSCameraUsageDescription: "Manubrio uses the camera to scan the pairing QR code shown on your bike's dash."
-        NSLocationWhenInUseUsageDescription: "Manubrio uses your location, also while your iPhone is locked during a ride, to show the map and turn-by-turn guidance on your bike's dash and to log your rides on this iPhone. To find places, routes and speed limits, it sends your searches and positions to OpenStreetMap-based online services."
+        NSCameraUsageDescription: "RoadTrip uses the camera to scan the pairing QR code shown on your bike's dash."
+        NSLocationWhenInUseUsageDescription: "RoadTrip uses your location, also while your iPhone is locked during a ride, to show the map and turn-by-turn guidance on your bike's dash and to log your rides on this iPhone. To find places, routes and speed limits, it sends your searches and positions to OpenStreetMap-based online services."
         UIRequiresPersistentWiFi: true
-        NSLocalNetworkUsageDescription: "Manubrio talks to your motorcycle's dashboard over its Wi-Fi to show the map on the dash."
+        NSLocalNetworkUsageDescription: "RoadTrip talks to your motorcycle's dashboard over its Wi-Fi to show the map on the dash."
         # Apple Music on the dash (MediaPlayer's system player + MusicKit artwork; app target only — never
         # in MirrorExtension/Info.plist: the extension must not reference the media library).
-        NSAppleMusicUsageDescription: "Manubrio shows the song playing in the Music app (title, artist and cover) on your bike's dash and lets you play, pause and skip it from there. It doesn't collect or share your music data."
+        NSAppleMusicUsageDescription: "RoadTrip shows the song playing in the Music app (title, artist and cover) on your bike's dash and lets you play, pause and skip it from there. It doesn't collect or share your music data."
         NSBonjourServices: [_EasyConn._tcp]
         OCMAppGroupIdentifier: $(APP_GROUP_ID)
         # Files opened with the app (AppModel.handleOpenURL): GPX tracks, and settings / map-data packs
@@ -86,7 +86,7 @@ targets:
           - CFBundleTypeName: GPX track
             LSHandlerRank: Alternate
             LSItemContentTypes: [com.topografix.gpx]
-          - CFBundleTypeName: Manubrio settings or map data
+          - CFBundleTypeName: RoadTrip settings or map data
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.json]
         UTImportedTypeDeclarations:
@@ -130,14 +130,14 @@ targets:
     info:
       path: MirrorExtension/Info.plist
       properties:
-        CFBundleDisplayName: Manubrio Mirror
+        CFBundleDisplayName: RoadTrip Mirror
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         OCMAppGroupIdentifier: $(APP_GROUP_ID)
         # The extension links OpenCfMotoApple, so its binary references CLLocationManager (the app's
         # location service) although it never asks for the location. App Store Connect checks purpose
         # strings bundle by bundle (ITMS-90683), so the extension carries the key too.
-        NSLocationWhenInUseUsageDescription: "Manubrio uses your location to show the map and turn-by-turn guidance on your bike's dash. The screen mirroring extension never asks for it itself."
+        NSLocationWhenInUseUsageDescription: "RoadTrip uses your location to show the map and turn-by-turn guidance on your bike's dash. The screen mirroring extension never asks for it itself."
         NSExtension:
           NSExtensionPointIdentifier: com.apple.broadcast-services-upload
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler

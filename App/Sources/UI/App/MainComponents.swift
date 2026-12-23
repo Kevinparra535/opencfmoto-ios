@@ -69,8 +69,8 @@ struct MainCopyableValueRow: View {
     }
 }
 
-/// The Manubrio mark (a handlebar with the phone mounted at its centre, the app icon's drawing) as a
-/// template image: tint with foregroundStyle and size it by its height (it is about 2.3 times wider).
+/// The RoadTrip mark (a winding road running into a rising sun, the app icon's drawing) as a template
+/// image: tint with foregroundStyle and size it by its height (its width is 6/7 of it).
 struct MainBrandMark: View {
     var height: CGFloat
 
@@ -79,7 +79,7 @@ struct MainBrandMark: View {
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .frame(width: height * 724 / 310, height: height)
+            .frame(width: height * 600 / 700, height: height)
             .accessibilityHidden(true)
     }
 }

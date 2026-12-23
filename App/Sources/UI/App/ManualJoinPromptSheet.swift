@@ -51,7 +51,7 @@ struct ManualJoinPromptSheet: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         MainSectionCaption(text: "How to join")
-                        Text("1. Copy the password.\n2. Open Settings, go back to the main list and tap Wi-Fi.\n3. Choose the bike's network and paste the password.\n4. Come back here — Manubrio continues by itself, or tap “I've joined”.")
+                        Text("1. Copy the password.\n2. Open Settings, go back to the main list and tap Wi-Fi.\n3. Choose the bike's network and paste the password.\n4. Come back here — RoadTrip continues by itself, or tap “I've joined”.")
                             .font(.subheadline)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)

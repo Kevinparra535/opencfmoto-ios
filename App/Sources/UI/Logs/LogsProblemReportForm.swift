@@ -46,7 +46,7 @@ struct LogsProblemReportForm: View {
             .featureRowBackground()
 
             Section {
-                ShareLink(item: reportFile, preview: SharePreview("Manubrio problem report")) {
+                ShareLink(item: reportFile, preview: SharePreview("RoadTrip problem report")) {
                     Label("Share problem report", systemImage: "square.and.arrow.up")
                 }
             } footer: {

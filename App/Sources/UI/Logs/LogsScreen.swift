@@ -109,7 +109,7 @@ struct LogsScreen: View {
                 ShareLink(item: FeatureLazyFile<FeatureTextKind>(make: shareErrors.guarded { [logsModel = model.logs] in
                     try logsModel.exportLogs()
                 }),
-                          preview: SharePreview("Manubrio log")) {
+                          preview: SharePreview("RoadTrip log")) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
                 Menu {
