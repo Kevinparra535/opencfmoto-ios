@@ -1237,7 +1237,11 @@ public final class DashUIController: @unchecked Sendable {
                 var top: Double?
                 var bottom: Double?
                 if model.navigating {
-                    top = DashLayout.navCard(c, cue: model.nav.cue ?? HudCue(dir: .arrive, distanceText: "GPS", text: "")).frame.maxY + c.dp(8)
+                    let cue = model.nav.cue ?? HudCue(dir: .arrive, distanceText: "GPS", text: "")
+                    let card = model.horizon
+                        ? DashSceneBuilder.horizonNavCard(model, c, cue: cue, buttons: !mapButtonsHidden(now: now))
+                        : DashLayout.navCard(c, cue: cue)
+                    top = card.frame.maxY + c.dp(8)
                     bottom = DashSceneBuilder.metricsLayout(model, c).frame.minY
                 }
                 fit(Self.sample(Array(route[k...])), rect: mapFreeRect(previewTop: bottom, topY: top))

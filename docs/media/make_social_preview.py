@@ -27,10 +27,10 @@ ICON = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "AppIcon.appico
 OUT = os.path.join(ROOT, "docs", "media", "social-preview.png")
 
 W, H = 1280, 640
-BACKGROUND_TOP, BACKGROUND_BOTTOM = (0x0E, 0x11, 0x16), (0x17, 0x1B, 0x22)  # Theme.background → surface
+BACKGROUND_TOP, BACKGROUND_BOTTOM = (0x0B, 0x0D, 0x10), (0x15, 0x19, 0x1F)  # Theme.background → surface (identity.md)
 BEZEL_FILL, BEZEL_STROKE = (0x05, 0x07, 0x0A), (0x2C, 0x33, 0x3F)
-TEXT, TEXT_SUB, TEXT_DIM = (0xF2, 0xF5, 0xFA), (0xC9, 0xD1, 0xD9), (0x9A, 0xA4, 0xB2)
-BRAND, CHIP_FILL = (0xFF, 0x6A, 0x2C), (0x1F, 0x24, 0x2E)
+TEXT, TEXT_SUB, TEXT_DIM = (0xF4, 0xF1, 0xEA), (0xC9, 0xCD, 0xD3), (0xA3, 0xA9, 0xB3)
+BRAND, CHIP_FILL = (0xFF, 0xB6, 0x27), (0x1E, 0x23, 0x2B)  # brand amber #FFB627, surfaceHigh
 
 BEZEL = (40, 139, 40 + 728, 139 + 362)  # 728 x 362, vertically centred
 SCREEN = (52, 151, 52 + 704, 151 + 338)  # the dash picture, 704 x 338 (0.88 of 800 x 384)
@@ -85,10 +85,10 @@ def right_column(canvas, fonts):
     draw.rounded_rectangle((COLUMN_X, 72, COLUMN_X + 111, 72 + 111), radius=25, outline=BEZEL_STROKE, width=1)
 
     title = font(fonts, "InterDisplay-Bold.otf", 56)
-    draw.text((COLUMN_X - 2, 260), "OpenCfMoto", font=title, fill=TEXT, anchor="ls")
-    draw.text((COLUMN_X - 2, 324), "for iOS", font=title, fill=BRAND, anchor="ls")
+    draw.text((COLUMN_X - 2, 260), "RoadTrip", font=title, fill=TEXT, anchor="ls")
+    draw.text((COLUMN_X - 2, 324), "for iPhone", font=title, fill=BRAND, anchor="ls")
 
-    lines = ["Navigation on CFMOTO MotoPlay", "dashes — from your iPhone"]
+    lines = ["Your own map and turn-by-turn", "on MotoPlay dashes (CFMOTO)"]
     size = 28
     while True:  # both lines must fit the column; shrink the type if they do not
         subtitle = font(fonts, "Inter-Medium.otf", size)
@@ -113,7 +113,8 @@ def right_column(canvas, fonts):
         x += width + gap
 
     footer = font(fonts, "Inter-Medium.otf", 20)
-    draw.text((COLUMN_X, 548), "Open source · AGPL-3.0 · Swift / SwiftUI", font=footer, fill=TEXT_DIM, anchor="ls")
+    draw.text((COLUMN_X, 548), "Open source · AGPL-3.0 · independent", font=footer, fill=TEXT_DIM, anchor="ls")
+    draw.text((COLUMN_X, 576), "Not affiliated with CFMOTO", font=footer, fill=TEXT_DIM, anchor="ls")
     widest = max(draw.textlength(s, font=subtitle) for s in lines)
     return max(x - gap, COLUMN_X + widest)  # right edge of the column's content, for the check below
 

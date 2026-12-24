@@ -22,7 +22,7 @@ la moto. Una **alternativa a CarPlay para motos**.
 [![Swift 5.9+ · SwiftUI](https://img.shields.io/badge/Swift-5.9%2B%20%C2%B7%20SwiftUI-F05138?logo=swift&logoColor=white)](https://www.swift.org)
 [![iOS port of OpenCfMoto (Android)](https://img.shields.io/badge/iOS%20port%20of-OpenCfMoto%20%28Android%29-2ea44f)](https://github.com/zanderp/open-cfmoto)
 
-<img src="docs/screenshots/readme/dash-map.png" width="400" alt="The RoadTrip map streamed from an iPhone to an 800×384 CFMOTO MotoPlay dash: OpenStreetMap night map, speed, clock and the Apple Music tile with the demo song's cover (demo route)"/>
+<img src="docs/screenshots/readme/dash-map.png" width="400" alt="The RoadTrip map streamed from an iPhone to an 800×384 CFMOTO MotoPlay dash in the Horizonte design: OpenStreetMap night map, clock and the Apple Music tile with the demo song's cover; the bike shows the speed (demo route)"/>
 <img src="docs/screenshots/readme/dash-apple-music.png" width="400" alt="The Apple Music sheet on the motorcycle dash: demo song, cover, progress and previous / pause / next buttons (demo song)"/>
 <br/>
 <img src="docs/screenshots/readme/phone-home.png" width="170" alt="RoadTrip home screen on the iPhone in demo mode"/>
@@ -90,7 +90,10 @@ usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift
 - **Mapa propio en el tablero**: el iPhone dibuja la pantalla del tablero (CoreGraphics), la
   codifica en H.264 (VideoToolbox) y la envía por el Wi-Fi de la moto. Teselas de OpenStreetMap,
   modo día/noche, ruta, cartel de giro con distancia, carriles, métricas (tiempo, llegada y
-  distancia restante) y límite de velocidad.
+  distancia restante) y límite de velocidad. En los tableros anchos (CFDL16), el diseño
+  **Horizonte**: una tarjeta de giro pequeña que crece a 300 m del giro (con «luego…» y una barra
+  que se vacía), la llegada en una línea abajo a la izquierda, la ruta ámbar y sin velocímetro propio
+  (la velocidad la da la moto); el diseño clásico sigue en Ajustes.
 - **Navegación**: búsqueda de lugares y direcciones, categorías cercanas (gasolina, café, comida,
   estacionamiento, hotel, cajero automático, hospital, mirador), rutas alternativas (Rápida /
   Divertida), circuito de ida y vuelta, evitar peajes o autopistas, seguimiento de pistas **GPX**,
@@ -419,7 +422,10 @@ the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
 - **Own map on the dash**: the iPhone draws the dash picture (CoreGraphics), encodes it as H.264
   (VideoToolbox) and sends it over the bike's Wi-Fi. OpenStreetMap tiles, day/night themes, the
   route, the maneuver card with distance and lanes, metrics (time, arrival and distance left) and
-  the speed limit.
+  the speed limit. On wide dashes (CFDL16), the **Horizonte** design: a small turn card that grows
+  300 m before the turn (with "then…" and a bar that empties), the arrival on one line bottom left,
+  an amber route and no speed gauge of ours (the bike shows the speed); the classic layout stays in
+  Settings.
 - **Navigation**: place and address search, nearby categories (fuel, cafe, food, parking, hotel,
   ATM, hospital, viewpoint), alternative routes (Fast / Fun), there-and-back circuits, avoid tolls
   or highways, **GPX** track following, rerouting, voice prompts in English or Spanish, favorites,

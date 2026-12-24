@@ -25,9 +25,11 @@ before posting.
   "Map © OpenStreetMap contributors" under it. It is what the app streamed to the simulated dash in
   the CI E2E run (the `music` scenario: OpenStreetMap tiles along the demo route, the demo song's
   cover, no tile ids or test labels).
-- Right: the app icon, "OpenCfMoto for iOS", a one-line pitch, the model chips
-  450MT · 800MT · 450SR · 675SR-R and "Open source · AGPL-3.0 · Swift / SwiftUI".
-- Colours are the app's own (`App/Sources/UI/Common/Theme.swift`); the type is Inter.
+- Right: the app icon, "RoadTrip for iPhone", a one-line pitch, the model chips
+  450MT · 800MT · 450SR · 675SR-R, "Open source · AGPL-3.0 · independent" and "Not affiliated with
+  CFMOTO" (the name of the bikes only says which dashes it works with).
+- Colours are the app's own Ámbar palette (`docs/identity.md`: amber `#FFB627` on `#0B0D10`); the
+  type is Inter.
 - Everything important stays 40 px inside the edges, so LinkedIn's 1.91:1 crop keeps it.
 - Keep it that way: no CFMOTO, Carbit or Apple logos, no photos of real bikes or plates, no map
   positions other than the demo route (public streets and parks), no snapshot-test placeholders
