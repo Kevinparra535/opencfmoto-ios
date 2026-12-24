@@ -588,7 +588,7 @@ public final class TileImageCache: @unchecked Sendable {
     private var template: String
     /// The provider's API key (Stadia Maps), added to the download URL only (`MapTileSource.authorizedTemplate`):
     /// never in the stored template, the disk folder or a log line.
-    private var apiKey = ""
+    private var keyStorage = ""
     /// `MapTileSource.allowsCorridorPrefetch(template:)`: false for the OSMF servers.
     private var prefetchAllowed: Bool
     private var sourceDirectory: URL
@@ -651,11 +651,11 @@ public final class TileImageCache: @unchecked Sendable {
     /// The tile provider's API key (Stadia Maps; ignored by other templates). Changing it keeps the folder and
     /// the tiles, and lets tiles refused for a missing key be asked again.
     public var apiKey: String {
-        get { lock.lock(); defer { lock.unlock() }; return apiKey }
+        get { lock.lock(); defer { lock.unlock() }; return keyStorage }
         set {
             lock.lock()
-            let changed = newValue != apiKey
-            apiKey = newValue
+            let changed = newValue != keyStorage
+            keyStorage = newValue
             if changed { retryNotBefore.removeAll(); networkPausedUntil = 0 }
             lock.unlock()
         }
@@ -1238,7 +1238,7 @@ public final class TileImageCache: @unchecked Sendable {
     }
 
     private func download(_ key: TileCacheKey, generation gen: UInt64) async {
-        let (tpl, dir, current) = lock.withLock { (MapTileSource.authorizedTemplate(template, apiKey: apiKey), sourceDirectory, generation) }
+        let (tpl, dir, current) = lock.withLock { (MapTileSource.authorizedTemplate(template, apiKey: keyStorage), sourceDirectory, generation) }
         guard current == gen else {
             // Queued for the previous tile source: never fetched from the new one (a corridor prefetched for
             // a custom server must not reach an OSMF one; the render loop asks again for what it still needs).
