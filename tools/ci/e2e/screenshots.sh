@@ -110,6 +110,8 @@ shoot es_deck_music_raw 8 "${DEMO[@]}" -uiScreen deckmusic -uiOrientation landsc
 # Riding to «Monserrate» with the demo sky: «Ruta» (the profile) and «Lugares» over it.
 shoot es_deck_ride_raw 14 "${DEMO[@]}" -uiScreen deckride -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_deck_places_raw 14 "${DEMO[@]}" -uiScreen deckplaces -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
+# A favourite picked on that ride: a stop on the way, or the new destination.
+shoot es_deck_stop_raw 20 "${DEMO[@]}" -uiScreen deckstop -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
 xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
 
 # The Simulator framebuffer stays portrait: the landscape-right interface is drawn rotated 90°

@@ -56,6 +56,7 @@ switch back, or when the app log has no `background → backgroundSoftware … (
 | `-uiScreen fuel\|refuel\|fuelpicker\|fueledit\|fuellevel\|fuelmoving\|routeverdict` | fuel MVP: the Garage detail scrolled to «Combustible», «Cargué gasolina» / the profile editor / «Corregir nivel» open over Home, «¿Cuál es tu moto?» open over Home (with `-demoFuel setup`), Home with the location preview on so the 45 km/h demo ride shows the fuel card's moving lock, the Map hub previewing a route to the demo favourite Monserrate with the fuel verdict line (keeps the demo GPS: the preview needs a position) |
 | `-uiScreen deck\|deckroute\|deckpreview\|deckmusic` | the landscape deck (docs/spec/deck.md) on «Mapa», on «Ruta» without a route (home + favourites), and answering a route preview to the demo favourite Monserrate; all three turn the location preview on (speed and cue in the left panel). Use with `-uiOrientation landscape`; the shots are rotated back like `dash_landscape` |
 | `-uiScreen deckride\|deckplaces` | the deck riding to Monserrate (preview, then Go) on «Ruta»: the full-width profile with the made-up sky of `-demoSeed` (DemoSky: a climb, rain ahead, the coldest air at the top, the warmest at the end); `deckplaces` opens «Lugares» over it |
+| `-uiScreen deckstop` | the same ride with the favourite «Parque Simón Bolívar» picked: the deck asks «Como parada» (through it, then on to Monserrate) or «Como destino»; the dash previews both routes, the stop as an amber ring |
 
 ## Scripts
 

@@ -213,14 +213,14 @@ struct RootView: View {
             Log.i("UI", "-uiScreen deckmusic")
             MainDeck.enter(model.ride)
             model.deck.select(.music)
-        case .deckRide, .deckPlaces:
-            await openDeckRide(places: screen == .deckPlaces)
+        case .deckRide, .deckPlaces, .deckStop:
+            await openDeckRide(places: screen == .deckPlaces, stop: screen == .deckStop)
         }
     }
 
     /// `-uiScreen deckride` / `deckplaces`: the deck riding to the demo favourite «Monserrate» on «Ruta» (the
     /// made-up sky of DemoSky), optionally with «Lugares» open over it.
-    private func openDeckRide(places: Bool) async {
+    private func openDeckRide(places: Bool, stop: Bool = false) async {
         let navigation = model.navigation
         guard let place = navigation.favorites.first(where: { $0.name == "Monserrate" }) ?? navigation.favorites.first else {
             Log.w("UI", "-uiScreen deckride: no favourite")
@@ -244,7 +244,14 @@ struct RootView: View {
         try? await Task.sleep(for: .seconds(1))
         model.deck.select(.route)
         if places { model.deck.perform(.places) }
-        Log.i("UI", places ? "-uiScreen deckplaces" : "-uiScreen deckride")
+        if stop, let park = navigation.favorites.first(where: { $0.name == "Parque Simón Bolívar" }) {
+            // Picked while riding: the deck asks stop or destination; the dash previews both routes (≤ 10 s).
+            navigation.previewStop(park)
+            for _ in 0 ..< 100 where navigation.snapshot.preview?.stop?.viaArrival == nil {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+        Log.i("UI", stop ? "-uiScreen deckstop" : places ? "-uiScreen deckplaces" : "-uiScreen deckride")
     }
 
     /// `-uiScreen deckpreview`: the deck answering a route preview to the demo favourite «Monserrate».
