@@ -110,11 +110,12 @@ Para encontrar el nivel de gasolina y el encendido, comparte **tres** resúmenes
    lleno y el indicador baja al menos una barra).
 3. **Después de tanquear**: una captura corta de 5 minutos justo al salir de la estación.
 
-Anota en el mensaje qué marcaba el indicador de la moto al empezar y al terminar cada captura (barras
-o %). Un campo que no cambia con el motor apagado, baja despacio en ruta (pocos cambios, rango `0…100`
-o `0…8`) y sube tras tanquear es el candidato. Con eso basta una línea en `BikeSignalMap.confirmed`
-para que la autonomía use el nivel de la moto. Si los tres resúmenes no muestran nombres de campos, el
-tablero no envía JSON con datos del vehículo (como en la 450NK sin T-Box del proyecto original).
+Con la moto estacionada, anota qué marcaba el indicador al empezar y al terminar cada captura
+(barras o %). Compara cambios repetibles con el tablero. Un rango amplio o un nombre parecido por sí
+solos pueden llevar a confundir dos lecturas. El JSON omite los valores y no permite reconstruir su
+dirección ni su escala. Valida ambas por separado antes de añadir algo a `BikeSignalMap.confirmed`.
+Si no aparecen nombres, solo sabemos que el detector no encontró campos exportables en los mensajes
+admitidos durante esa sesión. La conexión Wi-Fi a MotoPlay no prueba que el teléfono hable con el T-Box.
 
 ### Comparar dos sesiones
 
@@ -159,6 +160,49 @@ En la versión 3, los mismos mensajes guardan además hasta 48 nombres de campo 
 cuentan), con como mucho 96 nodos, profundidad seis, 32 claves por objeto y el primer elemento de cada
 lista contado una vez por mensaje. Un nombre debe empezar por letra, tener hasta 32 letras, cifras o
 guiones bajos, y no parecer un identificador (hexadecimal largo, seis cifras seguidas).
+
+### Bluetooth de la moto (prueba independiente)
+
+Esta prueba permite comprobar si el iPhone ve un anuncio Bluetooth LE de la moto y qué servicios ofrece al
+conectarse. El ensayo funciona sin internet y sin abrir CFMOTO RIDE. No requiere una cámara ni otra
+compra. Los avisos de Bluetooth del equipo de audio y las funciones de la cámara son independientes.
+
+1. Estaciona la moto. Termina y guarda la captura Wi-Fi si está activa. Con el contacto puesto,
+   abre **Registros ▸ Más (···) ▸ Telemetría local ▸ Bluetooth de la moto**. Elige **Motor apagado**.
+2. Toca **Buscar durante 15 segundos** y permite Bluetooth. Mantén la pantalla abierta. La lista
+   admite ocho dispositivos que anuncien un nombre del tipo `CFMOTO-…` o `CFMOTO-LE-…`. Los nombres
+   solo sirven para elegir. Comprueba cuál es tu equipo y cancela si tienes dudas.
+3. Elige tu dispositivo y confirma **Consultar servicios**. Si aparece «Solo anuncio Bluetooth»,
+   RoadTrip no intenta conectar. Si aparecen dos nombres de tu moto, prueba cada uno por separado.
+4. Guarda **Compartir resumen Bluetooth (JSON)** en **En mi iPhone** antes de salir o borrar. Usa
+   un nombre como `ble-apagado.json`. Si la búsqueda no dio resultados, también puedes guardar el
+   resumen. No hace falta enviar capturas de pantalla con el nombre del equipo.
+5. Si puedes hacer la prueba al aire libre con la moto estacionada, repite en **En ralentí** y
+   guarda `ble-ralenti.json`. Para comparar, conserva el mismo estado de MotoPlay en ambas pruebas.
+   Si luego quieres aislar el efecto de la proyección, repite con MotoPlay conectado y anótalo aparte.
+
+El ensayo se cancela al salir, al pasar a segundo plano o al activarse el bloqueo por movimiento.
+Hay un minuto para elegir y hasta 15 segundos para cada fase de conexión y consulta. Se revisan
+como máximo 24 servicios. La app cuenta características legibles y con avisos sin suscribirse ni
+enviar comandos de escritura. Si activas la lectura opcional, se consulta una sola vez el nivel de
+batería estándar del dispositivo (servicio `180F`, característica `2A19`, hasta 8 segundos).
+El porcentaje solo aparece en pantalla y no se usa como combustible ni como voltaje.
+
+| Resultado | Qué podemos concluir |
+|---|---|
+| Sin anuncio compatible | iOS no vio un nombre admitido en esa ventana. Puede haber Bluetooth clásico, otro nombre o un equipo que no se anuncia. |
+| Solo anuncio | Se recibió un anuncio sin confirmar que acepte conexión. |
+| Conexión incompleta | Revisa permisos, distancia y alimentación. Un error de entrada no equivale a cero servicios. |
+| Servicios visibles | Compara categorías y contadores. Una propiedad de lectura o de avisos no confirma RPM, marcha ni nivel de gasolina. |
+
+`roadtrip-ble.json` usa un formato propio. El comparador de MotoPlay solo acepta los resúmenes Wi-Fi.
+El informe omite identificadores, nombres, datos de anuncios y valores. Las categorías «Otro servicio»
+pueden agrupar servicios distintos. Para interpretar datos del fabricante haría falta un perfil documentado.
+
+La [guía de Insta360 para CFMOTO](https://onlinemanual.insta360.com/x5/en-us/operating-tutorials/connect/cfmoto)
+describe dos nombres para la X3 y confirmación por CFMOTO RIDE. Esa integración no acredita una API
+para iPhone. RoadTrip no simula una cámara. La lectura opcional sigue el
+[servicio de batería de Bluetooth SIG](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/BAS_v1.1/out/en/index-en.html).
 
 ## Apple Music en el tablero
 

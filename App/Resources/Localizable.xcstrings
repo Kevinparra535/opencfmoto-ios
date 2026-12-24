@@ -121,6 +121,16 @@
         }
       }
     },
+    "%lld entries · %lld readable · %lld with notifications": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld características · %lld de lectura · %lld con avisos"
+          }
+        }
+      }
+    },
     "%lld messages with a body": {
       "localizations": {
         "es": {
@@ -157,6 +167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld s · %lld mensajes · %lld grupos"
+          }
+        }
+      }
+    },
+    "%lld services beyond the limit": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld servicios superan el límite"
           }
         }
       }
@@ -547,6 +567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avanzado (opcional). Tu clave personal de OpenRouteService, si quieres usar una. Nunca se incluye en los archivos exportados."
+          }
+        }
+      }
+    },
+    "Advertisement only": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo anuncio Bluetooth"
           }
         }
       }
@@ -1111,6 +1141,16 @@
         }
       }
     },
+    "Battery service": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio de batería"
+          }
+        }
+      }
+    },
     "Behind you": {
       "localizations": {
         "es": {
@@ -1137,6 +1177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Moto"
+          }
+        }
+      }
+    },
+    "Bike Bluetooth": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth de la moto"
           }
         }
       }
@@ -1297,6 +1347,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pantalla negra que mantiene el tablero en vivo. Mantén presionado para salir."
+          }
+        }
+      }
+    },
+    "Bluetooth access denied. Check RoadTrip in iPhone Settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso a Bluetooth denegado. Revisa los permisos de RoadTrip en Ajustes del iPhone."
+          }
+        }
+      }
+    },
+    "Bluetooth changed during the test. Try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambió la conexión Bluetooth durante la prueba. Vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "Bluetooth device battery": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batería del dispositivo Bluetooth"
+          }
+        }
+      }
+    },
+    "Bluetooth result": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultado de Bluetooth"
+          }
+        }
+      }
+    },
+    "Bluetooth services checked. The connection is now closed.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consulta de servicios terminada. Se cerró la conexión Bluetooth."
+          }
+        }
+      }
+    },
+    "Bluetooth system service": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio del sistema Bluetooth"
           }
         }
       }
@@ -1571,6 +1681,26 @@
         }
       }
     },
+    "Check services": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar servicios"
+          }
+        }
+      }
+    },
+    "Check the name against the dash. A matching name alone cannot verify a device.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba el nombre en tu tablero. El nombre por sí solo no garantiza que sea tu moto."
+          }
+        }
+      }
+    },
     "Check this value": {
       "localizations": {
         "es": {
@@ -1597,6 +1727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revisa el indicador de la moto: puede que hayas rodado sin la app"
+          }
+        }
+      }
+    },
+    "Checking Bluetooth services…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultando servicios de Bluetooth…"
           }
         }
       }
@@ -1651,6 +1791,26 @@
         }
       }
     },
+    "Choose a device": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir dispositivo"
+          }
+        }
+      }
+    },
+    "Choose only your own bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige solo tu moto"
+          }
+        }
+      }
+    },
     "Choose the model": {
       "localizations": {
         "es": {
@@ -1697,6 +1857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Borrar"
+          }
+        }
+      }
+    },
+    "Clear Bluetooth test": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar prueba Bluetooth"
           }
         }
       }
@@ -1891,12 +2061,42 @@
         }
       }
     },
+    "Connected. No services were visible to RoadTrip.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se estableció la conexión. RoadTrip no encontró servicios visibles."
+          }
+        }
+      }
+    },
+    "Connected. Some service details are missing.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se estableció la conexión. Faltan detalles de algunos servicios."
+          }
+        }
+      }
+    },
     "Connecting to bike Wi-Fi…": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Conectándose al Wi-Fi de la moto..."
+          }
+        }
+      }
+    },
+    "Connecting to the selected device…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectando al dispositivo elegido…"
           }
         }
       }
@@ -2321,12 +2521,32 @@
         }
       }
     },
+    "Details unavailable": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles no disponibles"
+          }
+        }
+      }
+    },
     "Detect from the bike (recommended)": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Detectar desde la moto (recomendado)"
+          }
+        }
+      }
+    },
+    "Device information": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Información del dispositivo"
           }
         }
       }
@@ -2687,6 +2907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ingresado a mano"
+          }
+        }
+      }
+    },
+    "Environmental sensing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensores ambientales"
           }
         }
       }
@@ -3851,6 +4081,16 @@
         }
       }
     },
+    "Is this your bike?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Esta es tu moto?"
+          }
+        }
+      }
+    },
     "It isn't a refuel: it doesn't count toward the measured economy.": {
       "localizations": {
         "es": {
@@ -4201,6 +4441,16 @@
         }
       }
     },
+    "Local Bluetooth test": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba local de Bluetooth"
+          }
+        }
+      }
+    },
     "Local Network": {
       "localizations": {
         "es": {
@@ -4397,6 +4647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscando estaciones en la ruta"
+          }
+        }
+      }
+    },
+    "Looking for your CFMOTO…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando tu CFMOTO…"
           }
         }
       }
@@ -5201,6 +5461,16 @@
         }
       }
     },
+    "No matching announcement. Check the dash and try again. A silent device can still support other connections.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No apareció ningún anuncio compatible. Revisa el tablero y vuelve a intentarlo. La moto podría admitir otros tipos de conexión."
+          }
+        }
+      }
+    },
     "No messages received. Check the MotoPlay connection and try again.": {
       "localizations": {
         "es": {
@@ -5357,6 +5627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay viajes"
+          }
+        }
+      }
+    },
+    "No usable standard battery reading.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se obtuvo una lectura estándar válida de la batería."
           }
         }
       }
@@ -5891,6 +6171,16 @@
         }
       }
     },
+    "Optional. A standard Bluetooth battery percentage belongs to the device. It does not measure tank level or bike voltage.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura opcional indica la carga del dispositivo Bluetooth en porcentaje. No mide el combustible ni el voltaje de la moto."
+          }
+        }
+      }
+    },
     "Options": {
       "localizations": {
         "es": {
@@ -5927,6 +6217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otra ruta"
+          }
+        }
+      }
+    },
+    "Other service": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro servicio"
           }
         }
       }
@@ -6007,6 +6307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estacionar aquí"
+          }
+        }
+      }
+    },
+    "Park the bike and turn on the dash. Keep this screen open. Only Bluetooth LE devices advertising a CFMOTO name appear here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estaciona la moto y enciende el tablero. Mantén esta pantalla abierta. Aquí solo aparecen dispositivos Bluetooth LE que anuncian un nombre de CFMOTO."
           }
         }
       }
@@ -6631,12 +6941,42 @@
         }
       }
     },
+    "Read device battery level": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer la batería del dispositivo"
+          }
+        }
+      }
+    },
     "Read the gauge — this corrects the range, it is not a refuel.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Mira el indicador: esto corrige la autonomía, no es una carga."
+          }
+        }
+      }
+    },
+    "Readable entries and notifications describe capabilities. They do not confirm any engine data.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las opciones de lectura y aviso indican qué permite el dispositivo. No confirman que envíe datos del motor."
+          }
+        }
+      }
+    },
+    "Reading the device battery…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo la batería del dispositivo…"
           }
         }
       }
@@ -7431,6 +7771,16 @@
         }
       }
     },
+    "Save before leaving. This JSON omits device names, identifiers and readings. Share it separately from your Wi-Fi capture.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda el resumen antes de salir. El JSON omite nombres de dispositivos, identificadores y lecturas. Compártelo por separado de la captura Wi-Fi."
+          }
+        }
+      }
+    },
     "Save key": {
       "localizations": {
         "es": {
@@ -7681,6 +8031,16 @@
         }
       }
     },
+    "Search for 15 seconds": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar durante 15 segundos"
+          }
+        }
+      }
+    },
     "Search for a place or tap a category": {
       "localizations": {
         "es": {
@@ -7877,6 +8237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compartir"
+          }
+        }
+      }
+    },
+    "Share Bluetooth summary (JSON)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir resumen Bluetooth (JSON)"
           }
         }
       }
@@ -8741,6 +9111,16 @@
         }
       }
     },
+    "The connection or service check failed.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló la conexión o la consulta de servicios."
+          }
+        }
+      }
+    },
     "The dash can't control the iPhone: touches and handlebar buttons don't reach mirrored apps.": {
       "localizations": {
         "es": {
@@ -8827,6 +9207,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las versiones usan detectores distintos. Los campos nuevos pueden deberse a una mejor detección."
+          }
+        }
+      }
+    },
+    "The device appeared without a connection offer.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo se anunció sin ofrecer conexión."
+          }
+        }
+      }
+    },
+    "The device disconnected during the test.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo se desconectó durante la prueba."
           }
         }
       }
@@ -8941,6 +9341,16 @@
         }
       }
     },
+    "The test timed out. Keep the bike nearby and try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se agotó el tiempo. Acerca el iPhone a la moto y vuelve a intentarlo."
+          }
+        }
+      }
+    },
     "The turn card, the time · arrival · distance card and the speed bubble of earlier versions.": {
       "localizations": {
         "es": {
@@ -9007,6 +9417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta versión no puede conectarse sola a redes Wi-Fi. Al conectar, RoadTrip muestra el nombre y la contraseña del Wi-Fi de la moto para que te conectes en Ajustes ▸ Wi-Fi."
+          }
+        }
+      }
+    },
+    "This device does not support Bluetooth LE.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo no admite Bluetooth LE."
           }
         }
       }
@@ -9381,6 +9801,16 @@
         }
       }
     },
+    "Turn on Bluetooth and repeat the test.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa Bluetooth y repite la prueba."
+          }
+        }
+      }
+    },
     "Turn on Disable touchscreen if handlebar buttons do nothing: the dash UI then runs in focus/knob mode. Force touchscreen is for a touch panel on a focus/knob profile (e.g. 1000 MT-X; unlock the bike's own touch lock if needed). Video, fit and touch settings apply on the next connect — Stop first if you're already projecting.": {
       "localizations": {
         "es": {
@@ -9697,6 +10127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Botones de volumen ▲/▼ (experimental)"
+          }
+        }
+      }
+    },
+    "Waiting for Bluetooth…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando Bluetooth…"
           }
         }
       }
@@ -10087,6 +10527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Puedes cerrar esta pantalla. La captura se detiene al cumplirse el tiempo o al terminar la sesión. Guarda el resumen antes de borrarlo o cerrar la app."
+          }
+        }
+      }
+    },
+    "You choose which device to check. No changes are made to the bike. The test works without MotoPlay or internet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tú eliges el dispositivo. La prueba funciona sin MotoPlay ni internet y no cambia los ajustes de la moto."
           }
         }
       }

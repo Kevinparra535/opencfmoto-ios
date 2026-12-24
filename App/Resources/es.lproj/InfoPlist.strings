@@ -13,3 +13,6 @@
 
 /* Media & Apple Music alert: the Music app's song, cover and controls on the dash (Settings toggle). */
 "NSAppleMusicUsageDescription" = "RoadTrip muestra en el tablero de tu moto la canción que suena en la app Música (título, artista y portada) y te deja reproducirla, pausarla y saltarla desde allí. No recopila ni comparte tus datos de música.";
+
+/* Optional Bluetooth lab, requested only on Start. */
+"NSBluetoothAlwaysUsageDescription" = "RoadTrip usa Bluetooth cuando inicias una prueba local para encontrar tu CFMOTO, consultar los servicios del dispositivo que elijas y, si lo pides, leer su nivel de batería.";

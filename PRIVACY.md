@@ -2,7 +2,7 @@
 
 *Español primero · [English below](#english)*
 
-Última actualización: 23 de diciembre de 2026. Esta página describe lo que hace la app de iPhone
+Última actualización: 24 de diciembre de 2026. Esta página describe lo que hace la app de iPhone
 **RoadTrip** (antes OpenCfMoto para iOS) según el código de este repositorio: la beta pública de TestFlight, la versión
 para sideload de [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), las copias de
 TestFlight que cada persona compila para sí y las que se compilan con Xcode.
@@ -81,6 +81,8 @@ borrar la app; lo demás se borra con la app.
   los límites de velocidad y los viajes. Con el iPhone bloqueado la app la sigue usando solo mientras
   está conectada al tablero, graba un viaje o navega; iOS muestra entonces el indicador azul de
   ubicación. La app nunca pide «Siempre».
+- La app pide **Bluetooth** al iniciar la prueba opcional de Bluetooth de la moto para localizar el
+  dispositivo que elijas y consultar sus servicios.
 - **Red local**: encontrar el tablero en el Wi-Fi de la moto y enviarle el mapa.
 - **Multimedia y Apple Music** (solo si activas Apple Music en el tablero, en Ajustes): leer la canción
   que suena en la app Música (título, artista y portada) y controlarla desde el tablero. Las canciones no
@@ -123,18 +125,17 @@ imagen de la pantalla solo mientras dura la transmisión que tú inicias (la ext
 iOS muestra el indicador rojo. La app la envía al tablero por el Wi-Fi de la moto: no se guarda (salvo
 que actives la grabación) ni sale a internet.
 
-Fuera de estos servicios y del tablero, la app no se conecta a nada: ni a GitHub ni a ningún servidor
-nuestro. La autonomía estimada («Combustible») no añade ningún servicio: se calcula en el iPhone. La letra
-de una canción en el deck se lee de la propia canción en tu iPhone (solo las que la traen): no se busca en
-internet. Los
-enlaces de la pantalla Acerca de, y los de la fuente de cada dato del catálogo de combustible («Dato
+Las conexiones se limitan a estos servicios, al tablero y, durante la prueba opcional de Bluetooth,
+al equipo que elijas. RoadTrip no se conecta a GitHub ni a servidores propios. La autonomía estimada
+(«Combustible») se calcula en el iPhone. La letra de una canción en el deck se lee de la propia
+canción en tu iPhone si está disponible. Los enlaces de la pantalla Acerca de, y los de la fuente de cada dato del catálogo de combustible («Dato
 oficial» / «Dato publicado»), se abren en Safari solo si los tocas.
 
 ## Telemetría local de la moto (experimental)
 
 En las versiones que incluyen **Registros ▸ Más ▸ Telemetría local**, tú inicias cada captura.
 Durante 5, 30 o 120 minutos se cuentan los mensajes que ya recibe la app del tablero por
-Wi-Fi y se buscan posibles lecturas numéricas. El laboratorio no se conecta a servidores ni envía
+Wi-Fi y se buscan posibles lecturas numéricas. La captura Wi-Fi no se conecta a servidores ni envía
 solicitudes a la moto. Los resultados y la última muestra por campo quedan en memoria hasta que
 borres la captura o termine el proceso de la app.
 
@@ -144,6 +145,20 @@ que elijas para la prueba. El comparador lee los dos resúmenes que elijas en el
 ni añadirlos al historial. El JSON excluye los valores de las lecturas, los mensajes originales,
 la ubicación y los identificadores de la moto, incluso si activaste «Incluir secretos en registros
 compartidos». Los registros generales se comparten por separado.
+
+### Prueba opcional de Bluetooth
+
+En **Telemetría local ▸ Bluetooth de la moto** puedes buscar dispositivos Bluetooth LE que anuncien
+un nombre de CFMOTO. RoadTrip usa el nombre y el identificador temporalmente para que elijas el
+equipo. Al confirmar, consulta sus servicios y las propiedades de sus características. Si lo pides,
+también lee una vez el porcentaje de batería estándar del dispositivo. La conexión se cierra al
+terminar. La prueba solo funciona en primer plano y no requiere internet.
+
+Los resultados permanecen en memoria hasta borrar la prueba o salir de la pantalla. El JSON de
+Bluetooth solo sale si decides compartirlo. Incluye la condición elegida, el resultado, el tipo de
+nombre, las categorías de servicios, recuentos y el estado de la lectura opcional. Omite nombres,
+identificadores, contenido de anuncios, ubicación y valores. La prueba no añade estos datos al
+historial de viajes ni a los registros generales.
 
 ## Registros e informes de problemas
 
@@ -204,7 +219,7 @@ en el historial del repositorio.
 
 ## English
 
-Last updated: December 23, 2026. This page describes what the **RoadTrip** (formerly OpenCfMoto for iOS) iPhone app does,
+Last updated: December 24, 2026. This page describes what the **RoadTrip** (formerly OpenCfMoto for iOS) iPhone app does,
 according to the code in this repository: the public TestFlight beta, the sideload build from
 [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), the TestFlight copies each person
 builds for themselves, and builds made with Xcode.
@@ -278,6 +293,8 @@ everything else is deleted with the app.
 - **Location** ("While Using the App", precise): the map, turn-by-turn guidance, speed, speed limits and
   trips. With the iPhone locked the app keeps using it only while it is connected to the dash, recording a
   trip or navigating; iOS then shows the blue location indicator. The app never asks for "Always".
+- The app asks for **Bluetooth** when you start the optional bike Bluetooth test to find the device
+  you choose and check its services.
 - **Local Network**: find the dash on the bike's Wi-Fi and send it the map.
 - **Media & Apple Music** (only if you turn on Apple Music on the dash in Settings): read the song the
   Music app plays (title, artist and cover) and control it from the dash. Songs do not appear in the
@@ -318,17 +335,16 @@ image only while the broadcast you start lasts (the extension does not use the s
 indicator. The app sends it to the dash over the bike's Wi-Fi: it is not saved (unless you turn on the
 recording) and never goes to the internet.
 
-Apart from these services and the dash, the app connects to nothing: not to GitHub, not to any server of
-ours. The estimated fuel range ("Fuel & range") adds no service: it is worked out on the iPhone. A song's
-lyrics on the deck are read from the song itself on your iPhone (only songs that carry them): they are
-never looked up online. The
-links on the About screen, and the source links of the fuel catalog figures ("Official figure" /
+Connections are limited to these services, the dash and the device you choose during the optional
+Bluetooth test. RoadTrip never connects to GitHub or to a server of ours. The app calculates
+the estimated fuel range ("Fuel & range") on the iPhone. The deck reads lyrics from the song
+itself on your iPhone when available. The links on the About screen, and the source links of the fuel catalog figures ("Official figure" /
 "Published figure"), open in Safari only if you tap them.
 
 ### Local bike telemetry (experimental)
 
 On builds with **Logs ▸ More ▸ Local telemetry**, you choose 5, 30 or 120 minutes and start each capture.
-The lab counts the messages the app already receives from the dash over Wi-Fi and looks for possible
+The Wi-Fi capture counts the messages the app already receives from the dash over Wi-Fi and looks for possible
 numeric readings. It never contacts servers or sends requests to the bike. Results and the last sample
 for each field stay in memory until you clear the capture or the app process exits.
 
@@ -345,6 +361,19 @@ even if you enabled "Include secrets in shared logs". Ordinary logs are shared s
 If a dash is ever confirmed to send its fuel level (see the test guide), the app reads that one field live
 to show the range; it stays on the iPhone like the rest of the fuel data, and the logs only say "bike level:
 60s %".
+
+### Optional Bluetooth test
+
+In **Local telemetry ▸ Bike Bluetooth**, you can look for Bluetooth LE devices advertising a CFMOTO
+name. RoadTrip temporarily uses the name and identifier so you can select your device. Once you
+confirm, it checks services and characteristic properties. At your request it can also read the
+device’s standard battery percentage once. The connection closes when the check ends. The test
+runs in the foreground and works offline.
+
+Results stay in memory until you clear the test or leave the screen. Only you can share the
+separate Bluetooth JSON. It contains the selected condition, outcome, name category, service
+categories, counts and optional read status. It omits names, identifiers, advertisement contents,
+location and values. The test adds nothing to trip history or general logs.
 
 ### Logs and problem reports
 

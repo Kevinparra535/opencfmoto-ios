@@ -39,6 +39,12 @@ struct LocalTelemetryScreen: View {
                     controls
                     if !report.isRecording {
                         NavigationLink {
+                            BikeBluetoothScreen()
+                        } label: {
+                            Label("Bike Bluetooth", systemImage: "antenna.radiowaves.left.and.right")
+                        }
+                        .buttonStyle(TonalButtonStyle())
+                        NavigationLink {
                             TelemetryComparisonScreen(capture: report.frameCount > 0 ? report : nil)
                         } label: {
                             Label("Compare captures", systemImage: "arrow.left.arrow.right")

@@ -13,3 +13,6 @@
 
 /* Media & Apple Music alert: the Music app's song, cover and controls on the dash (Settings toggle). */
 "NSAppleMusicUsageDescription" = "RoadTrip shows the song playing in the Music app (title, artist and cover) on your bike's dash and lets you play, pause and skip it from there. It doesn't collect or share your music data.";
+
+/* Optional Bluetooth lab, requested only on Start. */
+"NSBluetoothAlwaysUsageDescription" = "RoadTrip uses Bluetooth when you start a local test to find your CFMOTO, check the selected device’s services and optionally read the device’s battery level.";
