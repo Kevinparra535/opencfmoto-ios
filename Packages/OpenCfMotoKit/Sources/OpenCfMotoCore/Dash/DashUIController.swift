@@ -127,6 +127,8 @@ public final class DashUIController: @unchecked Sendable {
     private var toast: (text: String, until: TimeInterval)?
     private var lastTouchAt: TimeInterval?
     private var lastKeyAt: TimeInterval?
+    /// When the deck's profile last came over the map (nil: the map shows).
+    private var profileShownAt: TimeInterval?
     /// Last handlebar press, or end of a touch: the map's buttons show for `deckHidesMapButtonsAfter` from here.
     private var mapButtonsShownAt: TimeInterval?
     private var savedCamera: (follow: Bool, headingUp: Bool, speedZoom: Bool)?
@@ -382,7 +384,15 @@ public final class DashUIController: @unchecked Sendable {
     public func isAnimating(now: TimeInterval) -> Bool {
         lock.lock(); defer { lock.unlock() }
         advance(now)
-        return ease != nil || (model.eco.map { DashEcoDraw.isAnimating($0, now: now) } ?? false)
+        return ease != nil || (model.eco.map { DashEcoDraw.isAnimating($0, now: now) } ?? false) || profileVisible(now: now)
+    }
+
+    /// The deck's profile covers the picture (DashPerfil): asked from the deck, while the map shows no buttons (a
+    /// handlebar press brings the map and its buttons back for `deckHidesMapButtonsAfter`), with no sheet, route
+    /// preview, arrival card or hold picture. Its pulse, drops and thread keep it animating.
+    private func profileVisible(now: TimeInterval) -> Bool {
+        guard let eco = model.eco, eco.profile != nil, eco.deckLinked else { return false }
+        return sheet == .none && !model.inPreview && !model.showsArrival && model.holdMessage == nil && mapButtonsHidden(now: now)
     }
 
     // MARK: - Geometry helpers
@@ -1318,8 +1328,16 @@ public final class DashUIController: @unchecked Sendable {
             if sheet != .none { shown.rain = nil; shown.profile = nil; shown.songCardAt = nil }
             var drawn = model
             drawn.music = shownMusic
+            // The profile rises in each time it comes back over the map.
+            if profileVisible(now: now) {
+                if profileShownAt == nil { profileShownAt = now }
+            } else {
+                profileShownAt = nil
+            }
             cmds += DashEcoDraw.commands(shown, model: drawn, c: c, avoid: sc.ecoAvoid, fabs: sc.fabs, topY: sc.topChromeBottom,
-                                         now: now)
+                                         now: now, profileSince: profileShownAt)
+        } else {
+            profileShownAt = nil
         }
         // Focus ring (P0, D09): outline only, never a fill over the control; circular for round controls. The
         // music tile's outset ring (fix F3) became the rule for every control: 0…5 dp outside it, black with a

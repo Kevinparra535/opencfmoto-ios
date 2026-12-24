@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The deck ⇄ dash ecosystem on the dash (DashEco): nothing without it; the thread only while the deck is up and its
 // spark only for 420 ms; the rain card, its fold into a chip and the wet stretch drawn blue on the route; the song
-// card's 4 s; the profile's big numbers; the short animations are the only moving parts; the number formats.
+// card's 4 s; the profile (DashPerfil) over a quiet map, its rise and its 20-fps loops; the short animations are the only moving parts; the number formats.
 import Foundation
 import XCTest
 @testable import OpenCfMotoCore
@@ -127,28 +127,110 @@ final class DashEcoTests: XCTestCase {
         XCTAssertEqual(list(m, now: 104.5).commands, plain.commands, "gone after 4 s")
     }
 
-    // MARK: The profile
+    // MARK: The profile (DashPerfil)
 
-    func testTheProfileShowsBigNumbersOverTheStrip() {
-        var m = es
+    private var profile: DashEco.Profile {
         let points = (0 ... 20).map {
             DashEco.ProfilePoint(fraction: Double($0) / 20, elevationM: 2_600 + Double($0 % 7) * 60, tempC: 18 - Double($0) / 2,
                                  wet: (8 ... 10).contains($0))
         }
-        m.eco = DashEco(profile: DashEco.Profile(altitudeM: 2_640, tempNowC: 14, coldC: 7, coldInMin: 36, points: points,
-                                                 doneFraction: 0.3))
-        let l = list(m, now: 100)
-        let t = texts(l)
-        XCTAssertTrue(t.contains("ALTITUD"))
-        XCTAssertTrue(t.contains("2.640"))
-        XCTAssertTrue(t.contains("14°"))
-        XCTAssertTrue(t.contains("FRÍO EN 36 MIN"))
-        XCTAssertTrue(t.contains("7°"))
+        return DashEco.Profile(altitudeM: 2_640, tempNowC: 14, coldC: 7, coldInMin: 36, points: points, doneFraction: 0.3,
+                               rain: 0.4 ... 0.5, cold: DashEco.Mark(fraction: 0.7, tempC: 7),
+                               warm: DashEco.Mark(fraction: 0.95, tempC: 24), codeNow: 3)
+    }
+
+    /// The deck's own rules: the map's buttons hide after 8 s without a press (and from the start).
+    private func deckList(_ m: DashModel, at times: [TimeInterval], setup: (DashUIController) -> Void = { _ in })
+        -> [DashDisplayList] {
+        let ui = DashUIController()
+        ui.update(m)
+        setup(ui)
+        return times.map { ui.displayList(now: $0) }
+    }
+
+    private func isFullBlack(_ cmd: DashDrawCommand, _ canvas: DashSize) -> Bool {
+        if case let .fill(path, color, _) = cmd { return color == .black && path == DashPath.rect(DashRect(x: 0, y: 0,
+                                                                                                         width: canvas.width,
+                                                                                                         height: canvas.height)) }
+        return false
+    }
+
+    func testTheProfileCoversTheMapWithTheBigNumbers() {
+        var m = es
+        m.eco = DashEco(deckLinked: true, profile: profile)
+        let shown = deckList(m, at: [100, 101])[1]
+        XCTAssertTrue(shown.commands.contains { isFullBlack($0, m.canvas) }, "the whole picture")
+        let t = texts(shown)
+        for s in ["ALTITUD", "2.640", "m", "AHORA", "14°", "FRÍO ADELANTE", "7°", "36 min", "350", "Strada Republicii", "50"] {
+            XCTAssertTrue(t.contains(s), "missing \(s) in \(t)")
+        }
+        XCTAssertTrue(t.contains("24°"), "the warm pill")
+        // The numbers are 64 dp on the 800 × 384 dash, the turn distance 34.
+        let sizes = shown.commands.compactMap { cmd -> (String, Double)? in
+            if case let .text(s, _, st) = cmd { return (s, st.font.size) } else { return nil }
+        }
+        XCTAssertTrue(sizes.contains { $0 == ("2.640", 64) })
+        XCTAssertTrue(sizes.contains { $0 == ("350", 34) })
+        // Imperial, English.
         m.preferences.units = .imperial
         m.language = .en
-        let us = texts(list(m, now: 100))
+        let us = texts(deckList(m, at: [100, 101])[1])
         XCTAssertTrue(us.contains("8,661"), "\(us)")
+        XCTAssertTrue(us.contains("ft"))
         XCTAssertTrue(us.contains("57°"))
+        XCTAssertTrue(us.contains("COLD AHEAD"))
+    }
+
+    func testTheProfileNeedsTheDeckAndAQuietMap() {
+        var m = es
+        m.eco = DashEco(deckLinked: false, profile: profile)
+        XCTAssertFalse(texts(deckList(m, at: [101])[0]).contains("ALTITUD"), "no deck: the map")
+        m.eco = DashEco(deckLinked: true, profile: profile)
+        // A handlebar press brings the map and its buttons back for 8 s; then the profile rises in again.
+        let ui = DashUIController()
+        ui.update(m)
+        XCTAssertTrue(texts(ui.displayList(now: 100)).contains("ALTITUD"))
+        XCTAssertTrue(ui.isAnimating(now: 100.5), "the pulse, the drops, the thread")
+        _ = ui.handle(.key(.right), now: 101)
+        let map = ui.displayList(now: 102)
+        XCTAssertFalse(texts(map).contains("ALTITUD"))
+        XCTAssertTrue(map.hitRegions.contains { $0.id == "fab.recenter" })
+        XCTAssertFalse(ui.isAnimating(now: 105))
+        let back = ui.displayList(now: 109.1)
+        XCTAssertTrue(texts(back).contains("ALTITUD"))
+        func valueAlpha(_ l: DashDisplayList) -> Double? {
+            l.commands.lazy.compactMap { if case let .text("2.640", _, st) = $0 { return st.color.alpha } else { return nil } }.first
+        }
+        XCTAssertEqual(valueAlpha(back) ?? 1, 0, accuracy: 0.01, "it rises in from transparent")
+        XCTAssertLessThan(valueAlpha(ui.displayList(now: 109.3)) ?? 1, 0.99)
+        XCTAssertEqual(valueAlpha(ui.displayList(now: 109.7)) ?? 0, 1, accuracy: 0.001)
+        // A preview or the arrival card shows instead.
+        var preview = m
+        preview.nav.preview = DashFixtures.preview().nav.preview
+        XCTAssertFalse(texts(deckList(preview, at: [101])[0]).contains("ALTITUD"))
+    }
+
+    func testTheProfileLoopsStepAt20FramesASecond() {
+        var m = es
+        m.eco = DashEco(deckLinked: true, profile: profile)
+        let l = deckList(m, at: [100, 101.0, 101.04, 101.06])
+        XCTAssertEqual(l[1], l[2], "same 1/20 s step: the same picture")
+        XCTAssertNotEqual(l[2], l[3], "the next step moves")
+    }
+
+    func testTheProfileThreadBreathesInTwoHalves() {
+        var m = es
+        m.eco = DashEco(deckLinked: true, profile: profile)
+        let ambers: (DashDisplayList) -> [Double] = { l in
+            l.commands.compactMap { cmd -> Double? in
+                if case let .fill(_, color, _) = cmd, color.argb & 0xFF_FFFF == 0xFFB627 { return color.alpha }
+                return nil
+            }
+        }
+        let l = deckList(m, at: [100, 102, 104])
+        XCTAssertEqual(ambers(l[1]).count, 28, "two halves of 14 steps")
+        XCTAssertGreaterThan(ambers(l[1]).max() ?? 0, (ambers(l[2]).max() ?? 0) + 0.3, "2 s: full breath; 4 s: back to 25 %")
+        XCTAssertEqual(strokes(l[1], color: DashColor(rgb: 0xFFB627, alpha: 0.45)), 0, "no still line under the halves")
     }
 
     // MARK: Formats

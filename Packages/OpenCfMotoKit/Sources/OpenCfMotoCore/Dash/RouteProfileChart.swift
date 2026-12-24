@@ -61,36 +61,79 @@ public enum RouteProfileChart {
         public var timesY: Double?
     }
 
+    /// How the chart is drawn: the deck's («Deck · Ruta viva»: the top row, the dashed levels, the time axis) or the
+    /// dash's («Moto · Perfil de la ruta», 800 × 120 under the numbers: no top row, bigger pills, the line from 24 dp in).
+    public struct Style: Sendable, Equatable {
+        /// Height of the row over the plot («Tú», the rain chip); 0 = none.
+        var topRow: Double
+        /// The line starts and ends this far inside the chart.
+        var sideInset: Double
+        /// The highest point of the line, under the plot's top.
+        var curveTop: Double
+        /// The lowest point of the line, from the chart's top (nil: 28 units, at most 22 %, over the plot's bottom).
+        var curveBottom: Double?
+        /// The plot (and the area under the line) ends here, from the chart's top (nil: over the time axis).
+        var plotHeight: Double?
+        /// The wet band starts this far under the chart's top.
+        var bandTop: Double
+        var tempPillH: Double, tempPillMinW: Double, tempPillPad: Double
+        /// A temperature pill beside its point: the gap, and how far above centred it sits.
+        var sideGap: Double, sideRaise: Double
+        /// «Tú», the rain chip and the dashed levels.
+        var labels: Bool
+
+        public static let deck = Style(topRow: 30, sideInset: 8, curveTop: 6, curveBottom: nil, plotHeight: nil, bandTop: 6,
+                                       tempPillH: 26, tempPillMinW: 46, tempPillPad: 22, sideGap: 8, sideRaise: 6, labels: true)
+        /// DashPerfil: the line between y 15 and 86 of 120, the area down to 104, pills 28 high.
+        public static let dash = Style(topRow: 0, sideInset: 24, curveTop: 15, curveBottom: 86, plotHeight: 104, bandTop: 0,
+                                       tempPillH: 28, tempPillMinW: 50, tempPillPad: 24, sideGap: 10, sideRaise: 0, labels: false)
+    }
+
     /// Metrics of the design, in units.
-    static let topRow = 30.0, pillH = 24.0, tempPillH = 26.0, axisH = 14.0, sideInset = 8.0
+    static let pillH = 24.0, axisH = 14.0
 
     /// - Parameters:
     ///   - unit: 1 for the design's size (pt); the dash passes `c.dp(1)`.
     ///   - showTimes: the time axis under the plot (the deck; the dash leaves it out).
+    ///   - riderMinX: the rider is never left of this x (the dash's own media pill covers the chart's left part): the
+    ///     road ahead keeps one scale from the rider to the end, the part behind is squeezed to fit when it must.
     ///   - textWidth: the width of a pill's / label's text (`small` = the time axis and the grid labels).
-    public static func layout(_ p: DashEco.Profile, in r: DashRect, unit u: Double, showTimes: Bool, imperial: Bool,
+    public static func layout(_ p: DashEco.Profile, in r: DashRect, unit u: Double, style: Style = .deck, showTimes: Bool,
+                              imperial: Bool, riderMinX: Double? = nil,
                               you: String, clock: (Date) -> String, temperature: (Double) -> String,
                               altitude: (Double) -> String, textWidth: (String, _ small: Bool) -> Double) -> Layout? {
         guard p.points.count >= 2, r.width > 60 * u, r.height > 60 * u else { return nil }
-        let plot = DashRect(x: r.minX, y: r.minY + topRow * u, width: r.width,
-                            height: r.height - topRow * u - (showTimes ? axisH * u : 0))
+        let plotH = style.plotHeight.map { $0 * u } ?? (r.height - style.topRow * u - (showTimes ? axisH * u : 0))
+        let plot = DashRect(x: r.minX, y: r.minY + style.topRow * u, width: r.width, height: plotH)
         guard plot.height > 30 * u else { return nil }
-        let x0 = plot.minX + sideInset * u, x1 = plot.maxX - sideInset * u
-        func x(_ f: Double) -> Double { x0 + (x1 - x0) * max(0, min(1, f)) }
+        let x0 = plot.minX + style.sideInset * u, x1 = plot.maxX - style.sideInset * u
+        let done = max(0, min(1, p.doneFraction))
+        // Along the route → x: one scale, unless the rider would sit left of `riderMinX`: then the rider sits there, the
+        // road ahead fills the rest, and the part behind keeps that scale (or is squeezed into what is left of it).
+        let linearDone = x0 + (x1 - x0) * done
+        let anchor = riderMinX.flatMap { a in a > x0 && a < x1 - 40 * u && linearDone < a && done < 1 ? a : nil }
+        let ahead = anchor.map { (x1 - $0) / (1 - done) } ?? (x1 - x0)
+        let squeezed = anchor.map { done * ahead > $0 - x0 } ?? false
+        func x(_ f: Double) -> Double {
+            let f = max(0, min(1, f))
+            guard let a = anchor else { return x0 + (x1 - x0) * f }
+            if f >= done || !squeezed { return a + (f - done) * ahead }
+            return x0 + (a - x0) * f / done
+        }
 
         // Smooth: average into bins about 10 units wide, then a Catmull-Rom spline through the bin centres.
         let nodes = bins(p.points, count: max(12, min(90, Int((x1 - x0) / (10 * u)))))
         let lo = nodes.map(\.e).min() ?? 0, hi = nodes.map(\.e).max() ?? 0
         let span = max(hi - lo, 60)
-        let top = plot.minY + 6 * u, bottom = plot.maxY - min(28 * u, plot.height * 0.22)
+        let top = plot.minY + style.curveTop * u
+        let bottom = style.curveBottom.map { r.minY + $0 * u } ?? (plot.maxY - min(28 * u, plot.height * 0.22))
         func y(_ e: Double) -> Double { bottom - (bottom - top) * (e - lo) / span }
         let curve = spline(nodes.map { DashPoint(x($0.f), y($0.e)) }, steps: 6).map {
             DashPoint($0.x, max(plot.minY + 2 * u, min(plot.maxY - 1, $0.y)))
         }
         func onCurve(_ px: Double) -> DashPoint { DashPoint(px, curveY(curve, at: px)) }
-        let stops = nodes.map { Stop(fraction: $0.f, tempC: $0.t) }
+        let stops = nodes.map { Stop(fraction: x1 > x0 ? (x($0.f) - x0) / (x1 - x0) : 0, tempC: $0.t) }
 
-        let done = max(0, min(1, p.doneFraction))
         let doneX = x(done)
         let rider = onCurve(doneX)
 
@@ -98,7 +141,9 @@ public enum RouteProfileChart {
         var band: DashRect?
         if let wet = p.rain {
             let a = max(x(wet.lowerBound), doneX), b = x(wet.upperBound)
-            if b - a >= 2 * u { band = DashRect(x: a, y: r.minY + 6 * u, width: b - a, height: plot.maxY - r.minY - 6 * u) }
+            if b - a >= 2 * u {
+                band = DashRect(x: a, y: r.minY + style.bandTop * u, width: b - a, height: plot.maxY - r.minY - style.bandTop * u)
+            }
         }
 
         // Pills: the top row first («Tú», the rain chip), then the temperatures on the line.
@@ -108,10 +153,12 @@ public enum RouteProfileChart {
             q.x = max(r.minX, min(r.maxX - q.width, q.x))
             return q
         }
-        let youW = max(32 * u, textWidth(you, false) + 20 * u)
-        pills.append(Pill(kind: .you, text: you, rect: clamp(DashRect(x: rider.x - youW / 2, y: r.minY + 4 * u, width: youW,
-                                                                      height: pillH * u)), anchor: nil))
-        if let band, let start = p.rainStart {
+        if style.labels {
+            let youW = max(32 * u, textWidth(you, false) + 20 * u)
+            pills.append(Pill(kind: .you, text: you, rect: clamp(DashRect(x: rider.x - youW / 2, y: r.minY + 4 * u, width: youW,
+                                                                          height: pillH * u)), anchor: nil))
+        }
+        if style.labels, let band, let start = p.rainStart {
             let text = clock(start)
             let w = textWidth(text, false) + 40 * u
             var rect = clamp(DashRect(x: band.midX - w / 2, y: r.minY + 4 * u, width: w, height: pillH * u))
@@ -130,12 +177,13 @@ public enum RouteProfileChart {
         for (kind, mark) in temps {
             let anchor = onCurve(x(mark.fraction))
             let text = temperature(mark.tempC ?? 0)
-            let w = max(46 * u, textWidth(text, false) + 22 * u), h = tempPillH * u
+            let w = max(style.tempPillMinW * u, textWidth(text, false) + style.tempPillPad * u), h = style.tempPillH * u
+            let gap = style.sideGap * u, raise = style.sideRaise * u
             let options = [
-                DashRect(x: anchor.x - w / 2, y: anchor.y - 12 * u - h, width: w, height: h),       // above
-                DashRect(x: anchor.x + 8 * u, y: anchor.y - 6 * u - h / 2, width: w, height: h),    // right
-                DashRect(x: anchor.x - 8 * u - w, y: anchor.y - 6 * u - h / 2, width: w, height: h), // left
-                DashRect(x: anchor.x - w / 2, y: anchor.y + 12 * u, width: w, height: h),            // below
+                DashRect(x: anchor.x - w / 2, y: anchor.y - 12 * u - h, width: w, height: h),     // above
+                DashRect(x: anchor.x + gap, y: anchor.y - raise - h / 2, width: w, height: h),     // right
+                DashRect(x: anchor.x - gap - w, y: anchor.y - raise - h / 2, width: w, height: h), // left
+                DashRect(x: anchor.x - w / 2, y: anchor.y + 12 * u, width: w, height: h),          // below
             ]
             let riderZone = DashRect(x: rider.x - 8 * u, y: rider.y - 8 * u, width: 16 * u, height: 16 * u)
             let ok = options.first { o in
@@ -152,7 +200,7 @@ public enum RouteProfileChart {
         var grid: [GridLine] = []
         let steps: [Double] = imperial ? [100, 200, 250, 500, 1_000, 2_000, 5_000].map { $0 * 0.3048 }
             : [50, 100, 200, 250, 500, 1_000, 2_000]
-        for step in steps {
+        for step in steps where style.labels {
             var levels: [Double] = []
             var level = (lo / step).rounded(.up) * step
             while level <= lo + span {

@@ -177,9 +177,22 @@ final class DashMediaPillTests: XCTestCase {
         // the chip after the card folds
         let chip = try XCTUnwrap(card(right: 300, now: DashEco.rainCardDuration + 1))
         XCTAssertFalse(chip.intersects(p))
-        // the profile's frame
-        if let frame = DashEcoDraw.profileFrame(c: c, avoid: [p], right: 718, topY: 20) {
-            XCTAssertFalse(frame.intersects(p))
+        // the profile (DashPerfil, full width under the numbers): the rider and the pills stay right of the pill, from the
+        // first metre; the road ahead keeps one scale to the end
+        let points = (0 ... 20).map { DashEco.ProfilePoint(fraction: Double($0) / 20, elevationM: 2_600 + Double($0 % 5) * 80,
+                                                           tempC: 14 - Double($0) / 3, wet: false) }
+        for done in [0.0, 0.05, 0.2, 0.39, 0.7] {
+            let profile = DashEco.Profile(altitudeM: 2_640, tempNowC: 14, coldC: 7, coldInMin: 36, points: points, doneFraction: done,
+                                          cold: DashEco.Mark(fraction: 0.9, tempC: 7))
+            let chart = DashRect(x: 0, y: 226, width: 800, height: 120)
+            let l = try XCTUnwrap(RouteProfileChart.layout(profile, in: chart, unit: 1, style: .dash, showTimes: false, imperial: false,
+                                                           riderMinX: p.maxX + 18, you: "", clock: { _ in "" },
+                                                           temperature: { "\(Int($0))°" }, altitude: { "\(Int($0))" },
+                                                           textWidth: { t, _ in Double(t.count) * 10 }))
+            XCTAssertGreaterThanOrEqual(l.rider.x, p.maxX + 18 - 1e-9, "done \(done)")
+            XCTAssertFalse(l.pills.contains { $0.rect.intersects(p) }, "done \(done)")
+            XCTAssertEqual(l.curve.last?.x ?? 0, 776, accuracy: 1e-9)
+            XCTAssertGreaterThanOrEqual(l.curve.first?.x ?? 0, 24 - 1e-9)
         }
     }
 }

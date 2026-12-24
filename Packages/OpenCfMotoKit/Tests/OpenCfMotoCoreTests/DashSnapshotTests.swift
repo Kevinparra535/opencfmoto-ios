@@ -542,14 +542,24 @@ final class DashSnapshotTests: XCTestCase {
     }
 
     func testEcoProfile() {
-        let points = (0 ... 40).map { i -> DashEco.ProfilePoint in
-            let x = Double(i) / 40
-            let elevation = 2_300 + 820 * sin(x * .pi * 1.3) + 90 * sin(x * 17)
-            return DashEco.ProfilePoint(fraction: x, elevationM: elevation, tempC: 21 - 14 * sin(x * .pi * 1.3),
-                                        wet: (16 ... 22).contains(i))
+        // DashPerfil's story: on the climb, rain ahead, the coldest at the top, warm on the way down.
+        let points = (0 ... 60).map { i -> DashEco.ProfilePoint in
+            let x = Double(i) / 60
+            let elevation = 2_620 + 520 * exp(-pow((x - 0.55) / 0.2, 2)) + 40 * sin(x * 19)
+            let temp = x < 0.55 ? 14 - 7 * x / 0.55 : 7 + 19 * min(1, (x - 0.55) / 0.3)
+            return DashEco.ProfilePoint(fraction: x, elevationM: elevation, tempC: temp, wet: (0.47 ... 0.55).contains(x))
         }
-        let p = DashEco.Profile(altitudeM: 2_640, tempNowC: 14, coldC: 7, coldInMin: 36, points: points, doneFraction: 0.32)
-        snapshot("eco-profile", frame(eco(DashEco(deckLinked: true, profile: p))))
-        snapshot("eco-profile-1280", frame(eco(DashEco(deckLinked: true, profile: p), DashSize(width: 1280, height: 480))))
+        func p(done: Double) -> DashEco.Profile {
+            DashEco.Profile(altitudeM: 2_640, tempNowC: 14, coldC: 7, coldInMin: 36, points: points, doneFraction: done,
+                            rain: 0.47 ... 0.55, cold: DashEco.Mark(fraction: 0.555, tempC: 7),
+                            warm: DashEco.Mark(fraction: 0.83, tempC: 26), codeNow: 3)
+        }
+        // Shown since 99: the numbers have risen in by 100.
+        let risen: (DashUIController) -> Void = { _ = $0.displayList(now: 99) }
+        snapshot("eco-profile", frame(eco(DashEco(deckLinked: true, profile: p(done: 0.39))), setup: risen))
+        snapshot("eco-profile-start", frame(eco(DashEco(deckLinked: true, profile: p(done: 0.02))), setup: risen))
+        snapshot("eco-profile-rising", frame(eco(DashEco(deckLinked: true, profile: p(done: 0.39))), now: 99.2, setup: { _ = $0.displayList(now: 99) }))
+        snapshot("eco-profile-1280", frame(eco(DashEco(deckLinked: true, profile: p(done: 0.39)), DashSize(width: 1280, height: 480)),
+                                           setup: risen))
     }
 }

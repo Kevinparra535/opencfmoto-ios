@@ -250,31 +250,40 @@ public enum DashEcoDraw {
     /// - Parameters:
     ///   - avoid: the chrome on the map (cards, chips, the FAB lane) — the cards keep clear of it.
     ///   - topY: under the top chrome (nav card / search pill).
+    ///   - profileSince: the profile covers the picture (DashUIController: asked from the deck, the map without buttons,
+    ///     no sheet, preview or arrival card) since then; nil = the map.
     public static func commands(_ eco: DashEco, model: DashModel, c: DashLayoutContext, avoid: [DashRect], fabs: [DashRect],
-                                topY: Double, now: TimeInterval) -> [DashDrawCommand] {
+                                topY: Double, now: TimeInterval, profileSince: TimeInterval? = nil) -> [DashDrawCommand] {
         var out: [DashDrawCommand] = []
         let lane = fabs.map(\.minX).min() ?? c.safe.maxX
         let right = min(lane - c.dp(10), c.safe.maxX - c.dp(8))
-        // The dash's own media pill (bottom-left on the CFDL16): no card goes under it.
-        let pill = DashLayout.dashMediaPill(c)
-        if let p = eco.profile, let frame = profileFrame(c: c, avoid: avoid + [pill].compactMap { $0 }, right: right, topY: topY) {
-            out += profile(p, model: model, c: c, frame: frame)
+        let profile = profileSince.flatMap { since in eco.profile.map { ($0, since) } }
+        if let (p, since) = profile {
+            out += profileScreen(p, model: model, c: c, since: since, now: now)
         } else if let r = eco.rain {
             out += rain(r, model: model, c: c, right: right, avoid: avoid, now: now)
         }
         if let at = eco.songCardAt, let music = model.music, now >= at, now - at < DashEco.songCardDuration {
             out += songCard(music, model: model, c: c, right: right, top: c.safe.minY + c.dp(10), t: now - at)
         }
-        if eco.deckLinked { out += thread(c: c, pulse: eco.pulseAt.map { now - $0 }) }
+        if eco.deckLinked {
+            // Over the profile the thread is DashPerfil's two breathing halves; the spark still runs across.
+            if profile != nil { out += breathingThread(c: c, loop: (now * loopFPS).rounded(.down) / loopFPS) }
+            out += thread(c: c, pulse: eco.pulseAt.map { now - $0 }, still: profile == nil)
+        }
         return out
     }
 
     // The thread: still, faint; a deck command sweeps a spark from left to right.
-    static func thread(c: DashLayoutContext, pulse: Double?) -> [DashDrawCommand] {
+    /// - Parameter still: the faint line under the spark (off over the profile: the breathing halves are there).
+    static func thread(c: DashLayoutContext, pulse: Double?, still: Bool = true) -> [DashDrawCommand] {
         let y = c.safe.maxY - c.dp(2)
         let x0 = c.safe.minX + c.dp(12), x1 = c.safe.maxX - c.dp(12)
-        var out: [DashDrawCommand] = [.stroke(DashPath.polyline([DashPoint(x0, y), DashPoint(x1, y)]),
-                                              DashStroke(width: c.dp(2.5), color: amber.withAlpha(0.45), cap: .round))]
+        var out: [DashDrawCommand] = []
+        if still {
+            out.append(.stroke(DashPath.polyline([DashPoint(x0, y), DashPoint(x1, y)]),
+                               DashStroke(width: c.dp(2.5), color: amber.withAlpha(0.45), cap: .round)))
+        }
         if let t = pulse, t >= 0, t < DashEco.pulseDuration {
             let k = ease(t / DashEco.pulseDuration)
             let head = x0 + (x1 - x0) * k
@@ -415,112 +424,6 @@ public enum DashEcoDraw {
                              DashTextStyle(font: sub, color: textMuted.withAlpha(fade))))
         }
         out.append(.restore)
-        return out
-    }
-
-    /// The largest free part of the map for the profile, clear of every card, chip and the map credit: beside the
-    /// turn card (a landscape dash) or the band under it (portrait); nil when neither is big enough.
-    static func profileFrame(c: DashLayoutContext, avoid: [DashRect], right: Double, topY: Double) -> DashRect? {
-        let gap = c.dp(8)
-        func bottom(_ x0: Double, _ x1: Double, below top: Double) -> Double {
-            let under = avoid.filter { $0.maxX > x0 && $0.minX < x1 && $0.minY > top + 1 }
-            return (under.map(\.minY).min() ?? c.safe.maxY) - gap
-        }
-        var candidates: [DashRect] = []
-        // Beside the cards of the left column (the landscape turn card).
-        let upperLeft = avoid.filter { $0.minY < c.safe.midY && $0.midX < c.safe.midX }
-        if let edge = upperLeft.map(\.maxX).max() {
-            let x0 = edge + c.dp(10), top = c.safe.minY + c.dp(10)
-            candidates.append(DashRect(x: x0, y: top, width: right - x0, height: bottom(x0, right, below: top) - top))
-        }
-        // The band under the top chrome.
-        let x0 = c.safe.minX + c.dp(10)
-        candidates.append(DashRect(x: x0, y: topY, width: right - x0, height: bottom(x0, right, below: topY) - topY))
-        let fitting = candidates.filter { $0.width >= c.dp(260) && $0.height >= c.dp(120) }
-        // A tall frame reads the profile best: the most area, with height counting double up to 220 dp.
-        return fitting.max { a, b in a.width * min(a.height, c.dp(220)) * 2 < b.width * min(b.height, c.dp(220)) * 2 }
-    }
-
-    static func profile(_ p: DashEco.Profile, model: DashModel, c: DashLayoutContext, frame: DashRect) -> [DashDrawCommand] {
-        let L = model.language
-        let imperial = model.preferences.units == .imperial
-        var out: [DashDrawCommand] = [.fill(DashPath.roundedRect(frame, radius: c.dp(16)), cardFill, .nonZero)]
-        let pad = c.dp(14)
-        // The trio: as big as the height allows, the strip keeps at least 44 dp.
-        let label = c.font(10.5, .bold)
-        let colW = (frame.width - 2 * pad) / 3
-        var cells: [(String, String, String, DashColor)] = []
-        let alt = p.altitudeM.map { DashEcoFormat.altitude($0, imperial: imperial, language: L) }
-        cells.append((DashEcoText.altitude.text(L), alt?.value ?? "—", alt?.unit ?? "", text))
-        cells.append((DashEcoText.now.text(L), p.tempNowC.map { DashEcoFormat.temperature($0, imperial: imperial) } ?? "—", "",
-                      text))
-        if let cold = p.coldC {
-            // «FRÍO EN 36 MIN»: the when goes in the label, the value stays big.
-            let title = p.coldInMin.map { String(format: DashEcoText.coldIn.text(L), $0) } ?? DashEcoText.coldAhead.text(L)
-            cells.append((title, DashEcoFormat.temperature(cold, imperial: imperial), "", DashEcoFormat.temperatureColor(cold)))
-        }
-        // As big as the height allows, then smaller until every value fits its column.
-        var bigSp: Double = frame.height >= c.dp(220) ? 40 : frame.height >= c.dp(160) ? 34 : 26
-        func unitFontFor(_ sp: Double) -> DashFont { c.font(sp >= 32 ? 15 : 13, .semibold) }
-        func fits(_ sp: Double) -> Bool {
-            let f = c.font(sp, .bold, digits: true), u = unitFontFor(sp)
-            return cells.allSatisfy { c.width($0.1, f) + ($0.2.isEmpty ? 0 : c.dp(5) + c.width($0.2, u)) <= colW - c.dp(8) }
-        }
-        while bigSp > 20, !fits(bigSp) { bigSp -= 2 }
-        let big = c.font(bigSp, .bold, digits: true)
-        let unitFont = unitFontFor(bigSp)
-        let valueY = frame.minY + c.dp(10) + c.lineHeight(label)
-        for (i, cell) in cells.enumerated() {
-            let x = frame.minX + pad + colW * Double(i)
-            out.append(.text(cell.0, DashRect(x: x, y: frame.minY + c.dp(10), width: colW - c.dp(8), height: c.lineHeight(label)),
-                             DashTextStyle(font: label, color: i == 2 ? cell.3 : textMuted, letterSpacingEm: 0.14)))
-            let vw = min(c.width(cell.1, big), colW - c.dp(8))
-            out.append(.text(cell.1, DashRect(x: x, y: valueY, width: vw, height: c.lineHeight(big)),
-                             DashTextStyle(font: big, color: cell.3)))
-            if !cell.2.isEmpty {
-                out.append(.text(cell.2, DashRect(x: x + vw + c.dp(5), y: valueY + c.lineHeight(big) - c.lineHeight(unitFont) - c.dp(3),
-                                                  width: max(0, colW - vw - c.dp(12)), height: c.lineHeight(unitFont)),
-                                 DashTextStyle(font: unitFont, color: i == 2 ? text : textMuted)))
-            }
-        }
-        // The strip: the rest of the card, the profile filling its height.
-        let stripTop = valueY + c.lineHeight(big) + c.dp(4)
-        let strip = DashRect(x: frame.minX + pad, y: stripTop, width: frame.width - 2 * pad, height: frame.maxY - c.dp(10) - stripTop)
-        guard p.points.count >= 2, strip.height > c.dp(24) else { return out }
-        let lo = p.points.map(\.elevationM).min()!, hi = p.points.map(\.elevationM).max()!
-        let span = max(hi - lo, 60)
-        func pt(_ q: DashEco.ProfilePoint) -> DashPoint {
-            DashPoint(strip.minX + strip.width * max(0, min(1, q.fraction)),
-                      strip.maxY - c.dp(3) - (strip.height - c.dp(12)) * (q.elevationM - lo) / span)
-        }
-        // Wet stretches behind the line.
-        for (a, b) in zip(p.points, p.points.dropFirst()) where a.wet || b.wet {
-            let xa = pt(a).x, xb = pt(b).x
-            out.append(.fill(DashPath.rect(DashRect(x: xa, y: strip.minY, width: max(1, xb - xa), height: strip.height)),
-                             rainBlue.withAlpha(0.16), .nonZero))
-        }
-        // Area under the line, then the line coloured by temperature; the part done is grey.
-        var area: [DashPoint] = [DashPoint(strip.minX, strip.maxY)]
-        area += p.points.map(pt)
-        area.append(DashPoint(strip.maxX, strip.maxY))
-        out.append(.fill(DashPath.polyline(area, closed: true), DashColor(rgb: 0xFFFFFF, alpha: 0.05), .nonZero))
-        for (a, b) in zip(p.points, p.points.dropFirst()) {
-            let done = b.fraction <= p.doneFraction
-            let color = done ? DashColor(rgb: 0x5D646E) : DashEcoFormat.temperatureColor(((a.tempC ?? 0) + (b.tempC ?? 0)) / 2)
-            out.append(.stroke(DashPath.polyline([pt(a), pt(b)]), DashStroke(width: c.dp(done ? 2.5 : 3.5), color: color,
-                                                                             cap: .round, join: .round)))
-        }
-        // The rider.
-        let k = p.points.lastIndex { $0.fraction <= p.doneFraction } ?? 0
-        let a = p.points[k], b = p.points[min(k + 1, p.points.count - 1)]
-        let t = b.fraction > a.fraction ? (p.doneFraction - a.fraction) / (b.fraction - a.fraction) : 0
-        let me = DashEco.ProfilePoint(fraction: p.doneFraction, elevationM: a.elevationM + (b.elevationM - a.elevationM) * t,
-                                      tempC: nil, wet: false)
-        let mp = pt(me)
-        out.append(.stroke(DashPath.polyline([DashPoint(mp.x, strip.minY), DashPoint(mp.x, strip.maxY)]),
-                           DashStroke(width: c.dp(1.5), color: DashColor(rgb: 0xFFFFFF, alpha: 0.35))))
-        out.append(.fill(DashPath.circle(center: mp, radius: c.dp(9)), DashColor(rgb: 0xFFFFFF, alpha: 0.2), .nonZero))
-        out.append(.fill(DashPath.circle(center: mp, radius: c.dp(5.5)), text, .nonZero))
         return out
     }
 }

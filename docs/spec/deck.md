@@ -118,8 +118,18 @@ On the dash (`DashEco`), only what helps:
   the cards goes under the dash's own media pill (`DashLayout.dashMediaPill`).
 - **The song card**: when a deck skip changes the song, a card unfolds from the top edge for 4 s
   (cover, «DESDE EL DECK», title, artist).
-- **The profile** (asked with «Perfil»): ALTITUD · AHORA · FRÍO EN N MIN, big, over the strip, in the
-  largest free area of the map.
+- **The profile** (asked with «Perfil», design «Moto · Perfil de la ruta», 800 × 384): the whole picture,
+  black — the compact turn card (arrow 44, «2,4 km» 34, the street) and the limit sign on top; ALTITUD ·
+  AHORA (the sky symbol and the temperature) · FRÍO ADELANTE («7° 36 min», in the cold's own colour) at
+  64 dp, rising in over 0.5 s; under them the chart the whole width (`RouteProfileChart`, `.dash` style:
+  no top row, pills 28 high) — the line and the area in the temperature colours (6-px columns: the dash
+  has no gradients), the part ridden dimmed, the wet band with falling drops, the coldest / warmest pills,
+  the flag, the rider pulsing every 2 s — and the thread in two halves that breathe (25 % ↔ 90 %, 4 s).
+  It shows only while the map has no buttons: one handlebar press brings the map and its buttons back
+  for 8 s, then the profile rises in again; never over a sheet, a preview, the arrival card or the hold
+  picture. The loops step at 20 fps (at most 20 new pictures a second for the encoder). On the CFDL16 the
+  rider never sits under the dash's own media pill: from the start the rider is at x 322 and the road
+  ahead keeps one scale to the end (what is behind is squeezed only when it must).
 - **The thread** while the deck is up, and its spark on each deck command.
 
 None of it shows while a dash sheet is open; without a deck and with nothing ahead the dash is exactly
