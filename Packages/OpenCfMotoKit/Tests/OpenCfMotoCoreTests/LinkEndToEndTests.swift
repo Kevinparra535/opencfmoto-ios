@@ -99,15 +99,23 @@ final class LinkEndToEndTests: XCTestCase {
         XCTAssertEqual(report.frameCount, 3)
         XCTAssertEqual(report.groups.map(\.channel), ["CAR_DATA", "CAR_DATA", "MEDIA_10921"])
         XCTAssertEqual(report.groups.flatMap(\.candidates).first?.lastValue, 3271)
+        XCTAssertEqual(report.coverage.inspectedJSON, 1)
+        XCTAssertEqual(report.groups.map(\.role), [.setup, .unknown, .keepAlive])
+        let extended = #"{"telemetry":{"gear":3},"privateExtension":"doNotLog"}"#
+        try await media.send(cmd: MediaCmd.reqConfigCaptureExtend, body: Data(extended.utf8))
+        let extendedReply = try await media.reply()
+        XCTAssertEqual(extendedReply.message, MediaReplies.configCaptureExtend)
+        XCTAssertEqual(lab.snapshot().groups.last?.candidates.first?.signal, .gear)
         XCTAssertEqual(h.net.connectLog, ["192.168.0.1:10930"])
         let log = Log.shared.lines().filter { $0.id > before && $0.tag == "LINK" }.map(\.message).joined()
         XCTAssertFalse(log.contains("privateDashField"))
+        XCTAssertFalse(log.contains("doNotLog"))
         XCTAssertFalse(log.contains(Data(body.utf8).hexString))
         lab.stop()
         try await ctrl.send(PxcFrame(cmd: PxcCmd.heartbeat))
         let heartbeat = try await ctrl.nextRaw()
         XCTAssertEqual(heartbeat, ack(PxcCmd.heartbeat))
-        XCTAssertEqual(lab.snapshot().frameCount, 3)
+        XCTAssertEqual(lab.snapshot().frameCount, 4)
     }
 
     // MARK: - CFDL16 (BIKE A) full session + touch + disconnect/reconnect
