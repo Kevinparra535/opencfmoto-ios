@@ -248,6 +248,9 @@ jobs:
         run: bash "$BUILD_AND_SIGN" setup-keychain
 
       - name: Install the profiles; configure the project for manual signing
+        env:
+          # Optional: the Stadia Maps key for the offline dash map (navigation-dash.md §10.5).
+          STADIA_API_KEY: ${{ secrets.STADIA_API_KEY }}
         run: |
           bash "$BUILD_AND_SIGN" install-profiles
           bash "$BUILD_AND_SIGN" configure

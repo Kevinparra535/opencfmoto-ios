@@ -123,6 +123,7 @@ are part of the platform, not third-party code in this repository.
 |---|---|---|---|
 | OpenStreetMap data | the dash map, search and routing | OpenStreetMap contributors | **© OpenStreetMap contributors**, ODbL 1.0, <https://www.openstreetmap.org/copyright> |
 | tile.openstreetmap.org | default dash map tiles (you can change the server in Settings) | OpenStreetMap Foundation | [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) |
+| tiles.stadiamaps.com | optional dash map tiles saved along the route for offline use (your own free key) | Stadia Maps (© Stadia Maps © OpenMapTiles © OpenStreetMap) | [Terms of Service](https://stadiamaps.com/terms-of-service/) |
 | Photon, photon.komoot.io | place search | komoot | fair use |
 | Nominatim, nominatim.openstreetmap.org | search fallback | OpenStreetMap Foundation | [Nominatim Usage Policy](https://operations.osmfoundation.org/policies/nominatim/) |
 | Overpass API, overpass-api.de | nearby places, speed limits | FOSSGIS e.V. | fair use |

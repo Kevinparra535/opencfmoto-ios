@@ -4481,6 +4481,16 @@
         }
       }
     },
+    "Map source": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuente del mapa"
+          }
+        }
+      }
+    },
     "Map theme": {
       "localizations": {
         "es": {
@@ -4507,6 +4517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mapa, límites de velocidad y estaciones a lo largo de la ruta"
+          }
+        }
+      }
+    },
+    "Maps © Stadia Maps © OpenMapTiles © OpenStreetMap contributors. Stadia Maps allows keeping up to 100 MB of map on the phone for offline use; RoadTrip keeps less than 90 MB. Keys are free for personal, non-commercial use at stadiamaps.com. The phone map uses Apple Maps.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapas © Stadia Maps © OpenMapTiles © colaboradores de OpenStreetMap. Stadia Maps permite guardar hasta 100 MB de mapa en el teléfono para usarlo sin conexión; RoadTrip guarda menos de 90 MB. Las claves son gratis para uso personal no comercial en stadiamaps.com. El mapa del teléfono usa Apple Maps."
           }
         }
       }
@@ -4877,6 +4897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más cercana adelante"
+          }
+        }
+      }
+    },
+    "Needs a Stadia Maps API key (free at stadiamaps.com)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita una clave de API de Stadia Maps (gratis en stadiamaps.com)"
           }
         }
       }
@@ -6751,6 +6781,16 @@
         }
       }
     },
+    "Remove my key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar mi clave"
+          }
+        }
+      }
+    },
     "Remove photo": {
       "localizations": {
         "es": {
@@ -7237,6 +7277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar"
+          }
+        }
+      }
+    },
+    "Save key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar clave"
           }
         }
       }
@@ -8031,12 +8081,42 @@
         }
       }
     },
-    "Speed limits and stations saved. The map isn't: OpenStreetMap's servers don't allow downloading ahead.": {
+    "Speed limits and stations saved. The map isn't: its source doesn't allow downloading ahead. Choose Stadia Maps in Settings › Dash map tiles to keep it.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Límites de velocidad y estaciones guardados. El mapa no: los servidores de OpenStreetMap no permiten descargarlo por adelantado."
+            "value": "Límites de velocidad y estaciones guardados. El mapa no: su fuente no permite descargarlo por adelantado. Elige Stadia Maps en Ajustes › Teselas del mapa del tablero para guardarlo."
+          }
+        }
+      }
+    },
+    "Stadia Maps API key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de API de Stadia Maps"
+          }
+        }
+      }
+    },
+    "Stadia Maps · Alidade Smooth": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stadia Maps · Alidade Smooth"
+          }
+        }
+      }
+    },
+    "Stadia Maps · Outdoors": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stadia Maps · Outdoors"
           }
         }
       }
@@ -8791,6 +8871,16 @@
         }
       }
     },
+    "This source can't be saved for offline use: without coverage the dash map stays blank.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta fuente no se puede guardar para usarla sin conexión: sin cobertura, el mapa del tablero queda en blanco."
+          }
+        }
+      }
+    },
     "Three quarters of a tank": {
       "localizations": {
         "es": {
@@ -9037,6 +9127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Viajes"
+          }
+        }
+      }
+    },
+    "Trips save the map along the route for riding without coverage.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los viajes guardan el mapa a lo largo de la ruta para rodar sin cobertura."
           }
         }
       }
@@ -9307,6 +9407,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar esta moto"
+          }
+        }
+      }
+    },
+    "Using the key included in this build": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usando la clave incluida en esta versión"
+          }
+        }
+      }
+    },
+    "Using your Stadia Maps key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usando tu clave de Stadia Maps"
           }
         }
       }
@@ -9957,6 +10077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu propio mapa y navegación giro a giro en tableros Carbit/EasyConnect (CFMoto MotoPlay y hermanos)."
+          }
+        }
+      }
+    },
+    "Your own tile server": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu propio servidor de teselas"
           }
         }
       }

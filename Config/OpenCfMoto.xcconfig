@@ -28,4 +28,8 @@ OCM_CODE_SIGN_IDENTITY = Apple Development
 OCM_PROFILE_APP =
 OCM_PROFILE_MIRROR =
 
+// Stadia Maps API key for the offline dash map (Info.plist OCMStadiaAPIKey). Empty: the rider can enter
+// their own key in Settings. The TestFlight workflow fills it from the repository secret STADIA_API_KEY.
+OCM_STADIA_API_KEY =
+
 #include? "Local.xcconfig"

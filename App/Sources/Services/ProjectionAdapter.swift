@@ -141,6 +141,11 @@ final class ProjectionAdapter: DashProjecting, @unchecked Sendable {
         tiles.urlTemplate = template
     }
 
+    /// The Stadia Maps key (navigation-dash.md §10.5): the tile cache adds it to download URLs only.
+    func setTileAPIKey(_ key: String) {
+        tiles.apiKey = key
+    }
+
     func clearTileCache() {
         tiles.clearDisk()
     }

@@ -2,7 +2,7 @@
   "Saving the trip for offline use…": "Guardando el viaje para usarlo sin señal…",
   "Ready to ride with no signal": "Listo para rodar sin señal",
   "Part of the trip is saved · retrying": "Parte del viaje está guardada · reintentando",
-  "Speed limits and stations saved. The map isn't: OpenStreetMap's servers don't allow downloading ahead.": "Límites de velocidad y estaciones guardados. El mapa no: los servidores de OpenStreetMap no permiten descargarlo por adelantado.",
   "Map, speed limits and fuel stations along the route": "Mapa, límites de velocidad y estaciones a lo largo de la ruta",
-  "Without coverage, the map shows what was saved": "Sin cobertura, el mapa muestra lo guardado"
+  "Without coverage, the map shows what was saved": "Sin cobertura, el mapa muestra lo guardado",
+  "Speed limits and stations saved. The map isn't: its source doesn't allow downloading ahead. Choose Stadia Maps in Settings › Dash map tiles to keep it.": "Límites de velocidad y estaciones guardados. El mapa no: su fuente no permite descargarlo por adelantado. Elige Stadia Maps en Ajustes › Teselas del mapa del tablero para guardarlo."
 }

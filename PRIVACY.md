@@ -66,7 +66,7 @@ borrar la app; lo demás se borra con la app.
 - **Las grabaciones del tablero** (Registros ▸ Diagnóstico del enlace ▸ «Grabar el video enviado al
   tablero»): el vídeo que recibe el tablero: el mapa alrededor de ti o, en el modo Espejo, todo lo que
   muestra la pantalla del iPhone (también otras apps y avisos). Se borran en el siguiente arranque.
-- **Las teselas del mapa** que ya se descargaron (hasta 512 MB, cada una caduca a los 90 días).
+- **Las teselas del mapa** que ya se descargaron (hasta 512 MB, o 90 MB con Stadia Maps; cada una caduca a los 90 días).
 - **Los archivos que preparas para compartir** (GPX, registros, ajustes y datos de mapa; estos últimos
   llevan tu casa, tus lugares y dónde aparcaste): se borran solos poco después (al pasar la app a segundo
   plano, los que tienen más de 2 minutos) y en el siguiente arranque.
@@ -102,7 +102,7 @@ petición, y tiene su propia política de privacidad. A los servicios de mapas l
 
 | Servicio | Para qué | Qué recibe |
 |---|---|---|
-| tile.openstreetmap.org (Fundación OpenStreetMap), o el servidor de teselas que pongas en Ajustes | El mapa del tablero y de la Vista de tablero | Las coordenadas de las teselas que muestra el mapa, es decir, la zona en la que estás y la de tu ruta. Con tu propio servidor, también las de la ruta por delante (como máximo 400); a los servidores de OpenStreetMap no se les piden por adelantado. |
+| tile.openstreetmap.org (Fundación OpenStreetMap), Stadia Maps (tiles.stadiamaps.com) si lo eliges, o el servidor de teselas que pongas en Ajustes | El mapa del tablero y de la Vista de tablero | Las coordenadas de las teselas que muestra el mapa, es decir, la zona en la que estás y la de tu ruta. Con Stadia Maps o tu propio servidor, también las de la ruta por delante, para tener el mapa sin cobertura (con Stadia, como máximo 2.500 por viaje), y a Stadia Maps la clave de API; a los servidores de OpenStreetMap no se les piden por adelantado. |
 | Photon, photon.komoot.io (komoot); si falla o no hay posición, Nominatim, nominatim.openstreetmap.org (Fundación OpenStreetMap) | Buscar lugares y direcciones | El texto que escribes, mientras lo escribes (desde 2 letras), y tu posición **redondeada a 2 decimales** (cerca de 1 km). |
 | Overpass API, overpass-api.de (FOSSGIS e.V.) | Lugares cercanos (gasolina, café, comida…) | La categoría y tu posición **redondeada a 3 decimales** (cerca de 100 m). |
 | Overpass API, overpass-api.de (FOSSGIS e.V.) | El límite de velocidad de la vía | Mientras la app recibe tu GPS, tu **posición exacta**, como mucho una vez cada 12 segundos (y una vez cada 10 minutos por cada zona de unos 100 m). |
@@ -264,7 +264,7 @@ everything else is deleted with the app.
 - **Dash recordings** (Logs ▸ Link diagnostics ▸ "Record the dash video stream"): the video the dash
   receives: the map around you or, in Mirror mode, everything the iPhone screen shows (other apps and
   notifications too). They are deleted at the next launch.
-- **Map tiles** already downloaded (up to 512 MB; each expires after 90 days).
+- **Map tiles** already downloaded (up to 512 MB, or 90 MB with Stadia Maps; each expires after 90 days).
 - **Files you prepare for sharing** (GPX, logs, settings and map data; map data carries your home, your
   places and where you parked): deleted soon after by themselves (when the app goes to the background,
   those older than 2 minutes) and at the next launch.
@@ -298,7 +298,7 @@ request, and has its own privacy policy. To the map services the app introduces 
 
 | Service | What for | What it receives |
 |---|---|---|
-| tile.openstreetmap.org (OpenStreetMap Foundation), or the tile server you set in Settings | The dash map and the Dash view | The coordinates of the tiles the map shows, that is, the area you are in and the one of your route. With your own server, also those of the route ahead (at most 400); OpenStreetMap's servers are never asked in advance. |
+| tile.openstreetmap.org (OpenStreetMap Foundation), Stadia Maps (tiles.stadiamaps.com) if you choose it, or the tile server you set in Settings | The dash map and the Dash view | The coordinates of the tiles the map shows, that is, the area you are in and the one of your route. With Stadia Maps or your own server, also those of the route ahead, to have the map without coverage (with Stadia, at most 2,500 per trip), and to Stadia Maps the API key; OpenStreetMap's servers are never asked in advance. |
 | Photon, photon.komoot.io (komoot); if it fails or there is no position, Nominatim, nominatim.openstreetmap.org (OpenStreetMap Foundation) | Place and address search | The text you type, as you type it (from 2 letters), and your position **rounded to 2 decimals** (about 1 km). |
 | Overpass API, overpass-api.de (FOSSGIS e.V.) | Nearby places (fuel, cafe, food…) | The category and your position **rounded to 3 decimals** (about 100 m). |
 | Overpass API, overpass-api.de (FOSSGIS e.V.) | The speed limit of the road | While the app gets your GPS, your **exact position**, at most once every 12 seconds (and once every 10 minutes for each area of about 100 m). |

@@ -390,5 +390,18 @@
   "Compatibility": "Compatibilidad",
   "Track preview": "Vista previa del track",
   "Follow this track": "Seguir este track",
-  "Nothing changes": "No cambia nada"
+  "Nothing changes": "No cambia nada",
+  "Map source": "Fuente del mapa",
+  "Stadia Maps · Alidade Smooth": "Stadia Maps · Alidade Smooth",
+  "Stadia Maps · Outdoors": "Stadia Maps · Outdoors",
+  "Your own tile server": "Tu propio servidor de teselas",
+  "Stadia Maps API key": "Clave de API de Stadia Maps",
+  "Save key": "Guardar clave",
+  "Remove my key": "Quitar mi clave",
+  "Using your Stadia Maps key": "Usando tu clave de Stadia Maps",
+  "Using the key included in this build": "Usando la clave incluida en esta versión",
+  "Needs a Stadia Maps API key (free at stadiamaps.com)": "Necesita una clave de API de Stadia Maps (gratis en stadiamaps.com)",
+  "Trips save the map along the route for riding without coverage.": "Los viajes guardan el mapa a lo largo de la ruta para rodar sin cobertura.",
+  "This source can't be saved for offline use: without coverage the dash map stays blank.": "Esta fuente no se puede guardar para usarla sin conexión: sin cobertura, el mapa del tablero queda en blanco.",
+  "Maps © Stadia Maps © OpenMapTiles © OpenStreetMap contributors. Stadia Maps allows keeping up to 100 MB of map on the phone for offline use; RoadTrip keeps less than 90 MB. Keys are free for personal, non-commercial use at stadiamaps.com. The phone map uses Apple Maps.": "Mapas © Stadia Maps © OpenMapTiles © colaboradores de OpenStreetMap. Stadia Maps permite guardar hasta 100 MB de mapa en el teléfono para usarlo sin conexión; RoadTrip guarda menos de 90 MB. Las claves son gratis para uso personal no comercial en stadiamaps.com. El mapa del teléfono usa Apple Maps."
 }

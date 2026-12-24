@@ -529,6 +529,9 @@ public protocol DashProjecting: AnyObject, Sendable {
     /// ADDITION (trip pack): stop the running pack. Default: nothing.
     func cancelTilePack()
     func setTileURLTemplate(_ template: String)
+    /// ADDITION (offline map, navigation-dash.md §10.5): the tile provider's API key (Stadia Maps), added to the
+    /// download URL only. Default: nothing.
+    func setTileAPIKey(_ key: String)
     func clearTileCache()
     /// ADDITION (fix-media, MED:MP-6): called (any thread) with the canvas the encoder was just
     /// prepared at by the link (`VideoFrameSource.prepare`: REQ 16, a REQ 16 without a usable size
@@ -568,6 +571,7 @@ public protocol DashProjecting: AnyObject, Sendable {
 
 public extension DashProjecting {
     func setDashImage(id: String, data: Data?) {}
+    func setTileAPIKey(_ key: String) {}
     func prepareBackgroundEncoder() {}
     func setLockedStreamPolicy(_ policy: LockedStreamPolicy) {}
 
@@ -644,6 +648,9 @@ public struct AppServices: @unchecked Sendable {
     public var files: AppFileLocations
     public var clock: MonotonicClock
     public var now: @Sendable () -> Date
+    /// ADDITION (offline map): the Stadia Maps key built into this app (Info.plist, from the CI secret
+    /// STADIA_API_KEY; empty in forks and local builds). A key the rider saves in Settings wins.
+    public var builtInTileAPIKey = ""
 
     public init(keyValueStore: KeyValueStore, secretStore: SecretStore, http: HTTPClient,
                 setPreferCellular: @escaping @Sendable (Bool) -> Void, network: NetworkProvider,

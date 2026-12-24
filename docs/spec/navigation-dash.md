@@ -994,6 +994,47 @@ doubt it picks the OSMF side.
   real tiles, and carry that caption. The snapshot images in `docs/screenshots/dash/` use placeholder tiles
   and show the credit where the dash draws it.
 
+### 10.5 iOS: offline dash map from Stadia Maps (terms checked 2026-12)
+
+The trip pack (§16) saves the map along the route only from a provider whose terms allow it. The terms read
+for this (copies of the pages were checked when this was written):
+
+| Provider | Saving tiles ahead for offline use | RoadTrip |
+|---|---|---|
+| OpenStreetMap Foundation (tile.openstreetmap.org) | Forbidden (Tile Usage Policy) | Visible tiles only (§10.4) |
+| Stadia Maps (tiles.stadiamaps.com) | Allowed "for offline use in a mobile application, not to exceed 100MB cached at a time per device"; free plan non-commercial only; key as `api_key=` | **The offline provider** |
+| Thunderforest | "No … pre-downloading, pre-caching" without a paid plan | Never prefetched |
+| MapTiler | End-user caching yes, "batch or excessive bulk download" no | Never prefetched |
+| Mapbox | Offline only through the Mapbox SDKs (tile packs) | Never prefetched |
+
+`MapTileSource` (OpenCfMotoCore, Linux-tested) applies it:
+
+* `provider(template:)` names the provider by host (`stadiamaps.com` and its subdomains → `.stadia`;
+  `thunderforest.com`, `maptiler.com`, `mapbox.com` → never prefetched by `allowsCorridorPrefetch`).
+* `stadiaPresets`: «Stadia Maps · Alidade Smooth» and «Stadia Maps · Outdoors» raster templates
+  (`https://tiles.stadiamaps.com/tiles/<style>/{z}/{x}/{y}.png`, 256 px). Settings › Dash map tiles offers
+  OpenStreetMap (default), the two Stadia styles and «Your own tile server».
+* **The key never sits in the template.** `needsAPIKey(template:)` is true for a Stadia template without its
+  own `api_key`; `authorizedTemplate(_:apiKey:)` adds `api_key=<percent-encoded key>` (keeping a `#fragment`
+  last) only for the download. `TileImageCache` names its disk folder, its logs and its corridor keys by the
+  key-less template, so a key change keeps the tiles. The rider's key lives in the Keychain
+  (`AppCore.tileAPIKeySecret`), never in `BikeSettings`, logs or the settings export; a build can carry one
+  (Info.plist `OCMStadiaAPIKey` ← `OCM_STADIA_API_KEY` ← the TestFlight secret `STADIA_API_KEY`, written only
+  when it is a plain token and masked in the log). The rider's key wins over the built-in one.
+* **Caps.** `cacheCapBytes` = 90 MiB for Stadia (under the 100 MB per device of the terms): the tile cache
+  uses the smaller of its own cap (512 MiB) and this one, and purges down to it at once when the source
+  becomes Stadia. `packMaxTiles` = 2,500 tiles per trip pack (about 50 MB at ~20 KB a tile).
+* **Credit.** `attribution(template:)` = "© Stadia Maps © OpenMapTiles © OpenStreetMap" (Stamen styles: "©
+  Stadia Maps © Stamen Design © OpenMapTiles © OpenStreetMap"; Watercolor without OpenMapTiles). The plate is
+  drawn as in §10.4, ellipsised at 70 % of the safe width when the whole line fits there (45 % otherwise),
+  so the Stadia credit shows whole on every supported canvas (DashMapAttributionTests,
+  `docs/screenshots/dash/credit-stadia-*.png`).
+* **Trip pack.** `TripPackModel` refuses only the map (`mapRefused`; speed limits, stations, weather and the
+  route are still saved) for a source that forbids prefetch or a Stadia source with no key; the trip card
+  then says so and points to Settings › Dash map tiles.
+* The phone's own map stays Apple Maps; the free Stadia plan is for personal, non-commercial use, so each
+  rider (or the build's owner) uses their own key.
+
 ---
 
 ## 11. THE DASH UI

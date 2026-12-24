@@ -709,4 +709,14 @@ final class DashSnapshotTests: XCTestCase {
         snapshot("eco-profile-1280", frame(eco(DashEco(deckLinked: true, profile: p(done: 0.39)), DashSize(width: 1280, height: 480)),
                                            setup: risen))
     }
+
+    /// The Stadia Maps credit (navigation-dash.md §10.5) on the CFDL16 dash while navigating, and on the narrow canvas.
+    func testStadiaCreditSnapshots() {
+        var m = DashFixtures.navigating()
+        m.mapAttribution = MapTileSource.stadiaCredit
+        snapshot("credit-stadia-nav", frame(m))
+        var narrow = DashFixtures.navigating(DashSize(width: 544, height: 512))
+        narrow.mapAttribution = MapTileSource.stadiaCredit
+        snapshot("credit-stadia-narrow", frame(narrow))
+    }
 }

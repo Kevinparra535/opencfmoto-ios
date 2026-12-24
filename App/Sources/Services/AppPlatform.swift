@@ -137,7 +137,7 @@ final class AppPlatform {
     private static func realServices(flavor: BuildFlavor, clock: MonotonicClock, http: SmartHTTPClient,
                                      projection: ProjectionAdapter) -> AppServices {
         let store = UserDefaultsKeyValueStore.appGroup()
-        return AppServices(
+        var services = AppServices(
             keyValueStore: store,
             secretStore: KeychainSecretStore(thisDeviceOnly: true),
             http: http,
@@ -162,6 +162,16 @@ final class AppPlatform {
             files: fileLocations(),
             clock: clock,
             music: MusicAdapter(clock: clock))
+        services.builtInTileAPIKey = builtInStadiaKey
+        return services
+    }
+
+    /// The Stadia Maps key this build carries (Info.plist OCMStadiaAPIKey, from the TestFlight secret
+    /// STADIA_API_KEY; navigation-dash.md §10.5). Empty in forks and local builds, or when unexpanded.
+    static var builtInStadiaKey: String {
+        let raw = (Bundle.main.object(forInfoDictionaryKey: "OCMStadiaAPIKey") as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return raw.contains("$(") ? "" : raw
     }
 
     /// Trips and bike photos in Application Support (backed up), share-sheet exports in Caches.

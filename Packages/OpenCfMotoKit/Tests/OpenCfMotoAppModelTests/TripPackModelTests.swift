@@ -117,6 +117,66 @@ final class TripPackModelTests: XCTestCase {
         XCTAssertEqual(pack.fraction, 1, accuracy: 1e-9, "the refused map does not count")
     }
 
+    // MARK: Stadia Maps (navigation-dash.md §10.5)
+
+    static let stadia = MapTileSource.stadiaPresets[0].template
+
+    /// With a key, Stadia packs the map — held to its 2,500-tile limit — and the app's key reaches the tile cache.
+    func testStadiaWithAKeyPacksTheMapUpToItsTileLimit() async {
+        let env = FuelTestEnv { $0.builtInTileAPIKey = "built-in" }
+        XCTAssertEqual(env.h.projection.tileAPIKey, "built-in", "pushed at start")
+        _ = fake(env, template: Self.stadia)
+        let pack = env.model.tripPack
+        var wide = TripPackPolicy.standard
+        wide.maxTiles = 100_000
+        pack.tilePolicy = wide
+        env.core.navigation.resumeTrip(trip(env))
+        let asked = await eventually { !env.h.projection.packRequests.isEmpty }
+        XCTAssertTrue(asked)
+        XCTAssertFalse(pack.mapRefused)
+        let planned = TripPackPlanner.tiles(route: Self.route(km: 40).points, policy: wide,
+                                            maxZoom: MapProjection.defaultMaxTileZoom).tiles.count
+        let sent = env.h.projection.packRequests.first?.count ?? 0
+        XCTAssertEqual(sent, min(planned, MapTileSource.stadiaPackMaxTiles))
+        XCTAssertLessThanOrEqual(sent, 2_500)
+    }
+
+    /// Stadia without any key would get 401 on every tile: the map is refused, the rest is still packed.
+    func testStadiaWithoutAKeyRefusesTheMapOnly() async {
+        let env = FuelTestEnv()
+        _ = fake(env, template: Self.stadia)
+        let pack = env.model.tripPack
+        env.core.navigation.resumeTrip(trip(env))
+        let ready = await eventually { pack.status == .ready }
+        XCTAssertTrue(ready, "\(pack.status)")
+        XCTAssertTrue(pack.mapRefused)
+        XCTAssertTrue(env.h.projection.packRequests.isEmpty)
+    }
+
+    /// The rider's own key (Keychain) wins over the built-in one, and clearing it falls back; neither is in the
+    /// settings export.
+    func testTheRidersKeyWinsAndStaysOutOfTheExport() async {
+        let env = FuelTestEnv { $0.builtInTileAPIKey = "built-in" }
+        let settings = env.model.settings
+        XCTAssertFalse(settings.hasOwnTileAPIKey)
+        XCTAssertTrue(settings.hasBuiltInTileAPIKey)
+        settings.setTileAPIKey("  mine ")
+        XCTAssertEqual(env.h.projection.tileAPIKey, "mine")
+        XCTAssertEqual(env.secrets.secret(forKey: AppCore.tileAPIKeySecret), "mine")
+        XCTAssertTrue(settings.hasOwnTileAPIKey)
+        let exported = SettingsBackup.exportJSON(from: env.core.settings, bikeId: env.core.garage.selected?.id,
+                                                 profileName: "test", appVersion: "1")
+        XCTAssertFalse(exported.contains("mine"))
+        settings.setTileAPIKey("")
+        XCTAssertEqual(env.h.projection.tileAPIKey, "built-in")
+        XCTAssertNil(env.secrets.secret(forKey: AppCore.tileAPIKeySecret))
+        XCTAssertFalse(settings.hasOwnTileAPIKey)
+        settings.setTileURLTemplate(Self.stadia)
+        XCTAssertTrue(settings.tilesWorkOffline)
+        settings.setTileURLTemplate(BikeSettings().tileURLTemplate)
+        XCTAssertFalse(settings.tilesWorkOffline, "OpenStreetMap: no offline map")
+    }
+
     func testNoNetworkLeavesItPartialAndItRetriesLater() async {
         let env = FuelTestEnv()
         let calls = fake(env)

@@ -1204,15 +1204,19 @@ public enum DashLayout {
     /// the safe area's left and bottom edges — raised, when it would come within 6 dp of a rect of
     /// `avoiding` (the visible chrome: the bottom-left cards, the speed chip, …), to end 6 dp above it, as
     /// often as needed (the lap card over the metrics card). The text is ellipsised to 45 % of the safe
-    /// width. nil — no credit rather than one on the chrome — when the plate would then start less than
+    /// width, unless it fits whole in 70 % (a provider's credit is never cut). nil — no credit rather than one on the chrome — when the plate would then start less than
     /// 6 dp under `topLimit` (the bottom of the top chrome) or above the safe area: never on the supported
     /// canvases (DashMapAttributionTests).
     public static func mapAttribution(_ c: DashLayoutContext, text: String, avoiding: [DashRect],
                                       topLimit: Double) -> DashMapAttributionLayout? {
         let font = c.font(DashDimens.attributionFont, .medium)
         let padX = c.dp(DashDimens.attributionPadX), gap = c.dp(DashDimens.attributionGap)
-        // One line (line breaks / tabs → spaces), ellipsised.
-        let shown = c.truncate(musicText(text), max(c.dp(24), c.safe.width * 0.45 - 2 * padX), font)
+        // One line (line breaks / tabs → spaces), ellipsised past 45 % of the safe width — or 70 % when the
+        // whole credit fits there (a provider's legal line, «© Stadia Maps © OpenMapTiles © OpenStreetMap», is
+        // drawn whole on the narrow canvases too).
+        let line = musicText(text)
+        let room = c.width(line, font) <= c.safe.width * 0.70 - 2 * padX ? 0.70 : 0.45
+        let shown = c.truncate(line, max(c.dp(24), c.safe.width * room - 2 * padX), font)
         guard !shown.isEmpty else { return nil }
         let w = c.width(shown, font) + 2 * padX
         let h = c.lineHeight(font) + 2 * c.dp(DashDimens.attributionPadY)

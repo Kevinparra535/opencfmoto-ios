@@ -214,6 +214,53 @@ final class VideoTileCacheAppleTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(server.maxInFlight, 1)
     }
 
+    /// Stadia Maps (navigation-dash.md §10.5): the key rides in the download URL only — the disk folder is the
+    /// key-less template's, so a new key keeps the tiles — and the corridor prefetch runs.
+    func testTheStadiaKeyIsOnlyInTheDownloadURL() throws {
+        let dir = tempDir()
+        let server = FakeTileServer()
+        let template = MapTileSource.stadiaPresets[0].template
+        let (cache, loaded) = makeCache(server, dir: dir, template: template)
+        cache.apiKey = "test-key"
+        cache.request(z: 14, x: 3, y: 4)
+        XCTAssertTrue(pollUntil { !loaded.current.isEmpty })
+        let url = try XCTUnwrap(server.requests.first?.url)
+        XCTAssertEqual(url.host, "tiles.stadiamaps.com")
+        XCTAssertEqual(url.query, "api_key=test-key")
+        let file = dir.appendingPathComponent(TileDiskLayout.sourceKey(for: template)).appendingPathComponent("14/3/4.png")
+        XCTAssertTrue(pollUntil { FileManager.default.fileExists(atPath: file.path) })
+        XCTAssertFalse(TileDiskLayout.sourceKey(for: template).contains("test-key"))
+        cache.apiKey = "other-key"
+        XCTAssertEqual(cache.urlTemplate, template, "the stored template never carries the key")
+        XCTAssertGreaterThan(cache.prefetch(corridor: [GeoPoint(lat: 45.0, lon: 25.0), GeoPoint(lat: 45.01, lon: 25.02)],
+                                            zooms: 14 ... 14, radiusMeters: 100), 0)
+        XCTAssertTrue(pollUntil(10) { server.requests.count > 1 })
+        XCTAssertTrue(server.requests.dropFirst().allSatisfy { $0.url.query == "api_key=other-key" })
+    }
+
+    /// Stadia's terms: at most 100 MB cached on the device. With a Stadia template the cache purges to the 90 MiB cap
+    /// even when its own cap is larger; with another template it keeps its own.
+    func testTheStadiaCapHoldsTheDiskUnder90MiB() throws {
+        let dir = tempDir()
+        // 100 MiB of old tiles in another source's folder.
+        let old = dir.appendingPathComponent("tiles.example.com-00000000/14/1", isDirectory: true)
+        try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
+        let chunk = Data(count: 5 * 1024 * 1024)
+        for i in 0 ..< 20 { try chunk.write(to: old.appendingPathComponent("\(i).png")) }
+        func total() -> Int64 {
+            let files = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: [.fileSizeKey])?
+                .compactMap { $0 as? URL } ?? []
+            return files.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+        }
+        let server = FakeTileServer()
+        let (cache, _) = makeCache(server, dir: dir, template: Self.customTemplate)
+        _ = cache
+        Thread.sleep(forTimeInterval: 3.5) // the start-up sweep
+        XCTAssertEqual(total(), 100 * 1024 * 1024, "512 MiB cap: nothing purged")
+        cache.urlTemplate = MapTileSource.stadiaPresets[0].template
+        XCTAssertTrue(pollUntil(10) { total() <= MapTileSource.stadiaCacheCapBytes }, "\(total() / 1_048_576) MiB")
+    }
+
     func testDiskCacheServesANewInstanceOffline() throws {
         let dir = tempDir()
         let server = FakeTileServer()

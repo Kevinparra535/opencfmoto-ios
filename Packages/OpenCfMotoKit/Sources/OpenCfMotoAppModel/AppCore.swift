@@ -55,6 +55,16 @@ public final class AppCore: @unchecked Sendable {
         )
         tripStore = TripStore(directory: services.files.tripsDirectory)
         tripRecorder = TripRecorder(store: tripStore)
+        services.projection.setTileAPIKey(tileAPIKey)
+    }
+
+    /// Keychain entry of the rider's own Stadia Maps key (never exported, never logged).
+    public static let tileAPIKeySecret = "ios.tiles.stadia_api_key"
+
+    /// The tile provider key in force (navigation-dash.md §10.5): the rider's own, else the one built into the app.
+    public var tileAPIKey: String {
+        let own = (services.secretStore.secret(forKey: Self.tileAPIKeySecret) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return own.isEmpty ? services.builtInTileAPIKey.trimmingCharacters(in: .whitespacesAndNewlines) : own
     }
 
     /// The RSA identity for CLIENT_INFO, created once per process off the main actor (Android keeps

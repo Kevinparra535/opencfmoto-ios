@@ -68,6 +68,7 @@ public final class SettingsModel {
         presence = core.settings.presence(forBike: bikeId)
         savedPlaces = core.settings.savedPlaces
         identifyAsAndroidPhone = core.services.keyValueStore.bool(forKey: Self.identifyAsAndroidKey) ?? false
+        hasOwnTileAPIKey = !(core.services.secretStore.secret(forKey: AppCore.tileAPIKeySecret) ?? "").isEmpty
         garage.observeSelection { [weak self] bike in
             self?.rescope(to: bike?.id)
         }
@@ -151,6 +152,26 @@ public final class SettingsModel {
         core.settings.update(forBike: bikeId) { $0.tileURLTemplate = template }
         refreshCurrent()
         core.services.projection.setTileURLTemplate(current.tileURLTemplate)
+    }
+
+    /// The rider's own Stadia Maps key (Keychain; empty clears it and falls back to the app's own key).
+    public func setTileAPIKey(_ value: String) {
+        let key = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        core.services.secretStore.setSecret(key.isEmpty ? nil : key, forKey: AppCore.tileAPIKeySecret)
+        core.services.projection.setTileAPIKey(core.tileAPIKey)
+        hasOwnTileAPIKey = !key.isEmpty
+        // Never log the key itself.
+        logChange(key.isEmpty ? "map tile key cleared" : "map tile key set")
+    }
+
+    /// The rider saved a Stadia Maps key of their own.
+    public private(set) var hasOwnTileAPIKey = false
+    /// This build carries a Stadia Maps key (TestFlight builds of the project).
+    public var hasBuiltInTileAPIKey: Bool { !core.services.builtInTileAPIKey.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// The current template's tiles can be stored for offline use (Stadia with a key, or the rider's own server).
+    public var tilesWorkOffline: Bool {
+        let t = current.tileURLTemplate
+        return MapTileSource.allowsCorridorPrefetch(template: t) && !(MapTileSource.needsAPIKey(template: t) && core.tileAPIKey.isEmpty)
     }
 
     public func setOrsApiKey(_ value: String) {

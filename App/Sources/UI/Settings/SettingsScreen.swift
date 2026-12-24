@@ -21,6 +21,9 @@ struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var tileDraft = ""
     @State private var orsDraft = ""
+    @State private var tileKeyDraft = ""
+    /// The rider picked «Your own tile server» before saving a template.
+    @State private var customTiles = false
     @State private var draftsLoaded = false
     @State private var importTarget = SettingsImportTarget.settings
     @State private var showImporter = false
@@ -279,41 +282,114 @@ struct SettingsScreen: View {
         .featureRowBackground()
     }
 
+    /// The dash map's tile source (navigation-dash.md §10.4–10.5): OpenStreetMap (default, no offline map), a
+    /// Stadia Maps style (offline map along the route, with a key) or the rider's own server.
+    private enum TileSourceChoice: Hashable {
+        case openStreetMap
+        case preset(String)
+        case custom
+    }
+
+    private var tileChoice: TileSourceChoice {
+        let t = current.tileURLTemplate
+        if t == BikeSettings().tileURLTemplate { return .openStreetMap }
+        if let p = MapTileSource.stadiaPresets.first(where: { $0.template == t }) { return .preset(p.id) }
+        return .custom
+    }
+
+    private var tileChoiceBinding: Binding<TileSourceChoice> {
+        Binding(get: { customTiles ? .custom : tileChoice }, set: { choice in
+            switch choice {
+            case .openStreetMap:
+                customTiles = false
+                tileDraft = BikeSettings().tileURLTemplate
+                saveTiles()
+            case let .preset(id):
+                customTiles = false
+                if let p = MapTileSource.stadiaPresets.first(where: { $0.id == id }) {
+                    tileDraft = p.template
+                    saveTiles()
+                }
+            case .custom:
+                customTiles = true
+            }
+        })
+    }
+
     private var tilesSection: some View {
-        let defaultTemplate = BikeSettings().tileURLTemplate
         let trimmed = tileDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         let valid = SettingsScreen.isValidTileTemplate(trimmed)
+        let choice = customTiles ? .custom : tileChoice
+        let stadia = MapTileSource.provider(template: current.tileURLTemplate) == .stadia
         return Section {
-            TextField("Tile URL template", text: $tileDraft)
-                .font(.footnote.monospaced())
-                .keyboardType(.URL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.done)
-                .onSubmit(saveTiles)
-            if !valid {
-                Label("The template needs {z}, {x} and {y} and must start with https://", systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.error)
+            Picker("Map source", selection: tileChoiceBinding) {
+                Text("OpenStreetMap").tag(TileSourceChoice.openStreetMap)
+                ForEach(MapTileSource.stadiaPresets) { p in
+                    Text(LocalizedStringKey(p.title)).tag(TileSourceChoice.preset(p.id))
+                }
+                Text("Your own tile server").tag(TileSourceChoice.custom)
             }
-            HStack {
+            .pickerStyle(.menu)
+            if stadia && choice != .custom {
+                SecureField("Stadia Maps API key", text: $tileKeyDraft)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit(saveTileKey)
+                HStack {
+                    Button("Save key", action: saveTileKey)
+                        .buttonStyle(.borderless)
+                        .disabled(tileKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Spacer()
+                    if model.settings.hasOwnTileAPIKey {
+                        Button("Remove my key") {
+                            tileKeyDraft = ""
+                            model.settings.setTileAPIKey("")
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+                Label(tileKeyStatus, systemImage: model.settings.tilesWorkOffline ? "checkmark.circle.fill" : "key.fill")
+                    .font(.footnote)
+                    .foregroundStyle(model.settings.tilesWorkOffline ? Theme.live : Theme.textSecondary)
+            }
+            if choice == .custom {
+                TextField("Tile URL template", text: $tileDraft)
+                    .font(.footnote.monospaced())
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit(saveTiles)
+                if !valid {
+                    Label("The template needs {z}, {x} and {y} and must start with https://", systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.error)
+                }
                 Button("Save", action: saveTiles)
                     .buttonStyle(.borderless)
                     .disabled(!valid || trimmed == current.tileURLTemplate)
-                Spacer()
-                Button("Reset to OpenStreetMap") {
-                    tileDraft = defaultTemplate
-                    saveTiles()
-                }
-                .buttonStyle(.borderless)
-                .disabled(current.tileURLTemplate == defaultTemplate)
             }
+            Label(model.settings.tilesWorkOffline
+                  ? "Trips save the map along the route for riding without coverage."
+                  : "This source can't be saved for offline use: without coverage the dash map stays blank.",
+                  systemImage: model.settings.tilesWorkOffline ? "arrow.down.circle" : "icloud.slash")
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
         } header: {
             Text("Dash map tiles")
         } footer: {
-            FeatureNote("Map data © OpenStreetMap contributors (ODbL). tile.openstreetmap.org is a free community server with a strict usage policy (no bulk downloads) — use your own tile server for heavy use. The phone map uses Apple Maps.")
+            FeatureNote(stadia
+                ? "Maps © Stadia Maps © OpenMapTiles © OpenStreetMap contributors. Stadia Maps allows keeping up to 100 MB of map on the phone for offline use; RoadTrip keeps less than 90 MB. Keys are free for personal, non-commercial use at stadiamaps.com. The phone map uses Apple Maps."
+                : "Map data © OpenStreetMap contributors (ODbL). tile.openstreetmap.org is a free community server with a strict usage policy (no bulk downloads) — use your own tile server for heavy use. The phone map uses Apple Maps.")
         }
         .featureRowBackground()
+    }
+
+    private var tileKeyStatus: LocalizedStringKey {
+        if model.settings.hasOwnTileAPIKey { return "Using your Stadia Maps key" }
+        if model.settings.hasBuiltInTileAPIKey { return "Using the key included in this build" }
+        return "Needs a Stadia Maps API key (free at stadiamaps.com)"
     }
 
     private var routingSection: some View {
@@ -521,6 +597,14 @@ struct SettingsScreen: View {
         let trimmed = tileDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard SettingsScreen.isValidTileTemplate(trimmed), trimmed != current.tileURLTemplate else { return }
         model.settings.setTileURLTemplate(trimmed)
+        customTiles = false
+    }
+
+    private func saveTileKey() {
+        let trimmed = tileKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        model.settings.setTileAPIKey(trimmed)
+        tileKeyDraft = ""
     }
 
     private func saveOrs() {

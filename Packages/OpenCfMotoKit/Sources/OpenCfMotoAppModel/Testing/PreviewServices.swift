@@ -363,6 +363,9 @@ public final class PreviewProjection: DashProjecting, @unchecked Sendable {
     }
     public func cancelTilePack() { lock.withLock { packCancels += 1 } }
     public func setTileURLTemplate(_ template: String) { lock.lock(); tileURLTemplate = template; lock.unlock() }
+    /// ADDITION (offline map): the last tile API key pushed.
+    public private(set) var tileAPIKey = ""
+    public func setTileAPIKey(_ key: String) { lock.lock(); tileAPIKey = key; lock.unlock() }
     public func clearTileCache() {}
     /// ADDITION (music): the images registered for `DashDrawCommand.image` (id → encoded bytes) and
     /// every call in order (id, registered: true / removed: false).

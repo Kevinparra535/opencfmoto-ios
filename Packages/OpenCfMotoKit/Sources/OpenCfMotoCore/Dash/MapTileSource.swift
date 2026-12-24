@@ -11,6 +11,19 @@
 // When in doubt the rules choose the OSMF side: a template whose host cannot be read never prefetches,
 // and a template counts as OSMF when any reading of its host (this parser, or Foundation's `URL`, which
 // the downloader uses) is an OSMF host.
+//
+// Offline map (navigation-dash.md §10.5): the hosted providers whose terms were read (December 2026) —
+// - Stadia Maps (stadiamaps.com): allows «caching small amounts of data for offline use in a mobile
+//   application, not to exceed 100MB cached at a time per device». The app's offline provider: the trip
+//   pack and the corridor prefetch run, the disk cache for it is held to `stadiaCacheCapBytes` (90 MiB),
+//   the pack to `stadiaPackMaxTiles`, and the dash draws «© Stadia Maps © OpenMapTiles © OpenStreetMap».
+//   The API key goes in the `api_key` query parameter (`authorizedTemplate`), never into the stored template.
+// - Thunderforest: no «pre-downloading, pre-caching or anything similar without an appropriate plan»
+//   (Small Business or higher, which the app cannot see) → no prefetch.
+// - MapTiler Cloud: «batch or excessive bulk download of map tiles» prohibited → no prefetch.
+// - Mapbox: offline regions only through the Mapbox Maps SDKs, and use related to vehicles needs its own
+//   licence → no prefetch.
+// Any other server is the rider's own: prefetch allowed, no label (unchanged).
 
 import Foundation
 
@@ -54,18 +67,116 @@ public enum MapTileSource {
         hosts(template: template).contains(where: isOpenStreetMapFoundation(host:))
     }
 
-    /// The route-corridor prefetch may run for this template: only a tile server the rider configured,
-    /// never an OSMF host (no prefetch, offline or bulk downloads there) and never a template whose host
-    /// cannot be read (fail closed).
+    /// The route-corridor prefetch (and the trip pack) may run for this template: Stadia Maps or a tile
+    /// server the rider runs, never an OSMF host (no prefetch, offline or bulk downloads there), never a
+    /// hosted provider whose terms forbid it (Thunderforest without a business plan, MapTiler, Mapbox) and
+    /// never a template whose host cannot be read (fail closed). Any reading of the host that falls in a
+    /// forbidding domain refuses.
     public static func allowsCorridorPrefetch(template: String) -> Bool {
         let hosts = hosts(template: template)
         return !hosts.isEmpty && !hosts.contains(where: isOpenStreetMapFoundation(host:))
+            && !hosts.contains { h in noPrefetchDomains.contains { inDomain(h, $0) } }
     }
 
-    /// The credit for the dash map: "© OpenStreetMap" for tiles from the OSMF servers, nil otherwise
-    /// (custom servers: no label).
+    /// The credit for the dash map: "© OpenStreetMap" for tiles from the OSMF servers, the Stadia Maps line
+    /// for Stadia (with Stamen Design for its Stamen styles), nil otherwise (the rider's own server: no label).
     public static func attribution(template: String) -> String? {
-        isOpenStreetMapFoundation(template: template) ? openStreetMapCredit : nil
+        if isOpenStreetMapFoundation(template: template) { return openStreetMapCredit }
+        guard provider(template: template) == .stadia else { return nil }
+        let t = template.lowercased()
+        if t.contains("/stamen_watercolor/") { return "© Stadia Maps © Stamen Design © OpenStreetMap" }
+        if t.contains("/stamen_") { return "© Stadia Maps © Stamen Design © OpenMapTiles © OpenStreetMap" }
+        return stadiaCredit
+    }
+
+    // MARK: - Hosted providers (offline map)
+
+    /// Who serves the template's tiles, by the domain of its host (`hosts(template:)`; the first reading wins).
+    public enum Provider: String, Sendable, Equatable {
+        case openStreetMap, stadia, thunderforest, mapTiler, mapbox, other
+    }
+
+    /// The Stadia Maps credit (docs.stadiamaps.com/attribution) for its OpenMapTiles styles.
+    public static let stadiaCredit = "© Stadia Maps © OpenMapTiles © OpenStreetMap"
+    /// Stadia allows at most 100 MB cached per device: the tile cache keeps its tiles under 90 MiB (94 MB).
+    public static let stadiaCacheCapBytes: Int64 = 90 * 1024 * 1024
+    /// A trip pack from Stadia: at most this many tiles (≈ 25 KB each at 256 px, well under the cap, so the
+    /// pack never purges its own start).
+    public static let stadiaPackMaxTiles = 2_500
+
+    static let stadiaDomains = ["stadiamaps.com"]
+    /// Hosted providers whose terms forbid downloading tiles ahead of need (see the header).
+    static let noPrefetchDomains = ["thunderforest.com", "maptiler.com", "mapbox.com"]
+
+    public static func provider(template: String) -> Provider {
+        guard let h = hosts(template: template).first else { return .other }
+        if isOpenStreetMapFoundation(host: h) { return .openStreetMap }
+        if stadiaDomains.contains(where: { inDomain(h, $0) }) { return .stadia }
+        if inDomain(h, "thunderforest.com") { return .thunderforest }
+        if inDomain(h, "maptiler.com") { return .mapTiler }
+        if inDomain(h, "mapbox.com") { return .mapbox }
+        return .other
+    }
+
+    /// The template asks for an API key the app supplies (`authorizedTemplate`): Stadia without its own
+    /// `api_key` parameter.
+    public static func needsAPIKey(template: String) -> Bool {
+        provider(template: template) == .stadia && !hasQueryParameter(template, named: "api_key")
+    }
+
+    /// The disk cap the provider's terms set for its tiles on this device; nil = the cache's own cap.
+    public static func cacheCapBytes(template: String) -> Int64? {
+        provider(template: template) == .stadia ? stadiaCacheCapBytes : nil
+    }
+
+    /// The most tiles a trip pack may hold for this provider; nil = the planner's own limit.
+    public static func packMaxTiles(template: String) -> Int? {
+        provider(template: template) == .stadia ? stadiaPackMaxTiles : nil
+    }
+
+    /// The template the downloader uses: for Stadia, `api_key=<key>` added to the query (percent-encoded;
+    /// a template that carries its own `api_key` keeps it). Anything else, or an empty key: unchanged. The
+    /// stored template, the disk folder and the logs never see the key.
+    public static func authorizedTemplate(_ template: String, apiKey: String) -> String {
+        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty, needsAPIKey(template: template) else { return template }
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        let encoded = key.addingPercentEncoding(withAllowedCharacters: allowed) ?? key
+        let (base, fragment) = splitFragment(template)
+        return base + (base.contains("?") ? "&" : "?") + "api_key=" + encoded + fragment
+    }
+
+    /// A ready-made template the Settings screen offers.
+    public struct Preset: Sendable, Equatable, Identifiable {
+        public var id: String
+        /// English title (a localization key).
+        public var title: String
+        public var template: String
+    }
+
+    /// Stadia Maps raster styles (256-px PNG, zoom ≤ 20) the app offers: Alidade Smooth suits the dash's muted
+    /// treatment, Outdoors shows terrain and trails.
+    public static let stadiaPresets: [Preset] = [
+        Preset(id: "stadia.alidade_smooth", title: "Stadia Maps · Alidade Smooth",
+               template: "https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}.png"),
+        Preset(id: "stadia.outdoors", title: "Stadia Maps · Outdoors",
+               template: "https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}.png"),
+    ]
+
+    static func inDomain(_ host: String, _ domain: String) -> Bool { host == domain || host.hasSuffix("." + domain) }
+
+    static func hasQueryParameter(_ template: String, named name: String) -> Bool {
+        let (base, _) = splitFragment(template)
+        guard let q = base.firstIndex(of: "?") else { return false }
+        return base[base.index(after: q)...].split(separator: "&").contains { pair in
+            pair.split(separator: "=", maxSplits: 1).first.map { String($0).lowercased() == name } ?? false
+        }
+    }
+
+    private static func splitFragment(_ t: String) -> (String, String) {
+        guard let hash = t.firstIndex(of: "#") else { return (t, "") }
+        return (String(t[..<hash]), String(t[hash...]))
     }
 
     // MARK: - Parsing

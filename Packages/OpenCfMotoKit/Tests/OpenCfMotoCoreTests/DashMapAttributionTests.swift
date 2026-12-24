@@ -214,4 +214,29 @@ final class DashMapAttributionTests: XCTestCase {
         let right = DashRect(x: 400, y: 0, width: 400, height: 384)
         XCTAssertEqual(DashLayout.mapAttribution(c, text: Self.credit, avoiding: [right], topLimit: 0)?.frame, free)
     }
+
+    /// Stadia Maps (navigation-dash.md §10.5): its longer credit is drawn whole, on every canvas and screen, in
+    /// the same corner rules (clear of the top chrome, the cards and the toast).
+    func testTheStadiaCreditIsDrawnWholeOnEveryCanvas() {
+        let stadia = MapTileSource.stadiaCredit
+        XCTAssertEqual(MapTileSource.attribution(template: MapTileSource.stadiaPresets[0].template), stadia)
+        for c in DashLayoutInvariantTests.canvases {
+            for (name, base) in [("free", DashFixtures.freeRide(c)), ("nav", DashFixtures.navigating(c)),
+                                 ("preview", DashFixtures.preview(c)), ("arrive", DashFixtures.arrival(c))] {
+                var m = base
+                m.mapAttribution = stadia
+                let list = frame(m)
+                let tag = "\(Int(c.width))×\(Int(c.height)) \(name)"
+                let plates = list.commands.compactMap { cmd -> DashRect? in
+                    if case let .text(s, r, _) = cmd, s == stadia { return r }
+                    return nil
+                }
+                XCTAssertEqual(plates.count, 1, "\(tag): the whole credit, not ellipsised")
+                if let r = plates.first {
+                    XCTAssertGreaterThanOrEqual(r.minX, 0, tag)
+                    XCTAssertLessThanOrEqual(r.maxX, c.width * 0.72, "\(tag): stays left of the right-hand controls")
+                }
+            }
+        }
+    }
 }

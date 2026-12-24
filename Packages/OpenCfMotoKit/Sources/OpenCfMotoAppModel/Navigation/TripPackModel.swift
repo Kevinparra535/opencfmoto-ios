@@ -71,6 +71,10 @@ public final class TripPackModel {
     // MARK: Seams (tests)
 
     @ObservationIgnored var tilePolicy: TripPackPolicy = .standard
+    /// `tilePolicy` held to the provider's limit (Stadia: `MapTileSource.stadiaPackMaxTiles`) for the running pack.
+    @ObservationIgnored private var packPolicy: TripPackPolicy = .standard
+    /// The tile provider key in force (`AppCore.tileAPIKey`).
+    @ObservationIgnored var tileKey: () -> String = { "" }
     @ObservationIgnored var refuelPolicy: RefuelPolicy = .standard
     @ObservationIgnored var tileTemplate: () -> String
     @ObservationIgnored var speedQuery: @Sendable ([TrackPoint]) async throws -> [SpeedLimitWay]
@@ -111,6 +115,7 @@ public final class TripPackModel {
         let settings = core.settings
         let garage = core.garage
         tileTemplate = { settings.settings(forBike: garage.selected?.id).tileURLTemplate }
+        tileKey = { core.tileAPIKey }
     }
 
     /// AppModel calls it on every navigation snapshot.
@@ -163,7 +168,12 @@ public final class TripPackModel {
         stationsTotal = stations.count
         limitsDone = limits.filter { r in saved.limitRanges.contains(r) }.count
         stationsDone = stations.filter { r in saved.stationRanges.contains(r) }.count
-        mapRefused = !MapTileSource.allowsCorridorPrefetch(template: tileTemplate())
+        let template = tileTemplate()
+        // OSMF servers and providers whose terms forbid it refuse; so does Stadia without a key (every tile 401).
+        mapRefused = !MapTileSource.allowsCorridorPrefetch(template: template)
+            || (MapTileSource.needsAPIKey(template: template) && tileKey().isEmpty)
+        packPolicy = tilePolicy
+        if let cap = MapTileSource.packMaxTiles(template: template) { packPolicy.maxTiles = min(packPolicy.maxTiles, cap) }
         mapFraction = mapRefused ? nil : 0
         status = .preparing
         Log.i("PACK", "trip pack for \(RefuelPlanModel.km(lengthM)) km: \(limits.count) limit stretch(es), "
@@ -184,7 +194,7 @@ public final class TripPackModel {
         guard let j = job else { return }
         let key = j.key
         let route = j.route
-        let tiles = mapRefused || j.tilesComplete ? [] : TripPackPlanner.tiles(route: route.points, policy: tilePolicy,
+        let tiles = mapRefused || j.tilesComplete ? [] : TripPackPlanner.tiles(route: route.points, policy: packPolicy,
                                                                                maxZoom: MapProjection.defaultMaxTileZoom).tiles
         let limitsTodo = j.limitRanges.filter { !j.saved.limitRanges.contains($0) }
         let stationsTodo = j.stationRanges.filter { !j.saved.stationRanges.contains($0) }

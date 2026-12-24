@@ -84,7 +84,7 @@ struct TripPackStatus: View {
 
     private func detail(_ pack: TripPackModel) -> LocalizedStringKey? {
         if pack.mapRefused {
-            return "Speed limits and stations saved. The map isn't: OpenStreetMap's servers don't allow downloading ahead."
+            return "Speed limits and stations saved. The map isn't: its source doesn't allow downloading ahead. Choose Stadia Maps in Settings › Dash map tiles to keep it."
         }
         switch pack.status {
         case .preparing: return "Map, speed limits and fuel stations along the route"

@@ -586,6 +586,9 @@ public final class TileImageCache: @unchecked Sendable {
 
     // Guarded by `lock`.
     private var template: String
+    /// The provider's API key (Stadia Maps), added to the download URL only (`MapTileSource.authorizedTemplate`):
+    /// never in the stored template, the disk folder or a log line.
+    private var apiKey = ""
     /// `MapTileSource.allowsCorridorPrefetch(template:)`: false for the OSMF servers.
     private var prefetchAllowed: Bool
     private var sourceDirectory: URL
@@ -645,13 +648,34 @@ public final class TileImageCache: @unchecked Sendable {
         set { lock.lock(); _onTileLoaded = newValue; lock.unlock() }
     }
 
+    /// The tile provider's API key (Stadia Maps; ignored by other templates). Changing it keeps the folder and
+    /// the tiles, and lets tiles refused for a missing key be asked again.
+    public var apiKey: String {
+        get { lock.lock(); defer { lock.unlock() }; return apiKey }
+        set {
+            lock.lock()
+            let changed = newValue != apiKey
+            apiKey = newValue
+            if changed { retryNotBefore.removeAll(); networkPausedUntil = 0 }
+            lock.unlock()
+        }
+    }
+
+    /// The disk cap in force: the configured one, or less when the provider's terms set one (Stadia Maps: at
+    /// most 100 MB cached on the device → `MapTileSource.stadiaCacheCapBytes`). Must be called with `lock` held.
+    private func diskCapLocked() -> Int64 {
+        min(configuration.diskCapacityBytes, MapTileSource.cacheCapBytes(template: template) ?? .max)
+    }
+
     /// Changing the template switches to another disk folder and drops memory + queues.
     public var urlTemplate: String {
         get { lock.lock(); defer { lock.unlock() }; return template }
         set {
             lock.lock()
             guard newValue != template else { lock.unlock(); return }
+            let tighter = (MapTileSource.cacheCapBytes(template: newValue) ?? .max) < (MapTileSource.cacheCapBytes(template: template) ?? .max)
             template = newValue
+            if tighter { ioQueue.async { [weak self] in self?.purgeDiskIfNeeded(force: true) } }
             prefetchAllowed = MapTileSource.allowsCorridorPrefetch(template: newValue)
             sourceDirectory = root.appendingPathComponent(TileDiskLayout.sourceKey(for: newValue), isDirectory: true)
             generation &+= 1
@@ -810,7 +834,7 @@ public final class TileImageCache: @unchecked Sendable {
     public func prefetch(corridor rawCorridor: [GeoPoint], zooms: ClosedRange<Int>, radiusMeters: Double) -> Int {
         let (allowed, gen, tpl) = lock.withLock { (prefetchAllowed, generation, template) }
         guard allowed else {
-            Log.i("OSM", "corridor prefetch skipped: \(TileLogText.source(tpl)) does not allow prefetching (OSM tile usage policy)")
+            Log.i("OSM", "corridor prefetch skipped: \(TileLogText.source(tpl)) does not allow prefetching (the tile source's terms)")
             return 0
         }
         let lo = max(0, zooms.lowerBound)
@@ -904,7 +928,7 @@ public final class TileImageCache: @unchecked Sendable {
         }
         var p = TripPackTileProgress(total: keys.count)
         guard allowed else {
-            Log.i("OSM", "trip pack skipped: \(TileLogText.source(tpl)) does not allow prefetching (OSM tile usage policy)")
+            Log.i("OSM", "trip pack skipped: \(TileLogText.source(tpl)) does not allow prefetching (the tile source's terms)")
             p.skipped = keys.count
             p.outcome = .refused
             progress(p)
@@ -1120,7 +1144,7 @@ public final class TileImageCache: @unchecked Sendable {
         let mustPurge: Bool = lock.withLock {
             if approxDiskBytes >= 0 { approxDiskBytes += Int64(data.count) }
             writesSincePurge += 1
-            return approxDiskBytes > configuration.diskCapacityBytes || writesSincePurge >= 1_000
+            return approxDiskBytes > diskCapLocked() || writesSincePurge >= 1_000
         }
         if mustPurge { purgeDiskIfNeeded(force: false) }
     }
@@ -1140,7 +1164,7 @@ public final class TileImageCache: @unchecked Sendable {
             total += size
             files.append((url, size, v.contentModificationDate ?? .distantPast))
         }
-        let cap = configuration.diskCapacityBytes
+        let cap = lock.withLock { diskCapLocked() }
         var remaining = total
         if total > cap {
             files.sort { $0.used < $1.used }
@@ -1214,7 +1238,7 @@ public final class TileImageCache: @unchecked Sendable {
     }
 
     private func download(_ key: TileCacheKey, generation gen: UInt64) async {
-        let (tpl, dir, current) = lock.withLock { (template, sourceDirectory, generation) }
+        let (tpl, dir, current) = lock.withLock { (MapTileSource.authorizedTemplate(template, apiKey: apiKey), sourceDirectory, generation) }
         guard current == gen else {
             // Queued for the previous tile source: never fetched from the new one (a corridor prefetched for
             // a custom server must not reach an OSMF one; the render loop asks again for what it still needs).

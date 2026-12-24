@@ -89,4 +89,69 @@ final class MapTileSourceTests: XCTestCase {
             XCTAssertFalse(MapTileSource.isOpenStreetMapFoundation(host: h), h)
         }
     }
+
+    // MARK: - Hosted providers (navigation-dash.md §10.5)
+
+    func testStadiaIsTheOfflineProviderWithItsCapAndCredit() {
+        for p in MapTileSource.stadiaPresets {
+            XCTAssertEqual(MapTileSource.provider(template: p.template), .stadia, p.id)
+            XCTAssertTrue(MapTileSource.allowsCorridorPrefetch(template: p.template), p.id)
+            XCTAssertEqual(MapTileSource.attribution(template: p.template), "© Stadia Maps © OpenMapTiles © OpenStreetMap")
+            XCTAssertEqual(MapTileSource.cacheCapBytes(template: p.template), 90 * 1024 * 1024)
+            XCTAssertLessThan(MapTileSource.cacheCapBytes(template: p.template)!, 100_000_000, "under Stadia's 100 MB a device")
+            XCTAssertEqual(MapTileSource.packMaxTiles(template: p.template), 2_500)
+            XCTAssertTrue(MapTileSource.needsAPIKey(template: p.template))
+        }
+        XCTAssertEqual(MapTileSource.provider(template: "https://tiles-eu.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.png"), .stadia)
+        XCTAssertEqual(MapTileSource.attribution(template: "https://tiles.stadiamaps.com/tiles/stamen_terrain/{z}/{x}/{y}.png"),
+                       "© Stadia Maps © Stamen Design © OpenMapTiles © OpenStreetMap")
+        XCTAssertEqual(MapTileSource.attribution(template: "https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.jpg"),
+                       "© Stadia Maps © Stamen Design © OpenStreetMap")
+        // Look-alikes are not Stadia.
+        XCTAssertEqual(MapTileSource.provider(template: "https://stadiamaps.com.example.org/{z}/{x}/{y}.png"), .other)
+        XCTAssertEqual(MapTileSource.provider(template: "https://notstadiamaps.com/{z}/{x}/{y}.png"), .other)
+        // Others: no cap, no pack limit, no key.
+        let osm = BikeSettings().tileURLTemplate
+        XCTAssertEqual(MapTileSource.provider(template: osm), .openStreetMap)
+        XCTAssertNil(MapTileSource.cacheCapBytes(template: osm))
+        XCTAssertNil(MapTileSource.packMaxTiles(template: "https://tiles.example.com/{z}/{x}/{y}.png"))
+        XCTAssertFalse(MapTileSource.needsAPIKey(template: "https://tiles.example.com/{z}/{x}/{y}.png"))
+    }
+
+    func testProvidersWhoseTermsForbidDownloadsAheadNeverPrefetch() {
+        let refused: [(String, MapTileSource.Provider)] = [
+            ("https://tile.thunderforest.com/cycle/{z}/{x}/{y}.png?apikey=abc", .thunderforest),
+            ("https://a.tile.thunderforest.com/outdoors/{z}/{x}/{y}.png", .thunderforest),
+            ("https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=abc", .mapTiler),
+            ("https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}?access_token=abc", .mapbox),
+            ("https://a.tiles.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}.png", .mapbox),
+        ]
+        for (t, provider) in refused {
+            XCTAssertEqual(MapTileSource.provider(template: t), provider, t)
+            XCTAssertFalse(MapTileSource.allowsCorridorPrefetch(template: t), "no prefetch for \(t)")
+            XCTAssertNil(MapTileSource.attribution(template: t), t)
+            XCTAssertNil(MapTileSource.cacheCapBytes(template: t), t)
+        }
+        // A forbidding host hidden behind userinfo still refuses (any reading of the host).
+        XCTAssertFalse(MapTileSource.allowsCorridorPrefetch(template: "https://x@api.maptiler.com/{z}/{x}/{y}.png"))
+    }
+
+    func testTheKeyGoesOnlyIntoTheDownloadTemplate() {
+        let t = MapTileSource.stadiaPresets[0].template
+        XCTAssertEqual(MapTileSource.authorizedTemplate(t, apiKey: " k-1_2.3~ "), t + "?api_key=k-1_2.3~")
+        XCTAssertEqual(MapTileSource.authorizedTemplate(t, apiKey: "a&b=c d"), t + "?api_key=a%26b%3Dc%20d", "percent-encoded")
+        XCTAssertEqual(MapTileSource.authorizedTemplate(t, apiKey: ""), t, "no key: unchanged")
+        XCTAssertEqual(MapTileSource.authorizedTemplate(t + "?lang=es", apiKey: "k"), t + "?lang=es&api_key=k")
+        XCTAssertEqual(MapTileSource.authorizedTemplate(t + "#x", apiKey: "k"), t + "?api_key=k#x")
+        // A template with its own key keeps it; other providers never get the Stadia key.
+        let own = t + "?API_KEY=mine"
+        XCTAssertFalse(MapTileSource.needsAPIKey(template: own))
+        XCTAssertEqual(MapTileSource.authorizedTemplate(own, apiKey: "k"), own)
+        let osm = BikeSettings().tileURLTemplate
+        XCTAssertEqual(MapTileSource.authorizedTemplate(osm, apiKey: "k"), osm)
+        XCTAssertEqual(MapTileSource.authorizedTemplate("https://tiles.example.com/{z}/{x}/{y}.png", apiKey: "k"),
+                       "https://tiles.example.com/{z}/{x}/{y}.png")
+        // The folder never depends on the key (the cache keys it on the stored template).
+        XCTAssertTrue(MapTileSource.authorizedTemplate(t, apiKey: "k").hasPrefix(t))
+    }
 }

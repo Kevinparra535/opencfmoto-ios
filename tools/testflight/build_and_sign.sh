@@ -413,6 +413,19 @@ OCM_CODE_SIGN_IDENTITY = Apple Distribution
 OCM_PROFILE_APP = $S_PROFILE_APP_NAME
 OCM_PROFILE_MIRROR = $S_PROFILE_MIRROR_NAME
 EOF
+  # The Stadia Maps key for the offline dash map (optional secret STADIA_API_KEY). Only a plain token
+  # (letters, digits, dashes) is written, so it cannot break the xcconfig; it is never printed.
+  if [ -n "${STADIA_API_KEY:-}" ]; then
+    mask "$STADIA_API_KEY"
+    if [[ "$STADIA_API_KEY" =~ ^[A-Za-z0-9-]{8,128}$ ]]; then
+      printf 'OCM_STADIA_API_KEY = %s\n' "$STADIA_API_KEY" >> "$LOCAL_XCCONFIG"
+      note "Stadia Maps key: included (value not shown)"
+    else
+      annotate warning "Stadia Maps" "STADIA_API_KEY no parece una clave de Stadia Maps: se omite. / STADIA_API_KEY does not look like a Stadia Maps key: left out."
+    fi
+  else
+    note "Stadia Maps key: none (the offline map needs the rider's own key)"
+  fi
   touch "$WORK/wrote-local-xcconfig"
   note "wrote Config/Local.xcconfig (prefix $BUNDLE_ID_PREFIX, manual signing; team ID not shown)"
   (cd "$ROOT" && xcodegen generate) || die "xcodegen generate falló." "xcodegen generate failed."
