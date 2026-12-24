@@ -24,7 +24,7 @@ struct DeckStopPanel: View {
                     Text(verbatim: choice.place)
                         .font(.system(size: 34, weight: .heavy))
                         .foregroundStyle(Theme.text)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.6)
                     Group {
                         if let m = choice.toPlaceM, let sec = choice.toPlaceSec {
@@ -44,20 +44,15 @@ struct DeckStopPanel: View {
                 option(0, symbol: "mappin.and.ellipse", title: Text("As a stop")) {
                     Text("then on to \(choice.destination)")
                     if let arrive = choice.viaArrival {
-                        HStack(spacing: 0) {
-                            Text("arrive ") + Text(verbatim: arrive).foregroundStyle(Theme.text).bold()
-                            if let extra = choice.viaExtraSec, extra >= 60 {
-                                Text(verbatim: " · +\(DeckFormat.duration(Int(extra)))")
-                            }
-                        }
+                        // One text: the time is never the part cut short.
+                        let extra = choice.viaExtraSec.map { $0 >= 60 ? " · +\(DeckFormat.duration(Int($0)))" : "" } ?? ""
+                        Text("arrive ") + Text(verbatim: arrive).foregroundStyle(Theme.text).bold() + Text(verbatim: extra)
                     }
                 }
                 option(1, symbol: "arrow.left.arrow.right", title: Text("As the destination")) {
-                    HStack(spacing: 0) {
-                        Text("drops \(choice.destination)")
-                        if let arrive = choice.directArrival {
-                            Text(verbatim: " · ") + Text("arrive ") + Text(verbatim: arrive).foregroundStyle(Theme.text).bold()
-                        }
+                    Text("drops \(choice.destination)")
+                    if let arrive = choice.directArrival {
+                        Text("arrive ") + Text(verbatim: arrive).foregroundStyle(Theme.text).bold()
                     }
                 }
             }

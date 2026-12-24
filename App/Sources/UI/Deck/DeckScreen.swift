@@ -38,11 +38,15 @@ struct DeckScreen: View {
     var body: some View {
         let page = model.deck.page
         let isPlaces: Bool = { if case .places = page { return true } else { return false } }()
+        let isStopChoice: Bool = { if case .stopChoice = page { return true } else { return false } }()
         // «Ruta» while navigating: the profile takes the whole width and carries its own two buttons.
         let showsButtons = !page.tiles.isEmpty && !model.deck.panelOnly && !isPlaces
         GeometryReader { proxy in
-            // Gloves: the buttons get the larger share; the living panel takes what is left.
-            let buttons = min(max(proxy.size.width * 0.44, 300), 460)
+            // Gloves: the buttons get the larger share; the living panel takes what is left. Stop or destination:
+            // the panel's names and arrival times come first, «Añadir parada» stays a large target.
+            let buttons = isStopChoice
+                ? min(max(proxy.size.width * 0.34, 300), 380)
+                : min(max(proxy.size.width * 0.44, 300), 460)
             HStack(spacing: 12) {
                 DeckRail(page: page)
                     .frame(width: 92)
