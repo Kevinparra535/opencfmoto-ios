@@ -418,6 +418,22 @@ private enum DeckChartPaint {
         if let band = l.rainBand {
             ctx.fill(Path(roundedRect: cg(band), cornerRadius: 6 * u), with: .color(DeckRouteStyle.rain.opacity(0.12)))
         }
+        let area = Self.area(l)
+        let faded = stops.map { Gradient.Stop(color: $0.color.opacity(0.34), location: $0.location) }
+        ctx.fill(area, with: .linearGradient(Gradient(stops: faded), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)))
+        // The design's fade to black (0 → 75 %) on its black page; here only inside the area, so a cover's tint
+        // behind the deck shows around the chart instead of a dark box.
+        let top: CGFloat = l.plot.minY + 10 * u
+        let bottom: CGFloat = l.plot.maxY + 4 * u
+        var fade = ctx
+        fade.clip(to: area)
+        fade.fill(Path(CGRect(x: 0, y: top, width: size.width, height: bottom - top)),
+                  with: .linearGradient(Gradient(colors: [.black.opacity(0), .black.opacity(0.75)]),
+                                        startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: bottom)))
+    }
+
+    /// Under the line, down to the plot's floor.
+    static func area(_ l: RouteProfileChart.Layout) -> Path {
         var area = Path()
         if let first = l.curve.first, let last = l.curve.last {
             area.move(to: CGPoint(x: first.x, y: l.plot.maxY))
@@ -425,20 +441,26 @@ private enum DeckChartPaint {
             area.addLine(to: CGPoint(x: last.x, y: l.plot.maxY))
             area.closeSubpath()
         }
-        let faded = stops.map { Gradient.Stop(color: $0.color.opacity(0.34), location: $0.location) }
-        ctx.fill(area, with: .linearGradient(Gradient(stops: faded), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)))
-        let top: CGFloat = l.plot.minY + 10 * u
-        let bottom: CGFloat = l.plot.maxY + 4 * u
-        ctx.fill(Path(CGRect(x: 0, y: top, width: size.width, height: bottom - top)),
-                 with: .linearGradient(Gradient(colors: [.black.opacity(0), .black.opacity(0.75)]),
-                                       startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: bottom)))
+        return area
     }
 
     /// Over the line: what is behind dimmed, the drops, the levels' labels, the pills and rings, the flag, the rider,
     /// the clock times. `t` animates the drops and the rider's pulse (nil: Reduce Motion, all still).
     static func over(_ ctx: GraphicsContext, _ l: RouteProfileChart.Layout, size: CGSize, u: CGFloat, t: TimeInterval?) {
-        // Behind the rider.
-        ctx.fill(Path(CGRect(x: 0, y: 0, width: l.doneX, height: l.plot.maxY + 4 * u)), with: .color(.black.opacity(0.58)))
+        // Behind the rider: the line and its area dimmed by 58 % (the design's black veil), as one layer so the
+        // line's lower half is not dimmed twice, and only there so a cover's tint behind the deck stays even.
+        if l.doneX > 0, let first = l.curve.first {
+            var past = ctx
+            past.clip(to: Path(CGRect(x: 0, y: 0, width: l.doneX, height: l.plot.maxY + 4 * u)))
+            past.opacity = 0.58
+            past.drawLayer { layer in
+                layer.fill(Self.area(l), with: .color(.black))
+                var line = Path()
+                line.move(to: cg(first))
+                for p in l.curve.dropFirst() { line.addLine(to: cg(p)) }
+                layer.stroke(line, with: .color(.black), style: StrokeStyle(lineWidth: 5 * u, lineCap: .round, lineJoin: .round))
+            }
+        }
         // Rain falling in the wet band.
         if let band = l.rainBand { drops(ctx, cg(band), u: u, t: t) }
         // Altitude levels.
