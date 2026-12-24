@@ -84,6 +84,10 @@ public struct LinkOptions: Sendable {
     public var timings: LinkTimings = .standard
     /// Optional, passive diagnostics for frames already received by the session.
     public var telemetryLab: LocalTelemetryLab?
+    /// Live readings from confirmed dash fields (`BikeTelemetry.swift`); an empty map costs one check per frame.
+    public var bikeSignals: BikeSignalMap = .confirmed
+    /// Called on the link's queue for each confirmed reading of the current session.
+    public var onBikeSignal: (@Sendable (BikeSignal, Double) -> Void)?
     /// Setup "Disable touchscreen": never advertise `supportScreenTouch` (wins over
     /// `LinkConfiguration.forceTouchscreen`). Not in `LinkConfiguration` (contract change requested).
     public var forceNonTouch: Bool = false

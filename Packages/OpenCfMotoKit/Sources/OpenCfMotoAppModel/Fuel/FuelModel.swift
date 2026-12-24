@@ -181,7 +181,7 @@ public final class FuelModel {
         _ = revision
         let c = cache(bikeId)
         return FuelBikeState(bikeId: bikeId, profile: c.profile, entry: c.profile?.catalogId.flatMap(FuelCatalog.entry(id:)),
-                             log: c.log.entries, stats: c.stats, estimate: estimate(c), odometerKm: c.odometer.state.totalKm,
+                             log: c.log.entries, stats: c.stats, estimate: estimate(c, bikeId), odometerKm: c.odometer.state.totalKm,
                              isSetupDeferred: c.deferred)
     }
 
@@ -604,8 +604,37 @@ public final class FuelModel {
         caches[bikeId] = c
     }
 
-    private func estimate(_ c: BikeCache) -> FuelEstimate {
-        RangeEstimator.estimate(profile: c.profile, log: c.log.entries, odometer: c.odometer.state, stats: c.stats, nowMs: nowMs)
+    private func estimate(_ c: BikeCache, _ bikeId: String) -> FuelEstimate {
+        RangeEstimator.estimate(profile: c.profile, log: c.log.entries, odometer: c.odometer.state, stats: c.stats, nowMs: nowMs,
+                                bike: bikeFuel?.bikeId == bikeId ? bikeFuel?.reading : nil)
+    }
+
+    // MARK: The bike's own fuel level (BikeTelemetry)
+
+    public struct BikeFuelNote: Sendable, Equatable {
+        public let bikeId: String
+        public let reading: BikeFuelReading
+    }
+
+    /// The last level the connected bike reported; live for `RangeEstimator.bikeFreshMs`.
+    public private(set) var bikeFuel: BikeFuelNote?
+
+    /// A level from the dash (0…100 %), for the bike the link is streaming; nil when the link ends. The estimate,
+    /// the alert and the refuel plan follow at once. Logged by change of tens only, never per reading.
+    public func noteBikeFuel(percent: Double?) {
+        guard let percent else {
+            guard let id = bikeFuel?.bikeId else { return }
+            bikeFuel = nil
+            Log.i("FUEL", "bike level: gone")
+            changed(id)
+            return
+        }
+        guard let id = streamBikeId ?? currentBikeId, percent.isFinite, (0...100).contains(percent) else { return }
+        let before = bikeFuel.map { Int($0.reading.percent / 10) }
+        bikeFuel = BikeFuelNote(bikeId: id, reading: BikeFuelReading(percent: percent, atMs: nowMs))
+        if before != Int(percent / 10) { Log.i("FUEL", "bike level: \(Int(percent / 10) * 10)s %") }
+        alertStep(id)
+        changed(id)
     }
 
     /// seedSource (§2.3): a copy of another bike within the tolerance → copied; a catalog row within the
@@ -638,7 +667,7 @@ public final class FuelModel {
     /// Edits never announce; a re-arm that lowers the latch cancels a pending dash alert.
     private func rearm(_ bikeId: String) {
         var c = cache(bikeId)
-        let next = FuelAlertPolicy.rearmed(c.alert, estimate: estimate(c))
+        let next = FuelAlertPolicy.rearmed(c.alert, estimate: estimate(c, bikeId))
         guard next != c.alert else { return }
         let lowered = Self.lowers(c.alert, to: next)
         c.alert = next
@@ -654,7 +683,7 @@ public final class FuelModel {
     /// The alert order per odometer change: re-arm, then fire once above the latch.
     private func alertStep(_ bikeId: String) {
         var c = cache(bikeId)
-        let e = estimate(c)
+        let e = estimate(c, bikeId)
         let old = c.alert
         let rearmed = FuelAlertPolicy.rearmed(old, estimate: e)
         if Self.lowers(old, to: rearmed) {

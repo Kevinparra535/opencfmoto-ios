@@ -343,7 +343,13 @@ public final class AppModel {
         flow.speak = { [weak ride] text in ride?.speakLine(text) }
         flow.imperial = { [weak settings] in settings?.current.map.units == .imperial }
         flow.onShowFuelTab = { [weak deck] in deck?.revealFuel() }
-        connection.onDashLinkChange = { [weak continuity] state in continuity?.linkChanged(state) }
+        connection.onDashLinkChange = { [weak continuity, weak fuel] state in
+            continuity?.linkChanged(state)
+            if state != .live { fuel?.noteBikeFuel(percent: nil) }
+        }
+        connection.onBikeSignal = { [weak fuel] signal, value in
+            if signal == .fuelPercent { fuel?.noteBikeFuel(percent: value) }
+        }
         continuity.lastFixProvider = { [weak ride] in ride?.lastFix }
         fuel.sessionBikeProvider = { [weak connection] in connection?.sessionBikeId }
         fuel.isCountableProvider = { [weak connection] in connection?.isFuelCountable ?? false }

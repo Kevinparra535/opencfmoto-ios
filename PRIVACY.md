@@ -333,10 +333,18 @@ numeric readings. It never contacts servers or sends requests to the bike. Resul
 for each field stay in memory until you clear the capture or the app process exits.
 
 If you share the JSON summary it includes channels, message types, sizes, counts, recognized fields,
-relative times, minute counts, the stop reason and the optional test label you select. The comparison
+relative times, minute counts, the stop reason and the optional test label you select. Since version 3 it
+also lists the names of the fields a message carries, with how often each changed, how many distinct values
+it had (up to 16) and a rough span such as "0…100" — never the values. Names that point at a location, an
+identity, the network, credentials or media (such as `lat`, `gps`, `vin`, `ssid`, `pwd`, `name`, `song`) are
+left out together with everything under them. The comparison
 screen reads your selected summaries on the phone without uploading them or adding them to a history.
 The JSON excludes sample values, original messages, location and bike identifiers,
 even if you enabled "Include secrets in shared logs". Ordinary logs are shared separately.
+
+If a dash is ever confirmed to send its fuel level (see the test guide), the app reads that one field live
+to show the range; it stays on the iPhone like the rest of the fuel data, and the logs only say "bike level:
+60s %".
 
 ### Logs and problem reports
 

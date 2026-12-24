@@ -227,3 +227,44 @@ final class RefuelFlowModelTests: XCTestCase {
 private extension FuelLogOutcome {
     var isLogged: Bool { if case .logged = self { return true } else { return false } }
 }
+
+@MainActor
+final class BikeFuelReadingModelTests: XCTestCase {
+    func testABikeLevelDrivesTheEstimateUntilTheLinkEnds() async {
+        let env = FuelTestEnv()
+        env.setUp450MT()
+        let id = env.bike.id
+        XCTAssertNil(env.fuel.state(for: id).estimate.bikePercent)
+        env.model.connection.onBikeSignal?(.fuelPercent, 20)
+        let e = env.fuel.state(for: id).estimate
+        XCTAssertEqual(e.bikePercent, 20)
+        XCTAssertEqual(e.kmToReserve ?? 0, 0.08 * 17.5 * 20.5, accuracy: 1e-6)
+        XCTAssertEqual(env.fuel.current?.estimate.bikePercent, 20)
+        // An ignition flag is not a level; a reading out of range is ignored.
+        env.model.connection.onBikeSignal?(.ignition, 1)
+        env.fuel.noteBikeFuel(percent: 120)
+        XCTAssertEqual(env.fuel.state(for: id).estimate.bikePercent, 20)
+        // Too old: back to the log.
+        env.wall.set(env.wall.current.addingTimeInterval(121))
+        XCTAssertNil(env.fuel.state(for: id).estimate.bikePercent)
+        env.model.connection.onBikeSignal?(.fuelPercent, 55)
+        XCTAssertEqual(env.fuel.state(for: id).estimate.bikePercent, 55)
+        env.model.connection.onDashLinkChange?(.down)
+        XCTAssertNil(env.fuel.bikeFuel)
+        XCTAssertNil(env.fuel.state(for: id).estimate.bikePercent)
+    }
+
+    func testTheLevelNeverReachesTheLogAsText() async {
+        let env = FuelTestEnv()
+        env.setUp450MT()
+        let lines = await FuelTestEnv.captureLog {
+            env.fuel.noteBikeFuel(percent: 47.3)
+            env.fuel.noteBikeFuel(percent: 46.9)
+            env.fuel.noteBikeFuel(percent: 38)
+        }
+        let bike = lines.filter { $0.contains("bike level") }
+        XCTAssertEqual(bike.count, 2)
+        XCTAssertFalse(lines.joined().contains("47.3"))
+        XCTAssertFalse(lines.joined().contains("46.9"))
+    }
+}

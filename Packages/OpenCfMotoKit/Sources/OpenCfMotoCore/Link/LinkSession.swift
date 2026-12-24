@@ -509,6 +509,7 @@ final class LinkSession: @unchecked Sendable {
             }
             let response = handler.handle(frame)
             owner?.observeInbound(generation: generation) { $0.receive(frame, channel: handler.channel) }
+            owner?.observeBikeSignals(generation: generation, frame)
             // Publish first (profile / dash info are current by the time the dash reads the reply);
             // the heartbeat's first beat is one interval after the select, so it still follows the ack.
             for event in response.events {

@@ -29,7 +29,7 @@ public struct TelemetryComparison: Sendable {
         public init(data: Data) throws {
             guard data.count <= Self.maxFileBytes,
                   let input = try? JSONDecoder().decode(Input.self, from: data),
-                  (1...2).contains(input.schemaVersion), !input.isRecording,
+                  (1...3).contains(input.schemaVersion), !input.isRecording,
                   (0...LocalTelemetryLab.Window.longRide.seconds).contains(input.elapsedSeconds),
                   (0...1_000_000_000).contains(input.frameCount),
                   (0...input.frameCount).contains(input.omittedFrames),
@@ -49,7 +49,7 @@ public struct TelemetryComparison: Sendable {
                 if group.maxBytes > 0 { maximumBodies += group.count }
             }
             guard count == input.frameCount else { throw ImportError.invalid }
-            if input.schemaVersion == 2 {
+            if input.schemaVersion >= 2 {
                 guard let bodies = input.framesWithBody, (minimumBodies...maximumBodies).contains(bodies),
                       input.condition != nil else { throw ImportError.invalid }
                 framesWithBody = bodies

@@ -177,6 +177,18 @@ public final class EasyConnLink: @unchecked Sendable {
         record(lab)
     }
 
+    /// Confirmed dash readings (fuel level, ignition) of the current session only.
+    func observeBikeSignals(generation g: UInt64, _ frame: PxcFrame) {
+        guard let sink = options.onBikeSignal, options.bikeSignals.covers(frame.cmd) else { return }
+        lock.lock()
+        let current = g == generation && session != nil
+        lock.unlock()
+        guard current else { return }
+        for (signal, value) in options.bikeSignals.readings(command: frame.cmd, payload: frame.payload) {
+            sink(signal, value)
+        }
+    }
+
     func sessionStateChanged(_ s: LinkState, generation g: UInt64) {
         lock.lock()
         defer { lock.unlock() }

@@ -38,7 +38,7 @@ final class TelemetryComparisonTests: XCTestCase {
         lab.receive(PxcFrame(cmd: PxcCmd.rvInfo), channel: .carData)
         lab.stop()
         let after = try Summary(data: lab.snapshot().exportJSON())
-        XCTAssertEqual(after.schemaVersion, 2)
+        XCTAssertEqual(after.schemaVersion, 3)
         XCTAssertEqual(after.condition, .ride)
         XCTAssertEqual(after.framesWithBody, 1)
         let diff = TelemetryComparison(before: before, after: after)

@@ -95,11 +95,32 @@ La app mantiene sus fuentes habituales para la velocidad y la autonomía.
    El resumen omite los valores, los mensajes originales, las ubicaciones y los identificadores.
    Los registros generales son un archivo distinto.
 
+### Qué captura necesito para la gasolina (versión 3)
+
+La versión 3 del resumen añade **Nombres de campos**: por cada mensaje, los nombres de los campos que
+trae (por ejemplo `data.oilLevel`), cuántas veces cambiaron, cuántos valores distintos tuvieron (hasta
+16) y un rango aproximado (`0…100`, `0…8`…). **Nunca los valores.** Un nombre de ubicación, identidad,
+red, contraseña o música (`lat`, `gps`, `vin`, `ssid`, `pwd`, `name`, `song`…) se omite con todo lo que
+cuelga de él.
+
+Para encontrar el nivel de gasolina y el encendido, comparte **tres** resúmenes JSON:
+
+1. **Motor apagado, contacto puesto**, 5 minutos: lo que el tablero envía sin motor.
+2. **En ruta**, 30 minutos o más, con el tanque bajando de verdad (sale mejor si empiezas cerca de
+   lleno y el indicador baja al menos una barra).
+3. **Después de tanquear**: una captura corta de 5 minutos justo al salir de la estación.
+
+Anota en el mensaje qué marcaba el indicador de la moto al empezar y al terminar cada captura (barras
+o %). Un campo que no cambia con el motor apagado, baja despacio en ruta (pocos cambios, rango `0…100`
+o `0…8`) y sube tras tanquear es el candidato. Con eso basta una línea en `BikeSignalMap.confirmed`
+para que la autonomía use el nivel de la moto. Si los tres resúmenes no muestran nombres de campos, el
+tablero no envía JSON con datos del vehículo (como en la 450NK sin T-Box del proyecto original).
+
 ### Comparar dos sesiones
 
 En **Comparar capturas**, elige A como referencia y B como segunda prueba. Si acabas de detener
-una captura, B ya contiene su resumen. Puedes elegir dos JSON de la build 8 (versión 1), dos nuevos
-(versión 2) o uno de cada versión, de hasta 512 KiB cada uno. Se leen localmente. Los resúmenes
+una captura, B ya contiene su resumen. Puedes elegir JSON de la build 8 (versión 1), de la versión 2
+o de la versión 3, mezclados, de hasta 512 KiB cada uno. Se leen localmente. Los resúmenes
 importados se descartan al salir del comparador. La **build 8** captura cinco minutos como máximo
 y no incluye el comparador ni la actividad por minuto.
 
@@ -117,7 +138,7 @@ en más lugares, así que una diferencia entre versiones puede deberse al detect
 | JSON analizados sin coincidencias | No se reconocieron las claves numéricas admitidas en las rutas examinadas. |
 | Posibles lecturas | Contrástalas con el tablero en varias sesiones antes de interpretarlas. Un cero en reposo no valida una señal. |
 
-### Alcance del informe v2
+### Alcance del informe v2 y v3
 
 Se guardan como máximo 64 grupos por canal y código en total, con el primer y último segundo y
 contadores de contenido por grupo. Los mensajes de grupos adicionales suman al total y a la actividad
@@ -133,6 +154,11 @@ contiene valores distintos para la misma señal, esa señal se descarta. Se excl
 configuración de vídeo binaria, los toques y QUERY_SPEED (enlace Wi-Fi), entre otros. La etiqueta
 «posibles datos binarios» solo indica que el contenido apto para inspección no parece texto UTF-8.
 No se decodifican señales binarias.
+
+En la versión 3, los mismos mensajes guardan además hasta 48 nombres de campo por grupo (los demás se
+cuentan), con como mucho 96 nodos, profundidad seis, 32 claves por objeto y el primer elemento de cada
+lista contado una vez por mensaje. Un nombre debe empezar por letra, tener hasta 32 letras, cifras o
+guiones bajos, y no parecer un identificador (hexadecimal largo, seis cifras seguidas).
 
 ## Apple Music en el tablero
 

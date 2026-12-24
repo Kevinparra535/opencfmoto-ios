@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@ values": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ valores"
+          }
+        }
+      }
+    },
     "%@ · %@ from here": {
       "localizations": {
         "es": {
@@ -101,6 +111,16 @@
         }
       }
     },
+    "%lld changes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cambios"
+          }
+        }
+      }
+    },
     "%lld messages with a body": {
       "localizations": {
         "es": {
@@ -117,6 +137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld more names past the limit": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nombres más fuera del límite"
           }
         }
       }
@@ -2781,6 +2811,16 @@
         }
       }
     },
+    "Field names": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombres de campos"
+          }
+        }
+      }
+    },
     "Fill": {
       "localizations": {
         "es": {
@@ -4001,6 +4041,16 @@
         }
       }
     },
+    "Level from the bike · %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivel de la moto · %@"
+          }
+        }
+      }
+    },
     "License": {
       "localizations": {
         "es": {
@@ -4751,6 +4801,16 @@
         }
       }
     },
+    "Names, how often they change and a rough span. The values are not saved or shared.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombres, cuántas veces cambian y un rango aproximado. Los valores no se guardan ni se comparten."
+          }
+        }
+      }
+    },
     "Navigate": {
       "localizations": {
         "es": {
@@ -4977,6 +5037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hubo objetos JSON aptos para buscar lecturas."
+          }
+        }
+      }
+    },
+    "No field names yet. They appear when the dash sends JSON in a control message.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay nombres de campos. Aparecen cuando el tablero envía JSON en un mensaje de control."
           }
         }
       }

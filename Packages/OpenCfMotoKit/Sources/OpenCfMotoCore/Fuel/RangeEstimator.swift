@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Fuel MVP: the range ESTIMATE. The dash link carries no fuel data, so the range is the bike's fuel
-// profile and the km the app measured since the last refuel the rider logged — always shown with «~»,
+// Fuel MVP: the range ESTIMATE. The dash link carries no fuel data known so far, so the range is the bike's fuel
+// profile and the km the app measured since the last refuel the rider logged (a live `BikeFuelReading`, once a
+// dash is known to send one, replaces steps 2–4 with fuel = percent × T) — always shown with «~»,
 // rounded down, counted to the reserve (never to empty), and with the standing hint that the bike's own
 // fuel gauge has the final word.
 //
@@ -19,6 +20,18 @@
 // Comparisons are plain IEEE on the raw values (no epsilon).
 
 import Foundation
+
+/// A fuel level the bike reported itself (dash telemetry, `BikeTelemetry`). Live for `RangeEstimator.bikeFreshMs`.
+public struct BikeFuelReading: Sendable, Equatable {
+    /// 0…100 % of the tank.
+    public var percent: Double
+    public var atMs: Int64
+
+    public init(percent: Double, atMs: Int64) {
+        self.percent = percent
+        self.atMs = atMs
+    }
+}
 
 public enum FuelUnknownReason: String, Sendable, Equatable { case noProfile, noRefuel, partialWithoutAmount }
 
@@ -59,10 +72,14 @@ public struct FuelEstimate: Sendable, Equatable {
     /// The newest entry.
     public var lastRefuelAtMs: Int64?
     public var anchorAtMs: Int64?
+    /// The level came from the bike itself (percent of the tank); nil = estimated from the refuel log.
+    public var bikePercent: Double?
 
     public init(state: FuelRangeState, aged: FuelAgedReason? = nil, kmPerL: Double? = nil,
                 kmPerLSource: FuelKmPerLSource? = nil, fullRangeToReserveKm: Double? = nil, kmSinceLastEntry: Double? = nil,
-                kmSinceAnchor: Double? = nil, lastRefuelAtMs: Int64? = nil, anchorAtMs: Int64? = nil) {
+                kmSinceAnchor: Double? = nil, lastRefuelAtMs: Int64? = nil, anchorAtMs: Int64? = nil,
+                bikePercent: Double? = nil) {
+        self.bikePercent = bikePercent
         self.state = state
         self.aged = aged
         self.kmPerL = kmPerL
@@ -101,6 +118,14 @@ public enum RangeEstimator {
     public static let checkRefuelFactor = 1.1
     public static let agedAfterDays = 30
     public static let msPerDay: Int64 = 86_400_000
+    /// A bike reading older than this is not live any more (the link dropped, or the dash stopped sending).
+    public static let bikeFreshMs: Int64 = 120_000
+
+    /// A live bike reading: within `bikeFreshMs`, not from the future (5 s of clock slack), 0…100 %.
+    public static func isLive(_ bike: BikeFuelReading?, nowMs: Int64) -> Bool {
+        guard let bike, bike.percent.isFinite, (0...100).contains(bike.percent) else { return false }
+        return nowMs - bike.atMs <= bikeFreshMs && bike.atMs - nowMs <= 5_000
+    }
 
     /// The learned km/L when it exists and is preferred (capped at seed × 1.15 while only one interval exists),
     /// else the seed.
@@ -116,8 +141,11 @@ public enum RangeEstimator {
     }
 
     public static func estimate(profile: FuelProfile?, log: [RefuelEntry], odometer: FuelOdometerState,
-                                stats: FuelStats, nowMs: Int64) -> FuelEstimate {
+                                stats: FuelStats, nowMs: Int64, bike: BikeFuelReading? = nil) -> FuelEstimate {
         guard let profile else { return .unknown(.noProfile) }
+        if let bike, isLive(bike, nowMs: nowMs) {
+            return fromBike(bike, profile: profile, log: log, odometer: odometer, stats: stats)
+        }
         guard let ai = log.lastIndex(where: \.isAnchor) else { return .unknown(.noRefuel) }
         let anchor = log[ai]
         let t = profile.tankL
@@ -157,6 +185,24 @@ public enum RangeEstimator {
                             kmPerL: k, kmPerLSource: source, fullRangeToReserveKm: t * (1 - r) * k,
                             kmSinceLastEntry: kmSinceLast, kmSinceAnchor: kmSinceAnchor, lastRefuelAtMs: newest.atMs,
                             anchorAtMs: anchor.atMs)
+    }
+
+    /// The bike's own level replaces the log's arithmetic: fuel = percent × T, nothing ridden since. Never aged
+    /// and never «¿Cargaste?» (the bike knows); the km/L is still the profile's or the learned one.
+    private static func fromBike(_ bike: BikeFuelReading, profile: FuelProfile, log: [RefuelEntry],
+                                 odometer: FuelOdometerState, stats: FuelStats) -> FuelEstimate {
+        let t = profile.tankL
+        let (k, source) = effectiveKmPerL(profile: profile, stats: stats)
+        guard t.isFinite, t > 0, k.isFinite, k > 0 else { return .unknown(.noProfile) }
+        let r = Double(profile.reservePct) / 100
+        let kmToReserve = (bike.percent / 100 - r) * t * k
+        let state: FuelRangeState = kmToReserve <= 0 ? .reserve
+            : kmToReserve <= lowThresholdKm ? .low(kmToReserve: kmToReserve) : .ok(kmToReserve: kmToReserve)
+        let anchor = log.last(where: \.isAnchor)
+        return FuelEstimate(state: state, kmPerL: k, kmPerLSource: source, fullRangeToReserveKm: t * (1 - r) * k,
+                            kmSinceLastEntry: log.last.map { max(0, odometer.totalKm - $0.odometerKm) },
+                            kmSinceAnchor: anchor.map { max(0, odometer.totalKm - $0.odometerKm) },
+                            lastRefuelAtMs: log.last?.atMs, anchorAtMs: anchor?.atMs, bikePercent: bike.percent)
     }
 
     private static func aged(newest: RefuelEntry, anchor: RefuelEntry, odometer: FuelOdometerState,

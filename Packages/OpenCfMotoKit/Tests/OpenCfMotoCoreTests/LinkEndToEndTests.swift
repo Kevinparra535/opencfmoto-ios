@@ -118,6 +118,30 @@ final class LinkEndToEndTests: XCTestCase {
         XCTAssertEqual(lab.snapshot().frameCount, 4)
     }
 
+    /// Bike telemetry: a confirmed field reaches `onBikeSignal` from the live session, while the normal ack goes
+    /// out; an unconfirmed command decodes nothing.
+    func testConfirmedDashFieldsReachTheBikeSignalSink() async throws {
+        let got = Locked<[String]>([])
+        let h = makeHarness {
+            $0.bikeSignals = BikeSignalMap(entries: [.init(command: 0x88801, path: "data.oilLevel", signal: .fuelPercent)])
+            $0.onBikeSignal = { signal, value in got.withLock { $0.append("\(signal.rawValue)=\(value)") } }
+        }
+        h.link.start()
+        defer { h.link.stop() }
+        let probed = await linkEventually { h.dash.acceptedCount.current == 1 }
+        XCTAssertTrue(probed)
+        let ctrl = try h.dash.openControl()
+        try await ctrl.send(PxcFrame(cmd: PxcCmd.channelCarData))
+        _ = try await ctrl.nextRaw()
+        try await ctrl.send(cmd: 0x88802, json: #"{"data":{"oilLevel":10}}"#)
+        _ = try await ctrl.nextRaw()
+        try await ctrl.send(cmd: 0x88801, json: #"{"data":{"oilLevel":64}}"#)
+        let response = try await ctrl.nextRaw()
+        XCTAssertEqual(response, ack(0x88801))
+        let ok = await linkEventually { got.current == ["fuelPercent=64.0"] }
+        XCTAssertTrue(ok, "\(got.current)")
+    }
+
     // MARK: - CFDL16 (BIKE A) full session + touch + disconnect/reconnect
 
     func testCFDL16SessionThenTouchThenReconnect() async throws {

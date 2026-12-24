@@ -92,11 +92,15 @@ public final class LocalTelemetryLab: Sendable {
         public fileprivate(set) var minBytes: Int
         public fileprivate(set) var maxBytes: Int
         public fileprivate(set) var candidates: [Candidate]
+        /// Schema v3: the field names seen in this message (no values), at most `fieldLimit`.
+        public fileprivate(set) var fields: [Field] = []
+        /// Field names past `fieldLimit`, counted.
+        public fileprivate(set) var omittedFields = 0
         public var id: String { channel + "/" + command }
     }
 
     public struct Snapshot: Sendable, Equatable, Encodable {
-        public let schemaVersion = 2
+        public let schemaVersion = 3
         public fileprivate(set) var limitSeconds = LocalTelemetryLab.duration
         public fileprivate(set) var condition: Condition = .unspecified
         public fileprivate(set) var endReason: EndReason?
@@ -273,6 +277,7 @@ public final class LocalTelemetryLab: Sendable {
                                                       lastSecond: second, lastValue: value))
                 }
             }
+            LocalTelemetryLab.merge(inspection.leaves, into: &group.fields, omitted: &group.omittedFields, second: second)
             s.report.groups[index] = group
         }
     }

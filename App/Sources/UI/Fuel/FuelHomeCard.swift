@@ -118,6 +118,13 @@ private struct FuelRangeCard: View {
 
             if hasUndo {
                 FuelUndoBar(bikeId: state.bikeId)
+            } else if let percent = estimate.bikePercent {
+                // Bike telemetry: the level is the bike's own reading, the range still a calculation.
+                Label("Level from the bike · \(percent / 100, format: .percent.precision(.fractionLength(0)))",
+                      systemImage: "gauge.with.dots.needle.67percent")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if Self.isNumberState(estimate) {
                 Text("Your bike's fuel gauge has the final word")
                     .font(.caption)

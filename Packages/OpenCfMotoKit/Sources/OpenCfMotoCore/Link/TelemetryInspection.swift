@@ -8,6 +8,8 @@ extension LocalTelemetryLab {
         enum Outcome { case empty, excluded, oversized, binary, otherText, json }
         let outcome: Outcome
         var values: [(Signal, Double)] = []
+        /// Schema v3: the message's filtered field names (values stay on the phone).
+        var leaves: [Leaf] = []
 
         static func inspect(_ data: Data, policy: Policy) -> Inspection {
             guard !data.isEmpty else { return Inspection(outcome: .empty) }
@@ -21,10 +23,12 @@ extension LocalTelemetryLab {
             guard let fields = try? decoder.decode(Fields.self, from: data) else {
                 return Inspection(outcome: .otherText)
             }
+            let shapes = JSONDecoder()
+            shapes.userInfo[Shapes.scopeKey] = policy == .vehicleOnly
             return Inspection(outcome: .json, values: Signal.allCases.compactMap { key in
                 guard !fields.ambiguous.contains(key), let value = fields.found[key] else { return nil }
                 return (key, value)
-            })
+            }, leaves: (try? shapes.decode(Shapes.self, from: data))?.leaves ?? [])
         }
 
         private struct Fields: Decodable {

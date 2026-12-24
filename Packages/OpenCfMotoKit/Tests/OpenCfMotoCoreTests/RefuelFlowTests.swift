@@ -85,10 +85,10 @@ final class RefuelFlowTests: XCTestCase {
     func testPlannedBeforeTheWindowThenSuggestedThenNear() {
         var flow = RefuelFlow()
         // Reserve at km 90 → window km 30…90; the station at km 52.
-        var w = World(stations: [station("Terpel", km: 52)], kmToReserve: 90, atKm: 0)
+        var w = World(stations: [station("Estación Norte", km: 52)], kmToReserve: 90, atKm: 0)
         _ = flow.update(input(w, flow))
         guard case let .planned(t, more) = flow.stage else { return XCTFail("\(flow.stage)") }
-        XCTAssertEqual(t.place.name, "Terpel")
+        XCTAssertEqual(t.place.name, "Estación Norte")
         XCTAssertEqual(more, 0)
         XCTAssertEqual(t.inM, 52_100, accuracy: 5, "along the route plus the way in")
         XCTAssertEqual(t.etaSec ?? 0, 52_100 / 20, accuracy: 1)
@@ -102,14 +102,14 @@ final class RefuelFlowTests: XCTestCase {
         XCTAssertEqual(chip?.look, .chip)
         XCTAssertEqual(chip?.tone, .suggest)
         XCTAssertEqual(chip?.filled, false)
-        XCTAssertEqual(chip?.title, "Terpel")
+        XCTAssertEqual(chip?.title, "Estación Norte")
         XCTAssertEqual(chip?.distance, "20 km")
 
         // 4 km to go: the card, one voice line and the deck's jump — once.
         w.atKm = 48; w.kmToReserve = 42; w.now += 600
         let fx = flow.update(input(w, flow))
         guard case let .near(near, _) = flow.stage else { return XCTFail("\(flow.stage)") }
-        XCTAssertEqual(fx, [.speak(.near(name: "Terpel", inM: near.inM)), .showFuelTab])
+        XCTAssertEqual(fx, [.speak(.near(name: "Estación Norte", inM: near.inM)), .showFuelTab])
         XCTAssertEqual(flow.stageSince, w.now)
         let card = cue(flow, w)
         XCTAssertEqual(card?.look, .card)
@@ -128,16 +128,16 @@ final class RefuelFlowTests: XCTestCase {
     func testNotNowOffersTheNextStationAndPassingOneSaysSo() {
         var flow = RefuelFlow()
         // Reserve beyond the end → window km 40…100; three stations in it.
-        let three = [station("Terpel", km: 50), station("Texaco", km: 65), station("Primax", km: 85)]
+        let three = [station("Estación Norte", km: 50), station("Estación La Curva", km: 65), station("Estación del Alto", km: 85)]
         var w = World(stations: three, kmToReserve: 80, atKm: 42)
         _ = flow.update(input(w, flow))
-        XCTAssertEqual(flow.stage.offer?.place.name, "Terpel")
+        XCTAssertEqual(flow.stage.offer?.place.name, "Estación Norte")
         XCTAssertTrue(flow.stage.canDecline)
         _ = flow.handle(.notNow, input: input(w, flow))
         guard case let .next(t, passed, _) = flow.stage else { return XCTFail("\(flow.stage)") }
-        XCTAssertEqual(t.place.name, "Texaco")
+        XCTAssertEqual(t.place.name, "Estación La Curva")
         XCTAssertNil(passed, "declined, not passed")
-        XCTAssertTrue(flow.excluded.contains(RefuelFlow.key(station("Terpel", km: 50))))
+        XCTAssertTrue(flow.excluded.contains(RefuelFlow.key(station("Estación Norte", km: 50))))
         XCTAssertEqual(cue(flow, w)?.prefix, "Siguiente")
 
         // Passing the pick without an answer: the next one says which one was passed.
@@ -147,17 +147,17 @@ final class RefuelFlowTests: XCTestCase {
         w.atKm = 51; w.kmToReserve = 71
         _ = flow2.update(input(w, flow2))
         guard case let .next(t2, passed2, _) = flow2.stage else { return XCTFail("\(flow2.stage)") }
-        XCTAssertEqual(t2.place.name, "Texaco")
-        XCTAssertEqual(passed2, "Terpel")
-        // Declining Texaco leaves Primax, the last one: urgent now (10 → 11).
+        XCTAssertEqual(t2.place.name, "Estación La Curva")
+        XCTAssertEqual(passed2, "Estación Norte")
+        // Declining Estación La Curva leaves Estación del Alto, the last one: urgent now (10 → 11).
         _ = flow2.handle(.notNow, input: input(w, flow2))
         guard case let .lastChance(last) = flow2.stage else { return XCTFail("\(flow2.stage)") }
-        XCTAssertEqual(last.place.name, "Primax")
+        XCTAssertEqual(last.place.name, "Estación del Alto")
     }
 
     func testALoneStationFarFromTheReserveIsAnOrdinarySuggestion() {
         var flow = RefuelFlow()
-        let w = World(stations: [station("Terpel", km: 70)], kmToReserve: 70, atKm: 45)
+        let w = World(stations: [station("Estación Norte", km: 70)], kmToReserve: 70, atKm: 45)
         _ = flow.update(input(w, flow))
         guard case let .suggested(t, _) = flow.stage else { return XCTFail("\(flow.stage)") }
         XCTAssertTrue(t.lastChance)
@@ -166,7 +166,7 @@ final class RefuelFlowTests: XCTestCase {
 
     func testTheLastChanceIsUrgentAndCannotBeDeclined() {
         var flow = RefuelFlow()
-        var w = World(stations: [station("Texaco", km: 20, offM: 200)], kmToReserve: 25, atKm: 12)
+        var w = World(stations: [station("Estación La Curva", km: 20, offM: 200)], kmToReserve: 25, atKm: 12)
         let fx = flow.update(input(w, flow))
         guard case let .lastChance(t) = flow.stage else { return XCTFail("\(flow.stage)") }
         XCTAssertTrue(t.lastChance)
@@ -179,7 +179,7 @@ final class RefuelFlowTests: XCTestCase {
         XCTAssertTrue(flow.excluded.isEmpty, "no «Ahora no» at the last chance")
         w.atKm = 16; w.kmToReserve = 21
         guard case let .speak(.lastChance(name, inM))? = flow.update(input(w, flow)).first else { return XCTFail("the 5 km line") }
-        XCTAssertEqual(name, "Texaco")
+        XCTAssertEqual(name, "Estación La Curva")
         XCTAssertEqual(inM, 4_200, accuracy: 1)
         XCTAssertEqual(cue(flow, w)?.look, .card)
         XCTAssertEqual(cue(flow, w)?.kicker, "ÚLTIMA ANTES DE LA RESERVA")
@@ -210,7 +210,7 @@ final class RefuelFlowTests: XCTestCase {
 
     func testSearchingAndOffline() {
         var flow = RefuelFlow()
-        var w = World(stations: [station("Terpel", km: 40)], kmToReserve: 60, atKm: 5, searching: true)
+        var w = World(stations: [station("Estación Norte", km: 40)], kmToReserve: 60, atKm: 5, searching: true)
         _ = flow.update(input(w, flow))
         XCTAssertEqual(flow.stage, .searching)
         w.searching = false; w.searchFailed = true; w.stations = []
@@ -228,7 +228,7 @@ final class RefuelFlowTests: XCTestCase {
 
     func testAcceptArriveStopAtTheStationAndRefuel() {
         var flow = RefuelFlow()
-        let terpel = station("Terpel", km: 50, offM: 30)
+        let terpel = station("Estación Norte", km: 50, offM: 30)
         var w = World(stations: [terpel], kmToReserve: 60, atKm: 47)
         _ = flow.update(input(w, flow))
         XCTAssertEqual(flow.handle(.go, input: input(w, flow)).first, .addStop(terpel))
@@ -270,7 +270,7 @@ final class RefuelFlowTests: XCTestCase {
 
     func testRefuelBeforeArrivingDropsTheStop() {
         var flow = RefuelFlow()
-        let terpel = station("Terpel", km: 50)
+        let terpel = station("Estación Norte", km: 50)
         var w = World(stations: [terpel], kmToReserve: 60, atKm: 40)
         _ = flow.update(input(w, flow))
         _ = flow.handle(.go, input: input(w, flow))
@@ -283,7 +283,7 @@ final class RefuelFlowTests: XCTestCase {
 
     func testRemoveStopSuggestsAgain() {
         var flow = RefuelFlow()
-        let terpel = station("Terpel", km: 50)
+        let terpel = station("Estación Norte", km: 50)
         var w = World(stations: [terpel], kmToReserve: 60, atKm: 40)
         _ = flow.update(input(w, flow))
         _ = flow.handle(.go, input: input(w, flow))
@@ -298,7 +298,7 @@ final class RefuelFlowTests: XCTestCase {
 
     func testAStopRemovedOnTheDashFarAwayIsNotDeclined() {
         var flow = RefuelFlow()
-        let terpel = station("Terpel", km: 50)
+        let terpel = station("Estación Norte", km: 50)
         var w = World(stations: [terpel], kmToReserve: 60, atKm: 40)
         _ = flow.update(input(w, flow))
         _ = flow.handle(.go, input: input(w, flow))
@@ -312,8 +312,8 @@ final class RefuelFlowTests: XCTestCase {
 
     func testPassingTheAcceptedStationOffersTheNext() {
         var flow = RefuelFlow()
-        let terpel = station("Terpel", km: 50, offM: 20), texaco = station("Texaco", km: 70)
-        var w = World(stations: [terpel, texaco, station("Primax", km: 85)], kmToReserve: 75, atKm: 46)
+        let terpel = station("Estación Norte", km: 50, offM: 20), texaco = station("Estación La Curva", km: 70)
+        var w = World(stations: [terpel, texaco, station("Estación del Alto", km: 85)], kmToReserve: 75, atKm: 46)
         _ = flow.update(input(w, flow))
         _ = flow.handle(.go, input: input(w, flow))
         w.navStop = terpel
@@ -326,13 +326,13 @@ final class RefuelFlowTests: XCTestCase {
         _ = flow.update(input(w, flow))
         guard case let .next(t, passed, _) = flow.stage else { return XCTFail("07 → 10: \(flow.stage)") }
         XCTAssertEqual(t.place, texaco)
-        XCTAssertEqual(passed, "Terpel")
+        XCTAssertEqual(passed, "Estación Norte")
     }
 
     func testLeavingWithoutAnsweringAsksOnce() {
         var flow = RefuelFlow()
-        let terpel = station("Terpel", km: 50, offM: 20), texaco = station("Texaco", km: 70)
-        var w = World(stations: [terpel, texaco, station("Primax", km: 85)], kmToReserve: 75, atKm: 46)
+        let terpel = station("Estación Norte", km: 50, offM: 20), texaco = station("Estación La Curva", km: 70)
+        var w = World(stations: [terpel, texaco, station("Estación del Alto", km: 85)], kmToReserve: 75, atKm: 46)
         _ = flow.update(input(w, flow))
         _ = flow.handle(.go, input: input(w, flow))
         w.navStop = terpel
@@ -360,7 +360,7 @@ final class RefuelFlowTests: XCTestCase {
 
     func testAskingAfterLeavingExpires() {
         var flow = RefuelFlow()
-        let terpel = station("Terpel", km: 50, offM: 20)
+        let terpel = station("Estación Norte", km: 50, offM: 20)
         var w = World(stations: [terpel], kmToReserve: 75, atKm: 46)
         _ = flow.update(input(w, flow))
         _ = flow.handle(.go, input: input(w, flow))
@@ -403,16 +403,16 @@ final class RefuelFlowTests: XCTestCase {
     // MARK: Texts
 
     func testVoiceLines() {
-        XCTAssertEqual(RefuelFlowText.voice(.near(name: "Terpel", inM: 3_200), language: .es, imperial: false),
-                       "Gasolinera en 3 kilómetros: Terpel. Toca Ir a cargar si quieres parar.")
+        XCTAssertEqual(RefuelFlowText.voice(.near(name: "Estación Norte", inM: 3_200), language: .es, imperial: false),
+                       "Gasolinera en 3 kilómetros: Estación Norte. Toca Ir a cargar si quieres parar.")
         XCTAssertEqual(RefuelFlowText.voice(.near(name: " ", inM: 800), language: .en, imperial: false),
                        "Fuel station in 800 meters, on the route. Tap Go to refuel to stop there.")
-        XCTAssertEqual(RefuelFlowText.voice(.lastChance(name: "Texaco", inM: 2_000), language: .es, imperial: false),
-                       "Última gasolinera antes de la reserva, en 2 kilómetros: Texaco.")
+        XCTAssertEqual(RefuelFlowText.voice(.lastChance(name: "Estación La Curva", inM: 2_000), language: .es, imperial: false),
+                       "Última gasolinera antes de la reserva, en 2 kilómetros: Estación La Curva.")
         XCTAssertEqual(RefuelFlowText.voice(.noStation(name: nil, inM: nil), language: .es, imperial: false),
                        "No hay gasolineras en la ruta antes de la reserva.")
-        XCTAssertEqual(RefuelFlowText.voice(.freeRide(name: "Primax", inM: 1_000), language: .en, imperial: true),
-                       "Low range. Nearest fuel station in 0.5 miles: Primax.")
+        XCTAssertEqual(RefuelFlowText.voice(.freeRide(name: "Estación del Alto", inM: 1_000), language: .en, imperial: true),
+                       "Low range. Nearest fuel station in 0.5 miles: Estación del Alto.")
         XCTAssertEqual(RefuelFlowText.voiceDistance(1_000, imperial: false, language: .es), "1 kilómetro")
         XCTAssertEqual(RefuelFlowText.shortDistance(1_800, imperial: false, language: .es), "1,8 km")
         XCTAssertEqual(RefuelFlowText.rangeLine(357, .en, imperial: false), "~350 km to reserve")

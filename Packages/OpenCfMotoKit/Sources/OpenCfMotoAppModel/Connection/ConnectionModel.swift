@@ -197,6 +197,23 @@ public final class ConnectionModel {
     @ObservationIgnored var onDashLinkChange: ((DashLinkState) -> Void)?
     @ObservationIgnored private var lastDashLink: DashLinkState = .noSession
 
+    /// Bike telemetry (`BikeTelemetry.swift`): the dash fields a capture confirmed. Tests swap in their own map.
+    @ObservationIgnored var bikeSignals: BikeSignalMap = .confirmed
+    /// A confirmed reading of the live session (fuel level, ignition), on the main actor.
+    @ObservationIgnored var onBikeSignal: ((BikeSignal, Double) -> Void)?
+    /// The dash's own ignition flag when a confirmed field carries one; nil = unknown (the link stands in for it).
+    public private(set) var bikeIgnition: Bool?
+
+    func receiveBikeSignal(_ signal: BikeSignal, _ value: Double) {
+        guard isSessionActive, phase.isLive else { return }
+        if signal == .ignition {
+            let on = value != 0
+            if bikeIgnition != on { Log.i("LINK", "bike ignition: \(on ? "on" : "off")") }
+            bikeIgnition = on
+        }
+        onBikeSignal?(signal, value)
+    }
+
     var dashLinkState: DashLinkState {
         guard isSessionActive else { return .noSession }
         return phase.isLive ? .live : .down
@@ -206,6 +223,7 @@ public final class ConnectionModel {
         let now = dashLinkState
         guard now != lastDashLink else { return }
         lastDashLink = now
+        if now != .live { bikeIgnition = nil }
         onDashLinkChange?(now)
     }
 
@@ -1000,6 +1018,10 @@ public final class ConnectionModel {
             framePullTimeout: tuning.framePullTimeout)
         var options = LinkOptions()
         options.telemetryLab = telemetryLab
+        options.bikeSignals = bikeSignals
+        options.onBikeSignal = { [weak self] signal, value in
+            Task { @MainActor in self?.receiveBikeSignal(signal, value) }
+        }
         options.timings = tuning.linkTimings
         if !st.autoRecovery { options.timings.errorRearmInterval = nil }
         options.forceNonTouch = st.forceNonTouch

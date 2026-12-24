@@ -2771,6 +2771,29 @@ navigation. `RefuelFlow` (Core, pure, Linux-tested) turns them into a stage and 
   search waits 60 s.
 - **Logs**: stage codes («refuel flow 03 → 04»), answers by kind, counts — never names, positions, litres or prices.
 
+### 15.10.2 Bike telemetry (`BikeTelemetry`, `TelemetryFields`)
+
+- **Field notes.** Upstream `docs/RE-VEHICLE-TELEMETRY.md`: a 450NK without a T-Box sends no vehicle data over BLE,
+  PXC or the dash network. The CFDL16 / MotoPlay dashes are unproven: the local telemetry lab (schema v3) lists the
+  **names** of the fields each inbound message carries — never the values — with occurrences, changes, distinct
+  values (≤ 16, then «16+») and a coarse span (`0…1`, `0…8`, `0…100`, `0…255`, `0…1000`, `0…20000`, wider,
+  negative). Names pass `FieldName.allowed` (ASCII letter first, ≤ 32 of letters / digits / `_`, no long hex run
+  or six digits in a row, no denied word: location, identity, network, credentials, media); a denied name hides
+  its subtree. 48 names per group (the rest counted), 96 nodes, depth 6, 32 keys per object, the first array
+  item once per message. Policies as for candidates: whole body for RVINFO, PERIODIC_NOTIFY and unclassified
+  control; vehicle sections only for CLIENT_INFO, the extended capture config and unclassified media.
+- **Confirmed fields.** `BikeSignalMap.confirmed` maps (command, lab path) → `fuelPercent` or `ignition`, with a
+  scale and offset (bars → %). It is **empty** until a capture confirms a field. The link checks each inbound
+  PXC frame against the map's commands (one set lookup) and decodes only covered ones; a level outside
+  0…100 % is dropped. Readings go `LinkOptions.onBikeSignal` → `ConnectionModel.receiveBikeSignal` (live
+  session only) → `FuelModel.noteBikeFuel(percent:)`; the link leaving `.live` clears the level.
+- **The estimate.** A live reading (≤ 120 s old, ≤ 5 s ahead, 0…100 %) replaces steps 2–4 of §15.5:
+  fuel = percent × T, nothing ridden since; never aged, never «¿Cargaste?»; km/L as before. Without a refuel
+  logged the range still shows. `FuelEstimate.bikePercent` marks it; the Home card says «Nivel de la moto · 62 %»
+  instead of «El indicador de la moto manda». Logs: «bike level: 60s %» on a change of tens only.
+- **Ignition.** The link stands in for it (an ignition cycle at a stop, §15 trip continuity); a confirmed
+  `ignition` field sets `ConnectionModel.bikeIgnition` (logged on change, nil when the link drops).
+
 ### 15.11 Limits of the MVP
 
 - **Km ridden without the app are not seen.** Rule G turns a ≥ 1 km jump at the next countable fix into a chord

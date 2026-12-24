@@ -225,4 +225,105 @@ final class LocalTelemetryLabTests: XCTestCase {
         XCTAssertEqual(c.excluded, 0)
         XCTAssertEqual(report.framesWithBody, 5)
     }
+
+    // MARK: Schema v3: field names, never values
+
+    func testFieldNamesCountChangesAndSpansWithoutValues() throws {
+        let clock = LinkManualClock()
+        let lab = LocalTelemetryLab(clock: clock)
+        lab.start(condition: .ride)
+        for (second, level, acc, mode) in [(0, 62, true, "sportX"), (30, 62, true, "sportX"), (60, 61, true, "comfortY"),
+                                           (90, 60.5, false, "comfortY")] as [(Int, Double, Bool, String)] {
+            clock.set(Double(second))
+            let text = """
+            {"data":{"oilLevel":\(level),"acc":\(acc),"mode":"\(mode)","lat":4.61234,"gps":{"speedKmh":40},
+             "deviceId":"abc","a1b2c3d4e5":5,"vin":"privateVIN","odo123456":1,"bars":[{"n":3},{"n":4}],"nothing":null}}
+            """
+            lab.receive(PxcFrame(cmd: PxcCmd.periodicNotify, text: text), channel: .carData)
+        }
+        let report = lab.snapshot()
+        XCTAssertEqual(report.schemaVersion, 3)
+        let group = try XCTUnwrap(report.groups.first)
+        XCTAssertEqual(group.fields.map(\.path), ["data.acc", "data.bars.[].n", "data.mode", "data.oilLevel"])
+        let level = try XCTUnwrap(group.fields.last)
+        XCTAssertEqual(level.kind, .number)
+        XCTAssertEqual(level.occurrences, 4)
+        XCTAssertEqual(level.changes, 2)
+        XCTAssertEqual(level.distinct, 3)
+        XCTAssertEqual(level.range, .percent)
+        XCTAssertEqual(level.integers, false)
+        XCTAssertEqual(level.lastSecond, 90)
+        let acc = group.fields[0]
+        XCTAssertEqual(acc.kind, .bool)
+        XCTAssertEqual(acc.changes, 1)
+        XCTAssertNil(acc.range)
+        XCTAssertEqual(group.fields[1].range, .small) // the first array item only, once per message
+        XCTAssertEqual(group.fields[1].distinct, 1)
+        XCTAssertEqual(group.fields[2].kind, .string)
+        XCTAssertEqual(group.fields[2].changes, 1)
+        XCTAssertEqual(group.fields[2].distinct, 2)
+
+        let json = String(decoding: try report.exportJSON(), as: UTF8.self)
+        XCTAssertTrue(json.contains(#""data.oilLevel""#))
+        XCTAssertTrue(json.contains("0…100"))
+        for forbidden in ["62", "60.5", "61", "sportX", "comfortY", "lat", "4.61234", "gps", "speedKmh", "deviceId", "abc",
+                          "a1b2c3d4e5", "vin", "privateVIN", "odo123456", "nothing", "last\"", "seen", "low", "high"] {
+            XCTAssertFalse(json.contains(forbidden), forbidden)
+        }
+    }
+
+    func testFieldNamesFollowTheMessagePolicy() throws {
+        let lab = LocalTelemetryLab()
+        lab.start()
+        let text = #"{"brand":"x","vehicle":{"fuel":40,"engine":{"rpm":900}},"data":{"gear":2}}"#
+        lab.receive(PxcFrame(cmd: PxcCmd.clientInfo, text: text), channel: .carCtrl)       // vehicle sections only
+        lab.receive(PxcFrame(cmd: PxcCmd.checkSn, text: text), channel: .carCtrl)          // skipped
+        lab.receive(PxcFrame(cmd: PxcCmd.naviFeatureNotify, text: text), channel: .carCtrl) // known, skipped
+        lab.receive(PxcFrame(cmd: PxcCmd.rvInfo, text: text), channel: .carCtrl)            // the whole body
+        lab.receive(MediaMessage(cmdType: MediaCmd.touch, body: Data(text.utf8)), port: 10921)
+        let groups = lab.snapshot().groups
+        XCTAssertEqual(groups.map(\.fields.count), [2, 0, 0, 4, 0])
+        XCTAssertEqual(groups[0].fields.map(\.path), ["vehicle.engine.rpm", "vehicle.fuel"])
+        XCTAssertEqual(groups[3].fields.map(\.path), ["brand", "data.gear", "vehicle.engine.rpm", "vehicle.fuel"])
+        XCTAssertEqual(groups[3].fields[2].range, .thousand)
+    }
+
+    func testFieldLimitsAndTheDistinctCap() throws {
+        let clock = LinkManualClock()
+        let lab = LocalTelemetryLab(clock: clock)
+        lab.start()
+        let a = (0..<32).map { "\"a\($0)\":\($0)" }.joined(separator: ",")
+        let b = (0..<32).map { "\"b\($0)\":\($0)" }.joined(separator: ",")
+        lab.receive(PxcFrame(cmd: PxcCmd.periodicNotify, text: "{\"x\":{\(a)},\"y\":{\(b)}}"), channel: nil)
+        for value in 0..<40 {
+            clock.set(Double(value))
+            lab.receive(PxcFrame(cmd: PxcCmd.rvInfo, text: "{\"rpm\":\(value * 100)}"), channel: nil)
+        }
+        let groups = lab.snapshot().groups
+        XCTAssertEqual(groups[0].fields.count, LocalTelemetryLab.fieldLimit)
+        XCTAssertGreaterThan(groups[0].omittedFields, 0)
+        let rpm = try XCTUnwrap(groups[1].fields.first)
+        XCTAssertEqual(rpm.distinct, LocalTelemetryLab.distinctCap + 1)
+        XCTAssertEqual(rpm.changes, 39)
+        XCTAssertEqual(rpm.range, .of(min: 0, max: 3900))
+        XCTAssertEqual(rpm.integers, true)
+    }
+
+    func testFieldNameFilter() {
+        typealias Name = LocalTelemetryLab.FieldName
+        XCTAssertEqual(Name.words("fuelLevel_2"), ["fuel", "level", "2"])
+        XCTAssertEqual(Name.words("speedKmh"), ["speed", "kmh"])
+        for ok in ["rpm", "X", "fuelLevelPercent", "acc", "oil_mass", "remainOil", "gear2", "engineState"] {
+            XCTAssertTrue(Name.allowed(ok), ok)
+        }
+        for denied in ["", "2fast", "ID", "deviceID", "phoneNumber", "lat", "gpsSpeed", "user_name", "wifiPwd",
+                       "deadbeef12", "odo123456", "día", "a-b", "carVIN", String(repeating: "a", count: 33)] {
+            XCTAssertFalse(Name.allowed(denied), denied)
+        }
+        XCTAssertEqual(LocalTelemetryLab.FieldRange.of(min: 0, max: 1), .flag)
+        XCTAssertEqual(LocalTelemetryLab.FieldRange.of(min: 0, max: 100), .percent)
+        XCTAssertEqual(LocalTelemetryLab.FieldRange.of(min: 2, max: 250), .byte)
+        XCTAssertEqual(LocalTelemetryLab.FieldRange.of(min: -5, max: 20), .negative)
+        XCTAssertEqual(LocalTelemetryLab.FieldRange.of(min: 0, max: 1e6), .wider)
+    }
 }

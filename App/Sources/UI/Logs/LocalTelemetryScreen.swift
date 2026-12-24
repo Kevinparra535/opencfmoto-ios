@@ -47,6 +47,7 @@ struct LocalTelemetryScreen: View {
                     }
                     if report.frameCount > 0 {
                         candidates
+                        fieldNames
                         coverage
                         timeline
                         inventory
@@ -197,6 +198,56 @@ struct LocalTelemetryScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
+    }
+
+    /// Schema v3: which message carries which field, slow fields (a level) first. Names only, never values.
+    private var fieldNames: some View {
+        let groups = report.groups.filter { !$0.fields.isEmpty }
+        return VStack(alignment: .leading, spacing: 10) {
+            Label("Field names", systemImage: "list.bullet.rectangle")
+                .font(.headline)
+            if groups.isEmpty {
+                Text("No field names yet. They appear when the dash sends JSON in a control message.")
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                Text("Names, how often they change and a rough span. The values are not saved or shared.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                ForEach(groups) { group in
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(group.fields) { field in
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(verbatim: field.path).font(.caption.monospaced())
+                                    Text(fieldLine(field))
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                            }
+                            if group.omittedFields > 0 {
+                                Text("\(group.omittedFields) more names past the limit")
+                                    .font(.caption2)
+                                    .foregroundStyle(Theme.busy)
+                            }
+                        }
+                        .padding(.top, 4)
+                    } label: {
+                        Text(verbatim: "\(group.name ?? group.id) · \(group.fields.count)")
+                            .font(.caption.monospaced())
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
+    }
+
+    private func fieldLine(_ field: LocalTelemetryLab.Field) -> String {
+        let distinct = field.distinct > 16 ? "16+" : String(field.distinct)
+        var parts = [field.kind.rawValue, "×\(field.occurrences)",
+                     String(localized: "\(field.changes) changes"), String(localized: "\(distinct) values")]
+        if let range = field.range { parts.append(range.rawValue) }
+        return parts.joined(separator: " · ")
     }
 
     private var coverage: some View {
