@@ -4,10 +4,15 @@
 // scene rebuild. Nothing here is interactive and nothing moves for ever: a still dash encodes nothing new.
 //
 // - The thread: a thin amber line along the bottom edge while the deck is up; a deck command sweeps a bright spark
-//   along it (420 ms) — the rider sees the tap arrive.
+//   along it (260 ms) that lands at the end (320 ms, a small overshoot) — the rider sees the tap arrive.
+// - «Giro cerca»: from 300 m the turn card beats (an amber ring, the thread with it) in step with the deck's edge,
+//   faster as the turn comes (1 s, 0.6 s under 150 m, 0.35 s under 60 m); taking it sweeps the card once (450 ms).
+// - «Apagas y enciendes»: when the trip resumes the route ahead draws itself again from the rider (900 ms, 18 steps:
+//   DashSceneBuilder, DashUIController.redrawFrame).
 // - Rain ahead: a blue card slides in (360 ms, small overshoot) for 12 s, then folds into a chip with the distance;
 //   the wet stretch of the route is drawn blue on the map (DashSceneBuilder.drawMap).
-// - A song changed from the deck: a card unfolds from its top edge (380 ms) with a ring flash, stays 4 s, fades.
+// - A song changed from the deck: a card unfolds from its top edge (380 ms) with a ring flash, in the cover's colour
+//   when the app has measured it, stays 4 s, fades.
 // - The profile (asked from the deck): altitude, temperature now and the cold ahead in big numbers over a strip of the
 //   route's profile coloured by the temperature the rider meets there.
 // Texts are EN / ES like DashStrings; units follow the map preferences.
@@ -25,11 +30,23 @@ public struct DashEco: Sendable, Equatable {
     public var rain: Rain?
     /// The profile view, asked from the deck.
     public var profile: Profile?
+    /// «Giro cerca»: metres to the next turn when within `turnNearM` — the turn card and the thread beat, faster
+    /// as it comes (the deck's edge beats with them).
+    public var turnInM: Double?
+    /// The rider took the turn (DashUIController's clock): a sweep over the turn card, then quiet.
+    public var turnPassedAt: TimeInterval?
+    /// «Apagas y enciendes»: the trip resumed after the bike was off (DashUIController's clock): the route ahead
+    /// draws itself again from the rider in `redrawDuration`.
+    public var resumedAt: TimeInterval?
+    /// «Canción nueva»: the new cover's colour (0xRRGGBB) — the song card takes it.
+    public var songTint: UInt32?
 
     public init(deckLinked: Bool = false, pulseAt: TimeInterval? = nil, songCardAt: TimeInterval? = nil, rain: Rain? = nil,
-                profile: Profile? = nil) {
+                profile: Profile? = nil, turnInM: Double? = nil, turnPassedAt: TimeInterval? = nil,
+                resumedAt: TimeInterval? = nil, songTint: UInt32? = nil) {
         self.deckLinked = deckLinked; self.pulseAt = pulseAt; self.songCardAt = songCardAt; self.rain = rain
-        self.profile = profile
+        self.profile = profile; self.turnInM = turnInM; self.turnPassedAt = turnPassedAt; self.resumedAt = resumedAt
+        self.songTint = songTint
     }
 
     public struct Rain: Sendable, Equatable {
@@ -109,7 +126,26 @@ public struct DashEco: Sendable, Equatable {
         }
     }
 
-    public static let pulseDuration = 0.42
+    /// «El toque viaja»: the spark crosses the thread in 260 ms and lands in 320 ms.
+    public static let sparkTravel = 0.26
+    public static let sparkLand = 0.32
+    public static let pulseDuration = sparkTravel + sparkLand
+    /// «Giro cerca» starts this far from the turn; the sweep after it lasts `turnSweepDuration`.
+    public static let turnNearM = 300.0
+    public static let turnSweepDuration = 0.45
+    /// «Apagas y enciendes»: the route ahead draws itself again in 900 ms.
+    public static let redrawDuration = 0.9
+
+    /// The turn card's beat: one beat a second from 300 m, 0.6 s under 150 m, 0.35 s under 60 m.
+    public static func turnBeatPeriod(_ m: Double) -> Double { m < 60 ? 0.35 : m < 150 ? 0.6 : 1.0 }
+
+    /// The beat's strength at `t` (0…1), the same on the deck's edge and the dash's turn card (one clock): up over
+    /// half the period, down over the other half (design «Movimiento» 03).
+    public static func turnBeat(inM m: Double, at t: TimeInterval) -> Double {
+        let period = turnBeatPeriod(m)
+        let k = (t / period - (t / period).rounded(.down))
+        return k < 0.5 ? k / 0.5 : (1 - k) / 0.5
+    }
     public static let songCardDuration = 4.0
     public static let rainCardDuration = 12.0
 }
@@ -238,6 +274,9 @@ public enum DashEcoDraw {
     /// One of the short animations runs at `now` (the spark, the card slide, the song card's unfold and fade).
     public static func isAnimating(_ eco: DashEco, now: TimeInterval) -> Bool {
         if let t = eco.pulseAt.map({ now - $0 }), t >= 0, t < DashEco.pulseDuration { return true }
+        if eco.deckLinked, eco.turnInM != nil { return true }
+        if let t = eco.turnPassedAt.map({ now - $0 }), t >= 0, t < DashEco.turnSweepDuration { return true }
+        if let t = eco.resumedAt.map({ now - $0 }), t >= 0, t < DashEco.redrawDuration { return true }
         if let t = eco.songCardAt.map({ now - $0 }), t >= 0, t < DashEco.songCardDuration { return true }
         if let r = eco.rain {
             let t = now - r.cardSince
@@ -252,48 +291,97 @@ public enum DashEcoDraw {
     ///   - topY: under the top chrome (nav card / search pill).
     ///   - profileSince: the profile covers the picture (DashUIController: asked from the deck, the map without buttons,
     ///     no sheet, preview or arrival card) since then; nil = the map.
+    ///   - navCard: the map's turn card (the beat and the sweep go round it; over the profile, round its own card).
     public static func commands(_ eco: DashEco, model: DashModel, c: DashLayoutContext, avoid: [DashRect], fabs: [DashRect],
-                                topY: Double, now: TimeInterval, profileSince: TimeInterval? = nil) -> [DashDrawCommand] {
+                                topY: Double, now: TimeInterval, profileSince: TimeInterval? = nil,
+                                navCard: DashRect? = nil) -> [DashDrawCommand] {
         var out: [DashDrawCommand] = []
         let lane = fabs.map(\.minX).min() ?? c.safe.maxX
         let right = min(lane - c.dp(10), c.safe.maxX - c.dp(8))
         let profile = profileSince.flatMap { since in eco.profile.map { ($0, since) } }
+        var card = navCard
+        var cardRadius = c.dp(DashPalette.cardRadius)
         if let (p, since) = profile {
             out += profileScreen(p, model: model, c: c, since: since, now: now)
+            card = profileTurnCard(model, c: c, maxRight: c.safe.maxX).frame
+            cardRadius = c.dp(20)
         } else if let r = eco.rain {
             out += rain(r, model: model, c: c, right: right, avoid: avoid, now: now)
         }
+        // «Giro cerca»: the turn card beats from 300 m; a sweep when the rider takes the turn.
+        var beat = 0.0
+        if eco.deckLinked, let m = eco.turnInM, let card {
+            beat = DashEco.turnBeat(inM: m, at: (now * loopFPS).rounded(.down) / loopFPS)
+            out += turnBeat(card, radius: cardRadius, strength: beat, c: c)
+        }
+        if let at = eco.turnPassedAt, let card, now >= at, now - at < DashEco.turnSweepDuration {
+            out += turnSweep(card, radius: cardRadius, t: (now - at) / DashEco.turnSweepDuration, c: c)
+        }
         if let at = eco.songCardAt, let music = model.music, now >= at, now - at < DashEco.songCardDuration {
-            out += songCard(music, model: model, c: c, right: right, top: c.safe.minY + c.dp(10), t: now - at)
+            out += songCard(music, model: model, c: c, right: right, top: c.safe.minY + c.dp(10), t: now - at, tint: eco.songTint)
         }
         if eco.deckLinked {
             // Over the profile the thread is DashPerfil's two breathing halves; the spark still runs across.
             if profile != nil { out += breathingThread(c: c, loop: (now * loopFPS).rounded(.down) / loopFPS) }
-            out += thread(c: c, pulse: eco.pulseAt.map { now - $0 }, still: profile == nil)
+            out += thread(c: c, pulse: eco.pulseAt.map { now - $0 }, still: profile == nil, beat: beat)
         }
         return out
     }
 
     // The thread: still, faint; a deck command sweeps a spark from left to right.
     /// - Parameter still: the faint line under the spark (off over the profile: the breathing halves are there).
-    static func thread(c: DashLayoutContext, pulse: Double?, still: Bool = true) -> [DashDrawCommand] {
+    ///   - beat: «giro cerca»: the line brightens with the turn card's beat (0…1).
+    static func thread(c: DashLayoutContext, pulse: Double?, still: Bool = true, beat: Double = 0) -> [DashDrawCommand] {
         let y = c.safe.maxY - c.dp(2)
         let x0 = c.safe.minX + c.dp(12), x1 = c.safe.maxX - c.dp(12)
         var out: [DashDrawCommand] = []
         if still {
             out.append(.stroke(DashPath.polyline([DashPoint(x0, y), DashPoint(x1, y)]),
-                               DashStroke(width: c.dp(2.5), color: amber.withAlpha(0.45), cap: .round)))
+                               DashStroke(width: c.dp(2.5), color: amber.withAlpha(0.45 + 0.55 * beat), cap: .round)))
         }
-        if let t = pulse, t >= 0, t < DashEco.pulseDuration {
-            let k = ease(t / DashEco.pulseDuration)
+        // «El toque viaja»: the spark crosses in 260 ms (cubic-bezier .5 0 .2 1, about), then lands at the end in
+        // 320 ms — a bloom that overshoots a little and fades.
+        if let t = pulse, t >= 0, t < DashEco.sparkTravel {
+            let k = ease(t / DashEco.sparkTravel)
             let head = x0 + (x1 - x0) * k
             let tail = max(x0, head - c.dp(90))
             out.append(.stroke(DashPath.polyline([DashPoint(tail, y), DashPoint(head, y)]),
                                DashStroke(width: c.dp(4), color: amber, cap: .round)))
             out.append(.fill(DashPath.circle(center: DashPoint(head, y), radius: c.dp(9)), amberSoft.withAlpha(0.35), .nonZero))
             out.append(.fill(DashPath.circle(center: DashPoint(head, y), radius: c.dp(4)), amberSoft, .nonZero))
+        } else if let t = pulse, t >= DashEco.sparkTravel, t < DashEco.pulseDuration {
+            let k = (t - DashEco.sparkTravel) / DashEco.sparkLand
+            let r = c.dp(4) + c.dp(12) * easeBack(k)
+            out.append(.fill(DashPath.circle(center: DashPoint(x1, y), radius: r), amber.withAlpha(0.45 * (1 - k)), .nonZero))
+            out.append(.fill(DashPath.circle(center: DashPoint(x1, y), radius: c.dp(4)), amberSoft.withAlpha(1 - k), .nonZero))
         }
         return out
+    }
+
+    /// «Giro cerca»: a 2-dp amber ring round the turn card and a soft 8-dp glow outside it, at `strength`.
+    static func turnBeat(_ card: DashRect, radius r: Double, strength k: Double, c: DashLayoutContext) -> [DashDrawCommand] {
+        guard k > 0.01 else { return [] }
+        return [
+            .stroke(DashPath.roundedRect(card.insetBy(dx: -c.dp(4), dy: -c.dp(4)), radius: r + c.dp(4)),
+                    DashStroke(width: c.dp(8), color: amber.withAlpha(0.28 * k))),
+            .stroke(DashPath.roundedRect(card.insetBy(dx: -c.dp(1), dy: -c.dp(1)), radius: r + c.dp(1)),
+                    DashStroke(width: c.dp(2), color: amber.withAlpha(k))),
+        ]
+    }
+
+    /// The turn taken: a light band sweeps across the turn card (`t` 0…1), then nothing.
+    static func turnSweep(_ card: DashRect, radius: Double, t: Double, c: DashLayoutContext) -> [DashDrawCommand] {
+        // A soft band (the renderer has no gradients): 5 nested bands round one centre, brightest where they overlap.
+        let w = c.dp(56), bands = 5
+        let mid = card.minX - w / 2 + (card.width + w) * ease(t)
+        let alpha = 0.3 * (1 - t * 0.6) / Double(bands) * 1.6
+        var path = [DashDrawCommand]()
+        for i in 0 ..< bands {
+            let bw = w * Double(bands - i) / Double(bands)
+            path.append(.fill(DashPath.rect(DashRect(x: mid - bw / 2, y: card.minY, width: bw, height: card.height)),
+                              DashColor(rgb: 0xFFE2A3, alpha: alpha), .nonZero))
+        }
+        return [.save, .clip(DashPath.roundedRect(card, radius: radius))] + path + [.restore]
     }
 
     static func dropPath(_ r: DashRect) -> DashPath {
@@ -390,8 +478,9 @@ public enum DashEcoDraw {
         return out
     }
 
+    /// - Parameter tint: «canción nueva»: the cover's colour (0xRRGGBB) — the card takes it as it flips open.
     static func songCard(_ music: DashNowPlaying, model: DashModel, c: DashLayoutContext, right: Double, top: Double,
-                         t: Double) -> [DashDrawCommand] {
+                         t: Double, tint: UInt32? = nil) -> [DashDrawCommand] {
         let w = min(c.dp(290), right - c.safe.minX - c.dp(200)), h = c.dp(78)
         guard w > c.dp(160) else { return [] }
         let frame = DashRect(x: right - w, y: top, width: w, height: h)
@@ -401,10 +490,12 @@ public enum DashEcoDraw {
                                       .transform(DashTransform.translation(0, -frame.minY)
                                         .concatenating(.scale(1, max(0.05, unfold)))
                                         .concatenating(.translation(0, frame.minY)))]
-        out.append(.fill(DashPath.roundedRect(frame, radius: c.dp(14)), cardFill.withAlpha(0.94 * fade), .nonZero))
+        let fill = tint.map { DashEcoFormat.mix(0x000000, $0 & 0xFF_FFFF, 0.24) } ?? cardFill
+        let edge = tint.map { DashEcoFormat.lighten(DashColor(rgb: $0 & 0xFF_FFFF), 0.2) } ?? amber
+        out.append(.fill(DashPath.roundedRect(frame, radius: c.dp(14)), fill.withAlpha(0.94 * fade), .nonZero))
         let ring = max(0, 1 - t / 0.6)
         out.append(.stroke(DashPath.roundedRect(frame.insetBy(dx: c.dp(0.75), dy: c.dp(0.75)), radius: c.dp(14)),
-                           DashStroke(width: c.dp(1.5 + 2 * ring), color: amber.withAlpha((0.45 + 0.55 * ring) * fade))))
+                           DashStroke(width: c.dp(1.5 + 2 * ring), color: edge.withAlpha((0.45 + 0.55 * ring) * fade))))
         let art = DashRect(x: frame.minX + c.dp(10), y: frame.minY + c.dp(10), width: h - c.dp(20), height: h - c.dp(20))
         if let id = music.artworkId {
             out.append(.image(id: id, rect: art, cornerRadius: c.dp(9)))

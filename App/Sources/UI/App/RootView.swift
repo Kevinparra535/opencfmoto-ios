@@ -237,6 +237,11 @@ struct RootView: View {
             try? await Task.sleep(for: .milliseconds(100))
         }
         navigation.go()
+        // «Ruta» holds the dash's overview only once the trip runs, after Go's own recenter (≤ 5 s, then 1 s).
+        for _ in 0 ..< 50 where !navigation.snapshot.mode.isNavigating {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        try? await Task.sleep(for: .seconds(1))
         model.deck.select(.route)
         if places { model.deck.perform(.places) }
         Log.i("UI", places ? "-uiScreen deckplaces" : "-uiScreen deckride")

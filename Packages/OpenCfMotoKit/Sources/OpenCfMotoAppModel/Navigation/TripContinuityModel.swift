@@ -45,6 +45,8 @@ public final class TripContinuityModel {
     public private(set) var offer: Offer?
     /// The bike is off at a stop and the guidance waits (wall clock of the pause).
     public private(set) var pausedSince: Date?
+    /// When guidance last resumed after a pause (the model's monotonic clock): the dash draws the route ahead again.
+    public private(set) var resumedAt: TimeInterval?
 
     // MARK: Seams (tests)
 
@@ -225,6 +227,7 @@ public final class TripContinuityModel {
         case .resume:
             let minutes = pausedSince.map { max(0, Int(core.services.now().timeIntervalSince($0) / 60)) } ?? 0
             pausedSince = nil
+            resumedAt = mono
             core.navigation.resumeGuidance(announce: announce)
             Log.i("TRIP", "bike back after \(minutes) min — guidance resumed")
         }

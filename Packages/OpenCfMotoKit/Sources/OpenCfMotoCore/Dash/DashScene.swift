@@ -76,6 +76,10 @@ struct DashScene: Sendable {
     var speedChip: DashRect?
     /// Chrome drawn on the map (cards, chips, pill): the ecosystem's cards keep clear of it (DashEco).
     var ecoAvoid: [DashRect] = []
+    /// The turn card as drawn (DashEco's «giro cerca» beat goes round it).
+    var navCard: DashRect?
+    /// «Apagas y enciendes»: the redraw frame this scene was built for (`DashSceneInput.redraw`); nil = none.
+    var redrawKey: Int?
     /// Apple Music: what the time-dependent drawing (progress, times) was built for
     /// (`DashSceneBuilder.musicTimeKey`); nil = nothing in this scene moves with time.
     var musicTimeKey: Int?
@@ -107,6 +111,9 @@ struct DashSceneInput: Sendable {
     var confirm: DashConfirmKind? = nil
     /// The deck is up and the handlebar has been still: no search pill, FAB column or now-playing tile on the map.
     var hidesMapButtons = false
+    /// «Apagas y enciendes»: how much of the route ahead is drawn again after the bike came back (0…1, eased);
+    /// nil = all of it.
+    var redraw: Double? = nil
 }
 
 struct DashSceneBuilder {
@@ -215,6 +222,7 @@ struct DashSceneBuilder {
         }
         var navFrame: DashRect?
         if navigating { navFrame = drawNavCard() }
+        scene.navCard = navFrame
         // The speed chip's place (drawn last): beside / above the metrics card, never under a card.
         var speed = Self.speedChipLayout(model, c, metrics: metrics, bannerBottom: navFrame?.maxY,
                                          covering: [preview?.frame, arrive?.frame].compactMap { $0 })
@@ -318,6 +326,53 @@ struct DashSceneBuilder {
 
     /// Map-local polyline, culled to `cull` (segments entirely on one outer side are dropped)
     /// and decimated (points closer than 1 px to the last kept one are skipped).
+    /// How far (map-local units) the route runs from its first point before it first leaves the picture `screen`
+    /// (the last segment cut at the edge).
+    static func onScreenLength(_ pts: ArraySlice<TrackPoint>, proj: MapProjection, screen: DashRect) -> Double {
+        guard let first = pts.first else { return 0 }
+        let toScreen = proj.mapToScreen
+        var a = proj.mapLocal(first.point)
+        var walked = 0.0
+        for tp in pts.dropFirst() {
+            let b = proj.mapLocal(tp.point)
+            let d = hypot(b.x - a.x, b.y - a.y)
+            if !screen.contains(toScreen.apply(b)) {
+                // Where the segment crosses the edge (a is inside, or the route starts off the picture).
+                var lo = 0.0, hi = 1.0
+                for _ in 0 ..< 12 {
+                    let mid = (lo + hi) / 2
+                    let q = DashPoint(a.x + (b.x - a.x) * mid, a.y + (b.y - a.y) * mid)
+                    if screen.contains(toScreen.apply(q)) { lo = mid } else { hi = mid }
+                }
+                return walked + d * lo
+            }
+            walked += d
+            a = b
+        }
+        return walked
+    }
+
+    /// The first `len` (map-local units) of the route from its first point, the last segment cut where it ends.
+    static func routeAhead(_ pts: ArraySlice<TrackPoint>, proj: MapProjection, upTo len: Double) -> [TrackPoint] {
+        guard var prev = pts.first else { return [] }
+        var out = [prev]
+        var a = proj.mapLocal(prev.point)
+        var walked = 0.0
+        for tp in pts.dropFirst() {
+            let b = proj.mapLocal(tp.point)
+            let d = hypot(b.x - a.x, b.y - a.y)
+            if walked + d >= len {
+                let k = d > 0 ? (len - walked) / d : 0
+                out.append(TrackPoint(lat: prev.lat + (tp.lat - prev.lat) * k, lon: prev.lon + (tp.lon - prev.lon) * k))
+                return out
+            }
+            walked += d
+            out.append(tp)
+            prev = tp; a = b
+        }
+        return out
+    }
+
     static func polyline(_ pts: ArraySlice<TrackPoint>, proj: MapProjection, cull: DashRect, minStep: Double = 1) -> DashPath {
         var path = DashPath()
         var prev: DashPoint?
@@ -433,7 +488,14 @@ struct DashSceneBuilder {
                 let k = min(max(0, k0), route.points.count - 1)
                 strokeRoute(route.points[0 ... k], proj: proj, cull: cull, color: DashPalette.routeDone(night: night),
                             widthDp: DashPalette.routeDoneWidth)
-                strokeRoute(route.points[k...], proj: proj, cull: cull, color: remain,
+                // «Apagas y enciendes»: from the rider to where the route leaves the picture, over 900 ms.
+                let ahead = input.redraw.map { p in
+                    Self.routeAhead(route.points[k...], proj: proj,
+                                    upTo: p * Self.onScreenLength(route.points[k...], proj: proj,
+                                                                  screen: DashRect(x: 0, y: 0, width: m.canvas.width,
+                                                                                   height: m.canvas.height)))[...]
+                } ?? route.points[k...]
+                strokeRoute(ahead, proj: proj, cull: cull, color: remain,
                             widthDp: DashPalette.routeRemainWidth, casing: casing, casingWidthDp: DashPalette.routeCasingWidth)
                 // Rain ahead (DashEco): the wet stretch still ahead, blue over the remaining route.
                 // Rain ahead (DashEco): light drops along the wet stretch still ahead, over the blue route.

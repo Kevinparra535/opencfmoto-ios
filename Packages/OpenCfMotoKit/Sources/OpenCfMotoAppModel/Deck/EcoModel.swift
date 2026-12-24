@@ -101,6 +101,13 @@ public final class EcoModel {
     @ObservationIgnored private var lyricsTask: Task<Void, Never>?
     @ObservationIgnored private var lastReadAt: TimeInterval?
     @ObservationIgnored private var lastEco: DashEco?
+    /// «Giro cerca»: the turn last seen ahead (index, metres) and when the rider took one.
+    @ObservationIgnored private var lastTurn: (index: Int, m: Double)?
+    /// When the rider last took a turn (the model's clock): the dash's card and the deck's edge sweep once.
+    public private(set) var turnPassedAt: TimeInterval?
+    /// «Canción nueva»: the cover's colour (0xRRGGBB) for the song now, measured by the app from the image.
+    public private(set) var coverTint: UInt32?
+    @ObservationIgnored private var coverTintTrackID: String?
 
     init(core: AppCore, ride: RideModel, navigation: NavigationModel, tripPack: TripPackModel, music: MusicModel,
          continuity: TripContinuityModel, refuel: RefuelPlanModel) {
@@ -209,6 +216,38 @@ public final class EcoModel {
 
     // MARK: The dash
 
+    // MARK: The turn ahead, the pause, the cover
+
+    /// «Giro cerca»: metres to the next turn when within 300 m, on the route and guided (nil otherwise).
+    public var turnNearM: Double? {
+        let snap = navigation.snapshot
+        guard snap.mode.isNavigating, !snap.guidancePaused, snap.preview == nil, let p = snap.progress,
+              p.offTrackM <= RouteFollower.offRouteGuideM, let turn = p.upcomingTurn,
+              turn.distanceFromRiderM <= DashEco.turnNearM else { return nil }
+        return max(0, turn.distanceFromRiderM)
+    }
+
+    /// The beat of the deck's edge now (0…1), in step with the dash's turn card; nil: no turn near.
+    public func turnBeat() -> Double? {
+        guard let m = turnNearM else { return nil }
+        return DashEco.turnBeat(inM: m, at: (mono * DashEcoDraw.loopFPS).rounded(.down) / DashEcoDraw.loopFPS)
+    }
+
+    /// The sweep after a turn (0…1 over `DashEco.turnSweepDuration`); nil when there is none.
+    public func turnSweep() -> Double? {
+        guard let at = turnPassedAt else { return nil }
+        let t = (mono - at) / DashEco.turnSweepDuration
+        return t >= 0 && t < 1 ? t : nil
+    }
+
+    /// The app measured the cover's colour (0xRRGGBB) for a song; only the song playing keeps it.
+    public func setCoverTint(_ rgb: UInt32?, trackID: String) {
+        guard music.snapshot.track?.id == trackID else { return }
+        coverTintTrackID = trackID
+        if coverTint != rgb { coverTint = rgb }
+        ride.setNeedsModelUpdate()
+    }
+
     /// What the ecosystem adds to the dash now (RideModel.buildModel). nil keeps the dash exactly as without it.
     func dashEco() -> DashEco? {
         let now = mono
@@ -231,7 +270,20 @@ public final class EcoModel {
                                     cardSince: card.since)
         }
         if showsProfileOnDash, let profile = chartProfile { eco.profile = profile }
+        // «Giro cerca»: the card beats from 300 m; taking the turn (the next one is another, this one was close)
+        // sweeps it once.
+        let near = turnNearM
+        let upcoming = snap.progress?.upcomingTurn
+        if let last = lastTurn, last.m <= 80, upcoming?.index != last.index { turnPassedAt = now }
+        lastTurn = upcoming.map { ($0.index, $0.distanceFromRiderM) }
+        if eco.deckLinked { eco.turnInM = near }
+        if let at = turnPassedAt, now - at < DashEco.turnSweepDuration + 1 { eco.turnPassedAt = at }
+        // «Apagas y enciendes»: the route ahead draws itself again when the trip resumes.
+        if let at = continuity.resumedAt, now - at < DashEco.redrawDuration + 1, snap.mode.isNavigating { eco.resumedAt = at }
+        // «Canción nueva»: the song card takes the cover's colour.
+        if let id = track, id == coverTintTrackID { eco.songTint = coverTint }
         let empty = !eco.deckLinked && eco.pulseAt == nil && eco.songCardAt == nil && eco.rain == nil && eco.profile == nil
+            && eco.turnPassedAt == nil && eco.resumedAt == nil
         lastEco = empty ? nil : eco
         return lastEco
     }

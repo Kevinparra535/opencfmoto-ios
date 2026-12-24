@@ -64,8 +64,20 @@ struct DeckScreen: View {
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: showsButtons)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: isPlaces)
         }
-        .overlay(alignment: .top) { DeckThread(pulse: model.deck.eco.pulse) }
-        .background(Color.black.ignoresSafeArea())
+        .overlay(alignment: .top) { DeckThread(pulse: model.deck.eco.pulse, dimmed: model.deck.eco.pauseInfo != nil) }
+        .overlay(alignment: .leading) { DeckTurnEdge().ignoresSafeArea() }
+        .background(DeckBackdrop(tint: model.deck.eco.coverTint))
+        // «Canción nueva»: the cover's colour, for the deck's background and the dash's song card.
+        .task(id: "\(model.music.snapshot.track?.id ?? "")|\(model.music.cover?.trackID ?? "")") { @MainActor in
+            guard let id = model.music.snapshot.track?.id else { return }
+            guard let cover = model.music.cover, cover.trackID == id else {
+                model.deck.eco.setCoverTint(nil, trackID: id)
+                return
+            }
+            let data = cover.data
+            let rgb = await Task.detached(priority: .utility) { DeckCoverTint.rgb(from: data) }.value
+            model.deck.eco.setCoverTint(rgb, trackID: id)
+        }
         // The deck's clock: the stop detector (lyrics), the weather hours, the lyrics' line.
         .task { @MainActor in
             while !Task.isCancelled {
@@ -203,13 +215,20 @@ private struct DeckSmallButtonStyle: ButtonStyle {
 // MARK: - The thread
 
 /// The amber thread along the top edge, the same one the dash draws while the deck is up: each command runs a
-/// spark along it (Reduce Motion: the thread glows for a moment instead).
+/// spark along it in 260 ms that lands at the end in 320 ms (a bloom on a spring) — design «Movimiento» 01. While
+/// the bike is off it all but goes out (6 %). Reduce Motion: the thread glows for a moment instead.
 private struct DeckThread: View {
     let pulse: Int
+    let dimmed: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     struct Spark {
         var x: CGFloat = 0
+        var opacity: Double = 0
+    }
+
+    struct Landing {
+        var scale: CGFloat = 0.3
         var opacity: Double = 0
     }
 
@@ -230,29 +249,56 @@ private struct DeckThread: View {
                     }
                 if !reduceMotion {
                     Capsule()
-                        .fill(LinearGradient(colors: [Theme.brand.opacity(0), Theme.brand, .white],
+                        .fill(LinearGradient(colors: [Theme.brand.opacity(0), Theme.brand, Color(hex: 0xFFE2A3)],
                                              startPoint: .leading, endPoint: .trailing))
                         .frame(width: 160, height: 4)
                         .shadow(color: Theme.brand, radius: 6)
                         .keyframeAnimator(initialValue: Spark(), trigger: pulse) { spark, value in
                             spark
-                                .offset(x: value.x * (w + 160) - 160)
+                                .offset(x: value.x * w - 160)
                                 .opacity(value.opacity)
                         } keyframes: { _ in
                             KeyframeTrack(\.x) {
                                 MoveKeyframe(0)
-                                CubicKeyframe(1, duration: 0.42)
+                                // cubic-bezier(.5, 0, .2, 1), about.
+                                CubicKeyframe(1, duration: 0.26)
                             }
                             KeyframeTrack(\.opacity) {
                                 MoveKeyframe(1)
-                                LinearKeyframe(1, duration: 0.36)
-                                LinearKeyframe(0, duration: 0.06)
+                                LinearKeyframe(1, duration: 0.26)
+                                LinearKeyframe(0, duration: 0.12)
                             }
                         }
+                    // The landing: at the end of the line, where the dash is.
+                    Circle()
+                        .fill(Color(hex: 0xFFE2A3))
+                        .frame(width: 12, height: 12)
+                        .shadow(color: Theme.brand.opacity(0.8), radius: 9)
+                        .keyframeAnimator(initialValue: Landing(), trigger: pulse) { dot, value in
+                            dot
+                                .scaleEffect(value.scale)
+                                .opacity(value.opacity)
+                        } keyframes: { _ in
+                            KeyframeTrack(\.scale) {
+                                MoveKeyframe(0.3)
+                                LinearKeyframe(0.3, duration: 0.24)
+                                SpringKeyframe(1.6, duration: 0.16, spring: .bouncy)
+                                SpringKeyframe(1, duration: 0.16)
+                            }
+                            KeyframeTrack(\.opacity) {
+                                MoveKeyframe(0)
+                                LinearKeyframe(0, duration: 0.24)
+                                LinearKeyframe(1, duration: 0.06)
+                                LinearKeyframe(0, duration: 0.26)
+                            }
+                        }
+                        .offset(x: w - 12)
                 }
             }
         }
-        .frame(height: 6)
+        .frame(height: 12)
+        .opacity(dimmed ? 0.06 : 1)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: dimmed)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -519,6 +565,9 @@ private struct DeckTileButton: View {
                         .strokeBorder(Theme.brand, lineWidth: 3)
                 }
             }
+            // «El toque viaja»: sink and flash amber on every tap; «Retomar» breathes while the bike is off.
+            .modifier(DeckTapFlash(trigger: taps, cornerRadius: 22))
+            .modifier(DeckBreath(active: tile.action == .resumeTrip, cornerRadius: 22))
         }
         .buttonStyle(DeckPressStyle())
         .disabled(!tile.isEnabled)
@@ -573,12 +622,12 @@ private struct DeckTileButton: View {
     }
 }
 
-/// Pressed = slightly darker and smaller at once (a glance must never wait for an animation).
+/// Held = slightly darker at once (a glance must never wait for an animation); the tap itself sinks and flashes
+/// (DeckTapFlash).
 private struct DeckPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .brightness(configuration.isPressed ? -0.12 : 0)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
     }
 }
 

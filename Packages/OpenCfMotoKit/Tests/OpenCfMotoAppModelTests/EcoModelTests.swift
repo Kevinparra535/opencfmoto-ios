@@ -211,6 +211,95 @@ final class EcoModelTests: XCTestCase {
         XCTAssertNil(continuity.pausedSince)
     }
 
+    // MARK: «Movimiento»
+
+    func testResumingAfterTheBikeWasOffRedrawsTheRouteOnTheDash() async {
+        let env = FuelTestEnv()
+        let ok = await startTrip(env)
+        XCTAssertTrue(ok)
+        let continuity = env.model.continuity
+        XCTAssertNil(env.model.deck.eco.dashEco()?.resumedAt)
+        continuity.tracker.offDelay = 0
+        continuity.linkChanged(.live)
+        continuity.linkChanged(.down)
+        let paused = await eventually { continuity.pausedSince != nil }
+        XCTAssertTrue(paused)
+        XCTAssertNil(continuity.resumedAt)
+        continuity.resumeNow()
+        guard let at = continuity.resumedAt else { return XCTFail("no resume time") }
+        XCTAssertEqual(env.model.deck.eco.dashEco()?.resumedAt, at, "the dash draws the route ahead again")
+        env.clock.jump(DashEco.redrawDuration + 1.1)
+        XCTAssertNil(env.model.deck.eco.dashEco()?.resumedAt, "only for a moment")
+    }
+
+    func testTheTurnCardBeatsFrom300MetresAndSweepsWhenTaken() async {
+        let env = FuelTestEnv()
+        let m = Self.mPerDegLat, mLon = m * cos(Self.base.lat * .pi / 180)
+        // 1 km north, then 1 km east.
+        let north = (0 ... 20).map { TrackPoint(lat: Self.base.lat + Double($0) * 50 / m, lon: Self.base.lon) }
+        let east = (1 ... 20).map { TrackPoint(lat: Self.base.lat + 1000 / m, lon: Self.base.lon + Double($0) * 50 / mLon) }
+        let route = Route(points: north + east, distanceM: 2000, durationSec: 120, label: "Fast")
+        let dest = Place(name: "Pueblo Demo", lat: east.last!.lat, lon: east.last!.lon, category: "city")
+        env.core.navigation.resumeTrip(ActiveTrip(target: .place(dest), route: route, doneM: 0, startedAtMs: env.nowMs,
+                                                  savedAtMs: env.nowMs, lastPoint: Self.base, pausedAtMs: nil))
+        env.ride.enterDeck()
+        let eco = env.model.deck.eco
+        func fix(north n: Double, east e: Double = 0, dt: Int64) -> LocationFix {
+            LocationFix(lat: Self.base.lat + n / m, lon: Self.base.lon + e / mLon, speedMps: 10, accuracyM: 5,
+                        timeMs: env.nowMs + dt)
+        }
+        env.emit([fix(north: 100, dt: 1000), fix(north: 200, dt: 2000)])
+        _ = await eventually { env.core.navigation.snapshot.progress != nil }
+        XCTAssertNil(eco.turnNearM, "800 m to the turn: quiet")
+        XCTAssertNil(eco.dashEco()?.turnInM)
+        env.emit([fix(north: 500, dt: 3000), fix(north: 800, dt: 4000)])
+        let near = await eventually { eco.turnNearM != nil }
+        XCTAssertTrue(near)
+        XCTAssertEqual(eco.turnNearM ?? 0, 200, accuracy: 30)
+        XCTAssertNotNil(eco.turnBeat())
+        XCTAssertEqual(eco.dashEco()?.turnInM ?? 0, 200, accuracy: 30, "the dash beats with the deck")
+        env.emit([fix(north: 960, dt: 5000)])
+        _ = await eventually { (eco.turnNearM ?? 999) < 80 }
+        XCTAssertNil(eco.dashEco()?.turnPassedAt)
+        env.emit([fix(north: 1000, east: 60, dt: 6000), fix(north: 1000, east: 160, dt: 7000)])
+        let passed = await eventually { eco.dashEco()?.turnPassedAt != nil }
+        XCTAssertTrue(passed, "taking the turn sweeps the card")
+        // Without the deck: no beat (the sweep still shows once).
+        env.ride.exitDeck()
+        XCTAssertNil(eco.dashEco()?.turnInM)
+    }
+
+    func testTheSongCardTakesTheCoversColourOnlyForThatSong() async {
+        var port: PreviewMusic?
+        let env = FuelTestEnv { s in
+            let music = PreviewMusic(clock: s.clock, queue: [MusicTrack(id: "demo1", title: "Demo", duration: 200),
+                                                             MusicTrack(id: "demo2", title: "Otra", duration: 180)],
+                                     playing: true, position: 0)
+            port = music
+            s.music = music
+        }
+        guard let port else { return XCTFail("no port") }
+        let eco = env.model.deck.eco
+        env.ride.enterDeck()
+        eco.setCoverTint(0x2FB5C9, trackID: "demo1")
+        XCTAssertNil(eco.coverTint, "no song yet: nothing to colour")
+        await env.model.music.setEnabled(true)
+        env.model.music.setDashActive(true)
+        port.simulate(index: 0, playing: true, position: 0)
+        let playing = await eventually { env.model.music.snapshot.track?.id == "demo1" }
+        XCTAssertTrue(playing)
+        eco.setCoverTint(0x2FB5C9, trackID: "demo2")
+        XCTAssertNil(eco.coverTint, "another song's colour is ignored")
+        eco.setCoverTint(0x2FB5C9, trackID: "demo1")
+        XCTAssertEqual(eco.coverTint, 0x2FB5C9)
+        XCTAssertEqual(eco.dashEco()?.songTint, 0x2FB5C9)
+        // The next song keeps the old colour off the dash until its own is measured.
+        port.simulate(index: 1, playing: true, position: 0)
+        let next = await eventually { env.model.music.snapshot.track?.id == "demo2" }
+        XCTAssertTrue(next)
+        XCTAssertNil(eco.dashEco()?.songTint)
+    }
+
     // MARK: Lyrics
 
     func testTheLyricsFollowTheSongOnlyWhileStopped() async {

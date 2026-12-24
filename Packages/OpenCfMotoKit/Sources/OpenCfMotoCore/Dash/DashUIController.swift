@@ -794,6 +794,8 @@ public final class DashUIController: @unchecked Sendable {
         }
         // The deck's quiet map: the buttons go when the handlebar has been still long enough, and come back.
         if let sc = scene, sc.hidesMapButtons != mapButtonsHidden(now: now) { scene = nil }
+        // The route ahead drawing itself again after the bike came back: one scene per step.
+        if let sc = scene, sc.redrawKey != redrawFrame(now: max(lastNow ?? now, now)) { scene = nil }
         // Apple Music: rebuild only when the time-dependent drawing changes (a whole second on the
         // sheet, a whole px of the tile's bar), never for the steady advance in between.
         let musicNow = max(lastNow ?? now, now)
@@ -832,9 +834,21 @@ public final class DashUIController: @unchecked Sendable {
                                    handlebarReachesSettings: options.handlebarReachesSettings,
                                    musicNow: lastNow ?? shown.music?.positionAt ?? 0,
                                    confirm: sheet == .confirm ? confirmKind : nil,
-                                   hidesMapButtons: mapButtonsHidden(now: lastNow ?? 0))
+                                   hidesMapButtons: mapButtonsHidden(now: lastNow ?? 0),
+                                   redraw: redrawFrame(now: lastNow ?? 0).map { DashEcoDraw.ease(Double($0) / redrawSteps) })
         var b = DashSceneBuilder(input: input, measurer: measurer)
-        return b.build()
+        var s = b.build()
+        s.redrawKey = redrawFrame(now: lastNow ?? 0)
+        return s
+    }
+
+    /// «Apagas y enciendes»: the route ahead draws itself again in 18 steps (20 fps over 0.9 s); nil when not redrawing.
+    private var redrawSteps: Double { (DashEco.redrawDuration * DashEcoDraw.loopFPS).rounded() }
+    private func redrawFrame(now: TimeInterval) -> Int? {
+        guard let at = model.eco?.resumedAt, model.navigating, !model.inPreview else { return nil }
+        let t = now - at
+        guard t >= 0, t < DashEco.redrawDuration else { return nil }
+        return Int((t * DashEcoDraw.loopFPS).rounded(.down))
     }
 
     private func ensureScene() -> DashScene {
@@ -1335,7 +1349,7 @@ public final class DashUIController: @unchecked Sendable {
                 profileShownAt = nil
             }
             cmds += DashEcoDraw.commands(shown, model: drawn, c: c, avoid: sc.ecoAvoid, fabs: sc.fabs, topY: sc.topChromeBottom,
-                                         now: now, profileSince: profileShownAt)
+                                         now: now, profileSince: profileShownAt, navCard: sc.navCard)
         } else {
             profileShownAt = nil
         }

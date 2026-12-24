@@ -132,6 +132,20 @@ On the dash (`DashEco`), only what helps:
   ahead keeps one scale to the end (what is behind is squeezed only when it must).
 - **The thread** while the deck is up, and its spark on each deck command.
 
+### Micro-animations (design «Movimiento»)
+
+Each one says something; nothing moves for decoration and all of them stop with Reduce Motion.
+
+| | Deck | Dash |
+|---|---|---|
+| 01 «El toque viaja» | the button sinks to 88 % and flashes amber (120 ms), springs back; the spark runs the thread (260 ms) and lands at its end (320 ms, spring) | the spark crosses the thread (260 ms) and blooms at its end (320 ms) |
+| 02 «Canción nueva» | the background takes the cover's colour (about 18 %, 600 ms) | the song card unfolds (380 ms) in the cover's colour (`DashEco.songTint`) |
+| 03 «Giro cerca» | from 300 m a 7-pt amber bar on the left edge beats (15 % ↔ 100 %), faster as the turn comes; a light band runs down it when the turn is taken | the turn card's amber ring beats with it, on the same clock (`DashEco.turnBeat`: 1 s, 0.6 s under 150 m, 0.35 s under 60 m); a sweep over the card when taken (450 ms) |
+| 04 «Lluvia adelante» | drops on the profile | the blue card slides in (360 ms); the wet stretch is drawn blue |
+| 05 «Apagas y enciendes» | the thread all but goes out (6 %); «Retomar» breathes (an amber glow, 4 s) | on resume the route ahead draws itself again from the rider (900 ms, 18 pictures) |
+
+The dash steps every loop at 20 fps; the beat and the redraw rebuild nothing else.
+
 None of it shows while a dash sheet is open; without a deck and with nothing ahead the dash is exactly
 as before (the existing snapshots are unchanged).
 

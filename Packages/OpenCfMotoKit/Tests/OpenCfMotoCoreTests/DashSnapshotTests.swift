@@ -535,6 +535,16 @@ final class DashSnapshotTests: XCTestCase {
         snapshot("eco-thread-spark", frame(eco(DashEco(deckLinked: true, pulseAt: 99.8)), now: 100))
     }
 
+    func testEcoMotion() {
+        // «Giro cerca» at the top of a beat (120 m: 0.6 s, the top at half of it), the sweep half way, the redraw half way.
+        snapshot("eco-turn-near", frame(eco(DashEco(deckLinked: true, turnInM: 120)), now: 100.5))
+        snapshot("eco-turn-sweep", frame(eco(DashEco(deckLinked: true, turnPassedAt: 99.8)), now: 100))
+        snapshot("eco-redraw", frame(eco(DashEco(deckLinked: true, resumedAt: 99.8)), now: 100))
+        var m = music(eco(DashEco(deckLinked: true, songCardAt: 99.5, songTint: 0x2FB5C9)))
+        m.language = .es
+        snapshot("eco-song-card-tint", frame(m, now: 100))
+    }
+
     func testEcoSongCard() {
         var m = music(eco(DashEco(deckLinked: true, songCardAt: 99.5)))
         m.language = .es

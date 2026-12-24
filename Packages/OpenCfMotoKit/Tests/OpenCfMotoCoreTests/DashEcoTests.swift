@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The deck ⇄ dash ecosystem on the dash (DashEco): nothing without it; the thread only while the deck is up and its
-// spark only for 420 ms; the rain card, its fold into a chip and the wet stretch drawn blue on the route; the song
+// spark only for 580 ms (260 across, 320 landing); the turn card's beat from 300 m and the sweep when taken; the route
+// drawn again on resume; the song card in the cover's colour; the rain card, its fold into a chip and the wet stretch drawn blue on the route; the song
 // card's 4 s; the profile (DashPerfil) over a quiet map, its rise and its 20-fps loops; the short animations are the only moving parts; the number formats.
 import Foundation
 import XCTest
@@ -61,8 +62,119 @@ final class DashEcoTests: XCTestCase {
         let spark = list(m, now: 100.2)
         XCTAssertEqual(spark.commands.count, linked.commands.count + 3, "the bright head, its glow and its dot")
         XCTAssertTrue(DashEcoDraw.isAnimating(m.eco!, now: 100.2))
-        XCTAssertEqual(list(m, now: 100.5).commands, linked.commands, "420 ms later the thread is still again")
+        // «El toque viaja»: 260 ms across, then a 320-ms landing at the end of the line.
+        let land = list(m, now: 100.4)
+        XCTAssertEqual(land.commands.count, linked.commands.count + 2, "the landing's bloom and its dot")
+        XCTAssertTrue(DashEcoDraw.isAnimating(m.eco!, now: 100.55))
+        XCTAssertEqual(list(m, now: 100.6).commands, linked.commands, "580 ms later the thread is still again")
+        XCTAssertFalse(DashEcoDraw.isAnimating(m.eco!, now: 100.6))
+        XCTAssertEqual(DashEco.pulseDuration, 0.58, accuracy: 1e-9)
+    }
+
+    // MARK: «Giro cerca»
+
+    func testTheTurnCardBeatsFasterAsTheTurnComes() {
+        XCTAssertEqual(DashEco.turnBeatPeriod(300), 1.0)
+        XCTAssertEqual(DashEco.turnBeatPeriod(120), 0.6)
+        XCTAssertEqual(DashEco.turnBeatPeriod(40), 0.35)
+        // Up over half the period, down over the other half.
+        XCTAssertEqual(DashEco.turnBeat(inM: 120, at: 100.2), 0, accuracy: 1e-6) // 100.2 / 0.6 = 167
+        XCTAssertEqual(DashEco.turnBeat(inM: 120, at: 100.35), 0.5, accuracy: 1e-6)
+        XCTAssertEqual(DashEco.turnBeat(inM: 120, at: 100.5), 1, accuracy: 1e-6)
+
+        var m = es
+        m.eco = DashEco(deckLinked: true)
+        let linked = list(m, now: 100.5)
+        m.eco = DashEco(deckLinked: true, turnInM: 120)
+        let beat = list(m, now: 100.5)
+        XCTAssertEqual(strokes(linked, color: DashEcoDraw.amber), 0)
+        XCTAssertEqual(strokes(beat, color: DashEcoDraw.amber), 2,
+                       "at the top of the beat: the 2-dp amber ring round the turn card, and the thread at full amber")
+        XCTAssertEqual(beat.commands.count, linked.commands.count + 2, "the ring and its glow")
+        XCTAssertTrue(DashEcoDraw.isAnimating(m.eco!, now: 100.2))
+        XCTAssertEqual(list(m, now: 100.2).commands.count, linked.commands.count, "at the bottom of the beat: no ring")
+        // Without the deck the dash does not beat.
+        m.eco = DashEco(turnInM: 120)
         XCTAssertFalse(DashEcoDraw.isAnimating(m.eco!, now: 100.5))
+    }
+
+    func testTakingTheTurnSweepsTheCardOnce() {
+        var m = es
+        m.eco = DashEco(deckLinked: true)
+        let linked = list(m, now: 100.2)
+        m.eco = DashEco(deckLinked: true, turnPassedAt: 100)
+        let sweep = list(m, now: 100.2)
+        XCTAssertEqual(sweep.commands.count, linked.commands.count + 8, "save, clip to the card, the band's 5 layers, restore")
+        XCTAssertTrue(DashEcoDraw.isAnimating(m.eco!, now: 100.2))
+        XCTAssertEqual(list(m, now: 100.5).commands.count, linked.commands.count, "then silence")
+        XCTAssertFalse(DashEcoDraw.isAnimating(m.eco!, now: 100.5))
+    }
+
+    // MARK: «Apagas y enciendes»
+
+    func testTheRouteAheadDrawsItselfAgainWhenTheTripResumes() {
+        let remain = DashPalette.routeRemain(night: false)
+        func aheadLength(_ l: DashDisplayList) -> Double {
+            let paths = l.commands.compactMap { cmd -> DashPath? in
+                if case let .stroke(p, st) = cmd, st.color == remain { return p } else { return nil }
+            }
+            var total = 0.0
+            for path in paths {
+                var last: DashPoint?
+                for e in path.elements {
+                    switch e {
+                    case let .move(p): last = p
+                    case let .line(p): if let a = last { total += hypot(p.x - a.x, p.y - a.y) }; last = p
+                    default: break
+                    }
+                }
+            }
+            return total
+        }
+        var m = es
+        let full = aheadLength(list(m, now: 100))
+        XCTAssertGreaterThan(full, 0)
+        m.eco = DashEco(resumedAt: 100)
+        let start = aheadLength(list(m, now: 100.05))
+        let half = aheadLength(list(m, now: 100.45))
+        XCTAssertLessThan(start, full * 0.5, "it starts at the rider")
+        XCTAssertGreaterThan(half, start)
+        XCTAssertEqual(aheadLength(list(m, now: 101)), full, accuracy: 0.01, "after 900 ms all of it")
+        XCTAssertTrue(DashEcoDraw.isAnimating(m.eco!, now: 100.8))
+        XCTAssertFalse(DashEcoDraw.isAnimating(m.eco!, now: 100.95))
+    }
+
+    /// The controller rebuilds the scene for each of the 18 redraw steps, and not again after them.
+    func testTheRedrawStepsAt20FramesASecond() {
+        var o = DashUIController.Options()
+        o.deckHidesMapButtonsAfter = nil
+        let ui = DashUIController(options: o)
+        var m = es
+        m.eco = DashEco(resumedAt: 100)
+        ui.update(m)
+        let a = ui.displayList(now: 100.11)
+        XCTAssertEqual(ui.displayList(now: 100.14).commands, a.commands, "the same step")
+        XCTAssertNotEqual(ui.displayList(now: 100.16).commands, a.commands, "the next step")
+        let done = ui.displayList(now: 100.95)
+        XCTAssertEqual(ui.displayList(now: 102).commands, done.commands)
+    }
+
+    // MARK: «Canción nueva»
+
+    func testTheSongCardTakesTheCoversColour() {
+        var m = es
+        m.music = DashNowPlaying(title: "Ruta del Sol", artist: "Los Pistones", album: "", artworkId: nil, state: .paused,
+                                 duration: 200, position: 10, positionAt: 100, rate: 0)
+        m.eco = DashEco(songCardAt: 100)
+        let plain = list(m, now: 101)
+        m.eco = DashEco(songCardAt: 100, songTint: 0x2FB5C9)
+        let tinted = list(m, now: 101)
+        XCTAssertEqual(tinted.commands.count, plain.commands.count)
+        XCTAssertNotEqual(tinted.commands, plain.commands)
+        // The card's edge in the cover's colour, lightened (no amber edge any more).
+        let edge = DashEcoFormat.lighten(DashColor(rgb: 0x2FB5C9), 0.2).argb & 0xFF_FFFF
+        let edges = tinted.commands.filter { if case let .stroke(_, st) = $0 { return st.color.argb & 0xFF_FFFF == edge } else { return false } }
+        XCTAssertEqual(edges.count, 1)
     }
 
     // MARK: Rain
