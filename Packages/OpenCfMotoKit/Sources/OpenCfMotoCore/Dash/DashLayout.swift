@@ -125,6 +125,19 @@ public struct DashNavCardLayout: Sendable, Equatable {
     public var lanesRect: DashRect?
     public var lanesFont: DashFont
     public var lanesText: String?
+    /// Horizonte (DashHorizon.swift): the road already fitted to one line, the card close to the turn
+    /// (amber icon, countdown bar), the bar's rect and filled share, and the «luego …» row.
+    public var roadText: String? = nil
+    public var near: Bool = false
+    public var countdownRect: DashRect? = nil
+    public var countdownFraction: Double = 0
+    public var thenLabelRect: DashRect? = nil
+    public var thenLabel: String? = nil
+    public var thenIconRect: DashRect? = nil
+    public var thenDir: TurnDir? = nil
+    public var thenRect: DashRect? = nil
+    public var thenText: String? = nil
+    public var thenFont: DashFont? = nil
 }
 
 public struct DashMetricColumnLayout: Sendable, Equatable {
@@ -145,6 +158,21 @@ public struct DashMetricsLayout: Sendable, Equatable {
     /// Portrait status line (hidden in landscape).
     public var statusRect: DashRect?
     public var statusFont: DashFont
+    /// Horizonte (DashHorizon.swift): the trip line («14:31 llegada · 103 km · 2 h 03») as text runs, in
+    /// place of the columns.
+    public var runs: [DashTextRun] = []
+}
+
+/// One piece of text of a Horizonte line: its own font and colour.
+public struct DashTextRun: Sendable, Equatable {
+    public enum Tone: Sendable, Equatable { case primary, secondary, warning }
+    public var text: String
+    public var rect: DashRect
+    public var font: DashFont
+    public var tone: Tone
+    public init(text: String, rect: DashRect, font: DashFont, tone: Tone) {
+        self.text = text; self.rect = rect; self.font = font; self.tone = tone
+    }
 }
 
 public struct DashSpeedChipLayout: Sendable, Equatable {

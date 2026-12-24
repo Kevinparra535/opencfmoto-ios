@@ -29,8 +29,25 @@ public struct HudCue: Sendable, Equatable {
     public var text: String
     /// Lane arrows ("↑ ↑ →") or nil.
     public var lanes: String?
-    public init(dir: TurnDir, distanceText: String, text: String, lanes: String? = nil) {
+    /// Metres to the maneuver (a router or geometric turn ahead); nil for the other cues (GPS, join the
+    /// route, to the destination). The dash's Horizonte card grows from `DashLayout.horizonNearM`.
+    public var distanceM: Double?
+    /// The maneuver right after this one, when it comes soon after it («luego Carrera 5 · 400 m»).
+    public var then: Then?
+    public init(dir: TurnDir, distanceText: String, text: String, lanes: String? = nil, distanceM: Double? = nil,
+                then: Then? = nil) {
         self.dir = dir; self.distanceText = distanceText; self.text = text; self.lanes = lanes
+        self.distanceM = distanceM; self.then = then
+    }
+
+    /// The next maneuver after the cue's: its icon, road (or maneuver word) and distance from the cue's turn.
+    public struct Then: Sendable, Equatable {
+        public var dir: TurnDir
+        public var text: String
+        public var distanceText: String
+        public init(dir: TurnDir, text: String, distanceText: String) {
+            self.dir = dir; self.text = text; self.distanceText = distanceText
+        }
     }
 }
 

@@ -138,6 +138,8 @@ public struct DashModel: Sendable, Equatable {
     /// The deck ⇄ dash ecosystem (iOS addition, DashEco): the thread, rain ahead, the song card, the profile. nil =
     /// none of it.
     public var eco: DashEco? = nil
+    /// The dash's design (iOS): Horizonte or the classic layout. Horizonte applies to landscape canvases.
+    public var look: DashLook = .classic
 
     public init(canvas: DashSize = DashSize(width: 800, height: 384), margins: ScreenMargins = .zero,
                 densityDpiOverride: Int? = nil, nav: NavSnapshot = NavSnapshot(), fix: LocationFix? = nil,
@@ -219,4 +221,6 @@ public struct DashModel: Sendable, Equatable {
     /// A route runs under the picture (NAV_TO or GPX), also behind a preview: what End would stop and what
     /// Go over a preview would replace (P0, D01).
     public var routeRunning: Bool { nav.mode.isNavigating }
+    /// Horizonte on this canvas (landscape only; portrait keeps the classic banner and bar).
+    public var horizon: Bool { look == .horizon && isLandscape }
 }

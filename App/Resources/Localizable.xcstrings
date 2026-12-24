@@ -1681,6 +1681,16 @@
         }
       }
     },
+    "Classic": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clásico"
+          }
+        }
+      }
+    },
     "Clear": {
       "localizations": {
         "es": {
@@ -1807,6 +1817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo más frío"
+          }
+        }
+      }
+    },
+    "Compact turn card that grows near the turn, the arrival on one line, an amber route and no speed bubble: the bike shows the speed.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarjeta de giro compacta que crece cerca del giro, la llegada en una línea, la ruta en ámbar y sin burbuja de velocidad: la moto ya la muestra."
           }
         }
       }
@@ -2137,6 +2157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Interfaz del tablero"
+          }
+        }
+      }
+    },
+    "Dash design": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diseño del tablero"
           }
         }
       }
@@ -3447,6 +3477,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inicio (menú del tablero)"
+          }
+        }
+      }
+    },
+    "Horizonte": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte"
+          }
+        }
+      }
+    },
+    "Horizonte applies to wide dashes such as the CFDL16; portrait dashes keep the classic layout.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte aplica en tableros anchos como el CFDL16; los tableros verticales mantienen el diseño clásico."
           }
         }
       }
@@ -8857,6 +8907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La plantilla necesita {z}, {x} y {y} y debe empezar por https://"
+          }
+        }
+      }
+    },
+    "The turn card, the time · arrival · distance card and the speed bubble of earlier versions.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tarjeta de giro, la tarjeta de tiempo · llegada · distancia y la burbuja de velocidad de versiones anteriores."
           }
         }
       }

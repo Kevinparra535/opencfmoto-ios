@@ -259,6 +259,7 @@ public final class RideModel {
         ui = DashUIController(measurer: services.projection.textMeasurer)
         let current = core.currentSettings
         cachedSettings = current
+        dashLook = DashLook.stored(services.keyValueStore.string(forKey: DashLook.settingsKey))
         encoderPlan = RideEncoderPlan(settings: current, lowPowerMode: services.system.isLowPowerModeEnabled)
         navSnapshot = core.navigation.snapshot
         dashLanguage = DashLanguage(rawValue: core.language.rawValue) ?? .en
@@ -970,7 +971,19 @@ public final class RideModel {
                          handlebarFocus: s.handlebarControl, music: nowPlayingProvider?(),
                          mapAttribution: MapTileSource.attribution(template: s.tileURLTemplate)) // OSMF tiles: "© OpenStreetMap"
         model.eco = ecoProvider?()
+        model.look = dashLook
         return model
+    }
+
+    /// Settings ▸ Dash design (`DashLook.settingsKey`): read again after the rider changes it.
+    public private(set) var dashLook: DashLook = .horizon
+
+    /// The rider changed the dash design in Settings: redraw the dash with it.
+    public func reloadDashLook() {
+        let look = DashLook.stored(core.services.keyValueStore.string(forKey: DashLook.settingsKey))
+        guard look != dashLook else { return }
+        dashLook = look
+        setNeedsModelUpdate()
     }
 
     /// The dash picture changed: re-render, warm the visible tiles, redraw the phone preview.

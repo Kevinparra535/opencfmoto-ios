@@ -225,8 +225,14 @@ Con la moto parada y navegando hacia un destino, con el mando multimedia del tel
 7. **Modo noche en AUTO**: el mapa pasa a oscuro al ponerse el sol donde estás (ya no a las 19:00 ni
    con el modo oscuro del iPhone), y la barra de búsqueda y la hoja de búsqueda se vuelven oscuras.
    Apunta la hora a la que cambió.
-8. **El mapa**: gris claro de día y gris oscuro de noche, con la ruta azul bordeada y la flecha blanca.
+8. **El mapa**: gris claro de día y gris oscuro de noche, con la ruta bordeada y la flecha blanca.
    Dinos si se lee bien a pleno sol.
+9. **Diseño Horizonte** (Ajustes ▸ Diseño del tablero; viene activado): lejos del giro, una tarjeta
+   pequeña arriba a la izquierda («→ 2,4 km Av. Calle 26»); a 300 m crece, con la flecha ámbar, la
+   distancia grande, «luego …» si viene otro giro pronto y una barra que se vacía al llegar al giro. Abajo a
+   la izquierda, la llegada («14:31 llegada · 103 km · 2 h 03»). No dibujamos velocidad (la da la moto) y el
+   límite va arriba a la derecha. Comprueba que el aviso de **SIDE STAND** de la moto no tape nada nuestro y
+   dinos si prefieres el diseño **Clásico**.
 
 ## Deck: el iPhone en horizontal con botones grandes
 

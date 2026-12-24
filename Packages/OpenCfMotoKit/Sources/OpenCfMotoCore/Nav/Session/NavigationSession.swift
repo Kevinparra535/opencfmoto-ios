@@ -713,8 +713,15 @@ public final class NavigationSession: @unchecked Sendable {
                     speakLocked(phrase)
                 }
             } else if let turn = p.upcomingTurn {
+                // Horizonte's «luego …»: the next maneuver when it follows within `thenWithinM` of this one.
+                let then = s.follower?.turnAfter(turn, units: units).flatMap { next -> HudCue.Then? in
+                    guard next.distanceFromRiderM <= Self.thenWithinM else { return nil }
+                    return HudCue.Then(dir: next.dir, text: next.roadName ?? str.maneuverWord(next.dir),
+                                       distanceText: str.distance(next.distanceFromRiderM, units))
+                }
                 s.cue = HudCue(dir: turn.dir, distanceText: str.distance(turn.distanceFromRiderM, units),
-                               text: turn.roadName ?? str.maneuverWord(turn.dir), lanes: turn.laneLabel)
+                               text: turn.roadName ?? str.maneuverWord(turn.dir), lanes: turn.laneLabel,
+                               distanceM: turn.distanceFromRiderM, then: then)
                 if s.prefs.voiceOn { speakPhrasesLocked(s.voice.onProgress(p, units: units, speedMps: speed)) }
             } else {
                 s.cue = HudCue(dir: .arrive, distanceText: str.distance(p.remainM, units),
@@ -907,6 +914,8 @@ public final class NavigationSession: @unchecked Sendable {
 extension NavigationSession {
     /// Within this many metres of a stop it counts as reached.
     static let stopReachedM = 50.0
+    /// Horizonte (iOS): the cue's «luego …» shows the next maneuver when it comes within this distance after the turn.
+    public static let thenWithinM = 1_000.0
     /// At most this many stops on one trip (the router takes them as via points).
     public static let maxStops = 5
 

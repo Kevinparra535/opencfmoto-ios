@@ -414,5 +414,11 @@
   "The dash shows a \"Phone locked\" picture until you unlock. Uses the least battery.": "El tablero muestra la imagen «Teléfono bloqueado» hasta que desbloquees. Es lo que menos batería gasta.",
   "Tries the iPhone's own software encoder, then RoadTrip's encoder, then a paused picture.": "Prueba el codificador por software del iPhone, luego el de RoadTrip y, si ninguno sirve, una imagen en pausa.",
   "While the iPhone is locked": "Con el iPhone bloqueado",
-  "iPhone encoder only": "Solo el codificador del iPhone"
+  "iPhone encoder only": "Solo el codificador del iPhone",
+  "Horizonte": "Horizonte",
+  "Classic": "Clásico",
+  "Compact turn card that grows near the turn, the arrival on one line, an amber route and no speed bubble: the bike shows the speed.": "Tarjeta de giro compacta que crece cerca del giro, la llegada en una línea, la ruta en ámbar y sin burbuja de velocidad: la moto ya la muestra.",
+  "The turn card, the time · arrival · distance card and the speed bubble of earlier versions.": "La tarjeta de giro, la tarjeta de tiempo · llegada · distancia y la burbuja de velocidad de versiones anteriores.",
+  "Dash design": "Diseño del tablero",
+  "Horizonte applies to wide dashes such as the CFDL16; portrait dashes keep the classic layout.": "Horizonte aplica en tableros anchos como el CFDL16; los tableros verticales mantienen el diseño clásico."
 }

@@ -323,7 +323,7 @@ final class NavSessionActionTests: XCTestCase {
         XCTAssertEqual(env.rec.spoken, ["Pin dropped"])
     }
 
-    func testSpanishSession() async {
+    func testSpanishSession() async throws {
         let env = NavSessionEnv(http: NavFakeHTTPClient(NavSessionFlowTests.osrmOnly), language: .es, decimalSeparator: ",")
         let s = env.session
         XCTAssertEqual(s.snapshot.metrics.status, "GPS… · ruta libre")
@@ -336,7 +336,9 @@ final class NavSessionActionTests: XCTestCase {
         await s.waitUntilIdle()
         snap = s.snapshot
         XCTAssertEqual(snap.metrics.left, "2,3 km")
-        XCTAssertEqual(snap.cue, HudCue(dir: .right, distanceText: "1,1 km", text: "Strada Exemplu", lanes: "↑ ↑"))
+        XCTAssertEqual(snap.cue, HudCue(dir: .right, distanceText: "1,1 km", text: "Strada Exemplu", lanes: "↑ ↑",
+                                        distanceM: snap.cue?.distanceM))
+        XCTAssertEqual(try XCTUnwrap(snap.cue?.distanceM), 1_112, accuracy: 1, "Horizonte's numeric distance")
         XCTAssertTrue(env.rec.spoken.contains("Ruta lista"))
         XCTAssertEqual(s.title, "→ Destino")
         s.setLanguage(.en, decimalSeparator: ".")

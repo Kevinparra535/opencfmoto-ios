@@ -55,6 +55,7 @@ struct SettingsScreen: View {
             Group {
                 scopeSection
                 displaySection
+                dashDesignSection
                 powerSection
                 profileSection
                 mapSection
@@ -431,6 +432,23 @@ struct SettingsScreen: View {
                                            set: { model.settings.setKeepScreenOn($0) }))
         } header: {
             Text("Startup & recovery")
+        }
+        .featureRowBackground()
+    }
+
+    private var dashDesignSection: some View {
+        Section {
+            FeatureChoiceRow(title: "Dash design",
+                             options: DashLook.allCases,
+                             selection: Binding(get: { model.settings.dashLook },
+                                                set: { model.settings.setDashLook($0); model.ride.reloadDashLook() }),
+                             label: { Text(SettingsLabels.short($0)) },
+                             detail: { Text(SettingsLabels.long($0)) },
+                             segmented: true)
+        } header: {
+            Text("Dash")
+        } footer: {
+            FeatureNote("Horizonte applies to wide dashes such as the CFDL16; portrait dashes keep the classic layout.")
         }
         .featureRowBackground()
     }

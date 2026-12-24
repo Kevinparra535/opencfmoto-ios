@@ -63,6 +63,9 @@ public final class SettingsModel {
     public static let lockedStreamPolicyChoices: [LockedStreamPolicy] = [.automatic, .videoToolboxSoftwareOnly, .cpuOnly,
                                                                          .holdOnly]
 
+    /// Settings ▸ Dash design (global, iOS-only; `ios.dash_look`): Horizonte unless the rider picks the classic layout.
+    public private(set) var dashLook: DashLook = .horizon
+
     /// KeyValueStore key of `identifyAsAndroidPhone`.
     static let identifyAsAndroidKey = "ios.identify_as_android_phone"
 
@@ -79,6 +82,7 @@ public final class SettingsModel {
         identifyAsAndroidPhone = core.services.keyValueStore.bool(forKey: Self.identifyAsAndroidKey) ?? false
         lockedStreamPolicy = core.services.keyValueStore.string(forKey: LockDiagnostics.lockedStreamPolicyKey)
             .flatMap(LockedStreamPolicy.init(rawValue:)) ?? .automatic
+        dashLook = DashLook.stored(core.services.keyValueStore.string(forKey: DashLook.settingsKey))
         hasOwnTileAPIKey = !(core.services.secretStore.secret(forKey: AppCore.tileAPIKeySecret) ?? "").isEmpty
         garage.observeSelection { [weak self] bike in
             self?.rescope(to: bike?.id)
@@ -319,6 +323,15 @@ public final class SettingsModel {
         core.services.keyValueStore.set(on, forKey: Self.identifyAsAndroidKey)
         identifyAsAndroidPhone = on
         logChange("identify as \(on ? "an Android phone" : "an iPhone") (applies next connect)")
+    }
+
+    // MARK: Dash design
+
+    /// Stored at once; RideModel.reloadDashLook() redraws the dash with it.
+    public func setDashLook(_ look: DashLook) {
+        core.services.keyValueStore.set(look.rawValue, forKey: DashLook.settingsKey)
+        dashLook = look
+        logChange("dash design \(look.rawValue)")
     }
 
     // MARK: Locked iPhone

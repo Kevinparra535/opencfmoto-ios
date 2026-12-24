@@ -121,7 +121,8 @@ final class NavSessionFlowTests: XCTestCase {
         XCTAssertEqual(env.rec.spoken.first, "Navigating to Destino")
         XCTAssertEqual(env.places.history().first, Self.dest)
         XCTAssertTrue(env.rec.effects.contains(.placesChanged))
-        XCTAssertEqual(snap.cue, HudCue(dir: .right, distanceText: "1.1 km", text: "Strada Exemplu"))
+        XCTAssertEqual(snap.cue, HudCue(dir: .right, distanceText: "1.1 km", text: "Strada Exemplu", distanceM: snap.cue?.distanceM))
+        XCTAssertEqual(try XCTUnwrap(snap.cue?.distanceM), 1_112, accuracy: 1, "Horizonte's numeric distance")
         XCTAssertEqual(snap.metrics.left, "2.3 km")
         XCTAssertEqual(snap.metrics.status, "Route · 2.3 km")
         XCTAssertEqual(snap.metrics.time, "2m")      // 2302.8 m at the 50 km/h floor = 166 s
@@ -156,7 +157,8 @@ final class NavSessionFlowTests: XCTestCase {
         XCTAssertEqual(snap.route?.label, "Fast")
         XCTAssertTrue(env.rec.spoken.contains("Route updated"))
         XCTAssertFalse(snap.metrics.statusWarning)
-        XCTAssertEqual(snap.cue, HudCue(dir: .right, distanceText: "556 m", text: "Strada Exemplu"))
+        XCTAssertEqual(snap.cue, HudCue(dir: .right, distanceText: "556 m", text: "Strada Exemplu", distanceM: snap.cue?.distanceM))
+        XCTAssertEqual(try XCTUnwrap(snap.cue?.distanceM), 556, accuracy: 1)
 
         // Follow the new route: heads-up and execute for the "end of road" right turn.
         env.rec.clear()

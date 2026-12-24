@@ -1719,6 +1719,35 @@ map and the rider never asks the network for anything on the way (`TripPackModel
   no signal». Reduce Motion drops the animations.
 * **Logs** carry counts and kilometres only (`PACK`, `OSM`), never positions or names.
 
+### 15.x Horizonte (iOS dash design A; `DashHorizon.swift`)
+
+Settings ▸ Dash design (`ios.dash_look`, global, iOS-only, not in the settings export): **Horizonte** (the
+default) or **Classic** (the layout above). Horizonte applies to landscape canvases; portrait keeps the
+classic banner and bar. `DashModel.look` carries the choice; `DashModel.horizon` = Horizonte on a landscape
+canvas.
+
+* **Turn card**, top left. Far from the turn (`HudCue.distanceM` > `horizonNearM` = 300 m, or no numeric
+  distance: GPS, join the route, to the destination): one compact row, icon 40 dp, distance 30 sp bold and
+  the road 22 sp bold beside it, no lanes. From 300 m: icon 64 dp in amber `#FFB627`, distance 56 sp, road
+  24 sp (one line), «luego ↰ Carrera 5 · 400 m» (16 sp) when `HudCue.then` is set, and a 6 dp countdown bar
+  that empties with the distance (`distanceM / 300`). The card's right edge always keeps the limit sign's
+  room (it never jumps when a limit appears).
+* **`HudCue.then`**: `RouteFollower.turnAfter(_:)` — the router maneuver after the cue's (steps only, never
+  on a GPX track), its distance counted from the cue's turn; the engine sets it when that distance is at
+  most `NavigationSession.thenWithinM` (1 km).
+* **Trip line**, bottom left, inside the left third of the canvas: «14:31 llegada · 103 km · 2 h 03» (arrival
+  22 sp bold, the rest 15 sp in the secondary colour), on two lines when one does not fit («14:31 llegada» /
+  «103 km · 2 h 03»). Off route the status line goes above it in the warning colour. It replaces the metrics
+  card (same widget id `metrics.card`; the camera's look-ahead cap uses its top, so the puck sits lower).
+* **Bottom centre** (the middle third, the bottom 64 dp) holds nothing of ours: the bike draws SIDE STAND and
+  its other warnings there.
+* **No speed gauge**: the bike shows the speed. The speed-limit sign (56 dp) sits at the top right, left of
+  the FAB lane while the buttons show and at the safe edge with the deck up (`speed.chip` = the sign, or an
+  empty frame without a known limit).
+* **Route**: amber `#FFB627` over a near-black casing `#07090B`, day and night.
+* Unchanged: the FAB lane, focus and blind-input rules, the menu, the sheets, the preview and arrival cards,
+  the refuel chip/card/toast and the eco overlays.
+
 ## 16. Open questions / risks
 
 * **R1 — Arrival logic.** The shipping Android code appears never to show the Arrived sheet (§4.8). Confirm intent with maintainers / a ride log (`[GPX] near dest at nav start`) before choosing iOS semantics.

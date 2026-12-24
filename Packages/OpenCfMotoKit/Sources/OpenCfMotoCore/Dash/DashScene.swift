@@ -225,13 +225,13 @@ struct DashSceneBuilder {
         scene.navCard = navFrame
         // The speed chip's place (drawn last): beside / above the metrics card, never under a card.
         var speed = Self.speedChipLayout(model, c, metrics: metrics, bannerBottom: navFrame?.maxY,
-                                         covering: [preview?.frame, arrive?.frame].compactMap { $0 })
+                                         covering: [preview?.frame, arrive?.frame].compactMap { $0 }, buttons: buttons)
         var confirm: DashConfirmCardLayout?
         if input.sheet == .confirm, let kind = input.confirm {
             let l = confirmLayout(kind, speed: speed, metrics: metrics)
             if l.frame.intersects(speed.frame) {
                 speed = Self.speedChipLayout(model, c, metrics: metrics, bannerBottom: navFrame?.maxY,
-                                             covering: [preview?.frame, arrive?.frame, l.frame].compactMap { $0 })
+                                             covering: [preview?.frame, arrive?.frame, l.frame].compactMap { $0 }, buttons: buttons)
             }
             confirm = l
         }
@@ -468,7 +468,7 @@ struct DashSceneBuilder {
         let rider = input.puck
 
         let night = m.isNight
-        let casing = DashPalette.routeCasing(night: night)
+        let casing = m.horizon ? DashLayout.horizonCasing : DashPalette.routeCasing(night: night)
         if let preview = m.nav.preview {
             if !preview.pinMode, !preview.routes.isEmpty {
                 let sel = min(max(0, preview.selectedIndex), preview.routes.count - 1)
@@ -483,7 +483,7 @@ struct DashSceneBuilder {
                             widthDp: DashPalette.routePreviewWidth, casing: casing, casingWidthDp: DashPalette.routePreviewCasingWidth)
             }
         } else if let route = m.nav.route, route.points.count >= 2 {
-            let remain = DashPalette.routeRemain(night: night)
+            let remain = m.horizon ? DashLayout.horizonRoute : DashPalette.routeRemain(night: night)
             if let k0 = m.nav.progress?.nearestIndex {
                 let k = min(max(0, k0), route.points.count - 1)
                 strokeRoute(route.points[0 ... k], proj: proj, cull: cull, color: DashPalette.routeDone(night: night),
@@ -637,8 +637,21 @@ struct DashSceneBuilder {
         }
     }
 
+    /// The Horizonte turn card for this model: its right edge keeps the speed-limit sign's room.
+    static func horizonNavCard(_ model: DashModel, _ c: DashLayoutContext, cue: HudCue, buttons: Bool) -> DashNavCardLayout {
+        let rightX = DashLayout.horizonRightX(c, buttons: buttons)
+        let maxRight = rightX - c.dp(DashDimens.limitSign) - c.dp(DashDimens.limitGap)
+        let road = cue.text.isEmpty ? DashStrings.maneuverWord(cue.dir, model.language) : cue.text
+        return DashLayout.horizonTurnCard(c, cue: cue, road: road, maxRight: maxRight, language: model.language)
+    }
+
     private mutating func drawNavCard() -> DashRect {
         let cue = effectiveCue
+        if model.horizon {
+            let l = Self.horizonNavCard(model, c, cue: cue, buttons: !input.hidesMapButtons)
+            drawHorizonNavCard(l, cue)
+            return l.frame
+        }
         let l = DashLayout.navCard(c, cue: cue)
         let r = c.dp(DashPalette.cardRadius)
         if l.isBanner {
@@ -655,6 +668,29 @@ struct DashSceneBuilder {
         }
         widget("nav.card", l.frame, .blocker)
         return l.frame
+    }
+
+    /// Horizonte: compact far from the turn; close to it the amber arrow, the big distance, «luego …» and
+    /// the countdown bar.
+    private mutating func drawHorizonNavCard(_ l: DashNavCardLayout, _ cue: HudCue) {
+        card(l.frame, radius: c.dp(DashPalette.cardRadius))
+        icon(DashIcons.icon(for: cue.dir), in: l.iconRect, tint: l.near ? DashLayout.horizonAmber : DashPalette.primaryText)
+        text(l.distanceText, l.distanceRect, l.distanceFont, DashPalette.primaryText)
+        if let road = l.roadText { text(road, l.roadRect, l.roadFont, DashPalette.roadText) }
+        if let thenFont = l.thenFont {
+            if let label = l.thenLabel, let r = l.thenLabelRect { text(label, r, thenFont, DashPalette.secondaryText) }
+            if let dir = l.thenDir, let r = l.thenIconRect { icon(DashIcons.icon(for: dir), in: r, tint: DashPalette.secondaryText) }
+            if let t = l.thenText, let r = l.thenRect { text(t, r, thenFont, DashPalette.secondaryText) }
+        }
+        if let bar = l.countdownRect {
+            roundRect(bar, radius: bar.height / 2, fill: DashLayout.horizonTrack)
+            let w = bar.width * l.countdownFraction
+            if w > 0 {
+                roundRect(DashRect(x: bar.minX, y: bar.minY, width: max(w, bar.height), height: bar.height),
+                          radius: bar.height / 2, fill: DashLayout.horizonAmber)
+            }
+        }
+        widget("nav.card", l.frame, .blocker)
     }
 
     /// TIME, ARRIVE, LEFT (P0, D12: ALT left the strip).
@@ -677,6 +713,10 @@ struct DashSceneBuilder {
     /// never depends on the speed limit: the chip's limit room is always reserved (P0, D19).
     static func metricsLayout(_ model: DashModel, _ c: DashLayoutContext) -> DashMetricsLayout {
         let mt = model.nav.metrics
+        if model.horizon {
+            return DashLayout.horizonTripLine(c, metrics: mt, language: model.language,
+                                              maxRight: c.safe.maxX - c.dp(DashDimens.fabLane))
+        }
         var maxRight = c.safe.maxX - c.dp(DashDimens.fabLane)
         if c.isLandscape && !stacksSpeedChip(model, c) {
             let chip = DashLayout.speedChip(c, hasLimit: true, navigating: true)
@@ -688,6 +728,20 @@ struct DashSceneBuilder {
 
     private mutating func drawMetrics(_ l: DashMetricsLayout) {
         let r = c.dp(DashPalette.cardRadius)
+        if !l.runs.isEmpty {
+            card(l.frame, radius: r)
+            for run in l.runs {
+                let color: DashColor
+                switch run.tone {
+                case .primary: color = DashPalette.primaryText
+                case .secondary: color = DashPalette.secondaryText
+                case .warning: color = DashPalette.statusWarning
+                }
+                text(run.text, run.rect, run.font, color)
+            }
+            widget("metrics.card", l.frame, .blocker)
+            return
+        }
         if l.isBar {
             card(l.frame, radius: r, fill: DashPalette.bottomBarFill, corners: (r, r, 0, 0))
         } else {
@@ -708,9 +762,13 @@ struct DashSceneBuilder {
     /// lifted above a card that would cover it (preview, arrival, confirm), its limit room always reserved.
     /// The Music sheet keeps the place of the map underneath (constant geometry, P0 D19).
     static func speedChipLayout(_ model: DashModel, _ c: DashLayoutContext, metrics: DashMetricsLayout?, bannerBottom: Double?,
-                                covering: [DashRect]) -> DashSpeedChipLayout {
+                                covering: [DashRect], buttons: Bool = true) -> DashSpeedChipLayout {
         let navigating = model.navigating
         let hasLimit = speedLimitLabel(model) != nil
+        // Horizonte: no gauge (the bike shows the speed); the limit sign at the top right.
+        if model.horizon {
+            return DashLayout.horizonLimitSign(c, hasLimit: hasLimit, rightX: DashLayout.horizonRightX(c, buttons: buttons))
+        }
         let stackY: Double? = (c.isLandscape && navigating && stacksSpeedChip(model, c)) ? metrics?.frame.minY : nil
         var l = DashLayout.speedChip(c, hasLimit: hasLimit, navigating: navigating, belowY: bannerBottom, stackAboveY: stackY)
         // iOS: never leave the gauge hidden under (nor drawn over) a preview / arrive / confirm card.
@@ -735,6 +793,17 @@ struct DashSceneBuilder {
     /// The speed gauge and the limit sign — the scene's last commands and last widget (P0, D03).
     private mutating func drawSpeedChip(_ l: DashSpeedChipLayout) {
         let limit = Self.speedLimitLabel(model)
+        if model.horizon {
+            if let lr = l.limitRect, let limit {
+                circle(lr, fill: DashPalette.limitRed)
+                let inset = c.dp(DashPalette.limitInset)
+                circle(lr.insetBy(dx: inset, dy: inset), fill: DashPalette.limitInner)
+                text(limit, lr.insetBy(dx: inset, dy: 0), l.limitFont, DashPalette.limitText, align: .center)
+            }
+            scene.speedChip = l.frame
+            widget("speed.chip", l.frame, .blocker)
+            return
+        }
         circle(l.gaugeRect, fill: DashPalette.gaugeFill, stroke: DashPalette.gaugeStroke, strokeWidth: c.dp(DashPalette.gaugeStrokeWidth))
         let speed = model.fix == nil ? "—" : DashFormat.speed(mps: model.fix?.speedMps ?? 0, units: model.units)
         let font = Self.speedFont(speed, l, c)
@@ -987,9 +1056,12 @@ struct DashSceneBuilder {
     /// clear of it; then the speed chip, at its place on the map underneath (P0, D03: speed and limit
     /// stay visible; the sheet's text and controls keep clear of it).
     private mutating func buildMusicSheet(_ music: DashNowPlaying, navigating: Bool) {
-        let navLayout = navigating ? DashLayout.navCard(c, cue: effectiveCue) : nil
+        let buttons = !input.hidesMapButtons
+        let navLayout = navigating ? (model.horizon ? Self.horizonNavCard(model, c, cue: effectiveCue, buttons: buttons)
+                                                    : DashLayout.navCard(c, cue: effectiveCue)) : nil
         let metrics: DashMetricsLayout? = navigating ? Self.metricsLayout(model, c) : nil
-        let speed = Self.speedChipLayout(model, c, metrics: metrics, bannerBottom: navLayout?.frame.maxY, covering: [])
+        let speed = Self.speedChipLayout(model, c, metrics: metrics, bannerBottom: navLayout?.frame.maxY, covering: [],
+                                         buttons: buttons)
         drawMusicSheet(music, reserved: navLayout?.frame, avoid: speed.frame)
         let navFrame = navigating ? drawNavCard() : nil
         drawSpeedChip(speed)

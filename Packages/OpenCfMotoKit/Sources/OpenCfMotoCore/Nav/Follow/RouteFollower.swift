@@ -286,6 +286,13 @@ public struct RouteFollower: Sendable {
         return nil
     }
 
+    /// The router maneuver after `turn` (iOS, Horizonte's «luego …»): its distance is counted from `turn`.
+    /// Nil on GPX tracks (no steps) and when `turn` is the last maneuver.
+    public func turnAfter(_ turn: TurnCue, units: MapUnits = .metric) -> TurnCue? {
+        guard !steps.isEmpty else { return nil }
+        return stepCue(fromIndex: turn.index + 2, units: units, riderAlongM: turn.distanceAlongM)
+    }
+
     /// Next router maneuver ahead of `fromIndex` with road name and lanes (`GpxNav.stepCue`).
     private func stepCue(fromIndex: Int, units: MapUnits, riderAlongM: Double?) -> TurnCue? {
         guard !steps.isEmpty, !stepIndex.isEmpty else { return nil }

@@ -11,6 +11,24 @@ import OpenCfMotoCore
 import OpenCfMotoAppModel
 
 enum SettingsLabels {
+    // MARK: Dash design (ios.dash_look)
+
+    static func short(_ value: DashLook) -> LocalizedStringKey {
+        switch value {
+        case .horizon: return "Horizonte"
+        case .classic: return "Classic"
+        }
+    }
+
+    static func long(_ value: DashLook) -> LocalizedStringKey {
+        switch value {
+        case .horizon:
+            return "Compact turn card that grows near the turn, the arrival on one line, an amber route and no speed bubble: the bike shows the speed."
+        case .classic:
+            return "The turn card, the time · arrival · distance card and the speed bubble of earlier versions."
+        }
+    }
+
     // MARK: Locked iPhone (ios.locked_stream_policy)
 
     static func short(_ value: LockedStreamPolicy) -> LocalizedStringKey {
