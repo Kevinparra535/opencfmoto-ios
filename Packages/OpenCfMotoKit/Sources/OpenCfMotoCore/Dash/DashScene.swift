@@ -546,6 +546,16 @@ struct DashSceneBuilder {
                 scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(3.5)), .black, .nonZero))
             }
         }
+        // The refuel flow's station (DashEco.Fuel.station): a pump marker on the map, or on the map's edge pointing to it.
+        if let fuel = m.eco?.fuel, let station = fuel.station, !(station.lat == 0 && station.lon == 0), m.nav.preview == nil {
+            let s = proj.screenPoint(station)
+            let area = DashRect(x: 0, y: 0, width: m.canvas.width, height: m.canvas.height)
+            if area.insetBy(dx: c.dp(14), dy: c.dp(14)).contains(s) {
+                scene.commands += DashEcoDraw.stationMarker(at: s, edge: nil, fuel: fuel, c: c)
+            } else if let (edge, angle) = DashEcoDraw.edgePlacement(target: s, area: area, inset: c.dp(26)) {
+                scene.commands += DashEcoDraw.stationMarker(at: edge, edge: angle, fuel: fuel, c: c)
+            }
+        }
         if let me = rider {
             let s = proj.screenPoint(me)
             if screen.contains(s) {

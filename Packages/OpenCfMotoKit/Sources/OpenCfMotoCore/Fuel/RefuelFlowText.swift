@@ -28,6 +28,27 @@ public enum RefuelFlowText {
     public static func dashCue(_ stage: RefuelStage, since: TimeInterval, now: TimeInterval, turnInM: Double?,
                                kmToReserve: Double?, language L: DashLanguage, imperial: Bool,
                                policy: RefuelFlowPolicy = .standard) -> DashEco.Fuel? {
+        var cue = cueLook(stage, since: since, now: now, turnInM: turnInM, kmToReserve: kmToReserve, language: L,
+                          imperial: imperial, policy: policy)
+        cue?.station = markerPlace(stage)?.point
+        return cue
+    }
+
+    /// The station the dash marks on its map: the one the cue is about (none at the pump or after it).
+    static func markerPlace(_ stage: RefuelStage) -> Place? {
+        switch stage {
+        case let .suggested(t, _), let .next(t, _, _), let .near(t, _), let .lastChance(t), let .stop(t), let .arriving(t):
+            return t.place
+        case let .noStation(t): return t?.place
+        case let .askAfter(_, next): return next?.place
+        case let .freeRide(list): return list.first?.place
+        case .idle, .calm, .searching, .planned, .offline, .atStation, .refueled: return nil
+        }
+    }
+
+    private static func cueLook(_ stage: RefuelStage, since: TimeInterval, now: TimeInterval, turnInM: Double?,
+                                kmToReserve: Double?, language L: DashLanguage, imperial: Bool,
+                                policy: RefuelFlowPolicy) -> DashEco.Fuel? {
         let turnNear = (turnInM ?? .infinity) < turnNearM
         let folded = now - since >= cardFoldSec
         func dist(_ m: Double) -> String { DashEcoFormat.distance(m, imperial: imperial, language: L) }

@@ -430,4 +430,24 @@ final class RefuelFlowTests: XCTestCase {
                                     .freeRide([]), .askAfter(t.place, next: nil)]
         XCTAssertEqual(codes.map(\.code), ["01", "B", "02", "03", "04", "06", "07", "08", "09", "10", "11", "12", "13", "14", "S"])
     }
+
+    /// The dash marks the station the cue is about; none at the pump, after it, or when nothing is offered.
+    func testTheCueCarriesTheStationForTheMap() {
+        let p = Place(name: "Estación Norte", lat: 4.6, lon: -74.1)
+        let t = RefuelTarget(place: p, inM: 3_000, onRoute: true)
+        let marked: [RefuelStage] = [.suggested(t, more: 0), .near(t, more: 0), .lastChance(t), .stop(t), .arriving(t),
+                                     .noStation(t), .askAfter(Place(name: "Estación del Alto", lat: 4.5, lon: -74.1), next: t), .freeRide([t])]
+        for stage in marked {
+            XCTAssertEqual(RefuelFlowText.markerPlace(stage), p, "\(stage)")
+        }
+        let unmarked: [RefuelStage] = [.idle, .calm(marginKm: 80), .atStation(p), .refueled(full: true, kmToReserve: 200), .noStation(nil)]
+        for stage in unmarked {
+            XCTAssertNil(RefuelFlowText.markerPlace(stage), "\(stage)")
+        }
+        let cue = RefuelFlowText.dashCue(.stop(t), since: 0, now: 1, turnInM: nil, kmToReserve: 40, language: .es, imperial: false)
+        XCTAssertEqual(cue?.station, p.point)
+        let ask = RefuelFlowText.dashCue(.atStation(p), since: 0, now: 1, turnInM: nil, kmToReserve: 40, language: .es,
+                                         imperial: false)
+        XCTAssertNil(ask?.station)
+    }
 }

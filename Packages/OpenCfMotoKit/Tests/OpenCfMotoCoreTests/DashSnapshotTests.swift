@@ -585,6 +585,51 @@ final class DashSnapshotTests: XCTestCase {
         XCTAssertEqual(Self.fuelCue(.near(t, more: 0), turnInM: 200)?.look, .chip)
     }
 
+    /// The station on the map: a pump marker where it is, or on the map's edge pointing to it when it is off screen.
+    func testEcoFuelStationMarker() {
+        let road = DashFixtures.road()
+        var ahead = Self.fuelTarget
+        ahead.place = Place(name: "Estación La Curva", lat: road[14].lat, lon: road[14].lon)
+        var far = ahead
+        far.place = Place(name: "Estación del Alto", lat: road[6].lat + 0.06, lon: road[6].lon + 0.03)
+        far.inM = 9_000
+        func count(_ cue: DashEco.Fuel?, preview: Bool = false) -> Int {
+            var m = eco(DashEco(deckLinked: true, fuel: cue))
+            if preview { m.nav.preview = DashFixtures.preview().nav.preview }
+            return frame(m).commands.count
+        }
+        let cueAhead = Self.fuelCue(.suggested(ahead, more: 0)), cueFar = Self.fuelCue(.stop(far))
+        XCTAssertEqual(cueAhead?.station, ahead.place.point)
+        XCTAssertEqual(cueFar?.station, far.place.point)
+        var none = cueAhead
+        none?.station = nil
+        let base = count(none)
+        XCTAssertGreaterThan(count(cueAhead), base, "a marker on the map")
+        XCTAssertGreaterThan(count(cueFar), count(cueAhead), "the edge marker adds its notch")
+        var nowhere = cueAhead
+        nowhere?.station = GeoPoint(lat: 0, lon: 0)
+        XCTAssertEqual(count(nowhere), base, "no marker at 0,0")
+        XCTAssertEqual(count(cueAhead, preview: true), count(none, preview: true), "no marker over a preview")
+        snapshot("eco-fuel-marker", frame(eco(DashEco(deckLinked: true, fuel: cueAhead))))
+        snapshot("eco-fuel-edge", frame(eco(DashEco(deckLinked: true, fuel: cueFar))))
+    }
+
+    func testEcoFuelEdgePlacement() {
+        let area = DashRect(x: 0, y: 0, width: 800, height: 384)
+        XCTAssertNil(DashEcoDraw.edgePlacement(target: DashPoint(x: 400, y: 200), area: area, inset: 26), "on screen")
+        let (up, upAngle) = try! XCTUnwrap(DashEcoDraw.edgePlacement(target: DashPoint(x: 400, y: -900), area: area, inset: 26))
+        XCTAssertEqual(up.x, 400, accuracy: 0.001)
+        XCTAssertEqual(up.y, 26, accuracy: 0.001)
+        XCTAssertEqual(upAngle, -.pi / 2, accuracy: 0.001)
+        let (right, _) = try! XCTUnwrap(DashEcoDraw.edgePlacement(target: DashPoint(x: 5_000, y: 192), area: area, inset: 26))
+        XCTAssertEqual(right.x, 774, accuracy: 0.001)
+        XCTAssertEqual(right.y, 192, accuracy: 0.001)
+        let (corner, _) = try! XCTUnwrap(DashEcoDraw.edgePlacement(target: DashPoint(x: 2_000, y: 2_000), area: area, inset: 26))
+        XCTAssertEqual(corner.y, 358, accuracy: 0.001, "the bottom edge of the inset box comes first")
+        XCTAssertEqual(corner.x, 400 + 1_600 * 166 / 1_808, accuracy: 0.001)
+        XCTAssertNil(DashEcoDraw.edgePlacement(target: DashPoint(x: .nan, y: 5), area: area, inset: 26))
+    }
+
     func testEcoRainChip() {
         snapshot("eco-rain-chip", frame(eco(DashEco(deckLinked: true, rain: Self.ecoRain)), now: 110))
     }

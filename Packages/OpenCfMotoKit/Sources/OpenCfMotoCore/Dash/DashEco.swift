@@ -70,11 +70,14 @@ public struct DashEco: Sendable, Equatable {
         public var distance: String?
         /// When this look started (DashUIController's clock): the slide-in.
         public var since: TimeInterval
+        /// The station on the map: a pump marker there, or at the map's edge pointing to it when off screen.
+        public var station: GeoPoint?
 
         public init(look: Look, tone: Tone, filled: Bool = false, prefix: String? = nil, kicker: String? = nil,
-                    title: String, meta: String? = nil, distance: String? = nil, since: TimeInterval) {
+                    title: String, meta: String? = nil, distance: String? = nil, since: TimeInterval,
+                    station: GeoPoint? = nil) {
             self.look = look; self.tone = tone; self.filled = filled; self.prefix = prefix; self.kicker = kicker
-            self.title = title; self.meta = meta; self.distance = distance; self.since = since
+            self.title = title; self.meta = meta; self.distance = distance; self.since = since; self.station = station
         }
     }
 
@@ -566,6 +569,43 @@ public enum DashEcoDraw {
         case .ok: return mint
         case .muted: return textMuted
         }
+    }
+
+    /// The station on the map (refuel flow): a dark disc with a ring in the cue's colour and a pump; the accepted
+    /// stop is filled. Off screen, the same disc sits on the map's edge with a notch pointing to the station.
+    static func stationMarker(at p: DashPoint, edge direction: Double?, fuel: DashEco.Fuel, c: DashLayoutContext)
+        -> [DashDrawCommand] {
+        let ring = fuel.tone == .urgent ? coral : amber
+        let filled = fuel.filled
+        let r = c.dp(direction == nil ? 13 : 11)
+        var out: [DashDrawCommand] = []
+        if let a = direction {
+            // The notch: a small triangle on the disc's rim, toward the station.
+            let tip = DashPoint(x: p.x + cos(a) * (r + c.dp(7)), y: p.y + sin(a) * (r + c.dp(7)))
+            let l = DashPoint(x: p.x + cos(a + 0.55) * r, y: p.y + sin(a + 0.55) * r)
+            let rt = DashPoint(x: p.x + cos(a - 0.55) * r, y: p.y + sin(a - 0.55) * r)
+            out.append(.fill(DashPath.polyline([tip, l, rt], closed: true), ring, .nonZero))
+        }
+        out.append(.fill(DashPath.circle(center: p, radius: r + c.dp(2.5)), filled ? .black : ring, .nonZero))
+        out.append(.fill(DashPath.circle(center: p, radius: r), filled ? ring : DashColor(rgb: 0x0B0D10), .nonZero))
+        let side = r * 1.15
+        out += pumpIcon(DashRect(x: p.x - side / 2, y: p.y - side / 2 - c.dp(0.5), width: side * 0.9, height: side),
+                        color: filled ? .black : ring, window: filled ? ring : DashColor(rgb: 0x0B0D10))
+        return out
+    }
+
+    /// Where an off-screen station's edge marker sits: the point where the line from the centre of `area` to `target`
+    /// leaves `area` inset by `inset`, and the direction (radians, screen space) toward the station.
+    static func edgePlacement(target: DashPoint, area: DashRect, inset: Double) -> (DashPoint, Double)? {
+        let box = area.insetBy(dx: inset, dy: inset)
+        guard box.width > 0, box.height > 0, !box.contains(target) else { return nil }
+        let cx = box.midX, cy = box.midY
+        let dx = target.x - cx, dy = target.y - cy
+        guard dx.isFinite, dy.isFinite, dx != 0 || dy != 0 else { return nil }
+        let tx = dx == 0 ? Double.infinity : (box.width / 2) / abs(dx)
+        let ty = dy == 0 ? Double.infinity : (box.height / 2) / abs(dy)
+        let t = min(tx, ty)
+        return (DashPoint(x: cx + dx * t, y: cy + dy * t), atan2(dy, dx))
     }
 
     /// A fuel pump in `r`: the body, its window and the hose.

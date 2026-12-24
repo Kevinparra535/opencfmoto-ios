@@ -2763,6 +2763,11 @@ navigation. `RefuelFlow` (Core, pure, Linux-tested) turns them into a stage and 
   removes far away is not declined either; one the rider rode past within 400 m counts as passed.
 - **Answers** are one tap (`FuelModel.logTap`): a full tank, a partial with ¼ ½ ¾, or «Tengo gasolina» (a level
   reading, not a refuel) — allowed while moving, unlike anything typed. No bike selected: «No se registró».
+- **The station on the dash map** (`DashEco.Fuel.station`, `RefuelFlowText.markerPlace`): a dark disc with a pump
+  and a ring in the cue's colour (amber, coral when urgent; filled for the accepted stop) for every stage that names
+  a station — not at the pump (08), after it, or over a search preview. Off screen, the disc sits 26 dp inside the
+  map's edge where the line from the centre to the station leaves it, with a notch pointing to it. It is drawn with
+  the map, under every card, so the maneuver and the arrival are never covered.
 - **Declined and passed stations** (`RefuelFlow.excluded`) are handed to `RefuelPlanModel`, which ranks the others.
 - **Voice**: once per station and stage; it waits while something is spoken or a turn cue is within 500 m
   (the fuel alert's rule), 60 s at most. ★ held cannot be observed on iOS, so the design's «mantén ★ para ir»
