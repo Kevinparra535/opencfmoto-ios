@@ -764,9 +764,9 @@ public final class RideModel {
         pushStoredLockedStreamPolicy()
     }
 
-    /// Locked iPhone (Phase 0): a valid locked-phone policy stored under `ios.locked_stream_policy`
-    /// reaches the projection at start (nothing writes the key in Phase 0; the Phase 1 setting will).
-    /// Without one the projection keeps the build's own default.
+    /// Locked iPhone: a valid locked-phone policy stored under `ios.locked_stream_policy` (Settings ›
+    /// Locked iPhone, `SettingsModel.setLockedStreamPolicy`) reaches the projection at start. Without one
+    /// the projection keeps the build's own default (`.automatic`).
     private func pushStoredLockedStreamPolicy() {
         guard let raw = core.services.keyValueStore.string(forKey: LockDiagnostics.lockedStreamPolicyKey) else { return }
         guard let policy = LockedStreamPolicy(rawValue: raw) else {

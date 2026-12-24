@@ -11,6 +11,30 @@ import OpenCfMotoCore
 import OpenCfMotoAppModel
 
 enum SettingsLabels {
+    // MARK: Locked iPhone (ios.locked_stream_policy)
+
+    static func short(_ value: LockedStreamPolicy) -> LocalizedStringKey {
+        switch value {
+        case .automatic: return "Automatic (recommended)"
+        case .videoToolboxSoftwareOnly: return "iPhone encoder only"
+        case .cpuOnly, .cpuAlways: return "RoadTrip encoder only"
+        case .holdOnly: return "Paused picture"
+        }
+    }
+
+    static func long(_ value: LockedStreamPolicy) -> LocalizedStringKey {
+        switch value {
+        case .automatic:
+            return "Tries the iPhone's own software encoder, then RoadTrip's encoder, then a paused picture."
+        case .videoToolboxSoftwareOnly:
+            return "Only the iPhone's software encoder; the dash shows a paused picture if iOS refuses it."
+        case .cpuOnly, .cpuAlways:
+            return "Only RoadTrip's own encoder. Works when iOS refuses its encoder; uses more battery."
+        case .holdOnly:
+            return "The dash shows a \"Phone locked\" picture until you unlock. Uses the least battery."
+        }
+    }
+
     // MARK: Video quality (pref_vq_*)
 
     static func short(_ value: VideoQuality) -> LocalizedStringKey {

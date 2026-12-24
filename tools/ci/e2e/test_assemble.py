@@ -169,6 +169,26 @@ class LockedReportTests(unittest.TestCase):
         md, _ = self.assemble()
         self.assertIn("fewer than 2 SPS/PPS variants (1): no second encoder reached the dash", md)
 
+    # Phase 1: a second locked run with RoadTrip's own CPU encoder (`-e2eBackgroundEncoder cpu`, E2E_NAME=locked-cpu).
+    CPU_LOG = [l.replace("policy=vtsw rungs=vt-sw,hold", "policy=cpu rungs=cpu-swift,hold")
+                .replace("try vt-sw (pre-warmed): create=noErr hw=false", "try cpu-swift: configure=ok")
+                .replace("encoder vt-sw", "encoder cpu-swift").replace("first vt-sw IDR", "first cpu-swift IDR")
+               for l in LOCK_LOG]
+
+    def test_the_cpu_run_expects_cpu_swift(self):
+        self.scenario("locked-cpu", VARIANTS, self.CPU_LOG + [self.BACK_LINE], wire=self.WIRE_OK)
+        md, notes = self.assemble()
+        self.assertIn("**PASS**", md)
+        self.assertIn("::notice title=E2E locked-cpu PASS::", notes)
+        self.assertIn("cpu-swift at #301, vt-hw at #401", md)
+        self.assertIn("[dash_variant_2.png](e2e-locked-cpu/frames/dash_variant_2.png)", md)
+        shutil.rmtree(self.out, True)
+        self.scenario("locked-cpu", VARIANTS, LOCK_LOG)  # vt-sw fed the dash: not this run's encoder
+        md, _ = self.assemble()
+        self.assertIn("**FAIL** — ", md)
+        self.assertIn("no `background → backgroundSoftware … (encoder cpu-swift` line in app-log.txt", md)
+        self.assertIn("no `[switch] first cpu-swift IDR on the wire` line in app-log.txt", md)
+
     def test_other_scenarios_never_get_the_locked_rules(self):
         self.scenario("cfdl16", VARIANTS[:1], ["18:00:00.000 I/APP: Ready."])
         md, _ = self.assemble()

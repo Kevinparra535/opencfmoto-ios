@@ -645,6 +645,19 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
         get { flags.current.dryRun } set { flags.withLock { $0.dryRun = newValue } }
     }
 
+    /// Locked iPhone, Phase 1 (design §3.9, L11): while backgrounded, `BackgroundBudget` is evaluated at
+    /// every status tick (`backgroundStatusInterval`) from the process CPU (15-s / 60-s averages), the
+    /// thermal level, Low Power Mode and `batteryProvider`. It caps the background frame rate (8 → 5 → 3 →
+    /// 2 fps), asks for hold at the limits (`budget: <reason>`), and the ladder is retried once every
+    /// condition has been clear for `BackgroundEncoderLadder.retryDelay`. Default false (the Phase 0
+    /// behaviour); the app turns it on.
+    public var appliesBackgroundBudget: Bool {
+        get { flags.current.budget } set { flags.withLock { $0.budget = newValue } }
+    }
+
+    /// The budget's background frame-rate cap in force (nil: none).
+    public var backgroundBudgetFpsCap: Int? { flags.current.budgetFpsCap }
+
     /// ADDITION (locked iPhone, Phase 0): the battery state for the background budget (Phase 1).
     /// Called on the render queue: it must be cheap and thread-safe. nil = unknown. The Phase 0 engine
     /// stores it (no Phase 0 engine line carries the battery).
@@ -687,6 +700,11 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
         get { shared.current.softwareEncodingAvailable } set { shared.withLock { $0.softwareEncodingAvailable = newValue } }
     }
 
+    /// The process CPU averages (15 s, 60 s) the budget reads at `now`; nil = `ProcessCPUMeter`.
+    var budgetCPUProvider: (@Sendable (TimeInterval) -> (short: Double?, long: Double?))? {
+        get { flags.current.budgetCPU } set { flags.withLock { $0.budgetCPU = newValue } }
+    }
+
     /// The L9 status interval (10 s).
     var backgroundStatusInterval: TimeInterval {
         get { flags.current.statusInterval } set { flags.withLock { $0.statusInterval = max(0.01, newValue) } }
@@ -719,6 +737,12 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
         var dryRunReportInterval: TimeInterval = 60
         var dryRunFps = 8
         var dryRunLoadMs = 10.0
+        /// Phase 1: `BackgroundBudget` governs the background frame rate (L11).
+        var budget = false
+        /// The budget's frame-rate cap in force (nil: none, or no budget).
+        var budgetFpsCap: Int?
+        /// Tests: the 15-s / 60-s process CPU averages the budget reads (nil = `ProcessCPUMeter`).
+        var budgetCPU: (@Sendable (TimeInterval) -> (short: Double?, long: Double?))?
     }
     private let flags = Locked(Flags())
 
@@ -754,6 +778,10 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
     /// The CPU encoder's backend (`minih264`), learned from the factory's encoder.
     private var cpuBackend: String?
     private var cpuMeter = ProcessCPUMeter()
+    /// The background budget of this background period (nil: foreground, or `appliesBackgroundBudget` off).
+    private var budget: BackgroundBudget?
+    /// The budget's reason while it asks for hold (nil otherwise).
+    private var budgetHoldReason: String?
     private var statusTimer: DispatchSourceTimer?
     private var dryRun: DryRunState?
     private var dryRunTimer: DispatchSourceTimer?
@@ -998,6 +1026,7 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
             self.retireLiveEncoder()
             self.backgroundRung = nil
             self.holdCause = nil
+            self.resetBudget()
             self.factory = nil
             self.canvas = nil
             self.lastPixelBuffer = nil
@@ -1039,7 +1068,7 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
     private func effective(requested: EncoderParameters, thermal: ThermalLevel, lowPower: Bool, mode: Mode) -> EncoderParameters {
         let f = flags.current
         var p = ThermalCaps.apply(to: requested, level: thermal, lowPowerMode: lowPower, thermal: f.thermal, lowPower: f.lowPower)
-        if mode == .backgroundSoftware { p.frameRate = min(p.frameRate, f.backgroundFps) }
+        if mode == .backgroundSoftware { p.frameRate = min(p.frameRate, f.backgroundFps, f.budgetFpsCap ?? .max) }
         p.frameRate = min(60, max(1, p.frameRate))
         return p
     }
@@ -1467,6 +1496,10 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
         retryAttempts = 0
         cpuMeter = ProcessCPUMeter()
         cpuMeter.sample(now: now)
+        let f = flags.current
+        budget = f.budget ? BackgroundBudget(startFps: f.backgroundFps) : nil
+        budgetHoldReason = nil
+        flags.withLock { $0.budgetFpsCap = nil }
         shared.withLock { s in
             s.backgroundSince = now
             s.periodBase = PeriodCounters(served: s.stats.pullsServed, hold: s.stats.holdFramesServed,
@@ -1508,6 +1541,12 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
         let rungs = BackgroundEncoderLadder.rungs(policy: policy, vtSoftwareAvailable: isSoftwareEncodingAvailable(),
                                                   cpuAvailable: cpuFactory != nil)
         let first = start.flatMap { rungs.firstIndex(of: $0) } ?? 0
+        if let reason = budgetHoldReason {
+            // The budget asks for hold: no encoder now; retried once every condition is clear.
+            invalidatePreWarm()
+            goHold(cause: .budget(reason), from: oldName)
+            return
+        }
         var cpuCandidate: (any DashVideoEncoder)?
         if let make = cpuFactory, rungs[first...].contains(.cpu) {
             let candidate = make("own-cpu")
@@ -1826,6 +1865,7 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
         stopDryRun()
         holdCause = nil
         retryAttempts = 0
+        resetBudget()
         // Active again: a hold picture pre-encoded on the way out (Control Center, a banner, the
         // app switcher, or a real lock) is stale now — drop it even when the engine never left
         // the foreground mode, so no pull fallback can show "Phone locked" (CL-5). The next
@@ -1924,6 +1964,44 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
 
     // MARK: background status (P0-7, L9), retry (L12)
 
+    // MARK: background budget (Phase 1, L11)
+
+    private func resetBudget() {
+        budget = nil
+        budgetHoldReason = nil
+        flags.withLock { $0.budgetFpsCap = nil }
+    }
+
+    /// Evaluates the budget (status tick, render queue) and applies a change: a new frame-rate cap for
+    /// the live background encoder, or hold.
+    private func evaluateBudget(now: TimeInterval) {
+        guard var b = budget, backgrounded else { return }
+        let f = flags.current
+        let cpu = f.budgetCPU?(now) ?? (short: cpuMeter.percent(window: BackgroundBudget.cpuShortWindowSeconds, now: now),
+                                        long: cpuMeter.percent(window: BackgroundBudget.cpuLongWindowSeconds, now: now))
+        let s = shared.current
+        let inputs = BackgroundBudget.Inputs(now: now, cpu15s: cpu.short, cpu60s: cpu.long, thermal: s.thermalLevel,
+                                             lowPowerMode: s.lowPowerMode, battery: s.batteryProvider?())
+        let change = b.evaluate(inputs)
+        budget = b
+        guard let change else { return }
+        Log.i("VIDEO", BackgroundLog.budget(change))
+        switch change.to {
+        case let .fps(cap):
+            budgetHoldReason = nil
+            flags.withLock { $0.budgetFpsCap = cap }
+            if shared.current.mode == .backgroundSoftware { applyEffectiveParameters() }
+        case .hold:
+            budgetHoldReason = change.reason
+            flags.withLock { $0.budgetFpsCap = nil }
+            guard shared.current.mode == .backgroundSoftware else { return }
+            let oldName = shared.current.feeding ?? "none"
+            retireLiveEncoder()
+            frameQueue.resynchronize() // gate closed: the next frame on the wire is a hold IDR
+            goHold(cause: .budget(change.reason), from: oldName)
+        }
+    }
+
     private func armStatusTimer() {
         guard statusTimer == nil, backgrounded, canvas != nil else { return }
         let interval = max(0.01, flags.current.statusInterval)
@@ -1946,12 +2024,13 @@ public final class DashProjectionEngine: VideoFrameSource, @unchecked Sendable {
         cpuMeter.sample(now: now)
         let cpu = cpuMeter.percent(window: flags.current.statusInterval, now: now)
         if let cpu { shared.withLock { $0.stats.cpuPercent = cpu } }
+        evaluateBudget(now: now)
         switch shared.current.mode {
         case .backgroundSoftware:
             checkStall(now: now)
         case .hold:
             if let cause = holdCause, cause.isRetryable,
-               BackgroundEncoderLadder.shouldRetry(after: cause, holdSince: holdSince, budgetClearSince: nil,
+               BackgroundEncoderLadder.shouldRetry(after: cause, holdSince: holdSince, budgetClearSince: budget?.clearSince,
                                                    attempts: retryAttempts, now: now) {
                 retryAttempts += 1
                 Log.i("VIDEO", BackgroundLog.retryLadder(after: cause, attempt: retryAttempts))

@@ -1146,12 +1146,18 @@ performance level, which avoids changes in thermal headroom over time. It is not
      dash is shown to decode its output;
    - background, the first rung whose probe IDR passes the stream check (`H264StreamCheck`) wins: (1) a
      **VideoToolbox software** session (`EnableHardwareAcceleratedVideoEncoder = false`, pre-warmed at
-     `.inactive`, or fresh, or by `EncoderID`); (2) a **bundled CPU encoder** (Phase 1, owner's decision:
-     minih264, OpenH264 (BSD-2) or a hand-written one; absent in the Phase 0 build); (3) the pre-encoded
-     **hold picture**. A failing encoder is demoted to the next rung.
+     `.inactive`, or fresh, or by `EncoderID`); (2) RoadTrip's **own CPU encoder** (Phase 1, *implemented
+     2026-12-24*: `SoftH264Encoder` in Core, hand-written, no third-party code — Constrained Baseline, CAVLC,
+     I16x16 / P_Skip / P_L0_16x16 with a zero motion vector, one reference, POC type 2, bit-exact with ffmpeg's
+     decoder in the Linux tests; `SwiftCPUEncoder` (`cpu-swift`) wraps it with the vImage BGRA → I420 converter);
+     (3) the pre-encoded **hold picture**. A failing encoder is demoted to the next rung. The app's default
+     policy is `auto` (vt-sw → cpu-swift → hold); Settings › Locked iPhone stores another one
+     (`ios.locked_stream_policy`). The background budget (`BackgroundBudget`, L11) caps the frame rate from the
+     CPU load, the heat, Low Power Mode and the battery, and asks for hold at the limits.
 
-   Phase 0 is the spike: if the VideoToolbox software session works in the background on the owner's iPhone,
-   nothing is bundled.
+   Phase 0 was the spike (does the VideoToolbox software session work in the background on the owner's
+   iPhone?). Its field answer (Gate G0) is still open; with the CPU rung the dash keeps a live map either way,
+   at a CPU cost the L9 lines report (`enc=…ms cpu=…%`).
 5. **Keep the process alive during rides with classic `CLLocationManager`:**
    - `allowsBackgroundLocationUpdates = true`
    - `pausesLocationUpdatesAutomatically = false`

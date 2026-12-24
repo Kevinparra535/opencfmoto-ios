@@ -112,8 +112,9 @@ def fmt_findings(findings, limit=40):
 LOCK_LINE_MARKERS = ("E2E: simulated lock", "E2E: simulated unlock", "APP: scene ", "APP: [lock]", "VIDEO: [bg]",
                      "VIDEO: [bg-probe]", "VIDEO: [vt-list]", "VIDEO: [switch]", "VIDEO: background \u2192",
                      "VIDEO: foreground \u2192", "first IDR")
-LOCK_SOFTWARE_LINE = ("background \u2192 backgroundSoftware", "(encoder vt-sw")
-LOCK_FIRST_IDR_LINE = "[switch] first vt-sw IDR on the wire"
+# The background encoder each locked run expects: `locked` the VideoToolbox software session (vt-sw),
+# `locked-cpu` RoadTrip's own CPU encoder (cpu-swift, `-e2eBackgroundEncoder cpu`).
+LOCKED_ENCODERS = {"locked": "vt-sw", "locked-cpu": "cpu-swift"}
 # L8 (`BackgroundLog.switchFirstIDR`) with the wire-dump frame it names, and the engine's warning when an
 # encoder tag changed on a P-frame (`DashProjectionEngine.served`).
 LOCK_L8_RE = re.compile(r"\[switch\] first (\S+) IDR on the wire: (\d+)b.*\(dump frame #(\d+)\)")
@@ -164,12 +165,15 @@ def check_switch_frames(log, frames):
     return verified, problems
 
 
-def locked_section(d, summary, md):
+def locked_section(d, summary, md, enc="vt-sw"):
     """RUN.md part of scenario `locked`: the SPS/PPS variants on the wire (one per encoder that fed the
     dash, with its picture) and the app's lock lines. Returns the failure reasons: fewer than 2 variants,
-    no `background → backgroundSoftware … (encoder vt-sw` line, no `[switch] first vt-sw IDR on the
+    no `background → backgroundSoftware … (encoder <enc>` line, no `[switch] first <enc> IDR on the
     wire` line (the scenario is not required: a simulator whose VideoToolbox software encoder writes the
-    hardware encoder's SPS/PPS byte for byte also gives a single variant; the app log says which)."""
+    hardware encoder's SPS/PPS byte for byte also gives a single variant; the app log says which).
+    `enc`: the expected background encoder (`LOCKED_ENCODERS`)."""
+    software_line = ("background \u2192 backgroundSoftware", "(encoder %s" % enc)
+    first_idr_line = "[switch] first %s IDR on the wire" % enc
     reasons = []
     variants = []
     for ss in (summary or {}).get("sessions") or []:
@@ -198,14 +202,14 @@ def locked_section(d, summary, md):
             log = f.read().splitlines()
     except OSError:
         log = []
-    if not any(all(m in l for m in LOCK_SOFTWARE_LINE) for l in log):
-        reasons.append("no `background \u2192 backgroundSoftware \u2026 (encoder vt-sw` line in app-log.txt")
-    if not any(LOCK_FIRST_IDR_LINE in l for l in log):
-        reasons.append("no `%s` line in app-log.txt" % LOCK_FIRST_IDR_LINE)
+    if not any(all(m in l for m in software_line) for l in log):
+        reasons.append("no `background \u2192 backgroundSoftware \u2026 (encoder %s` line in app-log.txt" % enc)
+    if not any(first_idr_line in l for l in log):
+        reasons.append("no `%s` line in app-log.txt" % first_idr_line)
     verified, problems = check_switch_frames(log, wire_frames(d))
     reasons += problems
-    to_bg = [k for enc, k in verified if enc == "vt-sw"]
-    back = [k for enc, k in verified if enc == "vt-hw" and to_bg and k > to_bg[0]]
+    to_bg = [k for e, k in verified if e == enc]
+    back = [k for e, k in verified if e == "vt-hw" and to_bg and k > to_bg[0]]
     if verified:
         md.append("Encoder switches checked on the wire (L8 frame = SPS+PPS+IDR of the logged size): "
                   + ", ".join("%s at #%d" % s for s in verified))
@@ -219,7 +223,7 @@ def locked_section(d, summary, md):
                       % (to_bg[0], back[0]))
             md.append("")
         else:
-            reasons.append("one SPS/PPS variant and no vt-sw \u2192 vt-hw switch verified on the wire")
+            reasons.append("one SPS/PPS variant and no %s \u2192 vt-hw switch verified on the wire" % enc)
     lines = [l for l in log if any(m in l for m in LOCK_LINE_MARKERS)]
     if lines:
         md.append("<details><summary>Lock lines of the app log (%d)</summary>" % len(lines))
@@ -330,8 +334,8 @@ def scenario_section(out, art, d, md, annotations):
             md.append("|---|---|---|---|")
             md.extend(fmt_findings(findings))
             md.append("")
-        if name == "locked":
-            reasons += locked_section(d, summary, md)
+        if name in LOCKED_ENCODERS:
+            reasons += locked_section(d, summary, md, LOCKED_ENCODERS[name])
         if summary.get("result") != "PASS":
             reasons.append("fakedash result %s (%s violations, goal reached: %s)"
                            % (summary.get("result"), summary.get("violations"), summary.get("goal_reached")))

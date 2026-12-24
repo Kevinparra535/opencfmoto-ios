@@ -5,8 +5,8 @@
 # stack, so the app's probe to 127.0.0.1:10930 reaches the fake dash, which calls back to the app's
 # listeners on 127.0.0.1:10922/10921/10920 and pulls H.264 at 20 fps.
 #
-# usage: [FAKEDASH_ARGS="--cycles 2"] run-fakedash.sh <udid> <bundle id> <scenario> <dash model> <seconds> <out dir> [extra app args…]
-# Writes <out>/e2e-<scenario>/: fakedash.log, summary.json, transcript.jsonl, dash.h264, app_*.png
+# usage: [FAKEDASH_ARGS="--cycles 2"] [E2E_NAME=<name>] run-fakedash.sh <udid> <bundle id> <scenario> <dash model> <seconds> <out dir> [extra app args…]
+# Writes <out>/e2e-<scenario>/ (<out>/e2e-<E2E_NAME>/ when set: a second run of a scenario, e.g. locked-cpu): fakedash.log, summary.json, transcript.jsonl, dash.h264, app_*.png
 # screenshots, app-log.txt / app-status.json / app.h264 (the app's Documents dumps), app-std*.log,
 # frames/dash_first.png + dash_NN.jpg (evenly spaced) + dash_last.png (decoded from what the fake
 # dash received), frames/app_first.png (decoded from the app-side wire dump) and result.env.
@@ -21,7 +21,7 @@ DASH=$4
 SECONDS_STREAM=$5
 OUT=$6
 shift 6
-D="$OUT/e2e-$SCENARIO"
+D="$OUT/e2e-${E2E_NAME:-$SCENARIO}"
 rm -rf "$D"
 mkdir -p "$D/frames"
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)

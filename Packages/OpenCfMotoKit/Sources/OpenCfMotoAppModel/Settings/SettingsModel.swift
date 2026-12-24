@@ -54,6 +54,15 @@ public final class SettingsModel {
     /// differential test (docs/verification/pxc-differential.md). Off by default.
     public private(set) var identifyAsAndroidPhone = false
 
+    /// What the dash gets while the iPhone is locked (global, iOS-only; `ios.locked_stream_policy`).
+    /// Default `.automatic`: a VideoToolbox software session, then RoadTrip's own CPU encoder, then the
+    /// "Phone locked" picture.
+    public private(set) var lockedStreamPolicy: LockedStreamPolicy = .automatic
+
+    /// The choices Settings offers (`cpu-always` is a diagnostics value: kept when stored, not offered).
+    public static let lockedStreamPolicyChoices: [LockedStreamPolicy] = [.automatic, .videoToolboxSoftwareOnly, .cpuOnly,
+                                                                         .holdOnly]
+
     /// KeyValueStore key of `identifyAsAndroidPhone`.
     static let identifyAsAndroidKey = "ios.identify_as_android_phone"
 
@@ -68,6 +77,8 @@ public final class SettingsModel {
         presence = core.settings.presence(forBike: bikeId)
         savedPlaces = core.settings.savedPlaces
         identifyAsAndroidPhone = core.services.keyValueStore.bool(forKey: Self.identifyAsAndroidKey) ?? false
+        lockedStreamPolicy = core.services.keyValueStore.string(forKey: LockDiagnostics.lockedStreamPolicyKey)
+            .flatMap(LockedStreamPolicy.init(rawValue:)) ?? .automatic
         hasOwnTileAPIKey = !(core.services.secretStore.secret(forKey: AppCore.tileAPIKeySecret) ?? "").isEmpty
         garage.observeSelection { [weak self] bike in
             self?.rescope(to: bike?.id)
@@ -308,6 +319,15 @@ public final class SettingsModel {
         core.services.keyValueStore.set(on, forKey: Self.identifyAsAndroidKey)
         identifyAsAndroidPhone = on
         logChange("identify as \(on ? "an Android phone" : "an iPhone") (applies next connect)")
+    }
+
+    // MARK: Locked iPhone
+    /// Stored for the next rides and pushed to the projection now (it applies at the next lock).
+    public func setLockedStreamPolicy(_ policy: LockedStreamPolicy) {
+        core.services.keyValueStore.set(policy.rawValue, forKey: LockDiagnostics.lockedStreamPolicyKey)
+        lockedStreamPolicy = policy
+        core.services.projection.setLockedStreamPolicy(policy)
+        logChange("locked-phone policy \(policy.rawValue)")
     }
 
     // MARK: Saved places (handlebar slots)

@@ -899,6 +899,66 @@ final class VideoEngineBackgroundTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(try XCTUnwrap(cpu.current.first).invalidateCount, 1)
     }
 
+    // MARK: Phase 1 — the background budget (L11)
+
+    /// Low battery caps the CPU rung at 3 fps, critical battery puts it on hold (`budget: …`), and once
+    /// the phone charges for 60 s the ladder brings the encoder back. Off by default.
+    func testTheBudgetCapsTheFrameRateHoldsAtCriticalBatteryAndRetriesOnceClear() async throws {
+        let clock = SteppedClock()
+        let cpu = Locked<[FakeDashVideoEncoder]>([])
+        let engine = makeEngine(FakeEncoderFactory(), policy: .cpuOnly, clock: clock)
+        XCTAssertFalse(engine.appliesBackgroundBudget, "the Phase 0 behaviour unless the app turns it on")
+        engine.appliesBackgroundBudget = true
+        engine.backgroundStatusInterval = 0.1
+        engine.budgetCPUProvider = { _ in (short: nil, long: nil) }
+        let battery = Locked<BatteryStatus?>(BatteryStatus(level: 0.8, state: .unplugged))
+        engine.batteryProvider = { battery.current }
+        engine.cpuEncoderFactory = { label in
+            let e = FakeDashVideoEncoder(label: label, kind: .cpu(backend: "fake"))
+            cpu.withLock { $0.append(e) }
+            return e
+        }
+        let log = LogCapture()
+        defer { log.stop() }
+        _ = await streamInForeground(engine)
+        lock(engine)
+        XCTAssertEqual(engine.mode, .backgroundSoftware)
+        XCTAssertEqual(engine.effectiveParameters.frameRate, 8)
+        XCTAssertNil(engine.backgroundBudgetFpsCap)
+
+        battery.set(BatteryStatus(level: 0.15, state: .unplugged))
+        XCTAssertTrue(log.wait("[bg-budget] fps cap 8\u{2192}3: battery 15% unplugged"), "\(log.lines("[bg-budget]"))")
+        XCTAssertTrue(waitUntil { engine.effectiveParameters.frameRate == 3 })
+        XCTAssertEqual(engine.backgroundBudgetFpsCap, 3)
+        XCTAssertTrue(waitUntil { cpu.current.first?.parameters?.frameRate == 3 }, "the live encoder is updated")
+        XCTAssertEqual(engine.mode, .backgroundSoftware)
+
+        battery.set(BatteryStatus(level: 0.09, state: .unplugged))
+        XCTAssertTrue(log.wait("[bg-budget] \u{2192} hold: battery 9% unplugged"))
+        XCTAssertTrue(log.wait("background \u{2192} hold (2 hold IDR(s); reason: budget: battery 9% unplugged)"))
+        XCTAssertEqual(engine.mode, .hold)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(cpu.current.first).invalidateCount, 1)
+        let held = await pull(engine, 2)
+        XCTAssertTrue(held.allSatisfy(FakeAU.isHoldPicture), "the hold picture while the budget says hold")
+
+        battery.set(BatteryStatus(level: 0.09, state: .charging))
+        await sleepSeconds(0.4) // clear since now
+        XCTAssertEqual(engine.mode, .hold, "not before 60 s of clear")
+        XCTAssertEqual(log.count("[bg] retry ladder"), 0)
+        clock.advance(61)
+        XCTAssertTrue(log.wait("[bg-budget] hold \u{2192} fps cap 8: clear"))
+        XCTAssertTrue(waitUntil { engine.mode == .backgroundSoftware })
+        XCTAssertEqual(log.lines("[bg] retry ladder"), ["[bg] retry ladder (clear for 60s, attempt 1/3)"])
+        XCTAssertEqual(cpu.current.count, 2, "a new CPU encoder")
+        XCTAssertEqual(engine.effectiveParameters.frameRate, 8)
+        let frames = await pull(engine, 3)
+        XCTAssertTrue(frames.first?.isKeyframe ?? false)
+        XCTAssertFalse(frames.contains(where: FakeAU.isHoldPicture))
+
+        unlock(engine)
+        XCTAssertNil(engine.backgroundBudgetFpsCap, "reset in the foreground")
+    }
+
     // MARK: L2 — the encoder list, once per run, at the first foreground prepare
 
     func testEncoderListIsLoggedOnceAtTheFirstForegroundPrepare() async {

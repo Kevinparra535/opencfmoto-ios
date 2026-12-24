@@ -5,11 +5,12 @@
 // draws the phone preview of the dash (AppPlatform.dashRenderer). Album artwork for the Apple Music
 // tile / sheet (`DashDrawCommand.image`) comes from `images`, filled by `setDashImage(id:data:)`.
 //
-// Locked iPhone, Phase 0 (the diagnostics build): while the phone is locked the engine tries a
-// VideoToolbox software session (`.videoToolboxSoftwareOnly`: vt-sw, then the hold picture; no CPU
-// encoder is bundled, so `engine.cpuEncoderFactory` stays nil), runs the background CPU dry run in hold
-// (`backgroundDryRun`), and logs the battery through `batteryProvider` (BatteryMonitor's cache, never
-// the main-actor port). `-e2eBackgroundEncoder <policy>` overrides the policy for the whole run.
+// Locked iPhone, Phase 1: while the phone is locked the engine walks the ladder of the rider's policy
+// (Settings › Locked iPhone; default `.automatic`): a VideoToolbox software session, then RoadTrip's own
+// CPU encoder (`SwiftCPUEncoder`, `cpu-swift`, through `engine.cpuEncoderFactory`), then the hold picture.
+// The background budget (`appliesBackgroundBudget`) caps the frame rate from the CPU load, the heat,
+// Low Power Mode and the battery (`batteryProvider`: BatteryMonitor's cache, never the main-actor port).
+// The Phase 0 dry run is off. `-e2eBackgroundEncoder <policy>` overrides the policy for the whole run.
 
 import Foundation
 import OpenCfMotoCore
@@ -35,8 +36,8 @@ final class ProjectionAdapter: DashProjecting, @unchecked Sendable {
     private static let corridorZooms = 14 ... 17
     private static let corridorRadiusMeters = 250.0
 
-    /// The locked-phone policy of the Phase 0 diagnostics build: VideoToolbox software, then hold.
-    static let defaultLockedStreamPolicy = LockedStreamPolicy.videoToolboxSoftwareOnly
+    /// The locked-phone policy until RideModel pushes the stored one: vt-sw → cpu-swift → hold.
+    static let defaultLockedStreamPolicy = LockedStreamPolicy.automatic
 
     init(http: HTTPClient, tileURLTemplate: String, clock: MonotonicClock,
          lockedStreamPolicyOverride: LockedStreamPolicy? = nil) {
@@ -48,9 +49,10 @@ final class ProjectionAdapter: DashProjecting, @unchecked Sendable {
         thermal.start()
         engine.attach(thermalMonitor: thermal)
         engine.lockedStreamPolicy = lockedStreamPolicyOverride ?? Self.defaultLockedStreamPolicy
-        engine.backgroundDryRun = true // Phase 0 only: measure the background CPU path in hold
+        engine.backgroundDryRun = false // Phase 0 only; the CPU rung now reports its own cost (L9)
+        engine.appliesBackgroundBudget = true
         engine.batteryProvider = { BatteryMonitor.shared.status }
-        // engine.cpuEncoderFactory stays nil: no CPU encoder in Phase 0 (no rung 2).
+        engine.cpuEncoderFactory = { label in SwiftCPUEncoder(label: label) }
         if let policy = lockedStreamPolicyOverride {
             Log.i("VIDEO", "locked-phone policy \(policy.rawValue) (launch argument -e2eBackgroundEncoder)")
         }

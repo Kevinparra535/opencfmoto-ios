@@ -25,8 +25,8 @@ public enum LockDiagnostics {
     /// when the session ends and at launch; a launch that finds it logs L16 first.
     public static let backgroundSessionMarkerKey = "ios.bg_session_marker"
     /// The locked-phone policy (`LockedStreamPolicy` raw value: `auto`, `cpu`, `vtsw`, `hold`,
-    /// `cpu-always`). Phase 0 only reads it (RideModel pushes a valid stored value to the projection at
-    /// start); the Phase 1 setting writes it.
+    /// `cpu-always`). Settings › Locked iPhone writes it (`SettingsModel.setLockedStreamPolicy`); RideModel
+    /// pushes a valid stored value to the projection at start.
     public static let lockedStreamPolicyKey = "ios.locked_stream_policy"
 
     // MARK: - L14 (I/APP): scene changes

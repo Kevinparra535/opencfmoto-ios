@@ -22,6 +22,28 @@ final class SettingsModelTests: XCTestCase {
         return (garage, SettingsModel(core: env.core, garage: garage))
     }
 
+    // MARK: Locked iPhone
+
+    @MainActor
+    func testTheLockedPhonePolicyIsStoredAndReachesTheProjectionAtOnce() async throws {
+        let env = LDTestEnv()
+        env.cleanUp(after: self)
+        let (_, model) = makeModels(env)
+        XCTAssertEqual(model.lockedStreamPolicy, .automatic, "nothing stored: vt-sw, then cpu-swift, then hold")
+        XCTAssertEqual(SettingsModel.lockedStreamPolicyChoices, [.automatic, .videoToolboxSoftwareOnly, .cpuOnly, .holdOnly])
+        model.setLockedStreamPolicy(.holdOnly)
+        XCTAssertEqual(model.lockedStreamPolicy, .holdOnly)
+        XCTAssertEqual(env.services.keyValueStore.string(forKey: "ios.locked_stream_policy"), "hold")
+        XCTAssertEqual(env.projection.lockedStreamPolicies, [.holdOnly])
+        // A new model (the next launch) reads it back; an unknown stored value means the default.
+        let (_, again) = makeModels(env)
+        XCTAssertEqual(again.lockedStreamPolicy, .holdOnly)
+        env.services.keyValueStore.set("bogus", forKey: "ios.locked_stream_policy")
+        XCTAssertEqual(makeModels(env).1.lockedStreamPolicy, .automatic)
+        env.services.keyValueStore.set("cpu-always", forKey: "ios.locked_stream_policy")
+        XCTAssertEqual(makeModels(env).1.lockedStreamPolicy, .cpuAlways, "a diagnostics value is kept")
+    }
+
     // MARK: Scope
 
     @MainActor

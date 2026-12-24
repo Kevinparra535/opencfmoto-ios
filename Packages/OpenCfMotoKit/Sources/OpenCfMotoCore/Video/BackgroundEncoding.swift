@@ -278,7 +278,7 @@ public struct EncoderHealth: Sendable, Equatable {
 
 /// The background budget governor (design §3.9): caps the background frame rate from the process CPU
 /// load, the thermal level, Low Power Mode and the battery, and asks for hold at the limits. Pure; the
-/// engine would evaluate it every 5 s while backgrounded. The Phase 0 engine does NOT apply it.
+/// engine evaluates it at every background status tick when `appliesBackgroundBudget` is on (Phase 1).
 ///
 /// | input | rule |
 /// |---|---|
@@ -355,6 +355,9 @@ public struct BackgroundBudget: Sendable, Equatable {
     /// last change of `limit` (see `evaluate`).
     static let cpuShortWindow: TimeInterval = 15
     static let cpuLongWindow: TimeInterval = 60
+    /// The engine reads the process CPU over these windows (`ProcessCPUMeter.percent(window:now:)`).
+    public static var cpuShortWindowSeconds: TimeInterval { cpuShortWindow }
+    public static var cpuLongWindowSeconds: TimeInterval { cpuLongWindow }
 
     // Governor state (`evaluate`); nil = not set yet.
     /// The CPU rule's own cap, one of `cpuSteps` (nil = `startFps`).

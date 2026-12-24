@@ -403,5 +403,16 @@
   "Needs a Stadia Maps API key (free at stadiamaps.com)": "Necesita una clave de API de Stadia Maps (gratis en stadiamaps.com)",
   "Trips save the map along the route for riding without coverage.": "Los viajes guardan el mapa a lo largo de la ruta para rodar sin cobertura.",
   "This source can't be saved for offline use: without coverage the dash map stays blank.": "Esta fuente no se puede guardar para usarla sin conexión: sin cobertura, el mapa del tablero queda en blanco.",
-  "Maps © Stadia Maps © OpenMapTiles © OpenStreetMap contributors. Stadia Maps allows keeping up to 100 MB of map on the phone for offline use; RoadTrip keeps less than 90 MB. Keys are free for personal, non-commercial use at stadiamaps.com. The phone map uses Apple Maps.": "Mapas © Stadia Maps © OpenMapTiles © colaboradores de OpenStreetMap. Stadia Maps permite guardar hasta 100 MB de mapa en el teléfono para usarlo sin conexión; RoadTrip guarda menos de 90 MB. Las claves son gratis para uso personal no comercial en stadiamaps.com. El mapa del teléfono usa Apple Maps."
+  "Maps © Stadia Maps © OpenMapTiles © OpenStreetMap contributors. Stadia Maps allows keeping up to 100 MB of map on the phone for offline use; RoadTrip keeps less than 90 MB. Keys are free for personal, non-commercial use at stadiamaps.com. The phone map uses Apple Maps.": "Mapas © Stadia Maps © OpenMapTiles © colaboradores de OpenStreetMap. Stadia Maps permite guardar hasta 100 MB de mapa en el teléfono para usarlo sin conexión; RoadTrip guarda menos de 90 MB. Las claves son gratis para uso personal no comercial en stadiamaps.com. El mapa del teléfono usa Apple Maps.",
+  "Applies at the next lock. With the iPhone locked the map runs at up to 8 frames per second and slows down when the phone is hot, in Low Power Mode or low on battery.": "Se aplica en el próximo bloqueo. Con el iPhone bloqueado el mapa va a 8 imágenes por segundo como máximo y baja el ritmo si el teléfono está caliente, en modo de bajo consumo o con poca batería.",
+  "Automatic (recommended)": "Automático (recomendado)",
+  "Locked iPhone": "iPhone bloqueado",
+  "Only RoadTrip's own encoder. Works when iOS refuses its encoder; uses more battery.": "Solo el codificador propio de RoadTrip. Funciona aunque iOS rechace el suyo; gasta más batería.",
+  "Only the iPhone's software encoder; the dash shows a paused picture if iOS refuses it.": "Solo el codificador por software del iPhone; si iOS lo rechaza, el tablero muestra una imagen en pausa.",
+  "Paused picture": "Imagen en pausa",
+  "RoadTrip encoder only": "Solo el codificador de RoadTrip",
+  "The dash shows a \"Phone locked\" picture until you unlock. Uses the least battery.": "El tablero muestra la imagen «Teléfono bloqueado» hasta que desbloquees. Es lo que menos batería gasta.",
+  "Tries the iPhone's own software encoder, then RoadTrip's encoder, then a paused picture.": "Prueba el codificador por software del iPhone, luego el de RoadTrip y, si ninguno sirve, una imagen en pausa.",
+  "While the iPhone is locked": "Con el iPhone bloqueado",
+  "iPhone encoder only": "Solo el codificador del iPhone"
 }

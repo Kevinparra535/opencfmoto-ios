@@ -199,8 +199,9 @@ canción justo tras una pausa).
    sonido corto de otra app no lo quita.
 8. **Navegando**: la hoja Música se cierra sola unos 200 m antes de un giro y tras 10 s sin tocarla
    en marcha; con la moto parada sigue abierta.
-9. **Bloquear y desbloquear el iPhone**: lo que muestre el tablero bloqueado (casi siempre la imagen
-   fija «Mapa en pausa», ver la sección siguiente) y, al desbloquear, el recuadro correcto.
+9. **Bloquear y desbloquear el iPhone**: lo que muestre el tablero bloqueado (el mapa en vivo con el
+   codificador de RoadTrip, o la imagen fija «Mapa en pausa», ver la sección siguiente) y, al
+   desbloquear, el recuadro correcto.
 
 ## Tablero: botones, terminar la ruta y modo noche
 
@@ -322,13 +323,18 @@ sobre todo el **Seiemmezzo** (19,5 km/L por una cifra de autopista): si la prueb
 cítala; si no, a 19,0 por la cifra de MCN (54 mpg UK). Las cifras se tomaron del texto de los resultados
 de búsqueda, no de la página misma.
 
-## Teléfono bloqueado: prueba de diagnóstico (fase 0)
+## Teléfono bloqueado: prueba de campo (fase 1)
 
-Esta build **mide** qué pasa con el iPhone bloqueado; no promete el mapa en vivo. En el tablero verás
-casi siempre la imagen fija «Mapa en pausa» (sin números; los botones del manillar no hacen nada
-mientras se ve): la app intenta un codificador
-de vídeo por software de iOS y apunta en los registros qué responde iOS, si el Wi-Fi y el enlace
-siguen vivos, cuánto gasta y si llegan el GPS y la brújula.
+Con el iPhone bloqueado la app sigue mandando el mapa: primero intenta el codificador de vídeo por
+software de iOS y, si iOS lo rechaza, usa **el codificador propio de RoadTrip** (`cpu-swift`). Si
+ninguno sirve, el tablero muestra la imagen fija «Mapa en pausa» (sin números; los botones del
+manillar no hacen nada mientras se ve). Con el teléfono bloqueado el mapa va a 8 imágenes por
+segundo como máximo y baja a 5, 3 o 2 si el teléfono se calienta, está en modo de bajo consumo o
+con poca batería; con la batería por debajo del 10 % sin cargar, o muy caliente, pasa a «Mapa en
+pausa» y vuelve solo cuando todo está bien un minuto. Ajustes ▸ **iPhone bloqueado** permite elegir
+otra opción (solo el de iOS, solo el de RoadTrip o la imagen en pausa). Los registros apuntan qué
+codificador usó, cuánto tardó cada imagen (`enc=…ms`), cuánta CPU (`cpu=…%`) y si el Wi-Fi, el enlace,
+el GPS y la brújula siguieron vivos.
 
 Antes de salir:
 
@@ -372,10 +378,11 @@ En la moto, parada y segura, con el contacto puesto:
 Qué significa cada resultado (con el iPhone bloqueado):
 
 - **El mapa en vivo** (sin aviso y la hora del tablero avanza; con la moto parada el mapa no se
-  mueve): iOS dejó a la app comprimir el vídeo por software con el teléfono bloqueado. Es justo lo
-  que esta prueba busca: compártelo aunque solo dure un rato.
-- **«Mapa en pausa»**: lo esperado en esta build. iOS no dio un codificador de vídeo, pero la
-  app siguió viva y respondió al tablero; el registro dice por qué (líneas `[bg] try vt-sw …`).
+  mueve): lo que buscamos. El registro dice con qué codificador (`encoder vt-sw` el de iOS,
+  `encoder cpu-swift` el de RoadTrip) y cuánto gasta: compártelo igual, aunque haya ido bien.
+- **«Mapa en pausa»**: ningún codificador sirvió, o el control de batería y temperatura lo pausó;
+  la app siguió viva y respondió al tablero. El registro dice por qué (líneas `[bg] try …` y
+  `[bg-budget] …`).
 - **La imagen congelada** (el último mapa, sin el aviso, y la hora del tablero no avanza): la app
   dejó de recibir peticiones del tablero, no tenía imagen de pausa para esa pantalla, o el tablero
   no muestra el vídeo nuevo; el registro lo dice.
@@ -420,9 +427,10 @@ Qué significa cada resultado (con el iPhone bloqueado):
   moto ▸ Combustible que el modelo y el tanque son los tuyos, y registra tus llenos con litros: con dos
   llenos con litros la app mide el rendimiento real de tu moto. Si rodaste sin la app, toca **Corregir
   nivel** con lo que marca el indicador.
-- **El tablero muestra «Mapa en pausa»**: lo esperado si bloqueas el iPhone, salvo que iOS le
-  dé a la app un codificador por software (ver «Qué significa cada resultado» en la prueba de
-  diagnóstico de arriba). Para rodar, usa **Modo bolsillo** en lugar de bloquear.
+- **El tablero muestra «Mapa en pausa» con el iPhone bloqueado**: mira Ajustes ▸ **iPhone
+  bloqueado** (con «Imagen en pausa» es lo esperado) y el % de batería y la temperatura del teléfono
+  (ver «Qué significa cada resultado» en la prueba de campo de arriba). Para rodar sin dudas, usa
+  **Modo bolsillo** en lugar de bloquear.
 
 ## Qué me ayuda saber de tu prueba
 

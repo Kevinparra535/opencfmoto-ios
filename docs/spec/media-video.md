@@ -910,7 +910,7 @@ if isKey, let fd = CMSampleBufferGetFormatDescription(sb) {
 - Compare the first iOS SPS/PPS against the known-good Android pair (§7.6). VideoToolbox Baseline output usually differs (constraint flags, POC type, VUI); that is expected to be fine but is **untested** on dashes — capture it on the first bike test.
 - `kVTInvalidSessionErr` (e.g. after backgrounding or a media-services reset): recreate the session with the same canvas and properties, then apply the **112 sequence** (gate, flush, forced IDR) before serving frames again.
 
-### 15.3a Background encoder ladder (locked phone; Phase 0 diagnostics build)
+### 15.3a Background encoder ladder (locked phone; Phase 0 diagnostics, Phase 1 CPU rung and budget)
 
 iOS takes the hardware encoder away in the background (ios-platform-facts.md §d), so the engine
 (`DashProjectionEngine`) feeds the dash through `DashVideoEncoder` (`OpenCfMotoApple/DashVideoEncoder.swift`;
@@ -919,8 +919,9 @@ iOS takes the hardware encoder away in the background (ios-platform-facts.md §d
 
 - **Foreground:** VideoToolbox hardware (`own`), unchanged.
 - **Background** (`.background` scene phase): the rungs of `LockedStreamPolicy` — `auto`: vt-sw, cpu,
-  hold; `vtsw`: vt-sw, hold (**the Phase 0 build**); `cpu`: cpu, hold; `hold`: hold; unavailable rungs are
-  skipped (no CPU encoder is bundled in Phase 0). vt-sw tries, in order: the session pre-warmed at
+  hold (**the app's default since Phase 1**); `vtsw`: vt-sw, hold (the Phase 0 build); `cpu`: cpu, hold;
+  `hold`: hold; unavailable rungs are skipped. The cpu rung is RoadTrip's own encoder (`cpu-swift`:
+  `SwiftCPUEncoder` → `SoftH264Encoder`, see "The CPU encoder" below). vt-sw tries, in order: the session pre-warmed at
   `.inactive` (`own-sw-pre`, created in the foreground and probed into a sink that never reaches the frame
   queue), a fresh `EnableHardwareAcceleratedVideoEncoder = false` session, then one per `avc1` `EncoderID`
   not marked hardware. Each try is **probed** before anything of it is served: a forced IDR of the last
@@ -949,6 +950,28 @@ iOS takes the hardware encoder away in the background (ios-platform-facts.md §d
   pulls about 9/s).
 - **Phase 0 only:** in hold the engine also runs a background CPU **dry run** for the first 10 minutes
   (render, vImage BGRA→I420, 10 ms of synthetic load, at 8 fps, all discarded) to measure what iOS tolerates.
+  The Phase 1 app turns it off (`backgroundDryRun = false`): the CPU rung reports its own cost in L9.
+- **The CPU encoder (Phase 1, `cpu-swift`).** `SoftH264Encoder` (Core, `Video/SoftH264Encoder.swift`, tables in
+  `SoftH264Tables.swift`; hand-written, no third-party code) writes a stream `H264StreamCheck` accepts:
+  profile 66 with constraint flags 0xC0, level from `H264StreamCheck.expectedLevel`, exactly the canvas (a
+  canvas that is not a multiple of 16 is refused: no cropping), POC type 2, one reference, `log2_max_frame_num`
+  8, VUI with BT.601 limited range and `max_num_reorder_frames = 0`, CAVLC, one slice per picture, deblocking
+  off (`disable_deblocking_filter_idc = 1`). IDR pictures are all I16x16 (V / H / DC by SAD, chroma DC); P
+  pictures use P_Skip for an unchanged macroblock (a budget of 1/16 of the picture per frame is refreshed
+  after a coarser IDR), else P_L0_16x16 with a zero motion vector, or I16x16 when that is clearly cheaper.
+  Rate control keeps separate I and P QPs (20–46) from the frame size against `bitrate / frameRate`. The Linux
+  tests decode it with ffmpeg (`-err_detect explode`) and compare with the encoder's own reconstruction bit
+  for bit (QP 10–48, noise, the dash canvas). `SwiftCPUEncoder` (OpenCfMotoApple) converts the 32BGRA picture
+  with vImage (`BGRAToI420Converter`) and outputs synchronously from `encode`. Cost at 800×384, optimised
+  build on a Linux x86 core: about 32 ms per frame when the whole picture moves, far less for a mostly still
+  map (skipped macroblocks).
+- **The budget (Phase 1, `appliesBackgroundBudget`, L11).** At every L9 tick the engine evaluates
+  `BackgroundBudget` from the process CPU (15-s and 60-s averages of `ProcessCPUMeter`), the thermal level, Low
+  Power Mode and the battery: it caps the background frame rate (8 → 5 → 3 → 2 fps; the live encoder gets
+  `update(parameters:)`), asks for hold at the limits (`background → hold (…; reason: budget: thermal
+  critical)`), keeps any ladder run (demotion, canvas change) in hold while it says so, and the ladder is
+  retried once every condition has been clear for 60 s (`[bg] retry ladder (clear for 60s, attempt 1/3)`).
+  The cap is dropped in the foreground.
 
 **Diagnostics lines** (format `HH:mm:ss.SSS L/TAG: message`; the texts are pure functions —
 `BackgroundLog` in Core for L1–L13, `LockDiagnostics` in the app model for L14–L18 — pinned by Linux tests;
@@ -965,8 +988,8 @@ field values below are examples):
 | L7 | I/VIDEO | every encoder change | `[switch] vt-hw → vt-sw: gate closed; next frame on the wire is an IDR (dump frame #133)` |
 | L8 | I/VIDEO | first IDR of a new encoder on the wire | `[switch] first vt-sw IDR on the wire: 19876b, 0.21s after the switch (dump frame #133)` |
 | L9 | I/VIDEO | every 10 s while backgrounded | `[bg] +1m00s mode=backgroundSoftware enc=vt-sw cap=8fps out=5.2fps pulls=5.1/s served=312 (hold 0, fallback 2, none 0) errs=0 render=6.1ms enc=7.8ms cpu=14% thermal=none lowPower=false q=0` |
-| L10 | I/VIDEO | dry run (Phase 0), every 60 s | `[bg-probe] render=6.3ms convert=0.9ms load=10ms n=480 cpu=13%` / `[bg-probe] dry run ended after 10m00s` |
-| L11 | I/VIDEO | budget (Phase 1; none in Phase 0) | `[bg-budget] fps cap 8→5: cpu 27% (15s) thermal=none lowPower=false batt=64% unplugged` |
+| L10 | I/VIDEO | dry run (Phase 0 only; off in the Phase 1 app), every 60 s | `[bg-probe] render=6.3ms convert=0.9ms load=10ms n=480 cpu=13%` / `[bg-probe] dry run ended after 10m00s` |
+| L11 | I/VIDEO | budget change (Phase 1, `appliesBackgroundBudget`; evaluated at every L9 tick) | `[bg-budget] fps cap 8→5: cpu 27% (15s) thermal=none lowPower=false batt=64% unplugged` |
 | L12 | W/VIDEO, I/VIDEO | demotion, retry | `[bg] vt-sw demoted: 3 encode errors in 10s (last …) → hold` / `[bg] retry ladder (60s after the demotion, attempt 1/3)` |
 | L13 | I/VIDEO | unlock | `foreground → hardware encoder, IDR forced (background 12m03s: vt-sw 3412 frames 812 IDR 0 errors enc 8.1ms; hold served 4)` |
 | L14 | I/APP | every scene change | `scene inactive → background (own UI session, streaming)` / `scene background → inactive after 12m03s (…)` |

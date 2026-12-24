@@ -771,6 +771,16 @@
         }
       }
     },
+    "Applies at the next lock. With the iPhone locked the map runs at up to 8 frames per second and slows down when the phone is hot, in Low Power Mode or low on battery.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplica en el próximo bloqueo. Con el iPhone bloqueado el mapa va a 8 imágenes por segundo como máximo y baja el ritmo si el teléfono está caliente, en modo de bajo consumo o con poca batería."
+          }
+        }
+      }
+    },
     "Apply preset": {
       "localizations": {
         "es": {
@@ -937,6 +947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desplazamiento automático"
+          }
+        }
+      }
+    },
+    "Automatic (recommended)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático (recomendado)"
           }
         }
       }
@@ -4251,6 +4271,16 @@
         }
       }
     },
+    "Locked iPhone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone bloqueado"
+          }
+        }
+      }
+    },
     "Log a refuel to know if you get there": {
       "localizations": {
         "es": {
@@ -5641,6 +5671,16 @@
         }
       }
     },
+    "Only RoadTrip's own encoder. Works when iOS refuses its encoder; uses more battery.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el codificador propio de RoadTrip. Funciona aunque iOS rechace el suyo; gasta más batería."
+          }
+        }
+      }
+    },
     "Only if the dash sends seek (hold) commands — most dashes don't.": {
       "localizations": {
         "es": {
@@ -5677,6 +5717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se muestran los minutos con mensajes, contados desde el inicio de la captura."
+          }
+        }
+      }
+    },
+    "Only the iPhone's software encoder; the dash shows a paused picture if iOS refuses it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el codificador por software del iPhone; si iOS lo rechaza, el tablero muestra una imagen en pausa."
           }
         }
       }
@@ -5977,6 +6027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En pausa"
+          }
+        }
+      }
+    },
+    "Paused picture": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagen en pausa"
           }
         }
       }
@@ -7047,6 +7107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes de moto de RoadTrip"
+          }
+        }
+      }
+    },
+    "RoadTrip encoder only": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el codificador de RoadTrip"
           }
         }
       }
@@ -8621,6 +8691,16 @@
         }
       }
     },
+    "The dash shows a \"Phone locked\" picture until you unlock. Uses the least battery.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tablero muestra la imagen «Teléfono bloqueado» hasta que desbloquees. Es lo que menos batería gasta."
+          }
+        }
+      }
+    },
     "The dash stays live.": {
       "localizations": {
         "es": {
@@ -9057,6 +9137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vuelve a intentarlo con la moto ahora mismo en lugar de esperar al reintento automático"
+          }
+        }
+      }
+    },
+    "Tries the iPhone's own software encoder, then RoadTrip's encoder, then a paused picture.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba el codificador por software del iPhone, luego el de RoadTrip y, si ninguno sirve, una imagen en pausa."
           }
         }
       }
@@ -9741,6 +9831,16 @@
         }
       }
     },
+    "While the iPhone is locked": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con el iPhone bloqueado"
+          }
+        }
+      }
+    },
     "While using the app": {
       "localizations": {
         "es": {
@@ -10297,6 +10397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS lo pedirá la primera vez que te conectes"
+          }
+        }
+      }
+    },
+    "iPhone encoder only": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el codificador del iPhone"
           }
         }
       }

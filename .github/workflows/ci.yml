@@ -633,6 +633,16 @@ jobs:
           FAKEDASH_ARGS="--min-variants 1" bash tools/ci/e2e/run-fakedash.sh "${{ steps.sim.outputs.udid }}" "$BUNDLE_ID" \
             locked cfdl16 60 "$OUT" -e2eBackgroundCycle 15:30 -e2eBackgroundEncoder vtsw
           printf "e2e locked\t%s\tdone\n" $(( $(date +%s) - t0 )) >> "$OUT/timings.tsv"
+      # Locked iPhone, Phase 1: the same simulated lock with RoadTrip's own CPU encoder (cpu-swift) as the
+      # background encoder. Its SPS differs from VideoToolbox's (constraint 0xC0, POC type 2, one reference),
+      # so the wire must show two variants, each decoded strictly. Not required, like `locked`.
+      - name: "E2E locked-cpu (simulated lock at +15 s for 30 s; RoadTrip's own CPU encoder in the background)"
+        if: steps.install.outcome == 'success'
+        run: |
+          t0=$(date +%s)
+          E2E_NAME=locked-cpu bash tools/ci/e2e/run-fakedash.sh "${{ steps.sim.outputs.udid }}" "$BUNDLE_ID" \
+            locked cfdl16 60 "$OUT" -e2eBackgroundCycle 15:30 -e2eBackgroundEncoder cpu
+          printf "e2e locked-cpu\t%s\tdone\n" $(( $(date +%s) - t0 )) >> "$OUT/timings.tsv"
       - name: Report (RUN.md + annotations; fails when a required scenario failed)
         if: always()
         run: |

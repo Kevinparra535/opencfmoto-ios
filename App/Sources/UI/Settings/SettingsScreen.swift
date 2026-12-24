@@ -64,6 +64,7 @@ struct SettingsScreen: View {
             Group {
                 routingSection
                 startupSection
+                lockedPhoneSection
                 compatibilitySection
                 privacySection
                 permissionsSection
@@ -430,6 +431,23 @@ struct SettingsScreen: View {
                                            set: { model.settings.setKeepScreenOn($0) }))
         } header: {
             Text("Startup & recovery")
+        }
+        .featureRowBackground()
+    }
+
+    private var lockedPhoneSection: some View {
+        Section {
+            FeatureChoiceRow(title: "While the iPhone is locked",
+                             options: SettingsModel.lockedStreamPolicyChoices,
+                             selection: Binding(get: { model.settings.lockedStreamPolicy },
+                                                set: { model.settings.setLockedStreamPolicy($0) }),
+                             label: { Text(SettingsLabels.short($0)) },
+                             detail: { Text(SettingsLabels.long($0)) },
+                             segmented: false)
+        } header: {
+            Text("Locked iPhone")
+        } footer: {
+            FeatureNote("Applies at the next lock. With the iPhone locked the map runs at up to 8 frames per second and slows down when the phone is hot, in Low Power Mode or low on battery.")
         }
         .featureRowBackground()
     }
