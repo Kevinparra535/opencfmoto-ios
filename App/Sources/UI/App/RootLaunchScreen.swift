@@ -45,12 +45,16 @@ enum RootLaunchScreen: Equatable {
     case deckPreview
     /// The deck on «Música», stopped: the demo song's cover and lyrics.
     case deckMusic
+    /// The deck on «Ruta» while riding to «Monserrate»: the profile with the demo sky (DemoSky).
+    case deckRide
+    /// «Lugares» over the same ride: the trip, home, favourites, nearby and recent places.
+    case deckPlaces
 
     /// The names accepted by `-uiScreen` (lower-case).
     static let names = ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "about",
                         "mirror", "onboarding", "scan", "ride", "gpx", "pocketoffer", "fuel", "refuel", "fuelpicker",
                         "routeverdict", "fueledit", "fuellevel", "fuelmoving", "deck", "deckroute", "deckpreview",
-                        "deckmusic"]
+                        "deckmusic", "deckride", "deckplaces"]
 
     /// The screens that need the rider stopped (a fuel sheet refuses to open while moving): they imply
     /// `-demoStill` (AppLaunchOptions).
@@ -85,6 +89,8 @@ enum RootLaunchScreen: Equatable {
         case "deckroute", "deck_route": self = .deckRoute
         case "deckpreview", "deck_preview": self = .deckPreview
         case "deckmusic", "deck_music": self = .deckMusic
+        case "deckride", "deck_ride": self = .deckRide
+        case "deckplaces", "deck_places": self = .deckPlaces
         default: return nil
         }
     }

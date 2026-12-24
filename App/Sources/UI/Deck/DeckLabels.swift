@@ -51,6 +51,40 @@ enum DeckLabels {
         case .arrivalPark: return String(localized: "Park here")
         case .dashProfile: return tile.isOn == true ? String(localized: "Profile on the dash") : String(localized: "Profile")
         case .resumeTrip: return String(localized: "Resume route")
+        case .places: return String(localized: "Places")
+        case .closePlaces: return String(localized: "Close")
+        case .placesBack: return String(localized: "Back")
+        case .recent, .result: return ""
+        case let .nearby(i): return nearbyTitle(i)
+        }
+    }
+
+    /// The small line under a button's words (nil: none).
+    static func detail(_ tile: DeckTile) -> String? {
+        switch tile.action {
+        case .places: return String(localized: "Change destination")
+        default: return nil
+        }
+    }
+
+    /// «Lugares»' nearby chip `index` (DeckModel.nearbyChips).
+    static func nearbyTitle(_ index: Int) -> String {
+        guard DeckModel.nearbyChips.indices.contains(index) else { return "" }
+        switch PlaceSearch.poiChips[DeckModel.nearbyChips[index]].label {
+        case "Fuel": return String(localized: "Fuel")
+        case "Food": return String(localized: "Food")
+        case "Cafe": return String(localized: "Coffee")
+        default: return PlaceSearch.poiChips[DeckModel.nearbyChips[index]].label
+        }
+    }
+
+    static func nearbySymbol(_ index: Int) -> String {
+        guard DeckModel.nearbyChips.indices.contains(index) else { return "mappin" }
+        switch PlaceSearch.poiChips[DeckModel.nearbyChips[index]].label {
+        case "Fuel": return "fuelpump.fill"
+        case "Food": return "fork.knife"
+        case "Cafe": return "cup.and.saucer.fill"
+        default: return "mappin"
         }
     }
 
@@ -77,6 +111,12 @@ enum DeckLabels {
         case .arrivalPark: return "parkingsign"
         case .dashProfile: return "mountain.2.fill"
         case .resumeTrip: return "play.fill"
+        case .places: return "star.fill"
+        case .closePlaces: return "xmark"
+        case .placesBack: return "chevron.backward"
+        case .recent: return "clock"
+        case .result: return "mappin.circle.fill"
+        case let .nearby(i): return nearbySymbol(i)
         }
     }
 

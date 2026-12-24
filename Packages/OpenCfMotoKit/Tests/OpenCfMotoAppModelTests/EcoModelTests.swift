@@ -53,6 +53,29 @@ final class EcoModelTests: XCTestCase {
         return await eventually { env.model.deck.eco.insights?.hasWeather == true }
     }
 
+    // MARK: The demo sky (-demoSeed)
+
+    func testTheDemoSkyShowsEveryPartOfTheProfile() async {
+        let env = FuelTestEnv()
+        let pack = env.model.tripPack
+        pack.tileTemplate = { "https://tiles.example.com/{z}/{x}/{y}.png" }
+        pack.speedQuery = { _ in [] }
+        pack.stationQuery = { _ in [] }
+        env.model.useDemoSky()
+        env.core.navigation.resumeTrip(trip(env))
+        let ready = await eventually { env.model.deck.eco.insights?.hasWeather == true }
+        XCTAssertTrue(ready)
+        guard let profile = env.model.deck.eco.chartProfile else { return XCTFail("no profile") }
+        XCTAssertNotNil(profile.rain, "rain ahead")
+        XCTAssertEqual(profile.cold?.tempC ?? 99, 7, accuracy: 1, "coldest at the top")
+        XCTAssertEqual(profile.warm?.tempC ?? 0, 24, accuracy: 1, "warmest at the end")
+        XCTAssertNotNil(profile.climbsToM, "the road climbs")
+        let samples = (0 ... 10).map { RouteSkySample(alongM: Double($0) * 4_000, lat: 0, lon: 0) }
+        let e = DemoSky.elevation(samples).map(\.elevationM)
+        XCTAssertGreaterThan(e[4], e[0] + 400)
+        XCTAssertLessThan(e[10], e[4])
+    }
+
     // MARK: Nothing new by default
 
     func testTheDashGetsNothingNewWithoutTheDeckOrTheRoadAhead() async {

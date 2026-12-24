@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ ahead": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a %@"
+          }
+        }
+      }
+    },
     "%@ ahead, in %@": {
       "localizations": {
         "es": {
@@ -27,6 +37,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "A %@ por la ruta · sobre la ruta"
+          }
+        }
+      }
+    },
+    "%@ away": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a %@"
           }
         }
       }
@@ -501,6 +521,16 @@
         }
       }
     },
+    "Altitude profile of the route, coloured by the expected temperature": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil de altitud de la ruta, coloreado por la temperatura prevista"
+          }
+        }
+      }
+    },
     "Always": {
       "localizations": {
         "es": {
@@ -597,6 +627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llegada"
+          }
+        }
+      }
+    },
+    "Arrive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegas"
           }
         }
       }
@@ -1211,6 +1251,16 @@
         }
       }
     },
+    "Change destination": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar destino"
+          }
+        }
+      }
+    },
     "Change model": {
       "localizations": {
         "es": {
@@ -1381,6 +1431,16 @@
         }
       }
     },
+    "Clear sky": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despejado"
+          }
+        }
+      }
+    },
     "Clear the log?": {
       "localizations": {
         "es": {
@@ -1421,12 +1481,42 @@
         }
       }
     },
+    "Cloudy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nublado"
+          }
+        }
+      }
+    },
+    "Coffee": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Café"
+          }
+        }
+      }
+    },
     "Cold in %@": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Frío en %@"
+          }
+        }
+      }
+    },
+    "Coldest": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo más frío"
           }
         }
       }
@@ -2011,6 +2101,26 @@
         }
       }
     },
+    "Drizzle": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llovizna"
+          }
+        }
+      }
+    },
+    "Dry": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seco"
+          }
+        }
+      }
+    },
     "Duration": {
       "localizations": {
         "es": {
@@ -2367,6 +2477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustar: sin recorte (barras negras)"
+          }
+        }
+      }
+    },
+    "Fog": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niebla"
           }
         }
       }
@@ -2751,6 +2871,26 @@
         }
       }
     },
+    "Highest": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo más alto"
+          }
+        }
+      }
+    },
+    "Highest point %@ in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punto más alto %@ a %@"
+          }
+        }
+      }
+    },
     "History": {
       "localizations": {
         "es": {
@@ -2787,6 +2927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mantén para salir"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa"
           }
         }
       }
@@ -2997,6 +3147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importar…"
+          }
+        }
+      }
+    },
+    "In": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acercar"
           }
         }
       }
@@ -4081,6 +4241,16 @@
         }
       }
     },
+    "Near you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca de ti"
+          }
+        }
+      }
+    },
     "Next": {
       "localizations": {
         "es": {
@@ -4197,6 +4367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ningún tablero respondió en este Wi-Fi: si el iPhone no está en «%@», únete en Ajustes ▸ Wi-Fi; si lo está, mantén abierto el QR de emparejamiento en el tablero. Luego vuelve a tocar Conectar."
+          }
+        }
+      }
+    },
+    "No forecast yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin pronóstico"
           }
         }
       }
@@ -4441,6 +4621,16 @@
         }
       }
     },
+    "Nothing found nearby": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada cerca"
+          }
+        }
+      }
+    },
     "Nothing playing": {
       "localizations": {
         "es": {
@@ -4561,12 +4751,32 @@
         }
       }
     },
+    "On the bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la moto"
+          }
+        }
+      }
+    },
     "On the dash": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "En el tablero"
+          }
+        }
+      }
+    },
+    "On the way to": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camino a"
           }
         }
       }
@@ -4691,6 +4901,16 @@
         }
       }
     },
+    "Opens Places to change the destination": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Lugares para cambiar el destino"
+          }
+        }
+      }
+    },
     "Other bike": {
       "localizations": {
         "es": {
@@ -4707,6 +4927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otra ruta"
+          }
+        }
+      }
+    },
+    "Out": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alejar"
           }
         }
       }
@@ -4787,6 +5017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parcial"
+          }
+        }
+      }
+    },
+    "Partly cloudy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo nublado"
           }
         }
       }
@@ -4891,6 +5131,16 @@
         }
       }
     },
+    "Pick a place on the right.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un lugar a la derecha."
+          }
+        }
+      }
+    },
     "Pick home or a favourite on the right.": {
       "localizations": {
         "es": {
@@ -4917,6 +5167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Acciones del lugar"
+          }
+        }
+      }
+    },
+    "Places": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugares"
           }
         }
       }
@@ -5231,6 +5491,16 @@
         }
       }
     },
+    "Rain": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia"
+          }
+        }
+      }
+    },
     "Rain in %@ · %@ · %lld min": {
       "localizations": {
         "es": {
@@ -5327,6 +5597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recibidos"
+          }
+        }
+      }
+    },
+    "Recent": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recientes"
           }
         }
       }
@@ -6731,6 +7011,16 @@
         }
       }
     },
+    "Snow": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieve"
+          }
+        }
+      }
+    },
     "Source code": {
       "localizations": {
         "es": {
@@ -6991,6 +7281,16 @@
         }
       }
     },
+    "Storm": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tormenta"
+          }
+        }
+      }
+    },
     "Stretch": {
       "localizations": {
         "es": {
@@ -7167,6 +7467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "El tablero no puede controlar el iPhone: los toques y los botones del manillar no llegan a las apps duplicadas."
+          }
+        }
+      }
+    },
+    "The dash previews the route before anything changes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tablero muestra la ruta antes de cambiar nada."
           }
         }
       }
@@ -7991,6 +8301,16 @@
         }
       }
     },
+    "Warmest": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo más cálido"
+          }
+        }
+      }
+    },
     "Warnings": {
       "localizations": {
         "es": {
@@ -8007,6 +8327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No pudimos saber el modelo por el tablero. Búscalo o ingrésalo a mano."
+          }
+        }
+      }
+    },
+    "Weather": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clima"
           }
         }
       }
@@ -8077,6 +8407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al abrir la app, conecta automáticamente con la moto activa. iOS no puede buscar redes Wi-Fi, así que simplemente lo intenta una vez."
+          }
+        }
+      }
+    },
+    "Where to?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿A dónde?"
           }
         }
       }
@@ -8247,6 +8587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sí, está lleno"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tú"
           }
         }
       }
@@ -8431,6 +8781,16 @@
         }
       }
     },
+    "Zoom": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
+        }
+      }
+    },
     "Zoom %@": {
       "localizations": {
         "es": {
@@ -8481,6 +8841,36 @@
         }
       }
     },
+    "arrive %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "llegas %@"
+          }
+        }
+      }
+    },
+    "at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a las %@"
+          }
+        }
+      }
+    },
+    "climbs to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sube a %@"
+          }
+        }
+      }
+    },
     "double-tap backward within a short window": {
       "localizations": {
         "es": {
@@ -8511,6 +8901,36 @@
         }
       }
     },
+    "drops to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "baja a %@"
+          }
+        }
+      }
+    },
+    "dry": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seco"
+          }
+        }
+      }
+    },
+    "heavy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fuerte"
+          }
+        }
+      }
+    },
     "iOS can't see how long ★ is held, so this gesture never fires.": {
       "localizations": {
         "es": {
@@ -8537,6 +8957,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS lo pedirá la primera vez que te conectes"
+          }
+        }
+      }
+    },
+    "in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en %@"
+          }
+        }
+      }
+    },
+    "light": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ligera"
+          }
+        }
+      }
+    },
+    "moderate": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moderada"
           }
         }
       }
@@ -8577,6 +9027,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "reserva"
+          }
+        }
+      }
+    },
+    "until %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hasta las %@"
+          }
+        }
+      }
+    },
+    "wet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mojado"
           }
         }
       }

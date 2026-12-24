@@ -93,15 +93,17 @@ final class DeckModelTests: XCTestCase {
     // MARK: «Mapa»
 
     @MainActor
-    func testTheMapViewHasZoomCompassVoiceHomeAndRecord() async {
+    func testTheMapViewHasZoomAsOneControlCompassVoiceRecordAndPlaces() async {
         let h = harness()
         let deck = h.model.deck
         guard case let .main(view, tiles) = deck.page else { return XCTFail("\(deck.page)") }
         XCTAssertEqual(view, .map)
-        XCTAssertEqual(tiles.map(\.action), [.zoomOut, .zoomIn, .compass, .voice, .home, .record])
+        XCTAssertEqual(tiles.map(\.action), [.zoomOut, .zoomIn, .compass, .voice, .record, .places])
         XCTAssertTrue(tiles.allSatisfy { $0.columns == 1 && $0.rows == 1 })
+        XCTAssertEqual(tiles.filter { $0.group == .zoom }.map(\.action), [.zoomOut, .zoomIn], "− | + share one frame")
+        XCTAssertEqual(DeckGridLayout.place(tiles).prefix(2).map { [$0.halfColumn, $0.row] }, [[0, 0], [2, 0]],
+                       "side by side on the top row")
         XCTAssertEqual(tiles.first { $0.action == .voice }?.isOn, true)
-        XCTAssertEqual(tiles.first { $0.action == .home }?.isEnabled, false, "no home saved yet")
         XCTAssertEqual(tiles.first { $0.action == .record }?.isOn, false)
         let headingUp = h.ride.dashUIState.camera.headingUp
         XCTAssertEqual(tiles.first { $0.action == .compass }?.isOn, headingUp)
@@ -125,8 +127,10 @@ final class DeckModelTests: XCTestCase {
         h.location.emit(rider)
         h.model.navigation.setHome(cafe)
         let deck = h.model.deck
+        deck.perform(.places)
         XCTAssertEqual(deck.page.tiles.first { $0.action == .home }?.isEnabled, true)
         deck.perform(.home)
+        XCTAssertFalse(deck.placesOpen, "picking a place closes «Lugares»: the preview answers on the deck")
         let previewing = await eventually { h.model.navigation.snapshot.preview != nil }
         XCTAssertTrue(previewing)
         guard case let .preview(_, _, tiles) = deck.page else { return XCTFail("\(deck.page)") }
@@ -179,8 +183,8 @@ final class DeckModelTests: XCTestCase {
         XCTAssertNil(h.ride.dashUIState.camera.autoRecenterAt, "held")
         guard case let .main(view, tiles) = deck.page else { return XCTFail("\(deck.page)") }
         XCTAssertEqual(view, .route)
-        XCTAssertEqual(Array(tiles.map(\.action).prefix(4)), [.recalc, .voice, .endRoute, .home])
-        XCTAssertEqual(tiles.first { $0.action == .endRoute }?.style, .caution)
+        XCTAssertEqual(tiles.map(\.action), [.dashProfile, .places], "the profile's header carries both")
+        XCTAssertTrue(deck.panelOnly, "the profile takes the whole deck")
         // A recenter from the handlebar ends the overview: the selector shows «Mapa» again.
         h.ride.performDashIntent(.recenter)
         guard case let .main(after, _) = deck.page else { return XCTFail("\(deck.page)") }
@@ -197,6 +201,10 @@ final class DeckModelTests: XCTestCase {
         let deck = h.model.deck
         deck.select(.route)
         deck.perform(.endRoute)
+        XCTAssertEqual(h.ride.dashUIState.sheet, .none, "End is in «Lugares» now, not on «Ruta»")
+        deck.perform(.places)
+        deck.perform(.endRoute)
+        XCTAssertFalse(deck.placesOpen)
         XCTAssertEqual(h.ride.dashUIState.sheet, .confirm)
         guard case let .confirm(kind, tiles) = deck.page else { return XCTFail("\(deck.page)") }
         XCTAssertEqual(kind, .endRoute)
@@ -205,6 +213,7 @@ final class DeckModelTests: XCTestCase {
         deck.perform(.confirmNo)
         XCTAssertEqual(h.ride.dashUIState.sheet, .none)
         XCTAssertTrue(h.model.navigation.snapshot.mode.isNavigating, "keeping the route changes nothing")
+        deck.perform(.places)
         deck.perform(.endRoute)
         deck.perform(.confirmYes)
         let ended = await eventually { !h.model.navigation.snapshot.mode.isNavigating }
@@ -218,6 +227,7 @@ final class DeckModelTests: XCTestCase {
         await navigate(h, to: cafe)
         let deck = h.model.deck
         deck.select(.route)
+        deck.perform(.places)
         deck.perform(.favorite(0))
         _ = await eventually { deck.page.tiles.first { $0.action == .go }?.isEnabled == true }
         deck.perform(.go)
@@ -226,6 +236,112 @@ final class DeckModelTests: XCTestCase {
         deck.perform(.confirmYes)
         let replaced = await eventually { h.model.navigation.snapshot.mode == .navTo(self.mirador) }
         XCTAssertTrue(replaced)
+    }
+
+    // MARK: «Lugares»
+
+    @MainActor
+    func testPlacesListsHomeFavouritesNearbyAndRecentDestinationsOnly() async {
+        let h = harness()
+        let nav = h.model.navigation
+        h.location.emit(rider)
+        nav.setHome(cafe)
+        for i in 0 ..< 8 { nav.saveFavorite(Place(name: "Fav \(i)", lat: 4.6 + Double(i) / 100, lon: -74.0)) }
+        // Recent: a real destination, a favourite again, a free ride row and a GPX row.
+        let taller = Place(name: "Taller", lat: 4.75, lon: -74.02)
+        h.core.places.pushHistory(Place(name: "Free ride", lat: 0, lon: 0, category: "mode", subtitle: "Started free ride"))
+        h.core.places.pushHistory(Place(name: "Track", lat: 4.5, lon: -74.1, category: "gpx", subtitle: "GPX track"))
+        h.core.places.pushHistory(nav.favorites[0])
+        h.core.places.pushHistory(taller)
+        nav.startFreeRide() // reloads the lists like any writer
+        _ = await eventually { nav.history.contains { $0.name == "Taller" } }
+        let deck = h.model.deck
+        deck.perform(.places)
+        guard case let .places(places, tiles) = deck.page else { return XCTFail("\(deck.page)") }
+        XCTAssertNil(places.trip, "no route: nothing to recalculate or end")
+        XCTAssertFalse(tiles.contains { $0.action == .endRoute || $0.action == .recalc })
+        XCTAssertEqual(places.list, .saved)
+        XCTAssertEqual(places.rows.first?.kind, .home)
+        XCTAssertEqual(places.rows.filter { $0.kind == .favorite }.count, DeckModel.placesFavorites)
+        XCTAssertEqual(places.recents.map(\.place.name), ["Taller"], "destinations only, never a favourite twice")
+        XCTAssertEqual(places.nearbyChips.map { PlaceSearch.poiChips[$0].label }, ["Fuel", "Food", "Cafe"])
+        XCTAssertNotNil(places.rows.first?.distanceM, "distance from the rider")
+        // Every row is on the deck: one tap each.
+        for row in places.rows + places.recents { XCTAssertTrue(tiles.contains { $0.action == row.action }) }
+
+        deck.perform(.recent(0))
+        XCTAssertFalse(deck.placesOpen)
+        let previewing = await eventually { nav.snapshot.preview?.place.name == "Taller" }
+        XCTAssertTrue(previewing, "a recent place opens its preview, never a route by itself")
+    }
+
+    @MainActor
+    func testPlacesWhileNavigatingShowsTheTripWithRecalculateAndEnd() async {
+        let h = harness()
+        await navigate(h, to: cafe)
+        h.location.emit(rider)
+        _ = await eventually { h.model.navigation.snapshot.progress != nil }
+        let deck = h.model.deck
+        deck.perform(.places)
+        guard case let .places(places, tiles) = deck.page else { return XCTFail("\(deck.page)") }
+        XCTAssertEqual(places.trip?.destination, "Café")
+        XCTAssertNotNil(places.trip?.remainingM)
+        XCTAssertEqual(tiles.first { $0.action == .endRoute }?.style, .caution)
+        XCTAssertTrue(tiles.contains { $0.action == .recalc })
+        deck.perform(.recalc)
+        XCTAssertFalse(deck.placesOpen, "recalculating goes back to the deck")
+        XCTAssertTrue(h.model.navigation.snapshot.mode.isNavigating)
+    }
+
+    @MainActor
+    func testANearbyChipListsResultsAndBackOrCloseClearsThem() async {
+        let http = PreviewHTTPClient()
+        http.respond(toPrefix: OverpassClient.endpoint.absoluteString, with: NavigationModelTests.ok(NavigationModelTests.overpassFuelJSON))
+        let h = AppTestHarness { $0.http = http }
+        let nav = h.model.navigation
+        h.location.emit(NavigationModelTests.bucharestFix)
+        _ = await eventually { h.model.ride.lastFix != nil }
+        let deck = h.model.deck
+        deck.perform(.places)
+        deck.perform(.nearby(0)) // Fuel
+        guard case let .places(searching, _) = deck.page else { return XCTFail("\(deck.page)") }
+        XCTAssertEqual(searching.list, .nearby(chip: 0, searching: true))
+        let found = await eventually(timeout: 6) { !nav.results.isEmpty }
+        XCTAssertTrue(found)
+        guard case let .places(places, tiles) = deck.page else { return XCTFail("\(deck.page)") }
+        XCTAssertEqual(places.list, .nearby(chip: 0, searching: false))
+        XCTAssertEqual(places.rows.map(\.place.name), ["Petrom", "OMV"])
+        XCTAssertTrue(places.rows.allSatisfy { $0.kind == .result })
+        XCTAssertTrue(places.recents.isEmpty)
+        XCTAssertTrue(tiles.contains { $0.action == .placesBack })
+        deck.perform(.placesBack)
+        guard case let .places(back, _) = deck.page else { return XCTFail("\(deck.page)") }
+        XCTAssertEqual(back.list, .saved)
+        XCTAssertTrue(nav.results.isEmpty, "back clears the search")
+        deck.perform(.nearby(0))
+        _ = await eventually(timeout: 6) { !nav.results.isEmpty }
+        deck.perform(.result(1))
+        XCTAssertFalse(deck.placesOpen)
+        XCTAssertTrue(nav.results.isEmpty)
+        let previewing = await eventually { nav.snapshot.preview?.place.name == "OMV" }
+        XCTAssertTrue(previewing)
+    }
+
+    @MainActor
+    func testCloseOrARailTabLeavesPlaces() async {
+        let h = harness()
+        let deck = h.model.deck
+        deck.perform(.places)
+        guard case .places = deck.page else { return XCTFail("\(deck.page)") }
+        deck.perform(.closePlaces)
+        guard case .main(.map, _) = deck.page else { return XCTFail("\(deck.page)") }
+        deck.perform(.places)
+        deck.select(.music)
+        XCTAssertFalse(deck.placesOpen)
+        guard case .main(.music, _) = deck.page else { return XCTFail("\(deck.page)") }
+        // «Lugares» is not on «Música»: a stale tap does nothing.
+        deck.perform(.places)
+        XCTAssertFalse(deck.placesOpen)
     }
 
     // MARK: «Música»
@@ -267,5 +383,8 @@ final class DeckModelTests: XCTestCase {
     func testTheLogNeverNamesAPlace() async {
         XCTAssertEqual(DeckModel.logName(.favorite(0)), "favorite 1")
         XCTAssertEqual(DeckModel.logName(.musicNext), "musicNext")
+        XCTAssertEqual(DeckModel.logName(.recent(2)), "recent 3")
+        XCTAssertEqual(DeckModel.logName(.result(0)), "result 1")
+        XCTAssertEqual(DeckModel.logName(.nearby(1)), "nearby 2")
     }
 }

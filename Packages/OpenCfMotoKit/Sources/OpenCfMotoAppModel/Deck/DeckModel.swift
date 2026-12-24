@@ -63,6 +63,19 @@ public enum DeckAction: Hashable, Sendable {
     case dashProfile
     /// The pause screen: go on with the route now.
     case resumeTrip
+    /// «Lugares»: open the saved places / close them / back from a nearby search to the saved places.
+    case places, closePlaces, placesBack
+    /// Preview recent place `index` (DeckPlaces.recents) on the dash.
+    case recent(Int)
+    /// Search around the rider for POI chip `index` (DeckPlaces.nearbyChips), shown in «Lugares».
+    case nearby(Int)
+    /// Preview search result `index` (NavigationModel.results) on the dash.
+    case result(Int)
+}
+
+/// Buttons drawn as one control (a shared frame, a title, a divider).
+public enum DeckTileGroup: String, Sendable, Equatable {
+    case zoom
 }
 
 /// How a deck button looks.
@@ -90,10 +103,13 @@ public struct DeckTile: Identifiable, Sendable, Equatable {
     public var rows: Int
     /// A verbatim title (a favourite's name); nil = the UI's label for the action.
     public var title: String?
+    /// Adjacent buttons of the same group share one frame (Zoom − | +).
+    public var group: DeckTileGroup?
 
     /// `halfColumns`, when given, wins over `columns`.
     public init(_ action: DeckAction, isOn: Bool? = nil, isEnabled: Bool = true, style: DeckTileStyle = .normal,
-                columns: Int = 1, halfColumns: Int? = nil, rows: Int = 1, title: String? = nil) {
+                columns: Int = 1, halfColumns: Int? = nil, rows: Int = 1, title: String? = nil,
+                group: DeckTileGroup? = nil) {
         self.action = action
         self.isOn = isOn
         self.isEnabled = isEnabled
@@ -101,6 +117,7 @@ public struct DeckTile: Identifiable, Sendable, Equatable {
         self.halfColumns = halfColumns ?? columns * 2
         self.rows = rows
         self.title = title
+        self.group = group
     }
 }
 
@@ -149,13 +166,51 @@ public enum DeckPage: Sendable, Equatable {
     case arrival(title: String, tiles: [DeckTile])
     /// The bike is off at a stop on the way: what waits ahead, «Retomar ruta» / «Terminar».
     case paused(DeckPauseInfo, tiles: [DeckTile])
+    /// «Lugares»: the route in short (Recalculate / End) and where to go — home, favourites, nearby, recent.
+    case places(DeckPlaces, tiles: [DeckTile])
 
     public var tiles: [DeckTile] {
         switch self {
         case let .main(_, tiles), let .preview(_, _, tiles), let .confirm(_, tiles), let .arrival(_, tiles),
-             let .paused(_, tiles): return tiles
+             let .paused(_, tiles), let .places(_, tiles): return tiles
         }
     }
+}
+
+/// What «Lugares» lists. Every row is one tap: a place opens its route preview on the dash (Go / Other route /
+/// Cancel answer it on the deck); nothing here changes the route by itself.
+public struct DeckPlaces: Sendable, Equatable {
+    public struct Row: Sendable, Equatable, Identifiable {
+        public enum Kind: Sendable, Equatable { case home, favorite, recent, result }
+        public var id: DeckAction { action }
+        public let action: DeckAction
+        public let kind: Kind
+        public let place: Place
+        /// Straight-line distance from the rider (nil: no position yet).
+        public let distanceM: Double?
+    }
+
+    /// The route now (nil: not navigating).
+    public struct Trip: Sendable, Equatable {
+        public let destination: String
+        public let remainingM: Double?
+        public let etaSec: Int?
+    }
+
+    public enum List: Sendable, Equatable {
+        /// Home, favourites, the nearby chips and the recent places.
+        case saved
+        /// The results of a nearby search (`chip` = PlaceSearch.poiChips index).
+        case nearby(chip: Int, searching: Bool)
+    }
+
+    public let trip: Trip?
+    public let list: List
+    /// Home and the favourites (saved list) or the search results (nearby list).
+    public let rows: [Row]
+    public let recents: [Row]
+    /// The nearby chips offered: PlaceSearch.poiChips indices (Fuel, Food, Cafe).
+    public let nearbyChips: [Int]
 }
 
 @MainActor
@@ -172,6 +227,16 @@ public final class DeckModel {
 
     /// Favourites offered in «Ruta» without a route (home takes the first button).
     public static let destinationSlots = 5
+    /// «Lugares»: favourites, recent places and search results listed.
+    public static let placesFavorites = 6
+    public static let placesRecents = 3
+    public static let placesResults = 6
+    /// The nearby chips in «Lugares»: Fuel, Food, Cafe (PlaceSearch.poiChips indices).
+    public static let nearbyChips = [0, 2, 1]
+
+    /// «Lugares» is open (and which list it shows).
+    public private(set) var placesOpen = false
+    public private(set) var placesList: DeckPlaces.List = .saved
 
     /// The view the rider last picked with the selector.
     public private(set) var chosen: DeckView = .map
@@ -241,6 +306,15 @@ public final class DeckModel {
                 DeckTile(.endRoute, style: .caution, rows: 2),
             ])
         }
+        if placesOpen {
+            let places = self.places(snap)
+            var tiles = [DeckTile(.closePlaces)]
+            if places.trip != nil { tiles += [DeckTile(.recalc), DeckTile(.endRoute, style: .caution)] }
+            if case .nearby = places.list { tiles.append(DeckTile(.placesBack)) }
+            tiles += (places.rows + places.recents).map { DeckTile($0.action, title: $0.place.name) }
+            tiles += places.nearbyChips.indices.map { DeckTile(.nearby($0)) }
+            return .places(places, tiles: tiles)
+        }
         let view = self.view
         return .main(view: view, tiles: tiles(for: view, navigating: snap.mode.isNavigating, headingUp: dash.camera.headingUp))
     }
@@ -249,19 +323,18 @@ public final class DeckModel {
         let voiceOn = settings.current.map.voiceOn
         switch view {
         case .map:
+            // Zoom − | + as one control, heading, then voice, recording and «Lugares» (home, favourites, nearby,
+            // recent — and, navigating, Recalculate / End).
             return [
-                DeckTile(.zoomOut), DeckTile(.zoomIn), DeckTile(.compass, isOn: headingUp),
-                DeckTile(.voice, isOn: voiceOn), DeckTile(.home, isEnabled: navigation.home != nil),
-                DeckTile(.record, isOn: trips.isRecording),
+                DeckTile(.zoomOut, group: .zoom), DeckTile(.zoomIn, group: .zoom), DeckTile(.compass, isOn: headingUp),
+                DeckTile(.voice, isOn: voiceOn), DeckTile(.record, isOn: trips.isRecording), DeckTile(.places),
             ]
         case .route:
             let favorites = navigation.favorites
             if navigating {
-                var tiles = [DeckTile(.recalc), DeckTile(.voice, isOn: voiceOn), DeckTile(.endRoute, style: .caution),
-                             DeckTile(.home, isEnabled: navigation.home != nil),
-                             DeckTile(.dashProfile, isOn: eco.showsProfileOnDash, isEnabled: eco.canShowProfile)]
-                for i in favorites.indices.prefix(1) { tiles.append(DeckTile(.favorite(i), title: favorites[i].name)) }
-                return tiles
+                // The profile takes the whole deck (`panelOnly`): its header carries these two.
+                return [DeckTile(.dashProfile, isOn: eco.showsProfileOnDash, isEnabled: eco.canShowProfile),
+                        DeckTile(.places)]
             }
             var tiles = [DeckTile(.home, isEnabled: navigation.home != nil)]
             for i in favorites.indices.prefix(Self.destinationSlots) { tiles.append(DeckTile(.favorite(i), title: favorites[i].name)) }
@@ -281,11 +354,64 @@ public final class DeckModel {
         }
     }
 
+    /// «Ruta» while navigating: the panel takes the whole deck and draws its own two buttons (the profile on the
+    /// dash, «Lugares»); `page.tiles` still lists them, so `perform` takes them.
+    public var panelOnly: Bool {
+        if case .main(.route, _) = page, navigation.snapshot.mode.isNavigating { return true }
+        return false
+    }
+
+    /// What «Lugares» shows now.
+    func places(_ snap: NavSnapshot) -> DeckPlaces {
+        let here = ride.lastFix.map { GeoPoint(lat: $0.lat, lon: $0.lon) } ?? snap.puck
+        func row(_ action: DeckAction, _ kind: DeckPlaces.Row.Kind, _ place: Place) -> DeckPlaces.Row {
+            DeckPlaces.Row(action: action, kind: kind, place: place,
+                           distanceM: here.map { GeoMath.haversineM($0, place.point) })
+        }
+        let trip = snap.mode.isNavigating
+            ? DeckPlaces.Trip(destination: snap.destination?.name ?? "", remainingM: snap.progress?.remainM,
+                              etaSec: snap.progress?.etaSec)
+            : nil
+        let favorites = navigation.favorites
+        var rows: [DeckPlaces.Row] = []
+        var recents: [DeckPlaces.Row] = []
+        switch placesList {
+        case .saved:
+            if let home = navigation.home { rows.append(row(.home, .home, home)) }
+            for i in favorites.indices.prefix(Self.placesFavorites) { rows.append(row(.favorite(i), .favorite, favorites[i])) }
+            for (i, p) in recentPlaces().prefix(Self.placesRecents).enumerated() { recents.append(row(.recent(i), .recent, p)) }
+        case .nearby:
+            for (i, p) in navigation.results.prefix(Self.placesResults).enumerated() { rows.append(row(.result(i), .result, p)) }
+        }
+        var list = placesList
+        if case let .nearby(chip, _) = list { list = .nearby(chip: chip, searching: navigation.isSearching) }
+        return DeckPlaces(trip: trip, list: list, rows: rows, recents: recents, nearbyChips: Self.nearbyChips)
+    }
+
+    /// Places gone to lately that are not home or a favourite already — destinations only (no «Free ride» or GPX
+    /// track rows), newest first.
+    func recentPlaces() -> [Place] {
+        let saved = [navigation.home].compactMap { $0 } + navigation.favorites
+        var out: [Place] = []
+        for p in navigation.history where p.category != "mode" && p.category != "gpx" && !(p.lat == 0 && p.lon == 0) {
+            if saved.contains(where: { $0.isSameLocation(as: p) }) || out.contains(where: { $0.isSameLocation(as: p) }) { continue }
+            out.append(p)
+        }
+        return out
+    }
+
+    private func closePlacesState() {
+        placesOpen = false
+        if case .nearby = placesList { navigation.clearSearch() }
+        placesList = .saved
+    }
+
     // MARK: Actions
 
     /// The selector: show `view` on the dash.
     public func select(_ view: DeckView) {
         chosen = view
+        if placesOpen { closePlacesState() }
         let sheetOpen = ride.dashUIState.sheet != .none
         switch view {
         case .map:
@@ -319,13 +445,46 @@ public final class DeckModel {
         case .zoomIn: ride.performDashIntent(.zoomIn)
         case .compass: ride.performDashIntent(.toggleCompass)
         case .voice: ride.performDashIntent(.toggleVoice)
-        case .home: ride.performDashIntent(.goHome)
+        case .home:
+            closePlacesState()
+            ride.performDashIntent(.goHome)
         case .record: ride.performDashIntent(.toggleRecording)
-        case .recalc: ride.performDashIntent(.recalc)
-        case .endRoute: ride.performDashIntent(.endNavigation)
+        case .endRoute:
+            closePlacesState()
+            ride.performDashIntent(.endNavigation)
+        case .recalc:
+            closePlacesState()
+            ride.performDashIntent(.recalc)
         case let .favorite(i):
             guard navigation.favorites.indices.contains(i) else { return }
-            navigation.preview(navigation.favorites[i])
+            let place = navigation.favorites[i]
+            closePlacesState()
+            navigation.preview(place)
+        case .places:
+            placesOpen = true
+            placesList = .saved
+        case .closePlaces:
+            closePlacesState()
+        case .placesBack:
+            navigation.clearSearch()
+            placesList = .saved
+        case let .recent(i):
+            let fresh = recentPlaces()
+            guard fresh.indices.contains(i) else { return }
+            let place = fresh[i]
+            closePlacesState()
+            navigation.preview(place)
+        case let .nearby(i):
+            guard Self.nearbyChips.indices.contains(i) else { return }
+            let chip = Self.nearbyChips[i]
+            guard PlaceSearch.poiChips.indices.contains(chip) else { return }
+            placesList = .nearby(chip: chip, searching: true)
+            navigation.searchNearby(PlaceSearch.poiChips[chip])
+        case let .result(i):
+            guard navigation.results.indices.contains(i) else { return }
+            let place = navigation.results[i]
+            closePlacesState()
+            navigation.preview(place)
         case .musicPrevious: ride.performDashIntent(.musicPrevious)
         case .musicPlayPause: ride.performDashIntent(.musicPlayPause)
         case .musicNext: ride.performDashIntent(.musicNext)
@@ -356,6 +515,9 @@ public final class DeckModel {
     static func logName(_ action: DeckAction) -> String {
         switch action {
         case let .favorite(i): return "favorite \(i + 1)"
+        case let .recent(i): return "recent \(i + 1)"
+        case let .result(i): return "result \(i + 1)"
+        case let .nearby(i): return "nearby \(i + 1)"
         default: return String(describing: action)
         }
     }

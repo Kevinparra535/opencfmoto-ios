@@ -16,6 +16,16 @@ struct DeckLivePanel: View {
     let page: DeckPage
 
     var body: some View {
+        if model.deck.panelOnly, case .main(.route, _) = page {
+            // «Ruta» while navigating: the profile is the whole deck, edge to edge, with no strip or frame.
+            DeckRouteView()
+                .transition(.opacity)
+        } else {
+            framed
+        }
+    }
+
+    private var framed: some View {
         VStack(alignment: .leading, spacing: 10) {
             DeckGlanceStrip()
             content
@@ -71,6 +81,13 @@ enum DeckFormat {
 
     static func clock(_ t: TimeInterval) -> String {
         DashEcoFormat.clock(Date(timeIntervalSince1970: t), timeZone: .current)
+    }
+
+    /// «36 min», «2 h 18» (the same in English and Spanish).
+    static func duration(_ seconds: Int) -> String {
+        let minutes = max(0, Int((Double(seconds) / 60).rounded()))
+        if minutes < 60 { return "\(minutes) min" }
+        return String(format: "%d h %02d", minutes / 60, minutes % 60)
     }
 
     static func color(_ c: DashColor) -> Color {
@@ -161,13 +178,73 @@ private struct DeckMapPanel: View {
                     .accessibilityLabel(previewed != nil ? Text("Map of the proposed route")
                                                          : Text("Map around you, with what the dash shows framed in amber"))
                 if previewed == nil {
-                    DeckOnDashLabel()
+                    if snapshot.mode.isNavigating, let destination = snapshot.destination {
+                        DeckTripStrip(destination: destination.name, progress: snapshot.progress)
+                    } else {
+                        DeckOnDashLabel()
+                    }
                 }
             }
         } else {
             DeckEmptyState(symbol: "location.slash", title: Text("Waiting for GPS"),
                            detail: Text("The map shows up with the first position."))
         }
+    }
+}
+
+/// The trip in one line over the map — where, how far, when — and a tap opens «Lugares» to change it.
+private struct DeckTripStrip: View {
+    @Environment(AppModel.self) private var model
+    let destination: String
+    let progress: RouteProgress?
+
+    var body: some View {
+        let units = model.fuel.units
+        Button {
+            DeckHaptics.tap()
+            model.deck.perform(.places)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "flag.fill")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Theme.brand)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: destination)
+                        .font(.system(size: 21, weight: .bold))
+                        .foregroundStyle(Theme.text)
+                    Text(verbatim: line(units))
+                        .font(.system(size: 15, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .background(Color.black.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.outline, lineWidth: 1))
+            .padding(10)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Opens Places to change the destination"))
+    }
+
+    /// «34 km · 52 min · llegas 15:40».
+    private func line(_ units: MapUnits) -> String {
+        var parts: [String] = []
+        if let m = progress?.remainM { parts.append(DeckFormat.distance(m, units)) }
+        if let s = progress?.etaSec {
+            parts.append(DeckFormat.duration(s))
+            parts.append(String(localized: "arrive \(NavFormat.formatArrival(s))"))
+        }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -315,188 +392,12 @@ private struct DeckRoutePanel: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let eco = model.deck.eco
-        let units = model.fuel.units
-        if let insights = eco.insights, insights.profile.count >= 2 {
-            VStack(alignment: .leading, spacing: 10) {
-                DeckSkyTrio(insights: insights, units: units)
-                DeckProfileChart(insights: insights)
-                    .frame(maxHeight: .infinity)
-                    .accessibilityHidden(true)
-                DeckRainLine(insights: insights, units: units)
-                if insights.hasWeather {
-                    Text("Weather data by Open-Meteo.com")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
-        } else if model.navigation.snapshot.mode.isNavigating {
-            DeckEmptyState(symbol: "cloud.sun", title: Text("No altitude or weather for this route yet"),
-                           detail: Text("They come with the trip pack when there is signal."))
+        if model.navigation.snapshot.mode.isNavigating {
+            DeckRouteView()
         } else {
             DeckEmptyState(symbol: "point.topleft.down.to.point.bottomright.curvepath", title: Text("No route"),
                            detail: Text("Pick home or a favourite on the right."))
         }
-    }
-}
-
-/// Altitude · now · the cold ahead (or the highest point), big.
-private struct DeckSkyTrio: View {
-    let insights: RouteSkyInsights
-    let units: MapUnits
-
-    var body: some View {
-        let imperial = units == .imperial
-        let altitude = insights.altitudeM.map { DashEcoFormat.altitude($0, imperial: imperial, language: DeckFormat.language) }
-        HStack(alignment: .top, spacing: 14) {
-            DeckStat(title: Text("Altitude"), value: altitude?.value ?? "—", unit: altitude?.unit ?? "", tint: Theme.text)
-            DeckStat(title: Text("Now"),
-                     value: insights.tempNowC.map { DeckFormat.temperature($0, units) } ?? "—", unit: "",
-                     tint: insights.tempNowC == nil ? Theme.textSecondary : DeckFormat.temperatureColor(insights.tempNowC))
-            if let cold = insights.coldAhead, let temp = cold.tempC {
-                DeckStat(title: Text("Cold in \(DeckFormat.distance(cold.inM, units))"),
-                         value: DeckFormat.temperature(temp, units), unit: "", tint: DeckFormat.temperatureColor(temp))
-            } else if let high = insights.climbsTo, let top = high.elevationM {
-                let value = DashEcoFormat.altitude(top, imperial: imperial, language: DeckFormat.language)
-                DeckStat(title: Text("Top in \(DeckFormat.distance(high.inM, units))"), value: value.value, unit: value.unit,
-                         tint: Theme.text)
-            }
-        }
-    }
-}
-
-private struct DeckStat: View {
-    let title: Text
-    let value: String
-    let unit: String
-    let tint: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            title
-                .font(.caption.weight(.bold))
-                .textCase(.uppercase)
-                .foregroundStyle(Theme.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(verbatim: value)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(tint)
-                if !unit.isEmpty {
-                    Text(verbatim: unit)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// The profile of the whole route: rain as blue bands, the line coloured by temperature, the part done grey,
-/// and the rider breathing on it.
-private struct DeckProfileChart: View {
-    let insights: RouteSkyInsights
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 15, paused: reduceMotion)) { timeline in
-            let phase = reduceMotion ? 0.0
-                : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8
-            Canvas { ctx, size in draw(ctx, size, phase: phase) }
-        }
-    }
-
-    private func draw(_ ctx: GraphicsContext, _ size: CGSize, phase: Double) {
-        let points = insights.profile
-        guard let first = points.first, let last = points.last, last.alongM > first.alongM, size.width > 1 else { return }
-        let lo = points.map(\.elevationM).min() ?? 0, hi = points.map(\.elevationM).max() ?? 0
-        let span = max(hi - lo, 60)
-        let length = last.alongM - first.alongM
-        func x(_ m: Double) -> CGFloat { CGFloat((m - first.alongM) / length) * size.width }
-        func y(_ e: Double) -> CGFloat { size.height - 6 - CGFloat((e - lo) / span) * (size.height - 22) }
-        // Rain bands.
-        for (i, p) in points.enumerated() where p.wet {
-            let left = i > 0 ? x((points[i - 1].alongM + p.alongM) / 2) : x(p.alongM)
-            let right = i < points.count - 1 ? x((points[i + 1].alongM + p.alongM) / 2) : x(p.alongM)
-            ctx.fill(Path(CGRect(x: left, y: 0, width: max(1, right - left), height: size.height)),
-                     with: .color(DeckFormat.rainBand.opacity(0.2)))
-        }
-        // The area under the line.
-        var area = Path()
-        area.move(to: CGPoint(x: x(first.alongM), y: size.height))
-        for p in points { area.addLine(to: CGPoint(x: x(p.alongM), y: y(p.elevationM))) }
-        area.addLine(to: CGPoint(x: x(last.alongM), y: size.height))
-        area.closeSubpath()
-        ctx.fill(area, with: .linearGradient(Gradient(colors: [.white.opacity(0.10), .white.opacity(0.0)]),
-                                             startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: size.height)))
-        // The line: done grey, ahead by temperature.
-        let done = insights.doneM
-        for i in 1 ..< points.count {
-            let a = points[i - 1], b = points[i]
-            var seg = Path()
-            seg.move(to: CGPoint(x: x(a.alongM), y: y(a.elevationM)))
-            seg.addLine(to: CGPoint(x: x(b.alongM), y: y(b.elevationM)))
-            let color = b.alongM <= done ? Color(hex: 0x6B7280) : DeckFormat.temperatureColor(b.tempC ?? a.tempC)
-            ctx.stroke(seg, with: .color(color), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-        }
-        // The rider.
-        let rx = x(min(max(done, first.alongM), last.alongM))
-        let ry = y(elevation(at: done, points))
-        ctx.stroke(Path { $0.move(to: CGPoint(x: rx, y: 0)); $0.addLine(to: CGPoint(x: rx, y: size.height)) },
-                   with: .color(.white.opacity(0.35)), lineWidth: 1)
-        if phase > 0 {
-            let r = 7 + 10 * phase
-            ctx.stroke(Path(ellipseIn: CGRect(x: rx - r, y: ry - r, width: 2 * r, height: 2 * r)),
-                       with: .color(Theme.brand.opacity(1 - phase)), lineWidth: 2)
-        }
-        ctx.fill(Path(ellipseIn: CGRect(x: rx - 7, y: ry - 7, width: 14, height: 14)), with: .color(Theme.brand))
-        ctx.fill(Path(ellipseIn: CGRect(x: rx - 3.5, y: ry - 3.5, width: 7, height: 7)), with: .color(.white))
-    }
-
-    private func elevation(at m: Double, _ points: [RouteSkyProfilePoint]) -> Double {
-        guard let first = points.first else { return 0 }
-        if m <= first.alongM { return first.elevationM }
-        for i in 1 ..< points.count where points[i].alongM >= m {
-            let a = points[i - 1], b = points[i]
-            let t = b.alongM > a.alongM ? (m - a.alongM) / (b.alongM - a.alongM) : 0
-            return a.elevationM + (b.elevationM - a.elevationM) * t
-        }
-        return points.last?.elevationM ?? 0
-    }
-}
-
-private struct DeckRainLine: View {
-    let insights: RouteSkyInsights
-    let units: MapUnits
-
-    var body: some View {
-        Group {
-            if let rain = insights.rain {
-                Label {
-                    if rain.inM <= 0 {
-                        Text("Raining here · until \(DeckFormat.clock(rain.endTime))")
-                    } else {
-                        Text("Rain in \(DeckFormat.distance(rain.inM, units)) · \(DeckFormat.clock(rain.startTime)) · \(max(1, Int((rain.durationSec / 60).rounded()))) min")
-                    }
-                } icon: {
-                    Image(systemName: rain.intensity == .heavy ? "cloud.heavyrain.fill" : "cloud.rain.fill")
-                }
-                .foregroundStyle(DeckFormat.rainText)
-            } else if insights.hasWeather {
-                Label("No rain on the route", systemImage: "sun.max.fill")
-                    .foregroundStyle(Theme.textSecondary)
-            }
-        }
-        .font(.headline.weight(.bold))
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
     }
 }
 
@@ -852,7 +753,7 @@ private struct DeckCheckRow: View {
 
 // MARK: - Shared
 
-private struct DeckEmptyState: View {
+struct DeckEmptyState: View {
     let symbol: String
     let title: Text
     let detail: Text

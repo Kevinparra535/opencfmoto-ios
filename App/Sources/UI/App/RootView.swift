@@ -213,7 +213,33 @@ struct RootView: View {
             Log.i("UI", "-uiScreen deckmusic")
             MainDeck.enter(model.ride)
             model.deck.select(.music)
+        case .deckRide, .deckPlaces:
+            await openDeckRide(places: screen == .deckPlaces)
         }
+    }
+
+    /// `-uiScreen deckride` / `deckplaces`: the deck riding to the demo favourite «Monserrate» on «Ruta» (the
+    /// made-up sky of DemoSky), optionally with «Lugares» open over it.
+    private func openDeckRide(places: Bool) async {
+        let navigation = model.navigation
+        guard let place = navigation.favorites.first(where: { $0.name == "Monserrate" }) ?? navigation.favorites.first else {
+            Log.w("UI", "-uiScreen deckride: no favourite")
+            return
+        }
+        MainDeck.enter(model.ride)
+        model.ride.startLocationPreview()
+        // The route needs a position: wait for the demo GPS (≤ 5 s), then for the routes (≤ 10 s).
+        for _ in 0 ..< 50 where model.ride.lastFix == nil {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        navigation.preview(place)
+        for _ in 0 ..< 100 where navigation.snapshot.preview?.selectedRoute == nil {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        navigation.go()
+        model.deck.select(.route)
+        if places { model.deck.perform(.places) }
+        Log.i("UI", places ? "-uiScreen deckplaces" : "-uiScreen deckride")
     }
 
     /// `-uiScreen deckpreview`: the deck answering a route preview to the demo favourite «Monserrate».

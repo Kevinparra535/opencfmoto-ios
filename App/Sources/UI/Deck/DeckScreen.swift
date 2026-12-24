@@ -37,24 +37,32 @@ struct DeckScreen: View {
 
     var body: some View {
         let page = model.deck.page
-        let showsButtons = !page.tiles.isEmpty
+        let isPlaces: Bool = { if case .places = page { return true } else { return false } }()
+        // «Ruta» while navigating: the profile takes the whole width and carries its own two buttons.
+        let showsButtons = !page.tiles.isEmpty && !model.deck.panelOnly && !isPlaces
         GeometryReader { proxy in
             // Gloves: the buttons get the larger share; the living panel takes what is left.
             let buttons = min(max(proxy.size.width * 0.44, 300), 460)
             HStack(spacing: 12) {
                 DeckRail(page: page)
                     .frame(width: 92)
-                DeckLivePanel(page: page)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if showsButtons {
-                    DeckControls(page: page)
-                        .frame(width: buttons)
-                        .transition(.opacity.combined(with: .move(edge: .trailing)))
+                if case let .places(places, _) = page {
+                    DeckPlacesView(places: places, listWidth: buttons)
+                        .transition(.opacity.combined(with: .offset(x: 24)))
+                } else {
+                    DeckLivePanel(page: page)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if showsButtons {
+                        DeckControls(page: page)
+                            .frame(width: buttons)
+                            .transition(.opacity.combined(with: .move(edge: .trailing)))
+                    }
                 }
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 6)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: showsButtons)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: isPlaces)
         }
         .overlay(alignment: .top) { DeckThread(pulse: model.deck.eco.pulse) }
         .background(Color.black.ignoresSafeArea())
@@ -125,9 +133,11 @@ private struct DeckRail: View {
         }
     }
 
-    /// The view on the dash; nil while the dash asks something or the trip is paused (the tabs wait).
+    /// The view on the dash; nil while the dash asks something or the trip is paused (the tabs wait). Over
+    /// «Lugares» the view under it stays lit, and a tab leaves «Lugares».
     private var activeView: DeckView? {
         if case let .main(view, _) = page { return view }
+        if case .places = page { return model.deck.view }
         return nil
     }
 }
@@ -272,7 +282,7 @@ private struct DeckControls: View {
     private var hasBanner: Bool {
         switch page {
         case .preview, .confirm, .arrival: return true
-        case .main, .paused: return false
+        case .main, .paused, .places: return false
         }
     }
 
@@ -288,7 +298,7 @@ private struct DeckHeader: View {
 
     var body: some View {
         switch page {
-        case .main, .paused:
+        case .main, .paused, .places:
             EmptyView()
         case let .preview(place, meta, _):
             DeckBanner(symbol: "mappin.circle.fill", tint: Theme.brand) {
@@ -359,8 +369,17 @@ private struct DeckGrid: View {
             let halves = DeckGridLayout.halfColumns, rows = DeckGridLayout.rows
             let unitW = (proxy.size.width - Self.spacing * CGFloat(halves - 1)) / CGFloat(halves)
             let cellH = (proxy.size.height - Self.spacing * CGFloat(rows - 1)) / CGFloat(rows)
+            let slots = DeckGridLayout.place(tiles)
             ZStack(alignment: .topLeading) {
-                ForEach(DeckGridLayout.place(tiles), id: \.tile.id) { slot in
+                // Grouped buttons (Zoom − | +) share one frame, a title and a divider.
+                ForEach(Self.groups(slots), id: \.id) { group in
+                    let x0 = CGFloat(group.firstHalf) * (unitW + Self.spacing)
+                    let x1 = CGFloat(group.lastHalf + 1) * (unitW + Self.spacing) - Self.spacing
+                    DeckGroupFrame(group: group.kind, dividers: group.dividers.map { CGFloat($0) * (unitW + Self.spacing) - x0 - Self.spacing / 2 })
+                        .frame(width: x1 - x0, height: cellH)
+                        .offset(x: x0, y: CGFloat(group.row) * (cellH + Self.spacing))
+                }
+                ForEach(slots, id: \.tile.id) { slot in
                     let w = unitW * CGFloat(slot.tile.halfColumns) + Self.spacing * CGFloat(slot.tile.halfColumns - 1)
                     let h = cellH * CGFloat(slot.tile.rows) + Self.spacing * CGFloat(slot.tile.rows - 1)
                     DeckTileButton(tile: slot.tile, confirmKind: confirmKind, width: w, onTap: onTap)
@@ -370,6 +389,68 @@ private struct DeckGrid: View {
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+        }
+    }
+}
+
+extension DeckGrid {
+    struct GroupRun {
+        var id: String { "\(kind.rawValue)-\(row)-\(firstHalf)" }
+        let kind: DeckTileGroup
+        let row: Int
+        let firstHalf: Int
+        let lastHalf: Int
+        /// Half columns where one button ends and the next starts.
+        let dividers: [Int]
+    }
+
+    /// Runs of one-row buttons of the same group, side by side on a row.
+    static func groups(_ slots: [DeckGridLayout.Slot]) -> [GroupRun] {
+        var out: [GroupRun] = []
+        for slot in slots.sorted(by: { ($0.row, $0.halfColumn) < ($1.row, $1.halfColumn) }) {
+            guard let kind = slot.tile.group, slot.tile.rows == 1 else { continue }
+            let last = slot.halfColumn + slot.tile.halfColumns - 1
+            if let prev = out.last, prev.kind == kind, prev.row == slot.row, prev.lastHalf + 1 == slot.halfColumn {
+                out[out.count - 1] = GroupRun(kind: kind, row: slot.row, firstHalf: prev.firstHalf, lastHalf: last,
+                                           dividers: prev.dividers + [slot.halfColumn])
+            } else {
+                out.append(GroupRun(kind: kind, row: slot.row, firstHalf: slot.halfColumn, lastHalf: last, dividers: []))
+            }
+        }
+        return out.filter { !$0.dividers.isEmpty }
+    }
+}
+
+/// One frame behind grouped buttons: a small title on top, a hairline between them.
+private struct DeckGroupFrame: View {
+    let group: DeckTileGroup
+    let dividers: [CGFloat]
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Theme.surface)
+            Text(title)
+                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                .tracking(1.8)
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 10)
+            ForEach(dividers, id: \.self) { x in
+                Rectangle()
+                    .fill(Theme.outline)
+                    .frame(width: 1)
+                    .padding(.vertical, 30)
+                    .offset(x: x)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var title: LocalizedStringKey {
+        switch group {
+        case .zoom: return "Zoom"
         }
     }
 }
@@ -390,6 +471,7 @@ private struct DeckTileButton: View {
         let big = tile.halfColumns > 2 || tile.rows > 1
         // A full-width button (Play / Pause) gets the largest symbol.
         let hero = tile.halfColumns >= DeckGridLayout.halfColumns
+        let grouped = tile.group != nil
         Button {
             taps += 1
             onTap(tile.action)
@@ -397,7 +479,7 @@ private struct DeckTileButton: View {
             // Wide and one row tall (Play / Pause): symbol and word side by side, both larger.
             let stack = hero ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: big ? 12 : 8))
             stack {
-                Image(systemName: DeckLabels.symbol(tile))
+                Image(systemName: grouped ? Self.groupedSymbol(tile) : DeckLabels.symbol(tile))
                     .font(.system(size: hero ? 58 : big ? 46 : 34, weight: .bold))
                     .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: reduceMotion ? 0 : taps)
@@ -409,11 +491,28 @@ private struct DeckTileButton: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
+                if let detail = DeckLabels.detail(tile) {
+                    Text(verbatim: detail)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                }
             }
+            .padding(.top, grouped ? 18 : 0)
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(foreground)
-            .background(background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(grouped ? Color.clear : background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay {
+                // «Lugares» is the way to change the trip: a quiet amber edge sets it apart.
+                if tile.action == .places {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .strokeBorder(Theme.brand.opacity(0.35), lineWidth: 2)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay {
                 if tile.isOn == true, tile.style == .normal {
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -426,7 +525,19 @@ private struct DeckTileButton: View {
         .opacity(tile.isEnabled ? 1 : 0.35)
     }
 
+    /// Inside a group the frame names the control: the button shows only its sign.
+    static func groupedSymbol(_ tile: DeckTile) -> String {
+        switch tile.action {
+        case .zoomOut: return "minus"
+        case .zoomIn: return "plus"
+        default: return DeckLabels.symbol(tile)
+        }
+    }
+
     private var title: String {
+        if tile.group == .zoom {
+            return tile.action == .zoomOut ? String(localized: "Out") : String(localized: "In")
+        }
         if tile.action == .confirmYes, let confirmKind { return DeckLabels.yes(confirmKind) }
         return DeckLabels.titleString(tile)
     }

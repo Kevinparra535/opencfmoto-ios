@@ -328,6 +328,11 @@ public final class NavigationModel {
         cancelSearch()
         let generation = searchGeneration
         let session = core.navigation
+        // An immediate search (a tap) is searching from the tap: a list waiting on it never reads «nothing found».
+        if debounce <= 0 {
+            isSearching = true
+            lastError = nil
+        }
         searchTask = Task { [weak self] in
             if debounce > 0 {
                 try? await Task.sleep(nanoseconds: UInt64(debounce * 1_000_000_000))

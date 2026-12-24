@@ -60,11 +60,42 @@ public struct DashEco: Sendable, Equatable {
         /// 0…1 along the route.
         public var points: [ProfilePoint]
         public var doneFraction: Double
+        /// The wet stretch ahead (fractions of the route) and when it starts.
+        public var rain: ClosedRange<Double>?
+        public var rainStart: Date?
+        /// The coldest and the warmest points ahead, and the refuel pick (RouteProfileChart's pills and ring).
+        public var cold: Mark?
+        public var warm: Mark?
+        public var fuel: Mark?
+        /// Now and the arrival: the chart's time axis.
+        public var now: Date?
+        public var arrival: Date?
+        /// The weather here (WMO code) and whether it rains here now.
+        public var codeNow: Int?
+        public var rainingNow: Bool
+        /// The highest point ahead when the road climbs noticeably («sube a 3.120 m»).
+        public var climbsToM: Double?
 
         public init(altitudeM: Double?, tempNowC: Double?, coldC: Double?, coldInMin: Int?, points: [ProfilePoint],
-                    doneFraction: Double) {
+                    doneFraction: Double, rain: ClosedRange<Double>? = nil, rainStart: Date? = nil, cold: Mark? = nil,
+                    warm: Mark? = nil, fuel: Mark? = nil, now: Date? = nil, arrival: Date? = nil, codeNow: Int? = nil,
+                    rainingNow: Bool = false, climbsToM: Double? = nil) {
             self.altitudeM = altitudeM; self.tempNowC = tempNowC; self.coldC = coldC; self.coldInMin = coldInMin
             self.points = points; self.doneFraction = doneFraction
+            self.rain = rain; self.rainStart = rainStart; self.cold = cold; self.warm = warm; self.fuel = fuel
+            self.now = now; self.arrival = arrival; self.codeNow = codeNow; self.rainingNow = rainingNow
+            self.climbsToM = climbsToM
+        }
+    }
+
+    /// A point of interest on the profile.
+    public struct Mark: Sendable, Equatable {
+        public var fraction: Double
+        public var tempC: Double?
+        public var elevationM: Double?
+        public var time: Date?
+        public init(fraction: Double, tempC: Double? = nil, elevationM: Double? = nil, time: Date? = nil) {
+            self.fraction = fraction; self.tempC = tempC; self.elevationM = elevationM; self.time = time
         }
     }
 

@@ -54,11 +54,46 @@ the living panel, labels, orientation).
 
 | View | On the dash | Living panel | Its buttons |
 |------|-------------|--------------|-------------|
-| Mapa | closes any sheet and recenters | a north-up map about 2.6× the dash's span: route (done grey, ahead blue, rain as drops), rider, destination, and **the dash's frame in amber** in the middle, turned with a heading-up dash (the map around it follows the dash's zoom; a route preview shows the proposed route) | Alejar, Acercar, Rumbo/Norte arriba, Voz, Ir a casa, Grabar viaje |
-| Ruta, navigating | `DashIntent.routeOverview`: the whole route, north up, **held**; with «Perfil» on, the altitude/temperature profile instead | **Ruta viva**: altitude · temperature now · the cold ahead (or the highest point), the whole route's profile (rain as blue bands, line coloured by temperature, the part done grey, the rider breathing on it), the rain ahead in one line, the Open-Meteo credit | Recalcular, Voz, Terminar ruta, Ir a casa, **Perfil** (on/off; enabled with a stored profile), one favourite |
+| Mapa | closes any sheet and recenters | a north-up map about 2.6× the dash's span: route (done grey, ahead blue, rain as drops), rider, destination, and **the dash's frame in amber** in the middle, turned with a heading-up dash (the map around it follows the dash's zoom; a route preview shows the proposed route). Navigating, a strip at the bottom — destination · distance · time · «llegas 15:40» — opens «Lugares» | **ZOOM** (− and + in one frame, a title and a divider), Rumbo/Norte arriba, Voz, Grabar viaje, **Lugares** («cambiar destino», a quiet amber edge) |
+| Ruta, navigating | `DashIntent.routeOverview`: the whole route, north up, **held**; with «Perfil» on, the altitude/temperature profile instead | **Ruta viva**, the whole width (no button grid, no glance strip): ALTITUD (and «sube a 3.120 m») · AHORA (the sky symbol, the temperature, «Nublado · seco») · LLEGADA (the clock time, «128 km · 2 h 18»), with «Lugares» and «En la moto · Perfil/Mapa» beside them; the profile (below); three cards — LLUVIA, LO MÁS FRÍO, LO MÁS CÁLIDO (without a forecast: LO MÁS ALTO); the Open-Meteo credit | in the panel: **Lugares**, **En la moto** (the profile on the dash; enabled with a stored profile) |
 | Ruta, no route | nothing on the dash | «Sin ruta» | Ir a casa + five favourites (a preview each) |
 | Música | opens the dash's Music sheet | the cover (the same image the dash shows), title, artist, progress; **stopped** (under 2 km/h for 3 s), the song's own lyrics, the line being sung large and amber | Reproducir/Pausa across the top (the biggest target), Anterior and Siguiente under it, half a row each |
 | Gasolina | nothing (the dash keeps the map) | the range, and where to refuel on the route (the station, how far, «última antes de la reserva») or the margin to arrive | none |
+
+### Ruta viva: the profile (design «Deck · Ruta viva», 932 × 430)
+
+`RouteProfileChart` (Core) lays it out for both screens — the dash draws the same chart with its own
+renderer — and the deck paints it in layers:
+
+- dashed altitude levels (round steps, one or two) with their labels; the wet stretch ahead as a blue band;
+- the area under the line in the temperature colours (fading to black at the bottom), and **the line
+  itself coloured by the temperature expected when the rider gets there**, drawn in on entry
+  (1.8 s, cubic-bezier .3 0 .2 1);
+- what is behind the rider dimmed; drops falling in the wet band (eight per 49 pt, 1.1 s each); a chip
+  «14:40» at the start of the rain;
+- the coldest and the warmest points ahead as pills («7°» blue, «26°» orange — the warm one only when at
+  least 2° warmer) on a ring; the refuel pick as a pump ring; a flag at the end;
+- the rider: a line down, the «Tú» pill, a dot breathing every 2 s (×3.4, fading);
+- the clock times under it: now (white), the coldest / warmest / refuel times, the arrival.
+
+The three cards rise one after the other (0.6 s, delays 0.2 / 0.3 / 0.4 s). **Reduce Motion**: no
+draw-in, still drops, no pulse, no rise.
+
+## Lugares (change where the ride goes)
+
+«Lugares» (on «Mapa», on «Ruta» and from the map's trip strip) takes the panel and the buttons:
+
+- **Left, the trip now**: CAMINO A · the destination; FALTAN / TIEMPO / LLEGAS; the road's shape (the
+  altitude line in amber, the rider on it, «Punto más alto 2.940 m a 21 km · 9 °C»); **Recalcular** and
+  **Terminar ruta** (caution: it asks on the dash). Without a route: «¿A dónde?».
+- **Right, the places**: «Cerrar»; Casa and up to six favourites; **Cerca de ti** — Gasolina, Comida, Café:
+  one tap searches around the rider (`NavigationModel.searchNearby`) and lists up to six results, with
+  «Atrás» to the saved list; **Recientes** — the last three places gone to that are not home or a
+  favourite (never «Recorrido libre» or a GPX track).
+- Each place shows how far it is in a straight line from the rider and **opens the dash's route preview**
+  (Go / Otra ruta / Cancelar), as the bike's own menu does: nothing changes until Go.
+- A rail tab, a place, Recalcular, Terminar ruta or Cerrar closes it (a pending nearby search is cleared).
+- Logs name a row by its slot only: «favorite 2», «recent 1», «result 3», «nearby 1».
 
 The rail follows the dash: the Music sheet closing by itself, or a recenter from the handlebar,
 puts «Mapa» back (`DeckModel.view` reconciles the rider's pick with `DashUIState`); «Ruta» stays while

@@ -237,6 +237,14 @@ public struct RouteSkyInsights: Sendable, Equatable {
     /// The profile for drawing: elevation samples with the temperature expected when the rider passes there.
     public var profile: [RouteSkyProfilePoint]
     public var hasWeather: Bool
+    /// When this was read (Unix seconds) and the pace it assumes ahead (m/s): `time(atAlongM:)`.
+    public var now: TimeInterval = 0
+    public var speedMps: Double = 0
+
+    /// When the rider gets to `m` (router metres) at the pace ahead; `now` for a point already behind.
+    public func time(atAlongM m: Double) -> TimeInterval {
+        now + max(0, m - doneM) / max(speedMps, 0.5)
+    }
 
     /// Worth a card on the dash: noticeably colder ahead (≥ 4 °C below now, or ≤ 8 °C).
     public var coldAhead: RouteSkySpot? {
@@ -333,7 +341,8 @@ public enum RouteSkyReader {
         return RouteSkyInsights(
             routeLengthM: length, doneM: doneM, altitudeM: gps ?? elevation(sky.elevation, at: doneM),
             tempNowC: here?.hour.tempC, codeNow: here?.hour.code, rainingNow: here.map { isWet($0.hour) } ?? false,
-            rain: rain, coldest: coldest, warmest: warmest, highest: highest, profile: profile, hasWeather: !read.isEmpty)
+            rain: rain, coldest: coldest, warmest: warmest, highest: highest, profile: profile, hasWeather: !read.isEmpty,
+            now: now, speedMps: speed)
     }
 
     /// Linear between profile points (nil: no profile).
@@ -355,5 +364,23 @@ public enum RouteSkyReader {
         let a = read[k - 1], b = read[k]
         let t = b.m > a.m ? (m - a.m) / (b.m - a.m) : 0
         return a.hour.tempC + (b.hour.tempC - a.hour.tempC) * t
+    }
+}
+
+/// The sky in one word, from a WMO weather code (Open-Meteo's `weather_code`).
+public enum WeatherKind: String, Sendable, CaseIterable {
+    case clear, partlyCloudy, cloudy, fog, drizzle, rain, snow, storm
+
+    public init(wmo code: Int) {
+        switch code {
+        case 0: self = .clear
+        case 1, 2: self = .partlyCloudy
+        case 45, 48: self = .fog
+        case 51 ... 57: self = .drizzle
+        case 61 ... 67, 80 ... 82: self = .rain
+        case 71 ... 77, 85, 86: self = .snow
+        case 95 ... 99: self = .storm
+        default: self = .cloudy
+        }
     }
 }

@@ -230,18 +230,38 @@ public final class EcoModel {
                                     coldAfterC: cold, routePoints: Self.vertices(r, from: rain.startM, to: rain.endM),
                                     cardSince: card.since)
         }
-        if showsProfileOnDash, let i = insights, i.profile.count >= 2, i.routeLengthM > 0 {
-            let points = i.profile.map {
-                DashEco.ProfilePoint(fraction: $0.alongM / i.routeLengthM, elevationM: $0.elevationM, tempC: $0.tempC, wet: $0.wet)
-            }
-            let cold = i.coldAhead
-            eco.profile = DashEco.Profile(altitudeM: i.altitudeM, tempNowC: i.tempNowC, coldC: cold?.tempC,
-                                          coldInMin: cold.map { max(0, Int((($0.time - core.services.now().timeIntervalSince1970) / 60).rounded())) },
-                                          points: points, doneFraction: i.doneM / i.routeLengthM)
-        }
+        if showsProfileOnDash, let profile = chartProfile { eco.profile = profile }
         let empty = !eco.deckLinked && eco.pulseAt == nil && eco.songCardAt == nil && eco.rain == nil && eco.profile == nil
         lastEco = empty ? nil : eco
         return lastEco
+    }
+
+    /// Everything the route profile chart shows (RouteProfileChart): the deck's «Ruta» view and the dash's profile
+    /// draw the same chart from it. nil: no route, or under two altitudes along it.
+    public var chartProfile: DashEco.Profile? {
+        guard let i = insights, i.profile.count >= 2, i.routeLengthM > 0 else { return nil }
+        let length = i.routeLengthM
+        func f(_ m: Double) -> Double { max(0, min(1, m / length)) }
+        func date(_ t: TimeInterval) -> Date { Date(timeIntervalSince1970: t) }
+        let now = core.services.now()
+        let points = i.profile.map {
+            DashEco.ProfilePoint(fraction: f($0.alongM), elevationM: $0.elevationM, tempC: $0.tempC, wet: $0.wet)
+        }
+        func mark(_ s: RouteSkySpot) -> DashEco.Mark {
+            DashEco.Mark(fraction: f(s.alongM), tempC: s.tempC, elevationM: s.elevationM, time: date(s.time))
+        }
+        let cold = i.coldAhead
+        let arrival = navigation.snapshot.progress?.etaSec.map { now.addingTimeInterval(Double($0)) }
+            ?? date(i.time(atAlongM: length))
+        let fuelM = refuel.plan.need?.pick?.station.alongM
+        return DashEco.Profile(
+            altitudeM: i.altitudeM, tempNowC: i.tempNowC, coldC: cold?.tempC,
+            coldInMin: cold.map { max(0, Int((($0.time - now.timeIntervalSince1970) / 60).rounded())) },
+            points: points, doneFraction: f(i.doneM),
+            rain: i.rain.map { f($0.startM) ... max(f($0.startM), f($0.endM)) }, rainStart: i.rain.map { date($0.startTime) },
+            cold: i.coldest.map(mark), warm: i.warmest.map(mark),
+            fuel: fuelM.map { DashEco.Mark(fraction: f($0), time: date(i.time(atAlongM: $0))) },
+            now: now, arrival: arrival, codeNow: i.codeNow, rainingNow: i.rainingNow, climbsToM: i.climbsTo?.elevationM)
     }
 
     /// Route vertices between two router metres (one vertex of margin each side).
