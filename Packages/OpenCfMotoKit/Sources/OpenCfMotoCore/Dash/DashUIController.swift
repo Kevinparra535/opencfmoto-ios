@@ -207,7 +207,8 @@ public final class DashUIController: @unchecked Sendable {
         musicFocusReturn = nil // the rider acted on what the dash showed: no jump afterwards
         if sheet == .music { musicActivityAt = max(musicActivityAt, now) } // any dash input keeps it open
         if sheet == .confirm { confirmActivityAt = max(confirmActivityAt, now) }
-        // The deck is up and the map shows no buttons: a press that would act on one only shows them.
+        // The map shows no buttons (they are off, or the deck is up): a press that would act on one acts on
+        // nothing; with the deck up it only shows them (they stay hidden when they are off).
         let revealOnly = sheet == .none && !model.inPreview && !model.showsArrival && mapButtonsHidden(now: now)
         switch input {
         case let .touch(t):
@@ -392,7 +393,9 @@ public final class DashUIController: @unchecked Sendable {
     /// preview, arrival card or hold picture. Its pulse, drops and thread keep it animating.
     private func profileVisible(now: TimeInterval) -> Bool {
         guard let eco = model.eco, eco.profile != nil, eco.deckLinked else { return false }
-        return sheet == .none && !model.inPreview && !model.showsArrival && model.holdMessage == nil && mapButtonsHidden(now: now)
+        // With the map's buttons off a press still brings the map back over the profile for a while (no buttons).
+        let quiet = model.mapButtons ? mapButtonsHidden(now: now) : dashInputQuiet(now: now)
+        return sheet == .none && !model.inPreview && !model.showsArrival && model.holdMessage == nil && quiet
     }
 
     // MARK: - Geometry helpers
@@ -1114,9 +1117,17 @@ public final class DashUIController: @unchecked Sendable {
         }
     }
 
-    /// The deck is up and the rider has not used the dash's own controls for `deckHidesMapButtonsAfter`.
+    /// The map's buttons are off (`DashModel.mapButtons`), or the deck is up and the rider has not used the
+    /// dash's own controls for `deckHidesMapButtonsAfter`.
     private func mapButtonsHidden(now: TimeInterval) -> Bool {
-        guard model.eco?.deckLinked == true, let after = options.deckHidesMapButtonsAfter else { return false }
+        if !model.mapButtons { return true }
+        guard model.eco?.deckLinked == true else { return false }
+        return dashInputQuiet(now: now)
+    }
+
+    /// No handlebar press or touch for `deckHidesMapButtonsAfter` (false when that is nil).
+    private func dashInputQuiet(now: TimeInterval) -> Bool {
+        guard let after = options.deckHidesMapButtonsAfter else { return false }
         return now - (mapButtonsShownAt ?? -.infinity) >= after
     }
 

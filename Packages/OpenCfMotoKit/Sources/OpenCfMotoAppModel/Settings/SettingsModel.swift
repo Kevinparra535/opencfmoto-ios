@@ -65,6 +65,9 @@ public final class SettingsModel {
 
     /// Settings ▸ Dash design (global, iOS-only; `ios.dash_look`): Horizonte unless the rider picks the classic layout.
     public private(set) var dashLook: DashLook = .horizon
+    /// Settings ▸ map buttons on the dash (global, iOS-only; `ios.dash_map_buttons`): off, the deck does the
+    /// touching.
+    public private(set) var dashMapButtons = false
 
     /// KeyValueStore key of `identifyAsAndroidPhone`.
     static let identifyAsAndroidKey = "ios.identify_as_android_phone"
@@ -83,6 +86,7 @@ public final class SettingsModel {
         lockedStreamPolicy = core.services.keyValueStore.string(forKey: LockDiagnostics.lockedStreamPolicyKey)
             .flatMap(LockedStreamPolicy.init(rawValue:)) ?? .automatic
         dashLook = DashLook.stored(core.services.keyValueStore.string(forKey: DashLook.settingsKey))
+        dashMapButtons = DashMapButtons.stored(core.services.keyValueStore.bool(forKey: DashMapButtons.settingsKey))
         hasOwnTileAPIKey = !(core.services.secretStore.secret(forKey: AppCore.tileAPIKeySecret) ?? "").isEmpty
         garage.observeSelection { [weak self] bike in
             self?.rescope(to: bike?.id)
@@ -332,6 +336,13 @@ public final class SettingsModel {
         core.services.keyValueStore.set(look.rawValue, forKey: DashLook.settingsKey)
         dashLook = look
         logChange("dash design \(look.rawValue)")
+    }
+
+    /// Stored at once; RideModel.reloadDashLook() redraws the dash with it.
+    public func setDashMapButtons(_ on: Bool) {
+        core.services.keyValueStore.set(on, forKey: DashMapButtons.settingsKey)
+        dashMapButtons = on
+        logChange("dash map buttons \(on ? "on" : "off")")
     }
 
     // MARK: Locked iPhone

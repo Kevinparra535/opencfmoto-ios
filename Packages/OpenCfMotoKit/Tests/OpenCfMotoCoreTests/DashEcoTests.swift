@@ -316,6 +316,17 @@ final class DashEcoTests: XCTestCase {
         XCTAssertEqual(valueAlpha(back) ?? 1, 0, accuracy: 0.01, "it rises in from transparent")
         XCTAssertLessThan(valueAlpha(ui.displayList(now: 109.3)) ?? 1, 0.99)
         XCTAssertEqual(valueAlpha(ui.displayList(now: 109.7)) ?? 0, 1, accuracy: 0.001)
+        // The map's buttons off: a press still brings the map back for 8 s, without buttons.
+        var bare = m
+        bare.mapButtons = false
+        let ui2 = DashUIController()
+        ui2.update(bare)
+        XCTAssertTrue(texts(ui2.displayList(now: 100)).contains("ALTITUD"))
+        XCTAssertEqual(ui2.handle(.key(.enter), now: 101), [], "the press acts on nothing")
+        let bareMap = ui2.displayList(now: 102)
+        XCTAssertFalse(texts(bareMap).contains("ALTITUD"))
+        XCTAssertFalse(bareMap.hitRegions.contains { $0.id == "fab.recenter" })
+        XCTAssertTrue(texts(ui2.displayList(now: 109.1)).contains("ALTITUD"))
         // A preview or the arrival card shows instead.
         var preview = m
         preview.nav.preview = DashFixtures.preview().nav.preview

@@ -140,6 +140,11 @@ public struct DashModel: Sendable, Equatable {
     public var eco: DashEco? = nil
     /// The dash's design (iOS): Horizonte or the classic layout. Horizonte applies to landscape canvases.
     public var look: DashLook = .classic
+    /// iOS: the map's own buttons on the dash (the search pill with Circuit / Lap, the zoom / compass / menu /
+    /// recenter column, the now-playing tile). false = never drawn and never brought back by a press: the
+    /// deck and the phone do the touching, the dash only shows (`DashMapButtons.settingsKey`, off in the
+    /// app). true = as before: drawn, hidden while the deck is up (DashUIController.Options.deckHidesMapButtonsAfter).
+    public var mapButtons: Bool = true
 
     public init(canvas: DashSize = DashSize(width: 800, height: 384), margins: ScreenMargins = .zero,
                 densityDpiOverride: Int? = nil, nav: NavSnapshot = NavSnapshot(), fix: LocationFix? = nil,

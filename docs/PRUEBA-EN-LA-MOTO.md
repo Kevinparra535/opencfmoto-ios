@@ -233,6 +233,10 @@ Con la moto parada y navegando hacia un destino, con el mando multimedia del tel
    la izquierda, la llegada («14:31 llegada · 103 km · 2 h 03»). No dibujamos velocidad (la da la moto) y el
    límite va arriba a la derecha. Comprueba que el aviso de **SIDE STAND** de la moto no tape nada nuestro y
    dinos si prefieres el diseño **Clásico**.
+10. **Sin botones en el mapa** (Ajustes ▸ «Botones del mapa en el tablero», viene desactivado): en el
+    tablero no hay barra de búsqueda, ni botones de zoom o menú, ni el recuadro de la canción; eso se
+    toca en el deck. ★, las flechas y la rueda no hacen nada sobre el mapa; HOME sigue abriendo el
+    menú (para terminar la ruta sin el teléfono). Dinos si echas algo de menos.
 
 ## Deck: el iPhone en horizontal con botones grandes
 

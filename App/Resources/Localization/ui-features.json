@@ -420,5 +420,8 @@
   "Compact turn card that grows near the turn, the arrival on one line, an amber route and no speed bubble: the bike shows the speed.": "Tarjeta de giro compacta que crece cerca del giro, la llegada en una línea, la ruta en ámbar y sin burbuja de velocidad: la moto ya la muestra.",
   "The turn card, the time · arrival · distance card and the speed bubble of earlier versions.": "La tarjeta de giro, la tarjeta de tiempo · llegada · distancia y la burbuja de velocidad de versiones anteriores.",
   "Dash design": "Diseño del tablero",
-  "Horizonte applies to wide dashes such as the CFDL16; portrait dashes keep the classic layout.": "Horizonte aplica en tableros anchos como el CFDL16; los tableros verticales mantienen el diseño clásico."
+  "Horizonte applies to wide dashes such as the CFDL16; portrait dashes keep the classic layout.": "Horizonte aplica en tableros anchos como el CFDL16; los tableros verticales mantienen el diseño clásico.",
+  "Map buttons on the dash": "Botones del mapa en el tablero",
+  "On — the search bar, zoom, menu and the song tile on the dash's map": "Activado: la barra de búsqueda, el zoom, el menú y el recuadro de la canción en el mapa del tablero",
+  "Off — the dash only shows; search, zoom, the menu and music are on the deck": "Desactivado: el tablero solo muestra; la búsqueda, el zoom, el menú y la música están en el deck"
 }

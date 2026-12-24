@@ -1745,8 +1745,9 @@ canvas.
   the FAB lane while the buttons show and at the safe edge with the deck up (`speed.chip` = the sign, or an
   empty frame without a known limit).
 * **Route**: amber `#FFB627` over a near-black casing `#07090B`, day and night.
-* Unchanged: the FAB lane, focus and blind-input rules, the menu, the sheets, the preview and arrival cards,
-  the refuel chip/card/toast and the eco overlays.
+* Unchanged: focus and blind-input rules, the menu, the sheets, the preview and arrival cards, the refuel
+  chip/card/toast and the eco overlays. The map's own buttons (pill, FAB lane, song tile) are off by
+  default in the app (Settings ▸ «Map buttons on the dash», docs/spec/deck.md «The map's buttons off»).
 
 ## 16. Open questions / risks
 

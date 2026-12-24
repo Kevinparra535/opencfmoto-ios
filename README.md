@@ -104,7 +104,9 @@ usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift
 - **Apple Music en el tablero** (opcional, Ajustes): la portada de la canción que suena en la app
   **Música** sobre el mapa y, al tocarla, una hoja con título, artista, progreso y ⏮ ⏯ ⏭, sin tapar
   nunca la indicación de giro. También con los botones del manillar. Solo Apple Music: iOS no deja
-  que una app vea lo que suena en Spotify, YouTube Music u otras.
+  que una app vea lo que suena en Spotify, YouTube Music u otras. Por defecto el tablero no tiene
+  botones en el mapa (ni barra de búsqueda, zoom, menú o portada): eso se toca en el **deck**; se
+  vuelven a activar en Ajustes ▸ «Botones del mapa en el tablero».
 - **Viajes**: ordenador de viaje, registro automático de cada ruta mientras el tablero muestra el
   mapa, lista por días con miniaturas y exportación **GPX**.
 - **Autonomía estimada** (~km hasta la reserva) según tu moto, con tus cargas de gasolina: la app
@@ -436,7 +438,9 @@ the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
 - **Apple Music on the dash** (opt-in, Settings): the cover of the song the **Music** app plays on
   the map and, on a tap, a sheet with title, artist, progress and ⏮ ⏯ ⏭ that never hides the turn
   guidance — handlebar buttons work too. Apple Music only: iOS does not let an app see what Spotify,
-  YouTube Music or other players play.
+  YouTube Music or other players play. By default the dash's map has no buttons (no search bar, zoom,
+  menu or cover): they are touched on the **deck**; Settings ▸ "Map buttons on the dash" brings them
+  back.
 - **Trips**: trip computer, automatic logging of every ride while the dash shows the map, a
   by-day list with route thumbnails and **GPX** export.
 - **Estimated fuel range** (~km to the reserve) for your bike, from your refuels: the app recognises

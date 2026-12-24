@@ -189,6 +189,25 @@ and the ecosystem's cards stay. (`DashUIController.Options.deckHidesMapButtonsAf
 
 Snapshots: `docs/screenshots/dash/land-deck-quiet.png`, `land-deck-quiet-nav.png`, `land-deck-peek-nav.png`.
 
+### The map's buttons off (the default)
+
+Settings ▸ Dash ▸ «Map buttons on the dash» (`ios.dash_map_buttons`, global, iOS-only, not in the settings
+export; `DashModel.mapButtons`) is **off** unless the rider turns it on. Off, the map never has the pill,
+the FAB column or the now-playing tile, with or without the deck: on the road the dash only shows, and
+the deck (or the phone) is where search, zoom, the menu and music are touched.
+
+- No press or touch brings them back: ★, ◀ ▶ ▲ ▼ and the knob on the bare map act on nothing; a tap
+  where a button used to be opens nothing.
+- HOME still opens the menu and the assistant key the search (the way to end a route from the dash
+  alone); BACK on the map shows no buttons afterwards.
+- Cards keep their buttons (route preview, arrival, confirm, refuel).
+- Over the deck's profile, a press still brings the map back for 8 s, without buttons.
+- Horizonte's limit sign moves to the safe edge (no FAB lane to keep clear of).
+- On, the map behaves as described above (hidden only while the deck is up).
+
+Snapshots: `land-horizon-nobuttons.png`, `land-horizon-nobuttons-free.png`. The E2E harness turns the
+buttons on (its touch and music scenarios press them).
+
 ## The pause
 
 When the bike is switched off at a stop on the way (`TripContinuityModel`), the deck turns into the

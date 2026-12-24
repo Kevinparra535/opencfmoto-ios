@@ -181,5 +181,13 @@ extension DashSnapshotTests {
         off.nav.metrics.status = "Ruta · OFF 95 m"
         off.nav.metrics.statusWarning = true
         snapshot("land-horizon-offroute", list(off))
+        // The app's default: the map's buttons off (DashNoMapButtonsTests).
+        var bare = DashHorizonTests.horizonModel(180, then: HudCue.Then(dir: .left, text: "Carrera 5", distanceText: "400 m"))
+        bare.mapButtons = false
+        snapshot("land-horizon-nobuttons", list(bare))
+        var bareFree = DashFixtures.withMusic(DashFixtures.freeRide())
+        bareFree.look = .horizon
+        bareFree.mapButtons = false
+        snapshot("land-horizon-nobuttons-free", list(bareFree))
     }
 }

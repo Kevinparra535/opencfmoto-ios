@@ -151,6 +151,9 @@ final class E2EFakeDashHarness {
             s.autoConnect = true
             s.autoRecovery = true
         }
+        // The touch and music scenarios press the dash's own map buttons (the tile, the FAB column): keep them on
+        // (the app's default is off, the deck does the touching).
+        store.set(true, forKey: DashMapButtons.settingsKey)
 
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("OpenCfMotoE2E", isDirectory: true)
         try? FileManager.default.removeItem(at: root)

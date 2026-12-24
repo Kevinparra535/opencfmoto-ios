@@ -4501,6 +4501,16 @@
         }
       }
     },
+    "Map buttons on the dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botones del mapa en el tablero"
+          }
+        }
+      }
+    },
     "Map data": {
       "localizations": {
         "es": {
@@ -5551,6 +5561,16 @@
         }
       }
     },
+    "Off — the dash only shows; search, zoom, the menu and music are on the deck": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado: el tablero solo muestra; la búsqueda, el zoom, el menú y la música están en el deck"
+          }
+        }
+      }
+    },
     "Off — use the bike profile (1000 MT-X stays focus/knob)": {
       "localizations": {
         "es": {
@@ -5697,6 +5717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activado: mantener presionado puede disparar los gestos largos"
+          }
+        }
+      }
+    },
+    "On — the search bar, zoom, menu and the song tile on the dash's map": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado: la barra de búsqueda, el zoom, el menú y el recuadro de la canción en el mapa del tablero"
           }
         }
       }

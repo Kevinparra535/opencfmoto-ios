@@ -260,6 +260,7 @@ public final class RideModel {
         let current = core.currentSettings
         cachedSettings = current
         dashLook = DashLook.stored(services.keyValueStore.string(forKey: DashLook.settingsKey))
+        dashMapButtons = DashMapButtons.stored(services.keyValueStore.bool(forKey: DashMapButtons.settingsKey))
         encoderPlan = RideEncoderPlan(settings: current, lowPowerMode: services.system.isLowPowerModeEnabled)
         navSnapshot = core.navigation.snapshot
         dashLanguage = DashLanguage(rawValue: core.language.rawValue) ?? .en
@@ -972,17 +973,24 @@ public final class RideModel {
                          mapAttribution: MapTileSource.attribution(template: s.tileURLTemplate)) // OSMF tiles: "© OpenStreetMap"
         model.eco = ecoProvider?()
         model.look = dashLook
+        model.mapButtons = dashMapButtons
         return model
     }
 
     /// Settings ▸ Dash design (`DashLook.settingsKey`): read again after the rider changes it.
     public private(set) var dashLook: DashLook = .horizon
 
-    /// The rider changed the dash design in Settings: redraw the dash with it.
+    /// Settings ▸ map buttons on the dash (`DashMapButtons.settingsKey`, off unless the rider turns them on).
+    public private(set) var dashMapButtons = false
+
+    /// The rider changed the dash design or its map buttons in Settings: redraw the dash with them.
     public func reloadDashLook() {
-        let look = DashLook.stored(core.services.keyValueStore.string(forKey: DashLook.settingsKey))
-        guard look != dashLook else { return }
+        let store = core.services.keyValueStore
+        let look = DashLook.stored(store.string(forKey: DashLook.settingsKey))
+        let buttons = DashMapButtons.stored(store.bool(forKey: DashMapButtons.settingsKey))
+        guard look != dashLook || buttons != dashMapButtons else { return }
         dashLook = look
+        dashMapButtons = buttons
         setNeedsModelUpdate()
     }
 

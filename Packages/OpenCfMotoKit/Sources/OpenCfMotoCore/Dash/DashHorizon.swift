@@ -23,6 +23,14 @@ public enum DashLook: String, Sendable, Equatable, CaseIterable {
     public static func stored(_ raw: String?) -> DashLook { raw.flatMap(DashLook.init(rawValue:)) ?? .horizon }
 }
 
+/// Settings ▸ «Botones del mapa en el tablero» (`DashModel.mapButtons`).
+public enum DashMapButtons {
+    /// KeyValueStore key (Bool; global, iOS-only; not in the settings export). Missing = off: the dash shows
+    /// no buttons on the map.
+    public static let settingsKey = "ios.dash_map_buttons"
+    public static func stored(_ value: Bool?) -> Bool { value ?? false }
+}
+
 public extension DashLayout {
     /// From this distance to the turn the Horizonte card grows and its countdown bar runs.
     static let horizonNearM = 300.0

@@ -445,6 +445,12 @@ struct SettingsScreen: View {
                              label: { Text(SettingsLabels.short($0)) },
                              detail: { Text(SettingsLabels.long($0)) },
                              segmented: true)
+            FeatureToggleRow(title: "Map buttons on the dash",
+                             detail: model.settings.dashMapButtons
+                                 ? Text("On — the search bar, zoom, menu and the song tile on the dash's map")
+                                 : Text("Off — the dash only shows; search, zoom, the menu and music are on the deck"),
+                             isOn: Binding(get: { model.settings.dashMapButtons },
+                                           set: { model.settings.setDashMapButtons($0); model.ride.reloadDashLook() }))
         } header: {
             Text("Dash")
         } footer: {

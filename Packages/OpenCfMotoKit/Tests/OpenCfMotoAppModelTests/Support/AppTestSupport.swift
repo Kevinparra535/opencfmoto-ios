@@ -31,9 +31,13 @@ final class AppTestHarness {
     ///   - network: sockets for the link (default: `PreviewNetwork`, nothing ever answers).
     ///   - frameSource: the own-UI frame source behind `PreviewProjection`.
     ///   - mirror: the mirror host (default `PreviewMirror`).
+    ///   - dashMapButtons: stored as Settings ▸ map buttons on the dash. On for the tests written against the dash's
+    ///     map buttons (focus, the music tile); nil = nothing stored, the app's own default (off;
+    ///     DashMapButtonsSettingTests).
     init(flavor: BuildFlavor = .full, network: NetworkProvider? = nil, frameSource: VideoFrameSource? = nil,
-         mirror: MirrorHosting? = nil, configure: (inout AppServices) -> Void = { _ in }) {
+         mirror: MirrorHosting? = nil, dashMapButtons: Bool? = true, configure: (inout AppServices) -> Void = { _ in }) {
         var services = AppServices.preview(flavor: flavor)
+        if let dashMapButtons { services.keyValueStore.set(dashMapButtons, forKey: DashMapButtons.settingsKey) }
         let system = PreviewSystem()
         system.flavor = flavor
         let wifi = PreviewWifi(supportsAutomaticJoin: flavor == .full)
