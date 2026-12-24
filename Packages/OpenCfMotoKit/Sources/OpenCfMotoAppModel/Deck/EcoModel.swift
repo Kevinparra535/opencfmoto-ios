@@ -65,6 +65,8 @@ public final class EcoModel {
     @ObservationIgnored let music: MusicModel
     @ObservationIgnored let continuity: TripContinuityModel
     @ObservationIgnored let refuel: RefuelPlanModel
+    /// The refuel flow (its stage drives the dash's fuel chip / card / toast and the deck's Gasolina view).
+    @ObservationIgnored var refuelFlow: RefuelFlowModel?
 
     // MARK: Observable
 
@@ -270,6 +272,8 @@ public final class EcoModel {
                                     cardSince: card.since)
         }
         if showsProfileOnDash, let profile = chartProfile { eco.profile = profile }
+        // The refuel flow: chip, card or toast at the right lane (RefuelFlowText.dashCue).
+        eco.fuel = refuelFlow?.dashCue(now: now, turnInM: snap.progress?.upcomingTurn?.distanceFromRiderM)
         // «Giro cerca»: the card beats from 300 m; taking the turn (the next one is another, this one was close)
         // sweeps it once.
         let near = turnNearM
@@ -283,7 +287,7 @@ public final class EcoModel {
         // «Canción nueva»: the song card takes the cover's colour.
         if let id = track, id == coverTintTrackID { eco.songTint = coverTint }
         let empty = !eco.deckLinked && eco.pulseAt == nil && eco.songCardAt == nil && eco.rain == nil && eco.profile == nil
-            && eco.turnPassedAt == nil && eco.resumedAt == nil
+            && eco.turnPassedAt == nil && eco.resumedAt == nil && eco.fuel == nil
         lastEco = empty ? nil : eco
         return lastEco
     }

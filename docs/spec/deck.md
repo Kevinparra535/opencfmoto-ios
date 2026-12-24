@@ -43,7 +43,7 @@ the living panel, labels, orientation).
 - **Buttons** (right, ~44 %, 300–460 pt: gloves get the larger share): a 3 × 2 grid (a banner on top while the dash asks something).
   A button may span columns and rows, in half columns (`DeckTile.halfColumns/rows`: two per column, so
   Previous and Next can share a row under a full-width Play); `DeckGridLayout` places them first-fit in
-  reading order and never overlaps them. A full-width, one-row button sets its symbol and word side by side. A view without buttons («Gasolina») gives the panel the whole width.
+  reading order and never overlaps them. A full-width, one-row button sets its symbol and word side by side. A view without buttons gives the panel the whole width.
 - **The thread**: a thin amber line along the top edge, 150/932 of the width in from each side, fading out
   at both ends and breathing (30 % ↔ 95 %, 4 s) — the dash draws the same one at its bottom edge while the
   deck is up. Each command runs a spark along both (260 ms) that lands at the right end (320 ms).
@@ -59,7 +59,7 @@ the living panel, labels, orientation).
 | Ruta, navigating | `DashIntent.routeOverview`: the whole route, north up, **held**; with «Perfil» on, the altitude/temperature profile instead | **Ruta viva**, the whole width (no button grid, no glance strip): ALTITUD (and «sube a 3.120 m») · AHORA (the sky symbol, the temperature, «Nublado · seco») · LLEGADA (the clock time, «128 km · 2 h 18»), with «Lugares» and «En la moto · Perfil/Mapa» beside them; the profile (below); three cards — LLUVIA, LO MÁS FRÍO, LO MÁS CÁLIDO (without a forecast: LO MÁS ALTO); the Open-Meteo credit | in the panel: **Lugares**, **En la moto** (the profile on the dash; enabled with a stored profile) |
 | Ruta, no route | nothing on the dash | «Sin ruta» | Ir a casa + five favourites (a preview each) |
 | Música | opens the dash's Music sheet | the cover (the same image the dash shows), title, artist, progress; **stopped** (under 2 km/h for 3 s), the song's own lyrics, the line being sung large and amber | Reproducir/Pausa across the top (the biggest target), Anterior and Siguiente under it, half a row each |
-| Gasolina | nothing (the dash keeps the map) | the range, and where to refuel on the route (the station, how far, «última antes de la reserva») or the margin to arrive | none |
+| Gasolina | nothing (the dash keeps the map) | the refuel flow's stage (app-features §15.10.1): the station, how far, «sobre la ruta · desvío 200 m», and a line from the rider to the station, the reserve and the destination; or the margin to arrive. At the pump, after leaving it, the ¼ ½ ¾ picker, the options and the confirmation take the whole deck | by stage: **Ir a cargar** (big, breathing while offered) · Ahora no · Opciones · Tanque lleno; with the stop: Tanque lleno · Quitar parada; at the last chance «Tengo gasolina» instead of «Ahora no» |
 
 ### Ruta viva: the profile (design «Deck · Ruta viva», 932 × 430)
 
@@ -213,5 +213,8 @@ While the dash waits for an answer a banner says what it asks and the buttons an
 
 ## Next steps
 
-Auto-open with the rotation lock on (Core Motion), an «al conectar» setting; the refuel flow on the deck
-and the dash; bike telemetry for the real fuel level; custom buttons.
+Auto-open with the rotation lock on (Core Motion), an «al conectar» setting; bike telemetry for the real fuel
+level; custom buttons.
+
+The refuel flow lights a dot on «Gasolina» (red when urgent) and turns the deck to it once per station, unless
+«Lugares» is open.

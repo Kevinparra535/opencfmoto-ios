@@ -52,6 +52,8 @@ struct DeckLivePanel: View {
         switch page {
         case let .paused(info, _):
             DeckPausePanel(info: info)
+        case let .refuel(refuel, _):
+            DeckRefuelPanel(refuel: refuel)
         default:
             switch model.deck.view {
             case .map: DeckMapPanel()
@@ -64,6 +66,15 @@ struct DeckLivePanel: View {
 
     private var contentID: String {
         if case .paused = page { return "paused" }
+        if case let .refuel(refuel, _) = page {
+            switch refuel {
+            case .ask: return "refuel-ask"
+            case .askAfter: return "refuel-ask-after"
+            case .picker: return "refuel-picker"
+            case .options: return "refuel-options"
+            case .done: return "refuel-done"
+            }
+        }
         return model.deck.view.rawValue
     }
 }
@@ -550,104 +561,7 @@ private struct DeckLyricsView: View {
     }
 }
 
-// MARK: - «Gasolina»: the range and where to refuel
-
-private struct DeckFuelPanel: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let units = model.fuel.units
-        if let state = model.fuel.current, state.isSetUp {
-            VStack(alignment: .leading, spacing: 16) {
-                DeckRangeHeadline(estimate: state.estimate, units: units)
-                switch model.refuel.plan {
-                case let .needed(need):
-                    if let pick = need.pick {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Refuel at")
-                                .font(.caption.weight(.bold))
-                                .textCase(.uppercase)
-                                .foregroundStyle(Theme.textSecondary)
-                            Text(verbatim: pick.station.place.name)
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(Theme.text)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.7)
-                            Text("In \(DeckFormat.distance(pick.station.alongM - need.progressM, units))")
-                                .font(.system(size: 30, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(Theme.brand)
-                            if pick.lastChance {
-                                Label("Last station before the reserve", systemImage: "exclamationmark.triangle.fill")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(Theme.busy)
-                            }
-                        }
-                    } else if model.refuel.isSearching {
-                        Label("Looking for stations on the route", systemImage: "magnifyingglass")
-                            .font(.headline)
-                            .foregroundStyle(Theme.textSecondary)
-                    } else {
-                        Label("No station found on the route", systemImage: "fuelpump.slash")
-                            .font(.headline)
-                            .foregroundStyle(Theme.busy)
-                    }
-                case let .notNeeded(marginKm):
-                    Label("You arrive with \(DeckFormat.distance(marginKm * 1000, units)) to spare",
-                          systemImage: "checkmark.seal.fill")
-                        .font(.headline)
-                        .foregroundStyle(Theme.live)
-                case .unknown:
-                    EmptyView()
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            DeckEmptyState(symbol: "fuelpump", title: Text("No range yet"),
-                           detail: Text("Set up your bike's tank in Fuel, on the phone."))
-        }
-    }
-}
-
-private struct DeckRangeHeadline: View {
-    @Environment(AppModel.self) private var model
-    let estimate: FuelEstimate
-    let units: MapUnits
-
-    var body: some View {
-        let aged = estimate.aged != nil
-        Group {
-            switch estimate.state {
-            case let .ok(km), let .low(km):
-                Label {
-                    FuelUIText.rangeHeadline(km, units: units, aged: aged,
-                                             numberFont: .system(size: 40, weight: .bold, design: .rounded))
-                } icon: {
-                    Image(systemName: "fuelpump.fill")
-                }
-                .foregroundStyle(aged ? Theme.textSecondary : (isLow ? Theme.busy : Theme.text))
-            case .reserve:
-                Label("On reserve", systemImage: "fuelpump.exclamationmark.fill")
-                    .foregroundStyle(aged ? Theme.textSecondary : Theme.error)
-            case .checkRefuel:
-                Label("Did you refuel?", systemImage: "fuelpump.fill")
-                    .foregroundStyle(Theme.textSecondary)
-            case .unknown:
-                Label("No range yet", systemImage: "fuelpump")
-                    .foregroundStyle(Theme.textSecondary)
-            }
-        }
-        .font(.title3.weight(.bold))
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-    }
-
-    private var isLow: Bool {
-        if case .low = estimate.state { return true }
-        return false
-    }
-}
+// MARK: - «Gasolina»: DeckFuel.swift
 
 // MARK: - The pause
 

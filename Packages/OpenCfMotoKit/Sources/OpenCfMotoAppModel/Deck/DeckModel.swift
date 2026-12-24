@@ -75,6 +75,11 @@ public enum DeckAction: Hashable, Sendable {
     case addStop, changeDestination
     /// Show the trip with the place as a stop (0) or as the destination (1) on the dash.
     case stopOption(Int)
+    /// The refuel flow (§15.12): «Ir a cargar» to the offer / to option `index` of «Ver opciones»; «Ahora no»;
+    /// «Quitar parada»; «Ver opciones» / back; «Tanqueé» (a full tank) / «Parcial» (the ¼ ½ ¾ picker) and a level
+    /// from it; «Todavía no»; «Tengo gasolina» (the level picker); «No tanqueé»; «Reintentar».
+    case refuelGo, refuelOption(Int), refuelNotNow, refuelRemoveStop, refuelOptions, refuelBack
+    case refuelFull, refuelPartial, refuelLevel(TankLevel), refuelNotYet, refuelHaveFuel, refuelDidNot, refuelRetry
 }
 
 /// Buttons drawn as one control (a shared frame, a title, a divider).
@@ -174,13 +179,32 @@ public enum DeckPage: Sendable, Equatable {
     case places(DeckPlaces, tiles: [DeckTile])
     /// A place picked while navigating: on the way, as a stop, or instead of the destination.
     case stopChoice(DeckStopChoice, tiles: [DeckTile])
+    /// The refuel flow takes the deck: «¿Tanqueaste?» at the pump or after leaving it, the ¼ ½ ¾ picker, the
+    /// stations to choose from, the refuel confirmation.
+    case refuel(DeckRefuel, tiles: [DeckTile])
 
     public var tiles: [DeckTile] {
         switch self {
         case let .main(_, tiles), let .preview(_, _, tiles), let .confirm(_, tiles), let .arrival(_, tiles),
-             let .paused(_, tiles), let .places(_, tiles), let .stopChoice(_, tiles): return tiles
+             let .paused(_, tiles), let .places(_, tiles), let .stopChoice(_, tiles), let .refuel(_, tiles): return tiles
         }
     }
+}
+
+/// What the refuel flow's deck page shows.
+public enum DeckRefuel: Sendable, Equatable {
+    /// 08: stopped at the station — «¿Tanqueaste?».
+    case ask(place: String)
+    /// S: left the station without answering — asked once.
+    case askAfter(place: String)
+    /// P: how full the tank is now — after a partial refuel, or «Tengo gasolina» (a reading, not a refuel).
+    case picker(PickerKind)
+    /// L: the stations to choose from, best first.
+    case options([RefuelTarget])
+    /// 09: logged; the range back (km to the reserve, when known).
+    case done(full: Bool, kmToReserve: Double?)
+
+    public enum PickerKind: Sendable, Equatable { case partial, level }
 }
 
 /// A place picked while navigating, before anything changes: the trip through it (a stop) or to it (the new
@@ -265,6 +289,9 @@ public final class DeckModel {
 
     /// The view the rider last picked with the selector.
     public private(set) var chosen: DeckView = .map
+    /// The refuel flow's picker / list opened on the deck (nil: none).
+    public private(set) var refuelOverlay: RefuelOverlay?
+    public enum RefuelOverlay: Sendable, Equatable { case partial, level, options }
 
     init(ride: RideModel, navigation: NavigationModel, music: MusicModel, settings: SettingsModel, trips: TripsModel,
          continuity: TripContinuityModel, eco: EcoModel) {
@@ -346,6 +373,7 @@ public final class DeckModel {
                 DeckTile(.endRoute, style: .caution, rows: 2),
             ])
         }
+        if let refuel = refuelPage() { return refuel }
         if placesOpen {
             let places = self.places(snap)
             var tiles = [DeckTile(.closePlaces)]
@@ -389,8 +417,113 @@ public final class DeckModel {
                 DeckTile(.musicNext, isEnabled: usable, halfColumns: 3),
             ]
         case .fuel:
-            // Read-only: the range and the refuel pick fill the deck; nothing here changes the route.
-            return []
+            return refuelTiles()
+        }
+    }
+
+    // MARK: Refuel flow
+
+    /// The refuel flow's takeover, if any: the picker or the list the rider opened, the question at the pump or
+    /// after leaving it, the confirmation.
+    private func refuelPage() -> DeckPage? {
+        guard let flow = eco.refuelFlow else { return nil }
+        let stage = flow.stage
+        switch refuelOverlay {
+        case .partial:
+            return .refuel(.picker(.partial), tiles: [
+                DeckTile(.refuelLevel(.quarter)), DeckTile(.refuelLevel(.half)), DeckTile(.refuelLevel(.threeQuarters)),
+                DeckTile(.refuelFull, style: .primary, columns: 2), DeckTile(.refuelBack),
+            ])
+        case .level:
+            return .refuel(.picker(.level), tiles: [
+                DeckTile(.refuelLevel(.quarter)), DeckTile(.refuelLevel(.half)), DeckTile(.refuelLevel(.threeQuarters)),
+                DeckTile(.refuelLevel(.reserve), columns: 2), DeckTile(.refuelBack),
+            ])
+        case .options:
+            let list = flow.options
+            var tiles = list.prefix(3).enumerated().map { i, t in
+                DeckTile(.refuelOption(i), style: i == 0 ? .primary : .normal, title: t.place.name)
+            }
+            tiles.append(DeckTile(.refuelBack, columns: 3))
+            return .refuel(.options(Array(list.prefix(3))), tiles: tiles)
+        case nil:
+            break
+        }
+        switch stage {
+        case let .atStation(p):
+            return .refuel(.ask(place: p.name), tiles: [
+                DeckTile(.refuelFull, style: .primary, columns: 3),
+                DeckTile(.refuelPartial, halfColumns: 3), DeckTile(.refuelNotYet, halfColumns: 3),
+            ])
+        case let .askAfter(p, _):
+            return .refuel(.askAfter(place: p.name), tiles: [
+                DeckTile(.refuelFull, style: .primary, columns: 3),
+                DeckTile(.refuelPartial, halfColumns: 3), DeckTile(.refuelDidNot, halfColumns: 3),
+            ])
+        case let .refueled(full, km):
+            return .refuel(.done(full: full, kmToReserve: km), tiles: [])
+        default:
+            return nil
+        }
+    }
+
+    /// The Gasolina view's buttons for the flow's stage: the answer it waits for first and biggest.
+    private func refuelTiles() -> [DeckTile] {
+        guard let flow = eco.refuelFlow else { return [] }
+        let stage = flow.stage
+        let hasOptions = !flow.options.isEmpty
+        let refueled = DeckTile(.refuelFull, halfColumns: 1)
+        let options = DeckTile(.refuelOptions, isEnabled: hasOptions, halfColumns: 1)
+        switch stage {
+        case .suggested, .near, .next, .noStation(.some), .freeRide:
+            let canGo = stage.offer != nil
+            return [DeckTile(.refuelGo, isEnabled: canGo, style: .primary, columns: 2, rows: 2),
+                    DeckTile(.refuelNotNow, isEnabled: stage.canDecline), options, refueled]
+        case .lastChance:
+            return [DeckTile(.refuelGo, style: .primary, columns: 2, rows: 2),
+                    DeckTile(.refuelHaveFuel), options, refueled]
+        case .stop:
+            return [DeckTile(.refuelFull, style: .primary, columns: 2, rows: 2),
+                    DeckTile(.refuelRemoveStop, style: .caution), DeckTile(.refuelOptions, isEnabled: hasOptions)]
+        case .arriving:
+            return [DeckTile(.refuelFull, style: .primary, columns: 2, rows: 2),
+                    DeckTile(.refuelPartial), DeckTile(.refuelRemoveStop, style: .caution)]
+        case .planned:
+            return [DeckTile(.refuelGo), DeckTile(.refuelOptions, isEnabled: hasOptions), DeckTile(.refuelFull),
+                    DeckTile(.refuelHaveFuel)]
+        case .offline:
+            return [DeckTile(.refuelRetry, style: .primary, columns: 2), DeckTile(.refuelFull), DeckTile(.refuelHaveFuel)]
+        case .idle, .calm, .searching, .noStation(.none), .atStation, .askAfter, .refueled:
+            return [DeckTile(.refuelFull), DeckTile(.refuelHaveFuel)]
+        }
+    }
+
+    private func refuelPerform(_ action: DeckAction) {
+        guard let flow = eco.refuelFlow else { return }
+        switch action {
+        case .refuelGo:
+            refuelOverlay = nil
+            flow.send(.go)
+        case let .refuelOption(i):
+            refuelOverlay = nil
+            flow.send(.goOption(i))
+        case .refuelNotNow: flow.send(.notNow)
+        case .refuelRemoveStop: flow.send(.removeStop)
+        case .refuelOptions: refuelOverlay = .options
+        case .refuelBack: refuelOverlay = nil
+        case .refuelFull:
+            refuelOverlay = nil
+            flow.send(.refueled(nil))
+        case .refuelPartial: refuelOverlay = .partial
+        case .refuelHaveFuel: refuelOverlay = .level
+        case let .refuelLevel(level):
+            let overlay = refuelOverlay
+            refuelOverlay = nil
+            flow.send(overlay == .level ? .haveFuel(level) : .refueled(level))
+        case .refuelNotYet: flow.send(.notYet)
+        case .refuelDidNot: flow.send(.didNotRefuel)
+        case .refuelRetry: flow.send(.retry)
+        default: break
         }
     }
 
@@ -448,9 +581,18 @@ public final class DeckModel {
 
     // MARK: Actions
 
+    /// The refuel flow wants the rider's eyes (a station within 5 km, the last one, none on the route, low range in
+    /// a free ride — once per station): the deck turns to Gasolina, unless the rider is busy in Places.
+    func revealFuel() {
+        guard !placesOpen, chosen != .fuel else { return }
+        chosen = .fuel
+        Log.i("DECK", "view fuel (refuel flow)")
+    }
+
     /// The selector: show `view` on the dash.
     public func select(_ view: DeckView) {
         chosen = view
+        if view == .fuel { eco.refuelFlow?.clearBadge() }
         if placesOpen { closePlacesState() }
         let sheetOpen = ride.dashUIState.sheet != .none
         switch view {
@@ -558,6 +700,9 @@ public final class DeckModel {
             // The profile stands over a still map: the overview, not the follow camera.
             if eco.showsProfileOnDash, ride.dashUIState.camera.follow { ride.performDashIntent(.routeOverview) }
         case .resumeTrip: continuity.resumeNow()
+        case .refuelGo, .refuelOption, .refuelNotNow, .refuelRemoveStop, .refuelOptions, .refuelBack, .refuelFull,
+             .refuelPartial, .refuelLevel, .refuelNotYet, .refuelHaveFuel, .refuelDidNot, .refuelRetry:
+            refuelPerform(action)
         }
     }
 
@@ -568,6 +713,8 @@ public final class DeckModel {
         case let .recent(i): return "recent \(i + 1)"
         case let .result(i): return "result \(i + 1)"
         case let .nearby(i): return "nearby \(i + 1)"
+        case let .refuelOption(i): return "refuel option \(i + 1)"
+        case let .refuelLevel(l): return "refuel level \(l.rawValue)"
         default: return String(describing: action)
         }
     }

@@ -547,6 +547,44 @@ final class DashSnapshotTests: XCTestCase {
                                              now: 95))
     }
 
+    // MARK: The refuel flow on the dash (RefuelFlowText.dashCue)
+
+    private static func fuelCue(_ stage: RefuelStage, since: TimeInterval = 99, now: TimeInterval = 100, turnInM: Double? = nil,
+                                kmToReserve: Double? = 42) -> DashEco.Fuel? {
+        RefuelFlowText.dashCue(stage, since: since, now: now, turnInM: turnInM, kmToReserve: kmToReserve, language: .es,
+                               imperial: false)
+    }
+
+    private static let fuelTarget = RefuelTarget(place: Place(name: "Estación La Curva", lat: 0, lon: 0), inM: 3_200,
+                                                 detourM: 200, onRoute: true, etaSec: 190)
+
+    func testEcoFuelCues() {
+        let t = Self.fuelTarget
+        var last = t
+        last.lastChance = true
+        var far = t
+        far.inM = 18_000
+        let cases: [(String, DashEco.Fuel?)] = [
+            ("eco-fuel-chip", Self.fuelCue(.suggested(far, more: 1))),
+            ("eco-fuel-card", Self.fuelCue(.near(t, more: 1))),
+            ("eco-fuel-stop", Self.fuelCue(.stop(far))),
+            ("eco-fuel-arriving", Self.fuelCue(.arriving(RefuelTarget(place: t.place, inM: 120, onRoute: true)))),
+            ("eco-fuel-ask", Self.fuelCue(.atStation(t.place))),
+            ("eco-fuel-urgent", Self.fuelCue(.lastChance(last), kmToReserve: 9)),
+            ("eco-fuel-toast", Self.fuelCue(.refueled(full: true, kmToReserve: 268), kmToReserve: 268)),
+            ("eco-fuel-next", Self.fuelCue(.next(far, passed: "Estación Norte", more: 0))),
+        ]
+        for (name, cue) in cases {
+            XCTAssertNotNil(cue, name)
+            snapshot(name, frame(eco(DashEco(deckLinked: true, fuel: cue)), now: 100))
+        }
+        // Rain and fuel at once: the fuel cue takes the right lane, the rain chip sits left of it.
+        let both = DashEco(deckLinked: true, rain: Self.ecoRain, fuel: Self.fuelCue(.suggested(far, more: 0)))
+        snapshot("eco-fuel-rain", frame(eco(both), now: 110))
+        // A turn within 300 m: the card shows as its chip.
+        XCTAssertEqual(Self.fuelCue(.near(t, more: 0), turnInM: 200)?.look, .chip)
+    }
+
     func testEcoRainChip() {
         snapshot("eco-rain-chip", frame(eco(DashEco(deckLinked: true, rain: Self.ecoRain)), now: 110))
     }

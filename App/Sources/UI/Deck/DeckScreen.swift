@@ -127,6 +127,18 @@ private struct DeckRail: View {
                             .minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // The refuel flow has something new for the rider: a dot on «Gasolina» (red when urgent).
+                    .overlay(alignment: .topTrailing) {
+                        if item == .fuel, item != active, model.refuelFlow.badge {
+                            Circle()
+                                .fill(model.refuelFlow.stage.isUrgent ? Theme.error : Theme.brand)
+                                .frame(width: 12, height: 12)
+                                .overlay(Circle().stroke(Theme.background, lineWidth: 2))
+                                .padding(8)
+                                .transition(.scale.combined(with: .opacity))
+                                .accessibilityLabel(Text("New"))
+                        }
+                    }
                     .foregroundStyle(item == active ? Theme.onAccent : Theme.text)
                     .background {
                         ZStack {
@@ -154,6 +166,7 @@ private struct DeckRail: View {
     private var activeView: DeckView? {
         if case let .main(view, _) = page { return view }
         if case .places = page { return model.deck.view }
+        if case .refuel = page { return .fuel }
         return nil
     }
 }
@@ -358,7 +371,7 @@ private struct DeckControls: View {
     private var hasBanner: Bool {
         switch page {
         case .preview, .confirm, .arrival: return true
-        case .main, .paused, .places, .stopChoice: return false
+        case .main, .paused, .places, .stopChoice, .refuel: return false
         }
     }
 
@@ -374,7 +387,7 @@ private struct DeckHeader: View {
 
     var body: some View {
         switch page {
-        case .main, .paused, .places, .stopChoice:
+        case .main, .paused, .places, .stopChoice, .refuel:
             EmptyView()
         case let .preview(place, meta, _):
             DeckBanner(symbol: "mappin.circle.fill", tint: Theme.brand) {
@@ -597,7 +610,9 @@ private struct DeckTileButton: View {
             }
             // «El toque viaja»: sink and flash amber on every tap; «Retomar» breathes while the bike is off.
             .modifier(DeckTapFlash(trigger: taps, cornerRadius: 22))
-            .modifier(DeckBreath(active: tile.action == .resumeTrip, cornerRadius: 22))
+            // «Ir a cargar» breathes too while a station is offered (a soft ring, as in the design).
+            .modifier(DeckBreath(active: tile.action == .resumeTrip || (tile.action == .refuelGo && tile.style == .primary),
+                                 cornerRadius: 22))
         }
         .buttonStyle(DeckPressStyle())
         .disabled(!tile.isEnabled)

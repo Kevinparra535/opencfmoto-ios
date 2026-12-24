@@ -2731,6 +2731,46 @@ delete with confirm, «Luego».
   one), `huidPrefix` (the first 4 characters of the HUID, a family marker, only during a session) and `fuel`
   (`catalog:<id>` / `manual` / `none`, plus `log <n>`), so field reports can promote catalog rows.
 
+### 15.10.1 The refuel flow (`RefuelFlow`, `RefuelFlowModel`)
+
+One cycle — calm → decision → stop → refuel → calm — drawn from the plan (§15.7.1), the estimate, the GPS and the
+navigation. `RefuelFlow` (Core, pure, Linux-tested) turns them into a stage and effects; `RefuelFlowModel`
+(AppModel) feeds it on every snapshot, plan change, fuel change and fix, and carries the effects out.
+
+| Code | Stage | When | Dash (`RefuelFlowText.dashCue`) | Deck |
+|------|-------|------|------|------|
+| 01 | calm | the tank reaches the destination | nothing | «Llegas sin parar», the margin |
+| B | searching | the corridor search runs | nothing | «Buscando…» |
+| 02 | planned | a pick, the window not reached | nothing | the pick, «te aviso cuando sea hora» |
+| 03 | suggested | in the window, > 5 km | amber chip | Ir a cargar · Ahora no · Opciones · Tanque lleno |
+| 04 | near | ≤ 5 km | card (folds to the chip after 15 s); one voice line; the deck turns to Gasolina once | same, «Ir a cargar» breathes |
+| 05 | (turn near) | a turn within 300 m | every card shows as its chip | — |
+| 06 | stop | accepted: the station is the trip's stop | filled amber chip «Parada» | Tanque lleno · Quitar parada |
+| 07 | arriving | ≤ 150 m | card «LLEGANDO» | Tanque lleno · Parcial · Quitar parada |
+| 08 | at the station | stopped ≥ 20 s within 60 m | card «¿Tanqueaste?» | takeover: Tanque lleno · Parcial · Todavía no |
+| 09 | refueled | an answer was logged | mint toast, the range back (6 s) | takeover: the check, a 5-s ring |
+| 10 | next | a station declined or passed | chip «Siguiente» | «Pasaste …» |
+| 11 | last chance | the pick is the last before the reserve and nothing else is left (another passed / declined, on the reserve, or ≤ 30 km to it) | coral chip; card within 5 km; voice at 5 km and 2 km | no «Ahora no»; «Tengo gasolina» |
+| 12 | no station | none on the route in the window | card «SIN GASOLINERA EN LA RUTA», the nearest off the route | Ir a la más cercana |
+| 13 | offline | the search failed | grey chip only ≤ 30 km to the reserve | Reintentar |
+| 14 | free ride | no route, < 40 km to the reserve (or on it), our UI on the dash | card «MÁS CERCANA ADELANTE» | the nearest three, ahead first (behind counts double) |
+| S | ask after | left the station (> 300 m) after stopping there, unanswered | the next station's chip | takeover, once, 15 min at most |
+| L / P | options / picker | «Opciones» / «Parcial», «Tengo gasolina» | — | the list with «Ir» / ¼ ½ ¾ (Lleno or Reserva) |
+
+- **Go**: navigating to a destination, the station becomes the trip's stop at once (`NavigationModel.setStop`,
+  the route asked again through it); following a GPX track the stop is shown but the track is not rerouted; in
+  a free ride it becomes the destination. «Quitar parada» drops it (06 → 03, not declined). A stop the dash
+  removes far away is not declined either; one the rider rode past within 400 m counts as passed.
+- **Answers** are one tap (`FuelModel.logTap`): a full tank, a partial with ¼ ½ ¾, or «Tengo gasolina» (a level
+  reading, not a refuel) — allowed while moving, unlike anything typed. No bike selected: «No se registró».
+- **Declined and passed stations** (`RefuelFlow.excluded`) are handed to `RefuelPlanModel`, which ranks the others.
+- **Voice**: once per station and stage; it waits while something is spoken or a turn cue is within 500 m
+  (the fuel alert's rule), 60 s at most. ★ held cannot be observed on iOS, so the design's «mantén ★ para ir»
+  is the deck's «Ir a cargar».
+- **Stations around the rider** (12, 14): one search near the last fix, again after 3 km or 5 min; a failed
+  search waits 60 s.
+- **Logs**: stage codes («refuel flow 03 → 04»), answers by kind, counts — never names, positions, litres or prices.
+
 ### 15.11 Limits of the MVP
 
 - **Km ridden without the app are not seen.** Rule G turns a ≥ 1 km jump at the next countable fix into a chord

@@ -51,6 +51,12 @@ public final class RefuelPlanModel {
     @ObservationIgnored var search: @Sendable ([TrackPoint]) async throws -> [Place]
     @ObservationIgnored var policy: RefuelPolicy = .standard
     @ObservationIgnored var retryAfter: TimeInterval = 60
+    /// The plan changed (the refuel flow follows it).
+    @ObservationIgnored var onPlanChange: (() -> Void)?
+    /// Stations the refuel flow's rider declined or passed (RefuelFlow.key): left out of the options.
+    @ObservationIgnored var excluded: Set<String> = [] {
+        didSet { if excluded != oldValue { refresh() } }
+    }
 
     // MARK: Private
 
@@ -105,9 +111,22 @@ public final class RefuelPlanModel {
             return
         }
         var planned = n
-        planned.options = RefuelPlanner.rank(s.stations, for: n, policy: policy)
+        let kept = excluded.isEmpty ? s.stations : s.stations.filter { !excluded.contains(RefuelFlow.key($0.place)) }
+        planned.options = RefuelPlanner.rank(kept, for: n, policy: policy)
         publish(.needed(planned))
         startSearchIfNeeded(planned)
+    }
+
+    /// Seconds until a failed search is tried again (nil: none failed).
+    public var retryInSec: Int? {
+        guard searchFailed, let failed = state?.failedAt else { return nil }
+        return max(0, Int((retryAfter - (core.services.clock.now() - failed)).rounded(.up)))
+    }
+
+    /// «Reintentar»: search again now.
+    public func retryNow() {
+        state?.failedAt = nil
+        refresh()
     }
 
     private func clear() {
@@ -121,7 +140,10 @@ public final class RefuelPlanModel {
     }
 
     private func publish(_ p: RefuelPlan) {
-        if plan != p { plan = p }
+        if plan != p {
+            plan = p
+            onPlanChange?()
+        }
         let line = Self.logLine(p)
         if line != lastLogged {
             lastLogged = line
@@ -184,6 +206,7 @@ public final class RefuelPlanModel {
             Log.w("FUEL", "plan search failed: \(type(of: error))")
         }
         refresh()
+        onPlanChange?()
     }
 
     /// The trip pack's stations (TripPackModel): placed on `route` and counted as searched, so the plan needs no

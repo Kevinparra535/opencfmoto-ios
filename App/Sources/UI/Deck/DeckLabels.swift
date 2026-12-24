@@ -59,6 +59,28 @@ enum DeckLabels {
         case .addStop: return String(localized: "Add stop")
         case .changeDestination: return String(localized: "Change destination")
         case .stopOption: return ""
+        case .refuelGo: return String(localized: "Go refuel")
+        case .refuelOption: return ""
+        case .refuelNotNow: return String(localized: "Not now")
+        case .refuelRemoveStop: return String(localized: "Remove stop")
+        case .refuelOptions: return String(localized: "Options")
+        case .refuelBack: return String(localized: "Back")
+        case .refuelFull: return String(localized: "Full tank")
+        case .refuelPartial: return String(localized: "Partial")
+        case let .refuelLevel(level): return levelTitle(level)
+        case .refuelNotYet: return String(localized: "Not yet")
+        case .refuelHaveFuel: return String(localized: "I have fuel")
+        case .refuelDidNot: return String(localized: "Didn't refuel")
+        case .refuelRetry: return String(localized: "Try again")
+        }
+    }
+
+    static func levelTitle(_ level: TankLevel) -> String {
+        switch level {
+        case .reserve: return String(localized: "Reserve")
+        case .quarter: return "¼"
+        case .half: return "½"
+        case .threeQuarters: return "¾"
         }
     }
 
@@ -66,6 +88,9 @@ enum DeckLabels {
     static func detail(_ tile: DeckTile) -> String? {
         switch tile.action {
         case .places: return String(localized: "Change destination")
+        case .refuelOption: return String(localized: "Go")
+        case .refuelPartial: return "¼ · ½ · ¾"
+        case .refuelHaveFuel: return String(localized: "Correct the level")
         default: return nil
         }
     }
@@ -123,6 +148,23 @@ enum DeckLabels {
         case .changeDestination: return "arrow.left.arrow.right"
         case let .stopOption(i): return i == 0 ? "mappin.and.ellipse" : "arrow.left.arrow.right"
         case let .nearby(i): return nearbySymbol(i)
+        case .refuelGo, .refuelOption: return "fuelpump.fill"
+        case .refuelNotNow, .refuelNotYet: return "clock"
+        case .refuelRemoveStop: return "mappin.slash"
+        case .refuelOptions: return "list.bullet"
+        case .refuelBack: return "chevron.backward"
+        case .refuelFull: return "checkmark"
+        case .refuelPartial: return "fuelpump"
+        case let .refuelLevel(level):
+            switch level {
+            case .reserve: return "gauge.with.dots.needle.0percent"
+            case .quarter: return "gauge.with.dots.needle.33percent"
+            case .half: return "gauge.with.dots.needle.50percent"
+            case .threeQuarters: return "gauge.with.dots.needle.67percent"
+            }
+        case .refuelHaveFuel: return "gauge.with.dots.needle.50percent"
+        case .refuelDidNot: return "xmark"
+        case .refuelRetry: return "arrow.clockwise"
         }
     }
 

@@ -265,10 +265,24 @@ public final class FuelModel {
         return .saved
     }
 
+    /// The refuel flow's one-tap answers («Tanque lleno», «Parcial ¾», «Tengo gasolina ½»): no typing, so allowed
+    /// while moving like the other single taps. Anything typed (litres, price, trip meter, late km) goes through
+    /// `logRefuel`.
+    @discardableResult
+    public func logTap(_ input: RefuelInput, for bikeId: String) -> FuelLogOutcome {
+        guard input.litres == nil, input.pricePerLitre == nil, input.totalPrice == nil, input.tripMeterKm == nil,
+              input.lateKm == nil else { return logRefuel(input, for: bikeId) }
+        tapping = true
+        defer { tapping = false }
+        return logRefuel(input, for: bikeId)
+    }
+
+    @ObservationIgnored private var tapping = false
+
     @discardableResult
     public func logRefuel(_ input: RefuelInput, for bikeId: String) -> FuelLogOutcome {
         guard knows(bikeId) else { return .noSuchBike }
-        guard canLogNow else { return .refusedWhileMoving }
+        guard canLogNow || tapping else { return .refusedWhileMoving }
         if let field = input.invalidField() { return .invalid(field) }
         var c = cache(bikeId)
         // A partial larger than the tank (a missed comma, gallons typed as litres) would read as a full tank.

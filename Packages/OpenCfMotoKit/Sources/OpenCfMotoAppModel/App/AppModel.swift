@@ -42,6 +42,8 @@ public final class AppModel {
     public let fuel: FuelModel
     /// Fuel step 1: where to refuel on the route on screen.
     public let refuel: RefuelPlanModel
+    /// The refuel flow (§15.12): the stage the deck's Gasolina view and the dash's fuel cue show.
+    public let refuelFlow: RefuelFlowModel
     /// Trip continuity (§15): the trip survives the bike being switched off and iOS ending the app.
     public let continuity: TripContinuityModel
     /// The trip pack (§15): map, speed limits and stations along the route, stored when navigation starts.
@@ -92,6 +94,7 @@ public final class AppModel {
         navigation = NavigationModel(core: core)
         fuel = FuelModel(core: core, garage: garage, settings: settings, navigation: navigation)
         refuel = RefuelPlanModel(core: core, fuel: fuel, navigation: navigation)
+        refuelFlow = RefuelFlowModel(core: core, fuel: fuel, plan: refuel, navigation: navigation)
         continuity = TripContinuityModel(core: core, navigation: navigation)
         tripPack = TripPackModel(core: core, navigation: navigation)
         tripPack.refuel = refuel
@@ -311,20 +314,35 @@ public final class AppModel {
     private func wireFuel() {
         let fuel = self.fuel
         let continuity = self.continuity
-        ride.onLocationFix = { [weak fuel, weak continuity] fix in
+        ride.onLocationFix = { [weak fuel, weak continuity, weak refuelFlow] fix in
             fuel?.ingest(fix)
             continuity?.ingest(fix)
+            refuelFlow?.update()
         }
-        fuel.onCurrentChange = { [weak refuel] in refuel?.refresh() }
-        let eco = deck.eco
-        navigation.onSnapshotChange = { [weak refuel, weak continuity, weak tripPack, weak eco] in
+        fuel.onCurrentChange = { [weak refuel, weak refuelFlow] in
             refuel?.refresh()
+            refuelFlow?.update()
+        }
+        let eco = deck.eco
+        navigation.onSnapshotChange = { [weak refuel, weak refuelFlow, weak continuity, weak tripPack, weak eco] in
+            refuel?.refresh()
+            refuelFlow?.update()
             continuity?.snapshotChanged()
             tripPack?.snapshotChanged()
             eco?.snapshotChanged()
         }
         tripPack.onSkyChange = { [weak eco] in eco?.snapshotChanged() }
         ride.ecoProvider = { [weak eco] in eco?.dashEco() }
+        // The refuel flow (§15.12).
+        let flow = refuelFlow
+        eco.refuelFlow = flow
+        refuel.onPlanChange = { [weak flow] in flow?.update() }
+        flow.fixProvider = { [weak ride] in ride?.lastFix }
+        flow.isRiding = { [weak ride] in ride?.isProjecting ?? false }
+        flow.voiceBlocker = { [weak ride] in ride?.refuelVoiceBlocker() }
+        flow.speak = { [weak ride] text in ride?.speakLine(text) }
+        flow.imperial = { [weak settings] in settings?.current.map.units == .imperial }
+        flow.onShowFuelTab = { [weak deck] in deck?.revealFuel() }
         connection.onDashLinkChange = { [weak continuity] state in continuity?.linkChanged(state) }
         continuity.lastFixProvider = { [weak ride] in ride?.lastFix }
         fuel.sessionBikeProvider = { [weak connection] in connection?.sessionBikeId }

@@ -1002,6 +1002,12 @@ public final class RideModel {
         core.services.speech.speak(text)
     }
 
+    /// The refuel flow's voice line (RefuelFlowModel): spoken when voice prompts are on.
+    func speakLine(_ text: String) { speak(text) }
+
+    /// Why the refuel flow's voice line must wait (nil: clear) — the fuel alert's rule.
+    func refuelVoiceBlocker() -> String? { fuelVoiceBlocker() }
+
     /// A toast of `duration` may be on screen: the UI tick redraws the phone preview until it expires.
     private func watchToast(for duration: TimeInterval) {
         toastWatchUntil = max(toastWatchUntil, clock.now() + duration + 0.5)

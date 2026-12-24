@@ -276,6 +276,28 @@ extension NavigationSession {
         }
     }
 
+    /// The refuel flow's «Ir a cargar» (RefuelFlow, the deck already asked): `place` becomes the trip's stop at once
+    /// and the route is asked again through it; nil drops the stop. Navigating to a destination only; the
+    /// destination itself is never a stop.
+    public func setStop(_ place: Place?) {
+        mutate { setStopLocked(place) }
+    }
+
+    func setStopLocked(_ place: Place?) {
+        guard isNavTo, let dest = s.destination else { return }
+        if let place, dest.point == place.point { return }
+        if s.stop?.point == place?.point { return }
+        s.stop = place
+        s.stopAlongM = nil
+        s.pinsRevision = nil
+        s.dirty = true
+        Log.i("NAV", "[GPX] stop \(place == nil ? "removed" : "set")")
+        if let fix = s.lastFix {
+            s.routeRequested = true
+            requestRouteLocked(from: fix, reason: .recalc)
+        }
+    }
+
     /// Highlights route option `index` (clamped): meta "[Straight line (no road route) · ]<dist> ·
     /// <HH:mm>[ · <subtitle>]", chips "[★ ]<label> · <HH:mm> · <dist>".
     public func selectRoute(_ index: Int) {

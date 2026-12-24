@@ -41,12 +41,41 @@ public struct DashEco: Sendable, Equatable {
     /// «Canción nueva»: the new cover's colour (0xRRGGBB) — the song card takes it.
     public var songTint: UInt32?
 
+    /// The refuel flow (RefuelFlowText.dashCue): a chip, a card or a toast over the map's bottom-right corner.
+    public var fuel: Fuel?
+
     public init(deckLinked: Bool = false, pulseAt: TimeInterval? = nil, songCardAt: TimeInterval? = nil, rain: Rain? = nil,
                 profile: Profile? = nil, turnInM: Double? = nil, turnPassedAt: TimeInterval? = nil,
-                resumedAt: TimeInterval? = nil, songTint: UInt32? = nil) {
+                resumedAt: TimeInterval? = nil, songTint: UInt32? = nil, fuel: Fuel? = nil) {
         self.deckLinked = deckLinked; self.pulseAt = pulseAt; self.songCardAt = songCardAt; self.rain = rain
         self.profile = profile; self.turnInM = turnInM; self.turnPassedAt = turnPassedAt; self.resumedAt = resumedAt
-        self.songTint = songTint
+        self.songTint = songTint; self.fuel = fuel
+    }
+
+    /// The refuel flow on the dash (design «Flujo de tanqueo»): a border = a suggestion, filled = the rider's stop,
+    /// coral = urgent, mint = done.
+    public struct Fuel: Sendable, Equatable {
+        public enum Look: Sendable, Equatable { case chip, card, toast }
+        public enum Tone: Sendable, Equatable { case suggest, stop, urgent, ok, muted }
+        public var look: Look
+        public var tone: Tone
+        /// The chip is filled (the accepted stop).
+        public var filled: Bool
+        /// The chip's first word ("Parada", "Siguiente").
+        public var prefix: String?
+        /// The card's small capitals line.
+        public var kicker: String?
+        public var title: String
+        public var meta: String?
+        public var distance: String?
+        /// When this look started (DashUIController's clock): the slide-in.
+        public var since: TimeInterval
+
+        public init(look: Look, tone: Tone, filled: Bool = false, prefix: String? = nil, kicker: String? = nil,
+                    title: String, meta: String? = nil, distance: String? = nil, since: TimeInterval) {
+            self.look = look; self.tone = tone; self.filled = filled; self.prefix = prefix; self.kicker = kicker
+            self.title = title; self.meta = meta; self.distance = distance; self.since = since
+        }
     }
 
     public struct Rain: Sendable, Equatable {
@@ -257,6 +286,8 @@ public enum DashEcoDraw {
     static let text = DashColor(rgb: 0xF4F1EA)
     static let textMuted = DashColor(rgb: 0x8A919C)
     static let cardFill = DashColor(rgb: 0x000000, alpha: 0.92)
+    static let coral = DashColor(rgb: 0xFF5F57)
+    static let mint = DashColor(rgb: 0x5CD69B)
 
     /// Rain on the map: light drops along the wet stretch, over the blue route.
     public static let routeRain = DashColor(rgb: 0xCFE8FF)
@@ -278,6 +309,7 @@ public enum DashEcoDraw {
         if let t = eco.turnPassedAt.map({ now - $0 }), t >= 0, t < DashEco.turnSweepDuration { return true }
         if let t = eco.resumedAt.map({ now - $0 }), t >= 0, t < DashEco.redrawDuration { return true }
         if let t = eco.songCardAt.map({ now - $0 }), t >= 0, t < DashEco.songCardDuration { return true }
+        if let f = eco.fuel, now - f.since >= 0, now - f.since < 0.4 { return true }
         if let r = eco.rain {
             let t = now - r.cardSince
             if t >= 0, t < 0.4 || (t > DashEco.rainCardDuration - 0.4 && t < DashEco.rainCardDuration + 0.4) { return true }
@@ -305,8 +337,15 @@ public enum DashEcoDraw {
             out += profileScreen(p, model: model, c: c, since: since, now: now)
             card = profileTurnCard(model, c: c, maxRight: c.safe.maxX).frame
             cardRadius = c.dp(20)
-        } else if let r = eco.rain {
-            out += rain(r, model: model, c: c, right: right, avoid: avoid, now: now)
+        } else {
+            // The refuel flow takes the corner first; rain moves to its left.
+            var rainRight = right
+            if let f = eco.fuel {
+                let drawn = fuel(f, model: model, c: c, right: right, avoid: avoid, now: now)
+                out += drawn.commands
+                if let frame = drawn.frame { rainRight = frame.minX - c.dp(10) }
+            }
+            if let r = eco.rain { out += rain(r, model: model, c: c, right: rainRight, avoid: avoid, now: now) }
         }
         // «Giro cerca»: the turn card beats from 300 m; a sweep when the rider takes the turn.
         var beat = 0.0
@@ -516,5 +555,133 @@ public enum DashEcoDraw {
         }
         out.append(.restore)
         return out
+    }
+
+    // MARK: The refuel flow
+
+    static func fuelEdge(_ tone: DashEco.Fuel.Tone) -> DashColor {
+        switch tone {
+        case .suggest, .stop: return amber
+        case .urgent: return coral
+        case .ok: return mint
+        case .muted: return textMuted
+        }
+    }
+
+    /// A fuel pump in `r`: the body, its window and the hose.
+    static func pumpIcon(_ r: DashRect, color: DashColor, window: DashColor) -> [DashDrawCommand] {
+        let bw = r.width * 0.62, bh = r.height
+        let body = DashRect(x: r.minX, y: r.minY, width: bw, height: bh)
+        let win = DashRect(x: body.minX + bw * 0.2, y: body.minY + bh * 0.14, width: bw * 0.6, height: bh * 0.28)
+        let hx = body.maxX + r.width * 0.14
+        let hose = DashPath.polyline([DashPoint(body.maxX, body.minY + bh * 0.3), DashPoint(hx, body.minY + bh * 0.42),
+                                      DashPoint(hx, body.minY + bh * 0.82), DashPoint(body.maxX + r.width * 0.32, body.minY + bh * 0.82),
+                                      DashPoint(body.maxX + r.width * 0.32, body.minY + bh * 0.22)])
+        return [
+            .fill(DashPath.roundedRect(body, radius: bw * 0.16), color, .nonZero),
+            .fill(DashPath.roundedRect(win, radius: bw * 0.06), window, .nonZero),
+            .stroke(hose, DashStroke(width: max(1, r.width * 0.11), color: color, cap: .round)),
+        ]
+    }
+
+    /// The refuel flow's chip, card or toast at the map's bottom-right corner; returns what it covers.
+    static func fuel(_ f: DashEco.Fuel, model: DashModel, c: DashLayoutContext, right: Double, avoid: [DashRect],
+                     now: TimeInterval) -> (commands: [DashDrawCommand], frame: DashRect?) {
+        let t = max(0, now - f.since)
+        let edge = fuelEdge(f.tone)
+        var out: [DashDrawCommand] = []
+        switch f.look {
+        case .chip:
+            let font = c.font(15, .bold, digits: true)
+            let pre = c.font(12, .bold)
+            let preW = f.prefix.map { c.width($0, pre) + c.dp(8) } ?? 0
+            let distW = f.distance.map { c.width($0, font) + c.dp(10) } ?? 0
+            let maxW = max(c.dp(120), right - c.safe.minX - c.dp(120))
+            let titleW = min(c.width(f.title, font), maxW - preW - distW - c.dp(52))
+            let w = c.dp(40) + preW + max(0, titleW) + distW + c.dp(14), h = c.dp(36)
+            let frame = DashRect(x: right - w, y: cardBottom(right - w, right, avoid: avoid, c: c) - h, width: w, height: h)
+            let grow = ease(t / 0.3)
+            let filled = f.filled
+            let ink = filled ? DashColor(rgb: 0x000000) : (f.tone == .muted ? textMuted : text)
+            out.append(.fill(DashPath.roundedRect(frame, radius: h / 2), (filled ? edge : cardFill).withAlpha((filled ? 1 : 0.9) * grow), .nonZero))
+            if !filled {
+                out.append(.stroke(DashPath.roundedRect(frame.insetBy(dx: c.dp(0.75), dy: c.dp(0.75)), radius: h / 2),
+                                   DashStroke(width: c.dp(1.5), color: edge.withAlpha(0.9 * grow))))
+            }
+            out += pumpIcon(DashRect(x: frame.minX + c.dp(13), y: frame.minY + c.dp(9), width: c.dp(16), height: c.dp(18)),
+                            color: (filled ? ink : edge).withAlpha(grow), window: (filled ? edge : cardFill).withAlpha(grow))
+            var x = frame.minX + c.dp(38)
+            if let p = f.prefix {
+                out.append(.text(p, DashRect(x: x, y: frame.midY - c.lineHeight(pre) / 2, width: preW, height: c.lineHeight(pre)),
+                                 DashTextStyle(font: pre, color: (filled ? ink : edge).withAlpha(grow))))
+                x += preW
+            }
+            if titleW > c.dp(20) {
+                out.append(.text(f.title, DashRect(x: x, y: frame.midY - c.lineHeight(font) / 2, width: titleW, height: c.lineHeight(font)),
+                                 DashTextStyle(font: font, color: ink.withAlpha(grow))))
+                x += titleW
+            }
+            if let d = f.distance {
+                out.append(.text(d, DashRect(x: x + c.dp(10), y: frame.midY - c.lineHeight(font) / 2, width: distW, height: c.lineHeight(font)),
+                                 DashTextStyle(font: font, color: (filled ? ink : edge).withAlpha(grow))))
+            }
+            return (out, frame)
+        case .card, .toast:
+            let w = min(c.dp(316), right - c.safe.minX - c.dp(10))
+            let h = c.dp(f.look == .toast ? 72 : (f.meta == nil ? 76 : 96))
+            guard w > c.dp(180) else { return ([], nil) }
+            let slide = t < 0.36 ? (1 - easeBack(t / 0.36)) : 0
+            let frame = DashRect(x: right - w + slide * (w + c.dp(20)), y: cardBottom(right - w, right, avoid: avoid, c: c) - h,
+                                 width: w, height: h)
+            let filled = f.filled || f.look == .toast
+            let ink = filled ? DashColor(rgb: 0x000000) : text
+            let sub = filled ? DashColor(rgb: 0x000000, alpha: 0.7) : textMuted
+            out.append(.save)
+            out.append(.clip(DashPath.rect(DashRect(x: c.safe.minX, y: c.safe.minY, width: right - c.safe.minX + c.dp(2),
+                                                    height: c.safe.height))))
+            let fill = filled ? edge : (f.tone == .urgent ? DashEcoFormat.mix(0x000000, 0xFF5F57, 0.16) : cardFill)
+            out.append(.fill(DashPath.roundedRect(frame, radius: c.dp(14)), fill.withAlpha(filled ? 1 : 0.94), .nonZero))
+            if !filled {
+                out.append(.stroke(DashPath.roundedRect(frame.insetBy(dx: c.dp(1), dy: c.dp(1)), radius: c.dp(14)),
+                                   DashStroke(width: c.dp(f.tone == .urgent ? 2.5 : 1.5), color: edge)))
+            }
+            let pad = c.dp(14)
+            let icon = DashRect(x: frame.minX + pad, y: frame.minY + (f.look == .toast ? c.dp(20) : c.dp(34)), width: c.dp(30), height: c.dp(30))
+            if f.look == .toast {
+                // A check in a black disc.
+                out.append(.fill(DashPath.circle(center: DashPoint(icon.midX, icon.midY), radius: icon.width / 2), ink, .nonZero))
+                out.append(.stroke(DashPath.polyline([DashPoint(icon.minX + icon.width * 0.28, icon.midY),
+                                                      DashPoint(icon.minX + icon.width * 0.44, icon.minY + icon.height * 0.66),
+                                                      DashPoint(icon.minX + icon.width * 0.74, icon.minY + icon.height * 0.34)]),
+                                   DashStroke(width: c.dp(3), color: edge, cap: .round)))
+            } else {
+                out.append(.fill(DashPath.circle(center: DashPoint(icon.midX, icon.midY), radius: icon.width / 2),
+                                 (filled ? DashColor(rgb: 0x000000, alpha: 0.18) : edge.withAlpha(0.2)), .nonZero))
+                out += pumpIcon(icon.insetBy(dx: c.dp(8), dy: c.dp(7)), color: filled ? ink : edge, window: filled ? edge : cardFill)
+            }
+            let textX = icon.maxX + c.dp(10)
+            let big = c.font(22, .bold, digits: true)
+            let distW = f.distance.map { c.width($0, big) } ?? 0
+            if f.look == .card, let k = f.kicker {
+                let kf = c.font(10.5, .bold)
+                out.append(.text(k, DashRect(x: frame.minX + pad, y: frame.minY + c.dp(10), width: w - 2 * pad, height: c.lineHeight(kf)),
+                                 DashTextStyle(font: kf, color: filled ? sub : edge, letterSpacingEm: 0.12)))
+            }
+            if let d = f.distance {
+                out.append(.text(d, DashRect(x: frame.maxX - pad - distW, y: icon.minY - c.dp(4), width: distW, height: c.lineHeight(big)),
+                                 DashTextStyle(font: big, color: filled ? ink : edge)))
+            }
+            let titleFont = c.font(f.look == .toast ? 19 : 17, .bold)
+            let titleY = f.look == .toast ? frame.minY + c.dp(14) : icon.minY - c.dp(2)
+            out.append(.text(f.title, DashRect(x: textX, y: titleY, width: frame.maxX - pad - (distW > 0 ? distW + c.dp(8) : 0) - textX,
+                                               height: c.lineHeight(titleFont)), DashTextStyle(font: titleFont, color: ink)))
+            if let m = f.meta {
+                let mf = c.font(12, .medium)
+                out.append(.text(m, DashRect(x: textX, y: titleY + c.lineHeight(titleFont) + c.dp(2), width: frame.maxX - pad - textX,
+                                             height: c.lineHeight(mf)), DashTextStyle(font: mf, color: sub)))
+            }
+            out.append(.restore)
+            return (out, frame)
+        }
     }
 }
