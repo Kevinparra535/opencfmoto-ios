@@ -90,64 +90,68 @@ private struct DeckRouteHeader: View {
         let imperial = units == .imperial
         let deck = model.deck
         let snap = model.navigation.snapshot
-        HStack(alignment: .bottom, spacing: 30 * u) {
-            // ALTITUD · where the road climbs (or drops) to.
-            DeckHeadStat(label: Text("Altitude"), u: u) {
-                let altitude = insights?.altitudeM ?? model.ride.lastFix?.altitudeM
-                if let altitude {
-                    let v = DashEcoFormat.altitude(altitude, imperial: imperial, language: DeckFormat.language)
-                    HStack(alignment: .firstTextBaseline, spacing: 6 * u) {
-                        DeckBigNumber(text: v.value, u: u)
-                        Text(verbatim: v.unit)
-                            .font(.system(size: 18 * u, weight: .semibold))
-                            .foregroundStyle(DeckRouteStyle.sub)
+        // The three figures keep their room (never «sube a 3.1…»); the gap before the buttons gives first.
+        HStack(alignment: .bottom, spacing: 0) {
+            HStack(alignment: .bottom, spacing: 30 * u) {
+                // ALTITUD · where the road climbs (or drops) to.
+                DeckHeadStat(label: Text("Altitude"), u: u) {
+                    let altitude = insights?.altitudeM ?? model.ride.lastFix?.altitudeM
+                    if let altitude {
+                        let v = DashEcoFormat.altitude(altitude, imperial: imperial, language: DeckFormat.language)
+                        HStack(alignment: .firstTextBaseline, spacing: 6 * u) {
+                            DeckBigNumber(text: v.value, u: u)
+                            Text(verbatim: v.unit)
+                                .font(.system(size: 18 * u, weight: .semibold))
+                                .foregroundStyle(DeckRouteStyle.sub)
+                        }
+                    } else {
+                        DeckBigNumber(text: "—", u: u)
                     }
-                } else {
-                    DeckBigNumber(text: "—", u: u)
-                }
-            } sub: {
-                if let climb = trend(imperial: imperial) {
-                    Label {
-                        Text(verbatim: climb.text)
-                    } icon: {
-                        Image(systemName: climb.up ? "arrow.up" : "arrow.down")
-                            .font(.system(size: 12 * u, weight: .heavy))
+                } sub: {
+                    if let climb = trend(imperial: imperial) {
+                        Label {
+                            Text(verbatim: climb.text)
+                        } icon: {
+                            Image(systemName: climb.up ? "arrow.up" : "arrow.down")
+                                .font(.system(size: 12 * u, weight: .heavy))
+                        }
+                        .labelStyle(DeckTightLabelStyle(spacing: 5 * u))
+                        .foregroundStyle(DeckRouteStyle.climb)
+                    } else {
+                        Text(verbatim: " ")
                     }
-                    .labelStyle(DeckTightLabelStyle(spacing: 5 * u))
-                    .foregroundStyle(DeckRouteStyle.climb)
-                } else {
-                    Text(verbatim: " ")
                 }
-            }
-            // AHORA · the sky here.
-            DeckHeadStat(label: Text("Now"), u: u) {
-                HStack(spacing: 10 * u) {
+                // AHORA · the sky here.
+                DeckHeadStat(label: Text("Now"), u: u) {
+                    HStack(spacing: 10 * u) {
+                        if let code = insights?.codeNow {
+                            Image(systemName: DeckWeather.symbol(WeatherKind(wmo: code)))
+                                .font(.system(size: 26 * u, weight: .semibold))
+                                .foregroundStyle(DeckRouteStyle.soft)
+                                .accessibilityHidden(true)
+                        }
+                        DeckBigNumber(text: insights?.tempNowC.map { DeckFormat.temperature($0, units) } ?? "—", u: u)
+                    }
+                } sub: {
                     if let code = insights?.codeNow {
-                        Image(systemName: DeckWeather.symbol(WeatherKind(wmo: code)))
-                            .font(.system(size: 26 * u, weight: .semibold))
-                            .foregroundStyle(DeckRouteStyle.soft)
-                            .accessibilityHidden(true)
+                        Text(verbatim: DeckWeather.word(WeatherKind(wmo: code)) + " · "
+                            + (insights?.rainingNow == true ? String(localized: "wet") : String(localized: "dry")))
+                            .foregroundStyle(DeckRouteStyle.sub)
+                    } else {
+                        Text(verbatim: " ")
                     }
-                    DeckBigNumber(text: insights?.tempNowC.map { DeckFormat.temperature($0, units) } ?? "—", u: u)
                 }
-            } sub: {
-                if let code = insights?.codeNow {
-                    Text(verbatim: DeckWeather.word(WeatherKind(wmo: code)) + " · "
-                        + (insights?.rainingNow == true ? String(localized: "wet") : String(localized: "dry")))
+                // LLEGADA · the clock time, then distance and time left.
+                DeckHeadStat(label: Text("Arrival"), u: u) {
+                    DeckBigNumber(text: profile?.arrival.map { DashEcoFormat.clock($0, timeZone: .current) }
+                        ?? NavFormat.formatArrival(snap.progress?.etaSec), u: u)
+                } sub: {
+                    Text(verbatim: left(units, snap))
                         .foregroundStyle(DeckRouteStyle.sub)
-                } else {
-                    Text(verbatim: " ")
                 }
             }
-            // LLEGADA · the clock time, then distance and time left.
-            DeckHeadStat(label: Text("Arrival"), u: u) {
-                DeckBigNumber(text: profile?.arrival.map { DashEcoFormat.clock($0, timeZone: .current) }
-                    ?? NavFormat.formatArrival(snap.progress?.etaSec), u: u)
-            } sub: {
-                Text(verbatim: left(units, snap))
-                    .foregroundStyle(DeckRouteStyle.sub)
-            }
-            Spacer(minLength: 8 * u)
+            .layoutPriority(1)
+            Spacer(minLength: 16 * u)
             HStack(spacing: 10 * u) {
                 DeckPlacesButton(u: u) { act(.places) }
                 DeckProfileToggle(isOn: deck.eco.showsProfileOnDash, isEnabled: deck.eco.canShowProfile, u: u) {
@@ -203,6 +207,7 @@ private struct DeckHeadStat<Value: View, Sub: View>: View {
             value()
             sub()
                 .font(.system(size: 13 * u, weight: .semibold))
+                .minimumScaleFactor(0.8)
         }
         .lineLimit(1)
         .accessibilityElement(children: .combine)

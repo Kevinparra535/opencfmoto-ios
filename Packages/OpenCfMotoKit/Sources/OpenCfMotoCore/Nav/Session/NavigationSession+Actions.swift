@@ -42,6 +42,8 @@ extension NavigationSession {
             s.pausedSince = nil
             s.trackName = name
             s.destination = nil
+            s.stop = nil
+            s.stopAlongM = nil
             s.gpxTrack = track
             s.gpxOriented = false
             let f = RouteFollower(track: track, parityMode: parityMode, strings: str)
@@ -123,7 +125,7 @@ extension NavigationSession {
         case let .place(place):
             mutate {
                 let mark = s.outEffects.count
-                startNavigationLocked(to: place, cached: trip.route, resuming: true)
+                startNavigationLocked(to: place, cached: trip.route, resuming: true, stop: trip.stop)
                 if paused {
                     // Silent: the rider is away from the bike. Keep the effects queued before this call.
                     let added = s.outEffects[mark...].filter { if case .speak = $0 { return false } else { return true } }
@@ -218,6 +220,62 @@ extension NavigationSession {
         }
     }
 
+    /// A place picked while navigating to a destination: previewed both as a stop on the way and as the new
+    /// destination (`RoutePreview.stop`; routes [through it, straight to it], the first shown). Without a trip
+    /// to a place, without a fix, or for the destination itself it is a normal preview.
+    public func previewStop(_ place: Place) {
+        mutate { previewStopLocked(place) }
+    }
+
+    func previewStopLocked(_ place: Place) {
+        guard isNavTo, let dest = s.destination, dest.point != place.point, let fix = s.lastFix else {
+            previewPlaceLocked(place)
+            return
+        }
+        cancelPreviewTaskLocked()
+        s.previewToken &+= 1
+        if s.preview == nil { s.headingUpBeforePreview = s.headingUp }
+        s.headingUp = false
+        s.arrival = nil
+        s.previewWaitingForFix = false
+        s.preview = RoutePreview(place: place, meta: strings.phrase(.gettingRoute), loading: true,
+                                 stop: StopChoice(destination: dest))
+        s.previewOrigin = fix
+        cameraLocked(.fit([[fix.point, place.point, dest.point]], paddingPx: 160))
+        s.dirty = true
+        let token = s.previewToken
+        let options = s.prefs.routeOptions
+        let router = self.router
+        // The trip as it is now: what the stop adds is measured against it.
+        let remainSec = s.progress?.etaSec
+        previewTask = spawn { [weak self] in
+            async let throughIt = router.route(from: fix.point, to: dest.point, vias: [place.point], options: options)
+            async let straight = router.route(from: fix.point, to: place.point, vias: [], options: options)
+            let (via, direct) = await (throughIt, straight)
+            guard let self, !Task.isCancelled else { return }
+            self.mutate {
+                guard self.s.previewToken == token, var pv = self.s.preview, pv.place == place, var choice = pv.stop else { return }
+                let speed = fix.speedMps ?? 0
+                func eta(_ r: Route) -> Int {
+                    let d = NavNumberFormat.truncateToInt(r.durationSec)
+                    return d > 0 ? d : NavFormat.etaSeconds(remainM: r.distanceM, speedMps: speed)
+                }
+                let now = self.wallClock()
+                choice.toPlaceM = direct.distanceM
+                choice.toPlaceSec = Double(eta(direct))
+                choice.viaArrival = NavFormat.formatArrival(eta(via), now: now, timeZone: self.timeZone)
+                choice.viaExtraSec = remainSec.map { max(0, Double(eta(via) - $0)) }
+                choice.directArrival = NavFormat.formatArrival(eta(direct), now: now, timeZone: self.timeZone)
+                pv.stop = choice
+                pv.loading = false
+                pv.routes = [via.withLabel("Stop"), direct.withLabel("Destination")]
+                self.s.preview = pv
+                self.selectRouteLocked(0)
+                Log.i("NAV", "[GPX] stop preview \(via.points.count)/\(direct.points.count) pts")
+            }
+        }
+    }
+
     /// Highlights route option `index` (clamped): meta "[Straight line (no road route) · ]<dist> ·
     /// <HH:mm>[ · <subtitle>]", chips "[★ ]<label> · <HH:mm> · <dist>".
     public func selectRoute(_ index: Int) {
@@ -259,11 +317,20 @@ extension NavigationSession {
     public func go() {
         mutate {
             guard let p = s.preview else { return }
+            if let choice = p.stop {
+                // The dash's Go takes what it shows: the route through the stop, or the place as the destination.
+                if p.selectedIndex == 0 {
+                    startNavigationLocked(to: choice.destination, cached: p.routes.first, stop: p.place)
+                } else {
+                    startNavigationLocked(to: p.place, cached: p.selectedRoute)
+                }
+                return
+            }
             startNavigationLocked(to: p.place, cached: p.selectedRoute)
         }
     }
 
-    func startNavigationLocked(to place: Place, cached: Route?, resuming: Bool = false) {
+    func startNavigationLocked(to place: Place, cached: Route?, resuming: Bool = false, stop: Place? = nil) {
         cancelPreviewTaskLocked()
         let str = strings
         s.preview = nil
@@ -277,6 +344,8 @@ extension NavigationSession {
         s.pausedSince = nil
         s.mode = .navTo(place)
         s.destination = place
+        s.stop = stop
+        s.stopAlongM = nil
         s.trackName = place.name
         s.gpxTrack = nil
         s.gpxOriented = true
@@ -298,8 +367,12 @@ extension NavigationSession {
         s.pinsRevision = nil
         // Announce first: applying the route runs the first progress, which may finish the
         // navigation right away ("Already nearby") and must have the last word.
-        speakLocked(resuming ? .resumingTo(place.name) : .navigatingTo(place.name))
-        Log.i("NAV", "[GPX] \(resuming ? "Resume" : "Go") → \(place.name) (cached=\(cached != nil))")
+        if let stop, !resuming {
+            speakLocked(.navigatingVia(place.name, stop: stop.name))
+        } else {
+            speakLocked(resuming ? .resumingTo(place.name) : .navigatingTo(place.name))
+        }
+        Log.i("NAV", "[GPX] \(resuming ? "Resume" : "Go") (cached=\(cached != nil), stop=\(stop != nil))")
         if let cached, cached.points.count >= 2 {
             s.routeRequested = true
             statusLocked(.routeSummary(str.distance(cached.distanceM, units)))

@@ -535,6 +535,17 @@ struct DashSceneBuilder {
             let w = c.dp(28), h = c.dp(34)
             icon(.destPin, in: DashRect(x: s.x - w / 2, y: s.y - h, width: w, height: h))
         }
+        // A stop on the way (or the place previewed as one): an amber ring with a dark rim and centre,
+        // under the rider riding up to it.
+        let stop: Place? = m.nav.preview.map { pv in pv.stop != nil && pv.selectedIndex == 0 ? pv.place : nil } ?? m.nav.stop
+        if let st = stop, !(st.lat == 0 && st.lon == 0) {
+            let s = proj.screenPoint(st.point)
+            if screen.contains(s) {
+                scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(12)), .black, .nonZero))
+                scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(9.5)), DashEcoDraw.amber, .nonZero))
+                scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(3.5)), .black, .nonZero))
+            }
+        }
         if let me = rider {
             let s = proj.screenPoint(me)
             if screen.contains(s) {
@@ -542,7 +553,8 @@ struct DashSceneBuilder {
                 scene.commands += Self.puckCommands(center: s, size: c.dp(DashPalette.puckSize), rotation: rot, night: m.isNight)
             }
         }
-        let dest = m.nav.preview?.place ?? m.nav.destination
+        let dest: Place? = m.nav.preview.map { pv in pv.stop.map { pv.selectedIndex == 0 ? $0.destination : pv.place } ?? pv.place }
+            ?? m.nav.destination
         if let d = dest, !(d.lat == 0 && d.lon == 0) {
             let s = proj.screenPoint(d.point)
             if screen.contains(s) {

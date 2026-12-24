@@ -511,6 +511,26 @@ final class DashSnapshotTests: XCTestCase {
         snapshot("land-deck-peek-nav", peek)
     }
 
+    func testAStopOnTheWayIsAnAmberRing() {
+        func amberRings(_ list: DashDisplayList) -> Int {
+            list.commands.filter { if case let .fill(_, color, _) = $0 { color == DashEcoDraw.amber } else { false } }.count
+        }
+        var m = DashFixtures.navigating()
+        XCTAssertEqual(amberRings(frame(m)), 0)
+        let ahead = m.nav.route!.points[12]
+        m.nav.stop = Place(name: "Café La Curva", lat: ahead.lat, lon: ahead.lon)
+        let list = frame(m)
+        XCTAssertEqual(amberRings(list), 1)
+        snapshot("stop-on-the-way", list)
+        // Previewed as a stop: the ring at the place, the pin at the destination kept; as the destination: no ring.
+        var pv = DashFixtures.navigating()
+        pv.nav.preview = RoutePreview(place: m.nav.stop!, routes: [m.nav.route!, m.nav.route!], selectedIndex: 0,
+                                      stop: StopChoice(destination: DashFixtures.campina))
+        XCTAssertEqual(amberRings(frame(pv)), 1)
+        pv.nav.preview?.selectedIndex = 1
+        XCTAssertEqual(amberRings(frame(pv)), 0)
+    }
+
     private func eco(_ e: DashEco, _ canvas: DashSize = DashFixtures.land) -> DashModel {
         var m = DashFixtures.navigating(canvas)
         m.language = .es

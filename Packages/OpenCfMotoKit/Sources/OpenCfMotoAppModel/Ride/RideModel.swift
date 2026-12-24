@@ -285,6 +285,7 @@ public final class RideModel {
     /// Activates a dash control from the phone (as if the rider used it on the dash): the
     /// `-uiDashSheet` launch option and the E2E music timeline open / drive the Music sheet with it.
     public func performDashIntent(_ intent: DashIntent) {
+        syncNavSnapshot()
         if updateScheduled { flushModel() } // the controller must see the current model (e.g. `music`)
         perform(ui.perform(intent, now: clock.now()), fromDash: false)
         uiChanged()
@@ -843,7 +844,16 @@ public final class RideModel {
         snap.mode.isNavigating || snap.preview != nil
     }
 
+    /// A dash intent acts on what the session holds now: a deck command a moment ago (show the other option,
+    /// then Go) may not have come down the snapshot stream yet.
+    private func syncNavSnapshot() {
+        let snap = core.navigation.snapshot
+        if snap.revision > navSnapshot.revision { navSnapshotChanged(snap) }
+    }
+
     private func navSnapshotChanged(_ snap: NavSnapshot) {
+        // Ordered deliveries, but `syncNavSnapshot` may have taken a newer one already: never step back.
+        guard snap.revision > navSnapshot.revision else { return }
         let guidanceChanged = Self.needsGuidanceFixes(snap) != Self.needsGuidanceFixes(navSnapshot)
             || snap.mode.isNavigating != navSnapshot.mode.isNavigating
         let guidanceStarted = PocketModePolicy.guidanceStarted(from: navSnapshot.mode, to: snap.mode)

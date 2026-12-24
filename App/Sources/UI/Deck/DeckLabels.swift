@@ -56,6 +56,9 @@ enum DeckLabels {
         case .placesBack: return String(localized: "Back")
         case .recent, .result: return ""
         case let .nearby(i): return nearbyTitle(i)
+        case .addStop: return String(localized: "Add stop")
+        case .changeDestination: return String(localized: "Change destination")
+        case .stopOption: return ""
         }
     }
 
@@ -116,6 +119,9 @@ enum DeckLabels {
         case .placesBack: return "chevron.backward"
         case .recent: return "clock"
         case .result: return "mappin.circle.fill"
+        case .addStop: return "mappin.and.ellipse"
+        case .changeDestination: return "arrow.left.arrow.right"
+        case let .stopOption(i): return i == 0 ? "mappin.and.ellipse" : "arrow.left.arrow.right"
         case let .nearby(i): return nearbySymbol(i)
         }
     }

@@ -20,6 +20,9 @@ struct DeckLivePanel: View {
             // «Ruta» while navigating: the profile is the whole deck, edge to edge, with no strip or frame.
             DeckRouteView()
                 .transition(.opacity)
+        } else if case let .stopChoice(choice, _) = page {
+            DeckStopPanel(choice: choice)
+                .transition(.opacity)
         } else {
             framed
         }

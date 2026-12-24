@@ -232,13 +232,26 @@ private struct DeckThread: View {
         var opacity: Double = 0
     }
 
+    /// The still line breathes (0.3 ↔ 0.95, 4 s ease-in-out), as in the design.
+    @State private var breathing = false
+
+    /// The line of the design: amber that fades out at both ends.
+    private static let lineGradient = LinearGradient(
+        stops: [.init(color: Theme.brand.opacity(0), location: 0), .init(color: Theme.brand, location: 0.3),
+                .init(color: Color(hex: 0xFFD27A), location: 0.5), .init(color: Theme.brand, location: 0.7),
+                .init(color: Theme.brand.opacity(0), location: 1)],
+        startPoint: .leading, endPoint: .trailing)
+
     var body: some View {
         GeometryReader { proxy in
-            let w = proxy.size.width
+            // The design's 932-pt canvas keeps 150 pt free at each side.
+            let inset = proxy.size.width * 150 / 932
+            let w = max(proxy.size.width - 2 * inset, 1)
             ZStack(alignment: .leading) {
                 Rectangle()
-                    .fill(Theme.brand.opacity(0.3))
+                    .fill(Self.lineGradient)
                     .frame(height: 2)
+                    .opacity(dimmed ? 1 : reduceMotion ? 0.6 : breathing ? 0.95 : 0.3)
                     .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? pulse : 0) { line, glow in
                         line.brightness(glow)
                     } keyframes: { _ in
@@ -248,6 +261,7 @@ private struct DeckThread: View {
                         }
                     }
                 if !reduceMotion {
+                    // The spark leaves the faded left end and runs the line (260 ms).
                     Capsule()
                         .fill(LinearGradient(colors: [Theme.brand.opacity(0), Theme.brand, Color(hex: 0xFFE2A3)],
                                              startPoint: .leading, endPoint: .trailing))
@@ -269,7 +283,11 @@ private struct DeckThread: View {
                                 LinearKeyframe(0, duration: 0.12)
                             }
                         }
-                    // The landing: at the end of the line, where the dash is.
+                        .frame(width: w, height: 12, alignment: .leading)
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.25),
+                                                     .init(color: .black, location: 1)],
+                                             startPoint: .leading, endPoint: .trailing))
+                    // The landing: at the right end of the line, where the dash is (320 ms spring).
                     Circle()
                         .fill(Color(hex: 0xFFE2A3))
                         .frame(width: 12, height: 12)
@@ -292,13 +310,19 @@ private struct DeckThread: View {
                                 LinearKeyframe(0, duration: 0.26)
                             }
                         }
-                        .offset(x: w - 12)
+                        .offset(x: w - 6)
                 }
             }
+            .frame(width: w, alignment: .leading)
+            .offset(x: inset)
         }
         .frame(height: 12)
         .opacity(dimmed ? 0.06 : 1)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: dimmed)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) { breathing = true }
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -318,7 +342,9 @@ private struct DeckControls: View {
                     .frame(height: 76)
                     .transition(.opacity)
             }
-            DeckGrid(tiles: page.tiles, confirmKind: confirmKind(page)) { action in
+            // The stop choice's two options are rows on the living panel, not buttons here.
+            DeckGrid(tiles: page.tiles.filter { if case .stopOption = $0.action { false } else { true } },
+                     confirmKind: confirmKind(page)) { action in
                 DeckHaptics.tap()
                 deck.perform(action)
             }
@@ -328,7 +354,7 @@ private struct DeckControls: View {
     private var hasBanner: Bool {
         switch page {
         case .preview, .confirm, .arrival: return true
-        case .main, .paused, .places: return false
+        case .main, .paused, .places, .stopChoice: return false
         }
     }
 
@@ -344,7 +370,7 @@ private struct DeckHeader: View {
 
     var body: some View {
         switch page {
-        case .main, .paused, .places:
+        case .main, .paused, .places, .stopChoice:
             EmptyView()
         case let .preview(place, meta, _):
             DeckBanner(symbol: "mappin.circle.fill", tint: Theme.brand) {

@@ -51,6 +51,23 @@ final class TripContinuityModelTests: XCTestCase {
         XCTAssertTrue(cleared)
     }
 
+    func testAStopOnTheWayIsSavedWithTheTrip() async {
+        let env = FuelTestEnv()
+        let c = env.model.continuity
+        let cafe = Place(name: "Café La Curva", lat: Self.north(20_000).lat, lon: Self.base.lon)
+        var t = trip(env)
+        t.stop = cafe
+        env.core.navigation.resumeTrip(t)
+        let saved = await eventually { c.store.load()?.stop == cafe }
+        XCTAssertTrue(saved)
+        XCTAssertEqual(env.core.navigation.snapshot.stop, cafe)
+        // Relaunched, the trip comes back with its stop.
+        let again = relaunch(env)
+        again.model.start()
+        let back = await eventually { again.model.navigation.snapshot.stop == cafe }
+        XCTAssertTrue(back)
+    }
+
     func testBikeOffAtAStopPausesAndTheLinkBackResumes() async {
         let env = FuelTestEnv()
         let c = env.model.continuity

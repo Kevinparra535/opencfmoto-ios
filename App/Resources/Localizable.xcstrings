@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@ · %@ from here": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ desde aquí"
+          }
+        }
+      }
+    },
     "1. Copy the password.\n2. Open Settings, go back to the main list and tap Wi-Fi.\n3. Choose the bike's network and paste the password.\n4. Come back here — RoadTrip continues by itself, or tap “I've joined”.": {
       "localizations": {
         "es": {
@@ -381,6 +391,16 @@
         }
       }
     },
+    "Add stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir parada"
+          }
+        }
+      }
+    },
     "Added %@": {
       "localizations": {
         "es": {
@@ -637,6 +657,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llegas"
+          }
+        }
+      }
+    },
+    "As a stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como parada"
+          }
+        }
+      }
+    },
+    "As the destination": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como destino"
           }
         }
       }
@@ -2757,6 +2797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calculando la ruta…"
+          }
+        }
+      }
+    },
+    "Getting the routes…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando las rutas…"
           }
         }
       }
@@ -7471,6 +7521,16 @@
         }
       }
     },
+    "The dash previews the new route before anything changes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tablero muestra la nueva ruta antes de cambiar nada."
+          }
+        }
+      }
+    },
     "The dash previews the route before anything changes.": {
       "localizations": {
         "es": {
@@ -8841,6 +8901,16 @@
         }
       }
     },
+    "arrive ": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "llegada "
+          }
+        }
+      }
+    },
     "arrive %@": {
       "localizations": {
         "es": {
@@ -8897,6 +8967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "doble toque en el botón OK / ★"
+          }
+        }
+      }
+    },
+    "drops %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deja %@"
           }
         }
       }
@@ -9027,6 +9107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "reserva"
+          }
+        }
+      }
+    },
+    "then on to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "luego sigue a %@"
           }
         }
       }

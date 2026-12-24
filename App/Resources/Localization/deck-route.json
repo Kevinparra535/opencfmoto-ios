@@ -27,7 +27,6 @@
   "Places": "Lugares",
   "Rain": "Lluvia",
   "Recent": "Recientes",
- 
   "Snow": "Nieve",
   "Storm": "Tormenta",
   "The dash previews the route before anything changes.": "El tablero muestra la ruta antes de cambiar nada.",
@@ -46,5 +45,14 @@
   "light": "ligera",
   "moderate": "moderada",
   "until %@": "hasta las %@",
-  "wet": "mojado"
+  "wet": "mojado",
+  "Add stop": "Añadir parada",
+  "%@ · %@ from here": "%@ · %@ desde aquí",
+  "Getting the routes…": "Buscando las rutas…",
+  "As a stop": "Como parada",
+  "then on to %@": "luego sigue a %@",
+  "arrive ": "llegada ",
+  "As the destination": "Como destino",
+  "drops %@": "deja %@",
+  "The dash previews the new route before anything changes.": "El tablero muestra la nueva ruta antes de cambiar nada."
 }

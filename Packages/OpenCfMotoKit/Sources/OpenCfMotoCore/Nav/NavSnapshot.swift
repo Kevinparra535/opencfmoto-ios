@@ -67,12 +67,35 @@ public struct RoutePreview: Sendable, Equatable {
     public var isCircuit: Bool
     /// Dropped-pin setup (Home / Marker actions, "Done" instead of "Cancel").
     public var pinMode: Bool
+    /// A place picked while navigating: the choice between taking it as a stop on the way and as the new
+    /// destination. `routes` is then [the route through it, the route straight to it].
+    public var stop: StopChoice?
     public init(place: Place, routes: [Route] = [], selectedIndex: Int = 0, meta: String = "", chipLabels: [String] = [],
-                loading: Bool = false, isCircuit: Bool = false, pinMode: Bool = false) {
+                loading: Bool = false, isCircuit: Bool = false, pinMode: Bool = false, stop: StopChoice? = nil) {
         self.place = place; self.routes = routes; self.selectedIndex = selectedIndex; self.meta = meta
         self.chipLabels = chipLabels; self.loading = loading; self.isCircuit = isCircuit; self.pinMode = pinMode
+        self.stop = stop
     }
     public var selectedRoute: Route? { routes.indices.contains(selectedIndex) ? routes[selectedIndex] : nil }
+}
+
+/// Stop or destination (`NavigationSession.previewStop`): what each choice means for the arrival.
+public struct StopChoice: Sendable, Equatable {
+    /// The trip's destination now (kept as a stop, dropped as the destination).
+    public var destination: Place
+    /// From here to the place (straight there).
+    public var toPlaceM: Double?
+    public var toPlaceSec: Double?
+    /// Arrival at the destination through the stop, and the minutes it adds to the trip as it is now.
+    public var viaArrival: String?
+    public var viaExtraSec: Double?
+    /// Arrival at the place as the new destination.
+    public var directArrival: String?
+    public init(destination: Place, toPlaceM: Double? = nil, toPlaceSec: Double? = nil, viaArrival: String? = nil,
+                viaExtraSec: Double? = nil, directArrival: String? = nil) {
+        self.destination = destination; self.toPlaceM = toPlaceM; self.toPlaceSec = toPlaceSec; self.viaArrival = viaArrival
+        self.viaExtraSec = viaExtraSec; self.directArrival = directArrival
+    }
 }
 
 /// Arrive card (after "Destination reached" when auto-finish offers parking).
@@ -107,16 +130,19 @@ public struct NavSnapshot: Sendable, Equatable {
     /// Trip continuity (§15): the guidance is paused while the bike is switched off at a stop — no voice, no
     /// reroute, no arrival; the route, destination and puck stay.
     public var guidancePaused: Bool
+    /// The stop on the way to the destination (one), until the rider gets there.
+    public var stop: Place?
 
     public init(mode: NavMode = .freeRide, destination: Place? = nil, route: Route? = nil, progress: RouteProgress? = nil,
                 cue: HudCue? = nil, metrics: HudMetrics = HudMetrics(), preview: RoutePreview? = nil, arrival: ArrivalCard? = nil,
                 showStraightLineToDestination: Bool = false, puck: GeoPoint? = nil, puckBearingDeg: Double = 0,
-                speedLimit: SpeedLimit? = nil, pins: [Place] = [], revision: UInt64 = 0, guidancePaused: Bool = false) {
+                speedLimit: SpeedLimit? = nil, pins: [Place] = [], revision: UInt64 = 0, guidancePaused: Bool = false,
+                stop: Place? = nil) {
         self.mode = mode; self.destination = destination; self.route = route; self.progress = progress
         self.cue = cue; self.metrics = metrics; self.preview = preview; self.arrival = arrival
         self.showStraightLineToDestination = showStraightLineToDestination; self.puck = puck
         self.puckBearingDeg = puckBearingDeg; self.speedLimit = speedLimit; self.pins = pins; self.revision = revision
-        self.guidancePaused = guidancePaused
+        self.guidancePaused = guidancePaused; self.stop = stop
     }
 }
 

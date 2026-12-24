@@ -15,6 +15,10 @@ public enum NavPhrase: Sendable, Equatable {
     case navigatingTo(String)
     /// Trip continuity: the guidance goes on after the bike was switched off, or a saved trip is resumed.
     case resumingTo(String)
+    /// A trip with a stop on the way: "Navigating to <destination> via <stop>".
+    case navigatingVia(String, stop: String)
+    /// The stop reached: "<stop> reached. On to <destination>".
+    case stopReached(String, then: String)
     case saved, homeSet, markerAdded, parkingMarked, parkingUpdated, parkingCleared
     case backOnTrack, centered, buildingCircuit, lapTimerArmed, pinDropped, destinationReached
     case arrivingAt(String)
@@ -353,6 +357,8 @@ public struct NavStrings: Sendable, Equatable {
         case "Alt": return "Alt."
         case "Circuit": return "Circuito"
         case "Direct": return "Directa"
+        case "Stop": return "Parada"
+        case "Destination": return "Destino"
         case "No highway": return "Sin autopista"
         case "No toll": return "Sin peajes"
         case "No hwy/toll": return "Sin autopista/peaje"
@@ -426,6 +432,8 @@ public struct NavStrings: Sendable, Equatable {
         case .typeSearchOnPhone: return es ? "Escribe tu búsqueda en el teléfono" : "Type your search on the phone"
         case let .navigatingTo(n): return es ? "Navegando a \(n)" : "Navigating to \(n)"
         case let .resumingTo(n): return es ? "Seguimos a \(n)" : "Resuming to \(n)"
+        case let .navigatingVia(n, stop): return es ? "Navegando a \(n) pasando por \(stop)" : "Navigating to \(n) via \(stop)"
+        case let .stopReached(stop, then): return es ? "Llegaste a \(stop). Seguimos a \(then)" : "\(stop) reached. On to \(then)"
         case .saved: return es ? "Guardado" : "Saved"
         case .homeSet: return es ? "Casa guardada" : "Home set"
         case .markerAdded: return es ? "Marcador añadido" : "Marker added"

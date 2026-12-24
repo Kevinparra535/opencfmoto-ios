@@ -44,8 +44,9 @@ the living panel, labels, orientation).
   A button may span columns and rows, in half columns (`DeckTile.halfColumns/rows`: two per column, so
   Previous and Next can share a row under a full-width Play); `DeckGridLayout` places them first-fit in
   reading order and never overlaps them. A full-width, one-row button sets its symbol and word side by side. A view without buttons («Gasolina») gives the panel the whole width.
-- **The thread**: a thin amber line along the top edge — the dash draws the same one at its bottom edge
-  while the deck is up. Each command runs a spark along both (420 ms).
+- **The thread**: a thin amber line along the top edge, 150/932 of the width in from each side, fading out
+  at both ends and breathing (30 % ↔ 95 %, 4 s) — the dash draws the same one at its bottom edge while the
+  deck is up. Each command runs a spark along both (260 ms) that lands at the right end (320 ms).
 - Black, big type, toggles name their current state («Voz activada» / «Voz silenciada»), disabled
   buttons dimmed, and a button's font shrinks a little rather than split a word («Acercar», «Siguiente»). Motion is short and has a reason (the tab pill, a symbol bounce on each tap, the
   panel's content sliding in, the song card); **Reduce Motion** turns it into plain fades.
@@ -92,6 +93,19 @@ draw-in, still drops, no pulse, no rise.
   favourite (never «Recorrido libre» or a GPX track).
 - Each place shows how far it is in a straight line from the rider and **opens the dash's route preview**
   (Go / Otra ruta / Cancelar), as the bike's own menu does: nothing changes until Go.
+- **Navigating to somewhere else, a place is a choice** (`NavigationSession.previewStop`): the session routes
+  the trip through it and straight to it at once, and the deck shows the place, «12 km · 18 min desde aquí»
+  and two rows — **Como parada** («luego sigue a Mirador del Alto · llegada 15:58 · +18 min») and **Como
+  destino** («deja Mirador del Alto · llegada 15:08») — with **Añadir parada** (the big button),
+  **Cambiar destino** and **Cancelar**. A row shows that trip on the dash (the stop as an amber ring, the
+  destination pin beyond it). Añadir parada keeps the destination, so the dash's Go takes it without the
+  change card; Cambiar destino asks on the dash first, like any change of route. The dash's own Go adds the
+  stop or changes the destination, whichever it shows.
+- **One stop**: every reroute passes through it (`RouteOrchestrator.route(…, vias:)`; offline, the straight
+  line bends through it). Within 50 m it is reached — «Llegaste a Café La Curva. Seguimos a Mirador del
+  Alto» — and dropped; ridden past (40 m beyond it along the route) it is dropped quietly. It is saved with
+  the trip (`ActiveTrip.stop`) and comes back on «Retomar ruta»; ending the trip forgets it. Logs say
+  «stop reached/passed», never the place.
 - A rail tab, a place, Recalcular, Terminar ruta or Cerrar closes it (a pending nearby search is cleared).
 - Logs name a row by its slot only: «favorite 2», «recent 1», «result 3», «nearby 1».
 

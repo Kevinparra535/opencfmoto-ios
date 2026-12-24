@@ -1164,7 +1164,9 @@ public final class DashUIController: @unchecked Sendable {
         if intent == .endNavigation, model.navigating, !(confirming && confirmKind == .endRoute) {
             return openConfirm(.endRoute, now: now)
         }
-        if intent == .go, model.inPreview, model.routeRunning, !(confirming && confirmKind == .changeRoute) {
+        // Adding a stop keeps the destination: nothing is lost, so it does not ask.
+        let addsStop = model.nav.preview.map { $0.stop != nil && $0.selectedIndex == 0 } ?? false
+        if intent == .go, model.inPreview, model.routeRunning, !addsStop, !(confirming && confirmKind == .changeRoute) {
             return openConfirm(.changeRoute, now: now)
         }
         if confirming, intent != .closeSheets { confirmKind = nil } // the action, or another sheet, replaces it

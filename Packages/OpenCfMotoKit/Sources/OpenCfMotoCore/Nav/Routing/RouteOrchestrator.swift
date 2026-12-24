@@ -48,9 +48,10 @@ public final class RouteOrchestrator: @unchecked Sendable {
 
     /// Single best route for navigation start without a cached preview and for reroutes
     /// (`routeAsync`). Never fails: worst case a straight line labelled "Direct".
-    public func route(from: GeoPoint, to: GeoPoint, options: RouteOptions) async -> Route {
-        let r = await computeRoutes(from: from, to: to, options: options, wantAlts: false)
-        return r.routes.first ?? Self.beeline(from: from, to: to).withLabel("Direct")
+    /// `vias`: places the route must pass on the way (a stop), in order.
+    public func route(from: GeoPoint, to: GeoPoint, vias: [GeoPoint] = [], options: RouteOptions) async -> Route {
+        let r = await computeRoutes(from: from, to: to, options: options, wantAlts: false, forcedVias: vias)
+        return r.routes.first ?? Self.beeline(through: [from] + vias + [to]).withLabel("Direct")
     }
 
     /// Preview options (`routeAlternativesDetailedAsync`): up to 3 (≤ 100 km) or 5 routes labelled
@@ -443,6 +444,20 @@ public final class RouteOrchestrator: @unchecked Sendable {
 
     /// Straight line: `clamp(dist/2000, 2, 200)` segments, duration `dist / 13.9` s, steps
     /// [depart "Head toward destination (offline)", arrive "Destination"], no label.
+    /// Straight lines through `points` in order (a stop on the way): the legs joined, one arrive at the end.
+    public static func beeline(through points: [GeoPoint]) -> Route {
+        guard points.count > 2 else { return beeline(from: points.first ?? GeoPoint(lat: 0, lon: 0), to: points.last ?? GeoPoint(lat: 0, lon: 0)) }
+        var out = beeline(from: points[0], to: points[1])
+        for k in 2 ..< points.count {
+            let leg = beeline(from: points[k - 1], to: points[k])
+            out.points += leg.points.dropFirst()
+            out.distanceM += leg.distanceM
+            out.durationSec += leg.durationSec
+            out.steps = Array(out.steps.dropLast()) + leg.steps.dropFirst()
+        }
+        return out
+    }
+
     public static func beeline(from: GeoPoint, to: GeoPoint) -> Route {
         let distM = GeoMath.haversineM(from.lat, from.lon, to.lat, to.lon)
         let n = min(max(NavNumberFormat.truncateToInt(distM / 2000.0), 2), 200)

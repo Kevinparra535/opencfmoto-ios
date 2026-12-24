@@ -71,6 +71,10 @@ public enum DeckAction: Hashable, Sendable {
     case nearby(Int)
     /// Preview search result `index` (NavigationModel.results) on the dash.
     case result(Int)
+    /// A place picked while navigating: add it as a stop / make it the destination (the dash's change card asks).
+    case addStop, changeDestination
+    /// Show the trip with the place as a stop (0) or as the destination (1) on the dash.
+    case stopOption(Int)
 }
 
 /// Buttons drawn as one control (a shared frame, a title, a divider).
@@ -168,13 +172,34 @@ public enum DeckPage: Sendable, Equatable {
     case paused(DeckPauseInfo, tiles: [DeckTile])
     /// «Lugares»: the route in short (Recalculate / End) and where to go — home, favourites, nearby, recent.
     case places(DeckPlaces, tiles: [DeckTile])
+    /// A place picked while navigating: on the way, as a stop, or instead of the destination.
+    case stopChoice(DeckStopChoice, tiles: [DeckTile])
 
     public var tiles: [DeckTile] {
         switch self {
         case let .main(_, tiles), let .preview(_, _, tiles), let .confirm(_, tiles), let .arrival(_, tiles),
-             let .paused(_, tiles), let .places(_, tiles): return tiles
+             let .paused(_, tiles), let .places(_, tiles), let .stopChoice(_, tiles): return tiles
         }
     }
+}
+
+/// A place picked while navigating, before anything changes: the trip through it (a stop) or to it (the new
+/// destination). The dash previews the option selected.
+public struct DeckStopChoice: Sendable, Equatable {
+    public let place: String
+    /// The destination kept with a stop, dropped without.
+    public let destination: String
+    /// The road from the rider to the place (nil until routed).
+    public let toPlaceM: Double?
+    public let toPlaceSec: Double?
+    /// Arrival at the destination through the stop, and the time the stop adds to the trip now.
+    public let viaArrival: String?
+    public let viaExtraSec: Double?
+    /// Arrival at the place made the destination.
+    public let directArrival: String?
+    /// 0: as a stop, 1: as the destination — the one the dash shows.
+    public let selected: Int
+    public let loading: Bool
 }
 
 /// What «Lugares» lists. Every row is one tap: a place opens its route preview on the dash (Go / Other route /
@@ -285,6 +310,21 @@ public final class DeckModel {
             return .confirm(kind, tiles: [
                 DeckTile(.confirmNo, style: .primary, columns: 2, rows: 2),
                 DeckTile(.confirmYes, style: .caution, rows: 2),
+            ])
+        }
+        if let preview = snap.preview, let choice = preview.stop {
+            let routed = !preview.loading && preview.routes.count == 2
+            let info = DeckStopChoice(place: preview.place.name, destination: choice.destination.name,
+                                      toPlaceM: choice.toPlaceM, toPlaceSec: choice.toPlaceSec,
+                                      viaArrival: choice.viaArrival, viaExtraSec: choice.viaExtraSec,
+                                      directArrival: choice.directArrival, selected: preview.selectedIndex,
+                                      loading: preview.loading)
+            return .stopChoice(info, tiles: [
+                DeckTile(.addStop, isEnabled: routed, style: .primary, columns: 2, rows: 2),
+                DeckTile(.changeDestination, isEnabled: routed),
+                DeckTile(.cancelPreview),
+                DeckTile(.stopOption(0), isEnabled: routed),
+                DeckTile(.stopOption(1), isEnabled: routed),
             ])
         }
         if let preview = snap.preview {
@@ -459,7 +499,7 @@ public final class DeckModel {
             guard navigation.favorites.indices.contains(i) else { return }
             let place = navigation.favorites[i]
             closePlacesState()
-            navigation.preview(place)
+            navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
         case .places:
             placesOpen = true
             placesList = .saved
@@ -473,7 +513,7 @@ public final class DeckModel {
             guard fresh.indices.contains(i) else { return }
             let place = fresh[i]
             closePlacesState()
-            navigation.preview(place)
+            navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
         case let .nearby(i):
             guard Self.nearbyChips.indices.contains(i) else { return }
             let chip = Self.nearbyChips[i]
@@ -484,7 +524,7 @@ public final class DeckModel {
             guard navigation.results.indices.contains(i) else { return }
             let place = navigation.results[i]
             closePlacesState()
-            navigation.preview(place)
+            navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
         case .musicPrevious: ride.performDashIntent(.musicPrevious)
         case .musicPlayPause: ride.performDashIntent(.musicPlayPause)
         case .musicNext: ride.performDashIntent(.musicNext)
@@ -493,6 +533,16 @@ public final class DeckModel {
             guard let preview = navigation.snapshot.preview, preview.routes.count > 1 else { return }
             ride.performDashIntent(.selectRoute((preview.selectedIndex + 1) % preview.routes.count))
         case .cancelPreview: ride.performDashIntent(.cancelPreview)
+        case .addStop:
+            // The dash shows the trip through the stop, and its Go takes it: the destination stays, so no card.
+            ride.performDashIntent(.selectRoute(0))
+            ride.performDashIntent(.go)
+        case .changeDestination:
+            // The dash shows the trip to the place; dropping the destination asks there first, like any change.
+            ride.performDashIntent(.selectRoute(1))
+            ride.performDashIntent(.go)
+        case let .stopOption(i):
+            ride.performDashIntent(.selectRoute(i))
         case .confirmYes:
             // The card's action carries the same intent as the button that opened it (DashUIController).
             switch ride.dashUIState.confirmKind {

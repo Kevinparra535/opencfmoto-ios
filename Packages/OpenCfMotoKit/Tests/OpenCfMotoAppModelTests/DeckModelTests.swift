@@ -20,6 +20,19 @@ final class DeckModelTests: XCTestCase {
         return h
     }
 
+    /// OSRM answers every route request at once (offline, the fallback waits between tries).
+    @MainActor
+    private func routedHarness() -> AppTestHarness {
+        let http = PreviewHTTPClient()
+        let osrm = #"{"code":"Ok","routes":[{"distance":9000,"duration":900,"geometry":{"type":"LineString","coordinates":"# +
+            #"[[-74.093,4.6584],[-74.06,4.68],[-74.04,4.70]]},"legs":[{"steps":[]}]}]}"#
+        http.respond(toPrefix: OsrmRouter.baseURL,
+                     with: HTTPResponse(status: 200, headers: ["content-type": "application/json"], body: Data(osrm.utf8)))
+        let h = AppTestHarness { $0.http = http }
+        h.ride.tuning.pocketCountdown = 30
+        return h
+    }
+
     @MainActor
     private func actions(_ page: DeckPage) -> [DeckAction] { page.tiles.map(\.action) }
 
@@ -222,20 +235,73 @@ final class DeckModelTests: XCTestCase {
 
     @MainActor
     func testAnotherDestinationWhileNavigatingAsksBeforeReplacingTheRoute() async {
-        let h = harness()
+        let h = routedHarness()
         h.model.navigation.saveFavorite(mirador)
         await navigate(h, to: cafe)
         let deck = h.model.deck
         deck.select(.route)
         deck.perform(.places)
         deck.perform(.favorite(0))
-        _ = await eventually { deck.page.tiles.first { $0.action == .go }?.isEnabled == true }
-        deck.perform(.go)
+        _ = await eventually { deck.page.tiles.first { $0.action == .changeDestination }?.isEnabled == true }
+        deck.perform(.changeDestination)
+        XCTAssertEqual(h.core.navigation.snapshot.preview?.selectedIndex, 1, "the dash shows the trip to the place")
         guard case let .confirm(kind, _) = deck.page else { return XCTFail("\(deck.page)") }
         XCTAssertEqual(kind, .changeRoute)
         deck.perform(.confirmYes)
         let replaced = await eventually { h.model.navigation.snapshot.mode == .navTo(self.mirador) }
         XCTAssertTrue(replaced)
+        XCTAssertNil(h.model.navigation.snapshot.stop)
+    }
+
+    @MainActor
+    func testAPlacePickedWhileNavigatingCanBeAStopOnTheWay() async {
+        let h = routedHarness()
+        h.model.navigation.saveFavorite(mirador)
+        await navigate(h, to: cafe)
+        h.location.emit(rider)
+        _ = await eventually { h.model.navigation.snapshot.progress != nil }
+        let deck = h.model.deck
+        deck.perform(.places)
+        deck.perform(.favorite(0))
+        _ = await eventually { if case .stopChoice = deck.page { return true } else { return false } }
+        guard case let .stopChoice(waiting, tiles) = deck.page else { return XCTFail("\(deck.page)") }
+        XCTAssertEqual(waiting.place, "Mirador")
+        XCTAssertEqual(waiting.destination, "Café")
+        XCTAssertEqual(tiles.map(\.action), [.addStop, .changeDestination, .cancelPreview, .stopOption(0), .stopOption(1)])
+        XCTAssertEqual(tiles.first?.style, .primary, "adding the stop is the big answer")
+        let routed = await eventually { deck.page.tiles.first { $0.action == .addStop }?.isEnabled == true }
+        XCTAssertTrue(routed)
+        guard case let .stopChoice(choice, _) = deck.page else { return XCTFail("\(deck.page)") }
+        XCTAssertEqual(choice.selected, 0)
+        XCTAssertNotNil(choice.viaArrival)
+        XCTAssertNotNil(choice.directArrival)
+        XCTAssertNotNil(choice.toPlaceM)
+        // Either option shows on the dash before anything changes.
+        deck.perform(.stopOption(1))
+        let shown = await eventually { if case let .stopChoice(c, _) = deck.page { return c.selected == 1 } else { return false } }
+        XCTAssertTrue(shown)
+        XCTAssertEqual(h.model.navigation.snapshot.destination?.name, "Café")
+        // Add stop keeps the destination: no change card.
+        deck.perform(.addStop)
+        XCTAssertNotEqual(h.ride.dashUIState.sheet, .confirm)
+        let added = await eventually { h.model.navigation.snapshot.stop == self.mirador }
+        XCTAssertTrue(added)
+        XCTAssertEqual(h.model.navigation.snapshot.mode, .navTo(cafe))
+        XCTAssertNil(h.model.navigation.snapshot.preview)
+    }
+
+    @MainActor
+    func testWithoutARouteAPickIsItsPlainPreview() async {
+        let h = routedHarness()
+        h.model.navigation.saveFavorite(mirador)
+        h.location.emit(rider)
+        _ = await eventually { h.model.ride.lastFix != nil }
+        let deck = h.model.deck
+        deck.perform(.places)
+        deck.perform(.favorite(0))
+        _ = await eventually { h.model.navigation.snapshot.preview != nil }
+        guard case let .preview(place, _, _) = deck.page else { return XCTFail("\(deck.page)") }
+        XCTAssertEqual(place, "Mirador")
     }
 
     // MARK: «Lugares»
@@ -386,5 +452,6 @@ final class DeckModelTests: XCTestCase {
         XCTAssertEqual(DeckModel.logName(.recent(2)), "recent 3")
         XCTAssertEqual(DeckModel.logName(.result(0)), "result 1")
         XCTAssertEqual(DeckModel.logName(.nearby(1)), "nearby 2")
+        XCTAssertEqual(DeckModel.logName(.stopOption(1)), "stopOption(1)")
     }
 }
