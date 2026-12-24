@@ -42,8 +42,7 @@ extension NavigationSession {
             s.pausedSince = nil
             s.trackName = name
             s.destination = nil
-            s.stop = nil
-            s.stopAlongM = nil
+            clearStopsLocked()
             s.gpxTrack = track
             s.gpxOriented = false
             let f = RouteFollower(track: track, parityMode: parityMode, strings: str)
@@ -125,7 +124,8 @@ extension NavigationSession {
         case let .place(place):
             mutate {
                 let mark = s.outEffects.count
-                startNavigationLocked(to: place, cached: trip.route, resuming: true, stop: trip.stop)
+                startNavigationLocked(to: place, cached: trip.route, resuming: true, stops: trip.allStops,
+                                      fuelStop: trip.refuelStop)
                 if paused {
                     // Silent: the rider is away from the bike. Keep the effects queued before this call.
                     let added = s.outEffects[mark...].filter { if case .speak = $0 { return false } else { return true } }
@@ -221,17 +221,20 @@ extension NavigationSession {
     }
 
     /// A place picked while navigating to a destination: previewed both as a stop on the way and as the new
-    /// destination (`RoutePreview.stop`; routes [through it, straight to it], the first shown). Without a trip
-    /// to a place, without a fix, or for the destination itself it is a normal preview.
+    /// destination (`RoutePreview.stop`; routes [through it, straight to it], the first shown). The stop goes
+    /// among the trip's stops where it lengthens the trip least (`insertStop`). Without a trip to a place, without
+    /// a fix, for the destination itself, or with `maxStops` already, it is a normal preview.
     public func previewStop(_ place: Place) {
         mutate { previewStopLocked(place) }
     }
 
     func previewStopLocked(_ place: Place) {
-        guard isNavTo, let dest = s.destination, dest.point != place.point, let fix = s.lastFix else {
+        guard isNavTo, let dest = s.destination, dest.point != place.point, let fix = s.lastFix,
+              s.stops.count < Self.maxStops || s.stops.contains(where: { $0.isSameLocation(as: place) }) else {
             previewPlaceLocked(place)
             return
         }
+        let planned = Self.insertStop(place, into: s.stops, from: fix.point, to: dest.point)
         cancelPreviewTaskLocked()
         s.previewToken &+= 1
         if s.preview == nil { s.headingUpBeforePreview = s.headingUp }
@@ -239,9 +242,9 @@ extension NavigationSession {
         s.arrival = nil
         s.previewWaitingForFix = false
         s.preview = RoutePreview(place: place, meta: strings.phrase(.gettingRoute), loading: true,
-                                 stop: StopChoice(destination: dest))
+                                 stop: StopChoice(destination: dest, stops: planned))
         s.previewOrigin = fix
-        cameraLocked(.fit([[fix.point, place.point, dest.point]], paddingPx: 160))
+        cameraLocked(.fit([[fix.point] + planned.map(\.point) + [dest.point]], paddingPx: 160))
         s.dirty = true
         let token = s.previewToken
         let options = s.prefs.routeOptions
@@ -249,7 +252,7 @@ extension NavigationSession {
         // The trip as it is now: what the stop adds is measured against it.
         let remainSec = s.progress?.etaSec
         previewTask = spawn { [weak self] in
-            async let throughIt = router.route(from: fix.point, to: dest.point, vias: [place.point], options: options)
+            async let throughIt = router.route(from: fix.point, to: dest.point, vias: planned.map(\.point), options: options)
             async let straight = router.route(from: fix.point, to: place.point, vias: [], options: options)
             let (via, direct) = await (throughIt, straight)
             guard let self, !Task.isCancelled else { return }
@@ -276,9 +279,10 @@ extension NavigationSession {
         }
     }
 
-    /// The refuel flow's «Ir a cargar» (RefuelFlow, the deck already asked): `place` becomes the trip's stop at once
-    /// and the route is asked again through it; nil drops the stop. Navigating to a destination only; the
-    /// destination itself is never a stop.
+    /// The refuel flow's «Ir a cargar» (RefuelFlow, the deck already asked): `place` becomes the trip's refuel stop
+    /// at once, among the other stops where it lengthens the trip least, replacing an earlier station; the route is
+    /// asked again through them. nil drops the refuel stop (the rider's own stops stay). Navigating to a destination
+    /// only; the destination itself is never a stop.
     public func setStop(_ place: Place?) {
         mutate { setStopLocked(place) }
     }
@@ -286,12 +290,36 @@ extension NavigationSession {
     func setStopLocked(_ place: Place?) {
         guard isNavTo, let dest = s.destination else { return }
         if let place, dest.point == place.point { return }
-        if s.stop?.point == place?.point { return }
-        s.stop = place
-        s.stopAlongM = nil
+        if let place, let f = s.fuelStop, f.isSameLocation(as: place) { return }
+        if place == nil, s.fuelStop == nil { return }
+        var stops = s.stops
+        if let f = s.fuelStop { stops.removeAll { $0.isSameLocation(as: f) } }
+        if let place {
+            if stops.count >= Self.maxStops { stops.removeLast() }
+            let origin = s.lastFix?.point ?? s.puck ?? place.point
+            stops = Self.insertStop(place, into: stops, from: origin, to: dest.point)
+        }
+        s.fuelStop = place
+        Log.i("NAV", "[GPX] refuel stop \(place == nil ? "removed" : "set") (\(stops.count) stops)")
+        replaceStopsLocked(stops)
+    }
+
+    /// Drops one of the trip's stops (the rider's «Quitar»); the route is asked again through the others.
+    public func removeStop(_ place: Place) {
+        mutate {
+            guard isNavTo, s.stops.contains(where: { $0.isSameLocation(as: place) }) else { return }
+            if let f = s.fuelStop, f.isSameLocation(as: place) { s.fuelStop = nil }
+            Log.i("NAV", "[GPX] stop removed (\(s.stops.count - 1) left)")
+            replaceStopsLocked(s.stops.filter { !$0.isSameLocation(as: place) })
+        }
+    }
+
+    /// New stops for the trip: the route is asked again from the last fix (none yet: the next fix asks).
+    func replaceStopsLocked(_ stops: [Place]) {
+        s.stops = Array(stops.prefix(Self.maxStops))
+        s.stopsAlongM = []
         s.pinsRevision = nil
         s.dirty = true
-        Log.i("NAV", "[GPX] stop \(place == nil ? "removed" : "set")")
         if let fix = s.lastFix {
             s.routeRequested = true
             requestRouteLocked(from: fix, reason: .recalc)
@@ -342,7 +370,9 @@ extension NavigationSession {
             if let choice = p.stop {
                 // The dash's Go takes what it shows: the route through the stop, or the place as the destination.
                 if p.selectedIndex == 0 {
-                    startNavigationLocked(to: choice.destination, cached: p.routes.first, stop: p.place)
+                    let stops = choice.stops.isEmpty ? [p.place] : choice.stops
+                    startNavigationLocked(to: choice.destination, cached: p.routes.first, stops: stops, adding: p.place,
+                                          fuelStop: s.fuelStop)
                 } else {
                     startNavigationLocked(to: p.place, cached: p.selectedRoute)
                 }
@@ -352,7 +382,10 @@ extension NavigationSession {
         }
     }
 
-    func startNavigationLocked(to place: Place, cached: Route?, resuming: Bool = false, stop: Place? = nil) {
+    /// `stops`: the trip's stops in riding order; `adding`: the one the rider just added (announced); `fuelStop`:
+    /// which of them is the refuel flow's station.
+    func startNavigationLocked(to place: Place, cached: Route?, resuming: Bool = false, stops: [Place] = [],
+                               adding: Place? = nil, fuelStop: Place? = nil) {
         cancelPreviewTaskLocked()
         let str = strings
         s.preview = nil
@@ -366,8 +399,9 @@ extension NavigationSession {
         s.pausedSince = nil
         s.mode = .navTo(place)
         s.destination = place
-        s.stop = stop
-        s.stopAlongM = nil
+        s.stops = Array(stops.filter { !$0.isSameLocation(as: place) }.prefix(Self.maxStops))
+        s.stopsAlongM = []
+        s.fuelStop = fuelStop.flatMap { f in s.stops.contains(where: { $0.isSameLocation(as: f) }) ? f : nil }
         s.trackName = place.name
         s.gpxTrack = nil
         s.gpxOriented = true
@@ -389,12 +423,12 @@ extension NavigationSession {
         s.pinsRevision = nil
         // Announce first: applying the route runs the first progress, which may finish the
         // navigation right away ("Already nearby") and must have the last word.
-        if let stop, !resuming {
+        if let stop = adding ?? (s.stops.count == 1 ? s.stops.first : nil), !resuming {
             speakLocked(.navigatingVia(place.name, stop: stop.name))
         } else {
             speakLocked(resuming ? .resumingTo(place.name) : .navigatingTo(place.name))
         }
-        Log.i("NAV", "[GPX] \(resuming ? "Resume" : "Go") (cached=\(cached != nil), stop=\(stop != nil))")
+        Log.i("NAV", "[GPX] \(resuming ? "Resume" : "Go") (cached=\(cached != nil), stops=\(s.stops.count))")
         if let cached, cached.points.count >= 2 {
             s.routeRequested = true
             statusLocked(.routeSummary(str.distance(cached.distanceM, units)))

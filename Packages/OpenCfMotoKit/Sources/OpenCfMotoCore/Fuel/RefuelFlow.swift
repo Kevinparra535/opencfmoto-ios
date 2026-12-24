@@ -200,8 +200,13 @@ public struct RefuelFlowInput: Sendable, Equatable {
     /// Navigating to a destination (a stop can be added); false in free ride and while following a GPX track.
     public var navigatingTo: Bool
     public var fix: RefuelFix?
-    /// The navigation's stop now.
-    public var navStop: Place?
+    /// The navigation's stops now (riding order).
+    public var navStops: [Place]
+    /// The first of them (kept for callers with one stop).
+    public var navStop: Place? {
+        get { navStops.first }
+        set { navStops = newValue.map { [$0] } ?? [] }
+    }
     /// Stations found around the rider (nil: not searched yet).
     public var nearby: [Place]?
     public var nearbySearching: Bool
@@ -210,12 +215,16 @@ public struct RefuelFlowInput: Sendable, Equatable {
 
     public init(now: TimeInterval, estimate: FuelEstimate?, plan: RefuelPlan = .unknown, searching: Bool = false,
                 searchFailed: Bool = false, retryInSec: Int? = nil, navigatingTo: Bool = false, fix: RefuelFix? = nil,
-                navStop: Place? = nil, nearby: [Place]? = nil, nearbySearching: Bool = false, routeSpeedMps: Double? = nil) {
+                navStop: Place? = nil, navStops: [Place] = [], nearby: [Place]? = nil, nearbySearching: Bool = false,
+                routeSpeedMps: Double? = nil) {
         self.now = now; self.estimate = estimate; self.plan = plan; self.searching = searching
         self.searchFailed = searchFailed; self.retryInSec = retryInSec; self.navigatingTo = navigatingTo; self.fix = fix
-        self.navStop = navStop; self.nearby = nearby; self.nearbySearching = nearbySearching
+        self.navStops = navStops + (navStop.map { [$0] } ?? []); self.nearby = nearby; self.nearbySearching = nearbySearching
         self.routeSpeedMps = routeSpeedMps
     }
+
+    /// `place` is one of the navigation's stops.
+    func hasStop(_ place: Place) -> Bool { navStops.contains { $0.isSameLocation(as: place) } }
 }
 
 public struct RefuelFlowPolicy: Sendable, Equatable {
@@ -316,12 +325,12 @@ public struct RefuelFlow: Sendable, Equatable {
 
     /// 06 · 07 · 08 — nil when the stop is gone (passed: the next station; removed elsewhere: back to the plan).
     private mutating func acceptedStage(_ a: Place, _ i: RefuelFlowInput, _ fx: inout [RefuelEffect]) -> RefuelStage? {
-        if let s = i.navStop, s.isSameLocation(as: a) { acceptedOnNav = true }
+        if i.hasStop(a) { acceptedOnNav = true }
         let d = i.fix.map { GeoMath.haversineM($0.lat, $0.lon, a.lat, a.lon) }
         if let d { minDistM = min(minDistM, d) }
         let reached = minDistM <= policy.atStationM
         // The navigation dropped the stop before the rider got there: passed close by, or removed elsewhere.
-        if acceptedOnNav, !(i.navStop.map { $0.isSameLocation(as: a) } ?? false), !reached, !everLatched {
+        if acceptedOnNav, !i.hasStop(a), !reached, !everLatched {
             let passed = minDistM <= policy.passedM
             dropAccepted()
             if passed { pass(a) }
@@ -527,11 +536,11 @@ public struct RefuelFlow: Sendable, Equatable {
             }
         case .removeStop:
             if let a = accepted {
-                if acceptedOnNav, let s = i.navStop, s.isSameLocation(as: a) { fx.append(.removeStop) }
+                if acceptedOnNav, i.hasStop(a) { fx.append(.removeStop) }
                 dropAccepted()
             }
         case let .refueled(level):
-            if let a = accepted, let s = i.navStop, s.isSameLocation(as: a) { fx.append(.removeStop) }
+            if let a = accepted, i.hasStop(a) { fx.append(.removeStop) }
             fx.append(.logRefuel(level))
             refuel(full: level == nil, i)
         case .notYet:

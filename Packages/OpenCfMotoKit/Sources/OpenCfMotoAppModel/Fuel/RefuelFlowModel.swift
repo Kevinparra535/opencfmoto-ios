@@ -136,7 +136,7 @@ public final class RefuelFlowModel {
                                searching: plan.isSearching, searchFailed: plan.searchFailed, retryInSec: plan.retryInSec,
                                navigatingTo: navigating,
                                fix: fix.map { RefuelFix(lat: $0.lat, lon: $0.lon, speedMps: $0.speedMps, headingDeg: $0.courseDeg) },
-                               navStop: snap.stop, nearby: nearby, nearbySearching: nearbyTask != nil, routeSpeedMps: speed)
+                               navStops: snap.stops, nearby: nearby, nearbySearching: nearbyTask != nil, routeSpeedMps: speed)
     }
 
     private func publish() {

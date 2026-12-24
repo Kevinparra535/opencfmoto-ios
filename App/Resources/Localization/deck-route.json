@@ -54,5 +54,7 @@
   "arrive ": "llegada ",
   "As the destination": "Como destino",
   "drops %@": "deja %@",
-  "The dash previews the new route before anything changes.": "El tablero muestra la nueva ruta antes de cambiar nada."
+  "The dash previews the new route before anything changes.": "El tablero muestra la nueva ruta antes de cambiar nada.",
+  "Stops on the way": "Paradas en el camino",
+  "Remove stop %@": "Quitar parada %@"
 }

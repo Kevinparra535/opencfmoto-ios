@@ -531,6 +531,40 @@ final class DashSnapshotTests: XCTestCase {
         XCTAssertEqual(amberRings(frame(pv)), 0)
     }
 
+    func testSeveralStopsAreRingsTheNextOneLargest() {
+        func rings(_ list: DashDisplayList) -> [Double] {
+            list.commands.compactMap { cmd -> Double? in
+                guard case let .fill(path, color, _) = cmd, color == DashEcoDraw.amber else { return nil }
+                let xs = path.elements.compactMap { e -> Double? in
+                    switch e {
+                    case let .move(p), let .line(p): return p.x
+                    case let .cubic(_, _, p), let .quad(_, p): return p.x
+                    case .close: return nil
+                    }
+                }
+                return ((xs.max() ?? 0) - (xs.min() ?? 0)).rounded()
+            }
+        }
+        var m = DashFixtures.navigating()
+        let pts = m.nav.route!.points
+        m.nav.stops = [9, 14, 19].map { Place(name: "Parada \($0)", lat: pts[$0].lat, lon: pts[$0].lon) }
+        let list = frame(m)
+        let widths = rings(list)
+        XCTAssertEqual(widths.count, 3)
+        XCTAssertEqual(widths.last, widths.max(), "the next stop is drawn last, on top, and largest")
+        XCTAssertEqual(Set(widths.dropLast()).count, 1, "the later ones share the small size")
+        snapshot("stops-on-the-way", list)
+        // The preview plans the whole order: the picked place large, the others small.
+        var pv = DashFixtures.navigating()
+        let near = [8, 12, 16].map { Place(name: "Parada \($0)", lat: pts[$0].lat, lon: pts[$0].lon) }
+        pv.nav.stops = [near[0], near[2]]
+        pv.nav.preview = RoutePreview(place: near[1], routes: [m.nav.route!, m.nav.route!], selectedIndex: 0,
+                                      stop: StopChoice(destination: DashFixtures.campina, stops: near))
+        let pw = rings(frame(pv))
+        XCTAssertEqual(pw.count, 3)
+        XCTAssertEqual(pw.filter { $0 == pw.max() }.count, 1, "only the picked place is large")
+    }
+
     private func eco(_ e: DashEco, _ canvas: DashSize = DashFixtures.land) -> DashModel {
         var m = DashFixtures.navigating(canvas)
         m.language = .es

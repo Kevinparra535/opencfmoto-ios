@@ -101,11 +101,20 @@ draw-in, still drops, no pulse, no rise.
   destination pin beyond it). Añadir parada keeps the destination, so the dash's Go takes it without the
   change card; Cambiar destino asks on the dash first, like any change of route. The dash's own Go adds the
   stop or changes the destination, whichever it shows.
-- **One stop**: every reroute passes through it (`RouteOrchestrator.route(…, vias:)`; offline, the straight
-  line bends through it). Within 50 m it is reached — «Llegaste a Café La Curva. Seguimos a Mirador del
-  Alto» — and dropped; ridden past (40 m beyond it along the route) it is dropped quietly. It is saved with
-  the trip (`ActiveTrip.stop`) and comes back on «Retomar ruta»; ending the trip forgets it. Logs say
-  «stop reached/passed», never the place.
+- **Up to five stops** (`NavigationSession.maxStops`): a new one goes where it lengthens the trip least
+  (`NavigationSession.insertStop`, straight lines between the rider, the stops in order and the destination);
+  the preview already routes through all of them in that order (`StopChoice.stops`). With five, a place can
+  only be the new destination. Every reroute passes through the stops left (`RouteOrchestrator.route(…,
+  vias:)`; offline, the straight line bends through them). Within 50 m the next one is reached — «Llegaste a
+  Café La Curva. Seguimos a Laguna Verde» (the next stop, else the destination) — and dropped; ridden past
+  (40 m beyond it along the route, counted in riding order) it is dropped quietly. The refuel flow's station
+  joins them the same way and replaces only an earlier station (`setStop`); «Quitar parada» there drops only
+  the station. On the left of «Lugares», the stops in order replace the road's shape: the next one amber, each
+  with a 52 pt «×» (`DeckAction.removeStop`; the route is asked again through the others). The phone's route
+  card lists them too, and a search pick while navigating is the same stop-or-destination preview. They are
+  saved with the trip (`ActiveTrip.stops`; a file with only `stop` still reads) and come back on «Retomar
+  ruta»; ending the trip or changing the destination forgets them. Logs say «stop reached/passed (2 left)»,
+  never the place.
 - A rail tab, a place, Recalcular, Terminar ruta or Cerrar closes it (a pending nearby search is cleared).
 - Logs name a row by its slot only: «favorite 2», «recent 1», «result 3», «nearby 1».
 

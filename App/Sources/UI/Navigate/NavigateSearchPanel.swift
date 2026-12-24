@@ -155,7 +155,7 @@ struct NavigatePlaceRow: View {
         let isSaved = NavigatePlaceStatus.isSaved(place, in: navigation)
         HStack(spacing: 8) {
             Button {
-                navigation.preview(place)
+                navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
                 onChosen()
             } label: {
                 HStack(spacing: 12) {
@@ -190,7 +190,7 @@ struct NavigatePlaceRow: View {
 
             Menu {
                 Button {
-                    navigation.preview(place)
+                    navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
                     onChosen()
                 } label: {
                     Label("Preview", systemImage: "point.topleft.down.to.point.bottomright.curvepath")

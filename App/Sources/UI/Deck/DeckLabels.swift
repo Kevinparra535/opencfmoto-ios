@@ -59,6 +59,7 @@ enum DeckLabels {
         case .addStop: return String(localized: "Add stop")
         case .changeDestination: return String(localized: "Change destination")
         case .stopOption: return ""
+        case .removeStop: return String(localized: "Remove stop")
         case .refuelGo: return String(localized: "Go refuel")
         case .refuelOption: return ""
         case .refuelNotNow: return String(localized: "Not now")
@@ -147,6 +148,7 @@ enum DeckLabels {
         case .addStop: return "mappin.and.ellipse"
         case .changeDestination: return "arrow.left.arrow.right"
         case let .stopOption(i): return i == 0 ? "mappin.and.ellipse" : "arrow.left.arrow.right"
+        case .removeStop: return "mappin.slash"
         case let .nearby(i): return nearbySymbol(i)
         case .refuelGo, .refuelOption: return "fuelpump.fill"
         case .refuelNotNow, .refuelNotYet: return "clock"

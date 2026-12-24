@@ -280,6 +280,6 @@ public final class TripContinuityModel {
         let pausedMs = pausedSince.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
         return ActiveTrip(target: target, route: route, doneM: snap.progress?.doneM ?? 0, startedAtMs: startedAtMs ?? nowMs,
                           savedAtMs: nowMs, lastPoint: snap.puck ?? lastFixProvider()?.point, refuelStop: refuelStop,
-                          pausedAtMs: pausedMs, stop: snap.stop)
+                          pausedAtMs: pausedMs, stops: snap.stops.isEmpty ? nil : snap.stops)
     }
 }

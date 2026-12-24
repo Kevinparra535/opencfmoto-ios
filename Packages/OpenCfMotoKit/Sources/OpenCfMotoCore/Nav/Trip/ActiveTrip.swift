@@ -40,16 +40,25 @@ public struct ActiveTrip: Sendable, Equatable, Codable {
     public var refuelStop: Place?
     /// Wall-clock milliseconds the guidance paused with the bike switched off; nil while riding.
     public var pausedAtMs: Int64?
-    /// The stop on the way the rider added (Places), until reached; a trip saved before stops existed has none.
+    /// The next stop on the way (Places), until reached; a trip saved before stops existed has none. Kept beside
+    /// `stops` so a file saved with one stop still reads.
     public var stop: Place?
+    /// Every stop on the way in riding order (nil in a file saved before several stops existed: `stop` then).
+    public var stops: [Place]?
 
     public init(target: Target, route: Route?, doneM: Double = 0, startedAtMs: Int64, savedAtMs: Int64,
-                lastPoint: GeoPoint? = nil, refuelStop: Place? = nil, pausedAtMs: Int64? = nil, stop: Place? = nil) {
+                lastPoint: GeoPoint? = nil, refuelStop: Place? = nil, pausedAtMs: Int64? = nil, stop: Place? = nil,
+                stops: [Place]? = nil) {
         schema = Self.schemaVersion
         self.target = target; self.route = route; self.doneM = doneM; self.startedAtMs = startedAtMs
         self.savedAtMs = savedAtMs; self.lastPoint = lastPoint; self.refuelStop = refuelStop; self.pausedAtMs = pausedAtMs
-        self.stop = stop
+        let all = stops ?? stop.map { [$0] }
+        self.stops = all
+        self.stop = all?.first ?? stop
     }
+
+    /// The trip's stops in riding order, from either field.
+    public var allStops: [Place] { stops ?? stop.map { [$0] } ?? [] }
 
     /// Destination name for the resume texts («Seguir a Villa de Leyva»).
     public var name: String {

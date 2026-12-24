@@ -59,9 +59,15 @@ private struct DeckPlacesTrip: View {
                     DeckTripStat(label: Text("Arrive"), value: NavFormat.formatArrival(trip.etaSec), tint: Theme.brand)
                 }
                 .padding(.top, 16)
-                DeckPlacesShape()
-                    .frame(maxHeight: .infinity)
-                    .padding(.vertical, 12)
+                if trip.stops.isEmpty {
+                    DeckPlacesShape()
+                        .frame(maxHeight: .infinity)
+                        .padding(.vertical, 12)
+                } else {
+                    DeckPlacesStops(stops: trip.stops)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .padding(.vertical, 12)
+                }
                 HStack(spacing: 10) {
                     DeckTripButton(title: Text("Recalculate"), caution: false) { deckAct(model, .recalc) }
                     DeckTripButton(title: Text("End route"), caution: true) { deckAct(model, .endRoute) }
@@ -88,6 +94,56 @@ private struct DeckPlacesTrip: View {
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+}
+
+/// The stops on the way, in riding order: the next one amber, each with its own «Quitar». A removed stop only asks
+/// the route again; adding it back is a tap in the list on the right.
+private struct DeckPlacesStops: View {
+    @Environment(AppModel.self) private var model
+    let stops: [Place]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Stops on the way")
+                .modifier(DeckSectionLabel())
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 8) {
+                    ForEach(Array(stops.enumerated()), id: \.offset) { i, stop in
+                        HStack(spacing: 12) {
+                            Text(verbatim: "\(i + 1)")
+                                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                                .foregroundStyle(i == 0 ? Color.black : Theme.text)
+                                .frame(width: 32, height: 32)
+                                .background(i == 0 ? Theme.brand : Theme.surface, in: Circle())
+                                .accessibilityHidden(true)
+                            Text(verbatim: stop.name)
+                                .font(.system(size: 21, weight: .semibold))
+                                .foregroundStyle(Theme.text)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                            Spacer(minLength: 6)
+                            Button {
+                                deckAct(model, .removeStop(i))
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 18, weight: .bold))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .frame(width: 52, height: 52)
+                                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Remove stop \(stop.name)"))
+                        }
+                        .padding(.leading, 10)
+                        .padding(.vertical, 4)
+                        .padding(.trailing, 4)
+                        .background(Theme.surfaceHigh, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -75,6 +75,8 @@ public enum DeckAction: Hashable, Sendable {
     case addStop, changeDestination
     /// Show the trip with the place as a stop (0) or as the destination (1) on the dash.
     case stopOption(Int)
+    /// «Lugares»: drop stop `index` of the trip (DeckPlaces.Trip.stops); the route is asked again through the others.
+    case removeStop(Int)
     /// The refuel flow (§15.12): «Ir a cargar» to the offer / to option `index` of «Ver opciones»; «Ahora no»;
     /// «Quitar parada»; «Ver opciones» / back; «Tanqueé» (a full tank) / «Parcial» (the ¼ ½ ¾ picker) and a level
     /// from it; «Todavía no»; «Tengo gasolina» (the level picker); «No tanqueé»; «Reintentar».
@@ -244,6 +246,8 @@ public struct DeckPlaces: Sendable, Equatable {
         public let destination: String
         public let remainingM: Double?
         public let etaSec: Int?
+        /// The stops on the way, in riding order (the next one first).
+        public var stops: [Place] = []
     }
 
     public enum List: Sendable, Equatable {
@@ -377,7 +381,10 @@ public final class DeckModel {
         if placesOpen {
             let places = self.places(snap)
             var tiles = [DeckTile(.closePlaces)]
-            if places.trip != nil { tiles += [DeckTile(.recalc), DeckTile(.endRoute, style: .caution)] }
+            if let trip = places.trip {
+                tiles += [DeckTile(.recalc), DeckTile(.endRoute, style: .caution)]
+                tiles += trip.stops.indices.map { DeckTile(.removeStop($0), title: trip.stops[$0].name) }
+            }
             if case .nearby = places.list { tiles.append(DeckTile(.placesBack)) }
             tiles += (places.rows + places.recents).map { DeckTile($0.action, title: $0.place.name) }
             tiles += places.nearbyChips.indices.map { DeckTile(.nearby($0)) }
@@ -543,7 +550,7 @@ public final class DeckModel {
         }
         let trip = snap.mode.isNavigating
             ? DeckPlaces.Trip(destination: snap.destination?.name ?? "", remainingM: snap.progress?.remainM,
-                              etaSec: snap.progress?.etaSec)
+                              etaSec: snap.progress?.etaSec, stops: snap.stops)
             : nil
         let favorites = navigation.favorites
         var rows: [DeckPlaces.Row] = []
@@ -685,6 +692,10 @@ public final class DeckModel {
             ride.performDashIntent(.go)
         case let .stopOption(i):
             ride.performDashIntent(.selectRoute(i))
+        case let .removeStop(i):
+            let stops = navigation.snapshot.stops
+            guard stops.indices.contains(i) else { return }
+            navigation.removeStop(stops[i])
         case .confirmYes:
             // The card's action carries the same intent as the button that opened it (DashUIController).
             switch ride.dashUIState.confirmKind {

@@ -6771,6 +6771,16 @@
         }
       }
     },
+    "Remove stop %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar parada %@"
+          }
+        }
+      }
+    },
     "Removes every line shown here. Share it first if you need it.": {
       "localizations": {
         "es": {
@@ -8257,6 +8267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se detuvo manualmente"
+          }
+        }
+      }
+    },
+    "Stops on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paradas en el camino"
           }
         }
       }

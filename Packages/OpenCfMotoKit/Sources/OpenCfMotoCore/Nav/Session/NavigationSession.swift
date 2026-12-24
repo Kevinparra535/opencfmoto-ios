@@ -93,10 +93,13 @@ public final class NavigationSession: @unchecked Sendable {
         var mode: NavMode = .freeRide
         var trackName = "Free ride"
         var destination: Place?
-        /// One stop on the way to `destination` (Places while navigating); routes pass it until it is reached.
-        var stop: Place?
-        /// Along the current route: metres from its start to the stop (nil: no stop, or not on this route).
-        var stopAlongM: Double?
+        /// Stops on the way to `destination`, in riding order (Places while navigating, the refuel flow's station);
+        /// routes pass them all, each dropped once reached. At most `NavigationSession.maxStops`.
+        var stops: [Place] = []
+        /// Along the current route: metres from its start to each stop, in order (nil: not on this route).
+        var stopsAlongM: [Double?] = []
+        /// The stop that is the refuel flow's station (`setStop`), so a new station replaces it.
+        var fuelStop: Place?
         var overlays: [Place] = []
         var gpxTrack: GpxTrack?
         var gpxOriented = true
@@ -381,7 +384,7 @@ public final class NavigationSession: @unchecked Sendable {
                            showStraightLineToDestination: isNavTo && s.follower == nil && s.lastFix != nil,
                            puck: s.puck, puckBearingDeg: s.puckBearing, speedLimit: limit, pins: s.pins,
                            revision: s.revision, guidancePaused: s.pausedSince != nil && navigating,
-                           stop: isNavTo ? s.stop : nil)
+                           stops: isNavTo ? s.stops : [])
     }
 
     /// Seeded maneuver row while navigating without content yet: arrive icon, "GPS", "To <name>".
@@ -825,8 +828,7 @@ public final class NavigationSession: @unchecked Sendable {
         s.mode = .freeRide
         s.trackName = str.phrase(.freeRide)
         s.destination = nil
-        s.stop = nil
-        s.stopAlongM = nil
+        clearStopsLocked()
         s.follower = nil
         s.route = nil
         s.progress = nil
@@ -866,7 +868,7 @@ public final class NavigationSession: @unchecked Sendable {
         let gen = s.navGeneration
         let options = s.prefs.routeOptions
         let router = self.router
-        let vias = s.stop.map { [$0.point] } ?? []
+        let vias = s.stops.map(\.point)
         _ = spawn { [weak self] in
             let route = await router.route(from: fix.point, to: dest.point, vias: vias, options: options)
             guard let self else { return }
@@ -887,7 +889,7 @@ public final class NavigationSession: @unchecked Sendable {
     func applyRoadRouteLocked(_ route: Route, name: String) {
         s.follower = RouteFollower(route: route, name: name, parityMode: parityMode, strings: strings)
         s.route = route
-        s.stopAlongM = s.stop.flatMap { Self.alongM(route.points, to: $0.point) }
+        s.stopsAlongM = Self.alongM(route.points, stops: s.stops.map(\.point))
         s.voice.reset()
         s.offRouteSince = nil
         s.dirty = true
@@ -900,41 +902,82 @@ public final class NavigationSession: @unchecked Sendable {
     }
 }
 
-// MARK: - The stop on the way
+// MARK: - The stops on the way
 
 extension NavigationSession {
-    /// Within this many metres of the stop it counts as reached.
+    /// Within this many metres of a stop it counts as reached.
     static let stopReachedM = 50.0
+    /// At most this many stops on one trip (the router takes them as via points).
+    public static let maxStops = 5
 
     /// Metres along `points` from the start to the point nearest `target` (nil when the route never comes within
     /// 300 m of it).
     static func alongM(_ points: [TrackPoint], to target: GeoPoint) -> Double? {
-        guard points.count >= 2 else { return nil }
-        var walked = 0.0, best: (d: Double, along: Double)?
-        for k in points.indices {
-            if k > 0 { walked += GeoMath.haversineM(points[k - 1].lat, points[k - 1].lon, points[k].lat, points[k].lon) }
-            let d = GeoMath.haversineM(points[k].lat, points[k].lon, target.lat, target.lon)
-            if best == nil || d < best!.d { best = (d, walked) }
-        }
-        guard let b = best, b.d <= 300 else { return nil }
-        return b.along
+        alongM(points, stops: [target]).first ?? nil
     }
 
-    /// The stop is reached within 50 m, or passed once the route behind the rider runs 40 m beyond it: it is
-    /// announced and dropped; the route on to the destination stays as it is.
+    /// Metres along `points` to each stop in order: the nearest vertex at or after the previous stop's, so a road
+    /// that passes a later stop early (or comes back by an earlier one) still counts them in riding order. nil for a
+    /// stop the route never comes within 300 m of (the next stops are then searched from the last one found).
+    static func alongM(_ points: [TrackPoint], stops: [GeoPoint]) -> [Double?] {
+        guard points.count >= 2 else { return stops.map { _ in nil } }
+        var walked = [0.0]
+        walked.reserveCapacity(points.count)
+        for k in 1 ..< points.count {
+            walked.append(walked[k - 1] + GeoMath.haversineM(points[k - 1].lat, points[k - 1].lon, points[k].lat, points[k].lon))
+        }
+        var from = 0
+        return stops.map { target in
+            var best: (d: Double, k: Int)?
+            for k in from ..< points.count {
+                let d = GeoMath.haversineM(points[k].lat, points[k].lon, target.lat, target.lon)
+                if best == nil || d < best!.d { best = (d, k) }
+            }
+            guard let b = best, b.d <= 300 else { return nil }
+            from = b.k
+            return walked[b.k]
+        }
+    }
+
+    /// Where a new stop goes among `stops` (riding order) between `origin` and `destination`: the leg it lengthens
+    /// least, straight lines (the router then draws the roads). Returns the stops with it inserted; a place already
+    /// among them (`isSameLocation`) is not added twice.
+    public static func insertStop(_ place: Place, into stops: [Place], from origin: GeoPoint, to destination: GeoPoint) -> [Place] {
+        if stops.contains(where: { $0.isSameLocation(as: place) }) { return stops }
+        let chain = [origin] + stops.map(\.point) + [destination]
+        func d(_ a: GeoPoint, _ b: GeoPoint) -> Double { GeoMath.haversineM(a.lat, a.lon, b.lat, b.lon) }
+        var bestAt = stops.count, bestCost = Double.infinity
+        for i in 0 ..< chain.count - 1 {
+            let cost = d(chain[i], place.point) + d(place.point, chain[i + 1]) - d(chain[i], chain[i + 1])
+            if cost < bestCost - 1e-6 { bestCost = cost; bestAt = i }
+        }
+        var out = stops
+        out.insert(place, at: bestAt)
+        return out
+    }
+
+    func clearStopsLocked() {
+        s.stops = []
+        s.stopsAlongM = []
+        s.fuelStop = nil
+    }
+
+    /// The next stop is reached within 50 m, or passed once the route behind the rider runs 40 m beyond it: it is
+    /// announced and dropped; the route on to the next stop or the destination stays as it is.
     func checkStopLocked(_ prog: RouteProgress?, fix: LocationFix) {
-        guard isNavTo, let stop = s.stop, let dest = s.destination else { return }
+        guard isNavTo, let stop = s.stops.first, let dest = s.destination else { return }
         let near = GeoMath.haversineM(fix.lat, fix.lon, stop.lat, stop.lon) <= Self.stopReachedM
         var passed = false
-        if let p = prog, let along = s.stopAlongM, s.follower != nil, p.offTrackM < RouteFollower.offRouteGuideM {
+        if let p = prog, let along = s.stopsAlongM.first ?? nil, s.follower != nil, p.offTrackM < RouteFollower.offRouteGuideM {
             passed = p.doneM > along + 40
         }
         guard near || passed else { return }
-        s.stop = nil
-        s.stopAlongM = nil
+        s.stops.removeFirst()
+        if !s.stopsAlongM.isEmpty { s.stopsAlongM.removeFirst() }
+        if let f = s.fuelStop, f.isSameLocation(as: stop) { s.fuelStop = nil }
         s.pinsRevision = nil
-        Log.i("NAV", "[GPX] stop \(near ? "reached" : "passed")")
-        if near { speakLocked(.stopReached(stop.name, then: dest.name)) }
+        Log.i("NAV", "[GPX] stop \(near ? "reached" : "passed") (\(s.stops.count) left)")
+        if near { speakLocked(.stopReached(stop.name, then: s.stops.first?.name ?? dest.name)) }
         s.dirty = true
     }
 }

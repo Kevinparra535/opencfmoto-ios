@@ -144,8 +144,10 @@ public final class NavigationModel {
     /// While navigating to another place: the trip through `place` (a stop) or to it, for the rider to choose;
     /// otherwise the same as `preview`.
     public func previewStop(_ place: Place) { core.navigation.previewStop(place) }
-    /// The refuel flow: the station becomes the trip's stop at once (nil drops it).
+    /// The refuel flow: the station becomes the trip's refuel stop at once (nil drops it; the rider's stops stay).
     public func setStop(_ place: Place?) { core.navigation.setStop(place) }
+    /// Drops one of the trip's stops; the route is asked again through the others.
+    public func removeStop(_ place: Place) { core.navigation.removeStop(place) }
     public func selectRoute(_ index: Int) { core.navigation.selectRoute(index) }
     public func go() { core.navigation.go() }
     public func cancelPreview() { core.navigation.cancelPreview() }

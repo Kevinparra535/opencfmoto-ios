@@ -227,6 +227,10 @@ struct NavigateRouteCard: View {
                     .foregroundStyle(metrics.statusWarning ? NavigateColors.warning : Theme.textSecondary)
             }
 
+            if !snapshot.stops.isEmpty {
+                NavigateStopsList(stops: snapshot.stops) { navigation.removeStop($0) }
+            }
+
             TripPackStatus()
 
             HStack(spacing: 10) {
@@ -252,6 +256,44 @@ struct NavigateRouteCard: View {
     static func showsLimit(_ limit: SpeedLimit) -> Bool {
         let label = limit.label.trimmingCharacters(in: .whitespaces)
         return !label.isEmpty && label != "—" && limit.kmh != nil
+    }
+}
+
+/// The trip's stops in riding order, the next one amber; each can be removed (the route is asked again).
+struct NavigateStopsList: View {
+    let stops: [Place]
+    let remove: (Place) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Stops on the way")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+            ForEach(Array(stops.enumerated()), id: \.offset) { i, stop in
+                HStack(spacing: 10) {
+                    Image(systemName: i < 50 ? "\(i + 1).circle.fill" : "circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(i == 0 ? Theme.brand : Theme.textSecondary)
+                        .accessibilityHidden(true)
+                    Text(verbatim: stop.name)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Button {
+                        remove(stop)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(Theme.textSecondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Remove stop \(stop.name)"))
+                }
+            }
+        }
     }
 }
 
@@ -360,7 +402,7 @@ struct NavigatePlaceCard: View {
 
             HStack(spacing: 10) {
                 Button {
-                    navigation.preview(place)
+                    navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
                     onClose()
                 } label: {
                     Label("Preview", systemImage: "point.topleft.down.to.point.bottomright.curvepath")

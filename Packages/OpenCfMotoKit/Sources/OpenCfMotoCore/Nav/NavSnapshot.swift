@@ -91,10 +91,12 @@ public struct StopChoice: Sendable, Equatable {
     public var viaExtraSec: Double?
     /// Arrival at the place as the new destination.
     public var directArrival: String?
+    /// The trip's stops in riding order with the place among them (`NavigationSession.insertStop`): what Go takes.
+    public var stops: [Place]
     public init(destination: Place, toPlaceM: Double? = nil, toPlaceSec: Double? = nil, viaArrival: String? = nil,
-                viaExtraSec: Double? = nil, directArrival: String? = nil) {
+                viaExtraSec: Double? = nil, directArrival: String? = nil, stops: [Place] = []) {
         self.destination = destination; self.toPlaceM = toPlaceM; self.toPlaceSec = toPlaceSec; self.viaArrival = viaArrival
-        self.viaExtraSec = viaExtraSec; self.directArrival = directArrival
+        self.viaExtraSec = viaExtraSec; self.directArrival = directArrival; self.stops = stops
     }
 }
 
@@ -130,19 +132,24 @@ public struct NavSnapshot: Sendable, Equatable {
     /// Trip continuity (§15): the guidance is paused while the bike is switched off at a stop — no voice, no
     /// reroute, no arrival; the route, destination and puck stay.
     public var guidancePaused: Bool
-    /// The stop on the way to the destination (one), until the rider gets there.
-    public var stop: Place?
+    /// The stops on the way to the destination, in riding order, each until the rider gets there.
+    public var stops: [Place]
+    /// The next stop.
+    public var stop: Place? {
+        get { stops.first }
+        set { stops = newValue.map { [$0] } ?? [] }
+    }
 
     public init(mode: NavMode = .freeRide, destination: Place? = nil, route: Route? = nil, progress: RouteProgress? = nil,
                 cue: HudCue? = nil, metrics: HudMetrics = HudMetrics(), preview: RoutePreview? = nil, arrival: ArrivalCard? = nil,
                 showStraightLineToDestination: Bool = false, puck: GeoPoint? = nil, puckBearingDeg: Double = 0,
                 speedLimit: SpeedLimit? = nil, pins: [Place] = [], revision: UInt64 = 0, guidancePaused: Bool = false,
-                stop: Place? = nil) {
+                stops: [Place] = []) {
         self.mode = mode; self.destination = destination; self.route = route; self.progress = progress
         self.cue = cue; self.metrics = metrics; self.preview = preview; self.arrival = arrival
         self.showStraightLineToDestination = showStraightLineToDestination; self.puck = puck
         self.puckBearingDeg = puckBearingDeg; self.speedLimit = speedLimit; self.pins = pins; self.revision = revision
-        self.guidancePaused = guidancePaused; self.stop = stop
+        self.guidancePaused = guidancePaused; self.stops = stops
     }
 }
 

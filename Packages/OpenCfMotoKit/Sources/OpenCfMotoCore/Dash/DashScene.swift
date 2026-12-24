@@ -535,16 +535,22 @@ struct DashSceneBuilder {
             let w = c.dp(28), h = c.dp(34)
             icon(.destPin, in: DashRect(x: s.x - w / 2, y: s.y - h, width: w, height: h))
         }
-        // A stop on the way (or the place previewed as one): an amber ring with a dark rim and centre,
-        // under the rider riding up to it.
-        let stop: Place? = m.nav.preview.map { pv in pv.stop != nil && pv.selectedIndex == 0 ? pv.place : nil } ?? m.nav.stop
-        if let st = stop, !(st.lat == 0 && st.lon == 0) {
+        // The stops on the way (or those the preview plans, the picked place among them): amber rings with a dark rim
+        // and centre, under the rider riding up to them. The next one full size, the later ones smaller; the place
+        // being previewed full size too. Drawn last to first so the next stop sits on top.
+        let previewed: Place? = m.nav.preview.flatMap { pv in pv.stop != nil && pv.selectedIndex == 0 ? pv.place : nil }
+        let stops: [Place] = m.nav.preview.map { pv in
+            guard let choice = pv.stop, pv.selectedIndex == 0 else { return [] }
+            return choice.stops.isEmpty ? [pv.place] : choice.stops
+        } ?? m.nav.stops
+        for (i, st) in stops.enumerated().reversed() where !(st.lat == 0 && st.lon == 0) {
             let s = proj.screenPoint(st.point)
-            if screen.contains(s) {
-                scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(12)), .black, .nonZero))
-                scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(9.5)), DashEcoDraw.amber, .nonZero))
-                scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(3.5)), .black, .nonZero))
-            }
+            guard screen.contains(s) else { continue }
+            let big = previewed.map { $0.isSameLocation(as: st) } ?? (i == 0)
+            let k = big ? 1.0 : 0.72
+            scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(12 * k)), .black, .nonZero))
+            scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(9.5 * k)), DashEcoDraw.amber, .nonZero))
+            scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(3.5 * k)), .black, .nonZero))
         }
         // The refuel flow's station (DashEco.Fuel.station): a pump marker on the map, or on the map's edge pointing to it.
         if let fuel = m.eco?.fuel, let station = fuel.station, !(station.lat == 0 && station.lon == 0), m.nav.preview == nil {

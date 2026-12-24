@@ -288,6 +288,15 @@ final class DeckModelTests: XCTestCase {
         XCTAssertTrue(added)
         XCTAssertEqual(h.model.navigation.snapshot.mode, .navTo(cafe))
         XCTAssertNil(h.model.navigation.snapshot.preview)
+        // «Lugares» lists it on the left, and its «×» drops it.
+        deck.perform(.places)
+        guard case let .places(places, _) = deck.page else { return XCTFail("\(deck.page)") }
+        XCTAssertEqual(places.trip?.stops, [mirador])
+        deck.perform(.removeStop(0))
+        let removed = await eventually { h.model.navigation.snapshot.stops.isEmpty }
+        XCTAssertTrue(removed)
+        XCTAssertEqual(h.model.navigation.snapshot.mode, .navTo(cafe), "the destination stays")
+        deck.perform(.removeStop(3)) // nothing there: nothing happens
     }
 
     @MainActor
