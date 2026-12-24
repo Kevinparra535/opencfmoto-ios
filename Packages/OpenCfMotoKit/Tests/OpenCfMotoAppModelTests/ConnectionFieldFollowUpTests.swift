@@ -6,6 +6,8 @@
 // - SESS-1: "I've joined" while iOS still names another Wi-Fi keeps waiting (no link on that LAN).
 // - LOG-2: the "no internet, using the interface directly" note only for a network the app uses.
 // - Auto-connect vs the Connect tap: a tap right after auto-connect started the session keeps it.
+// - FU-2: a connect() dropped while the bike Wi-Fi is gone gives no Local Network verdict.
+// - FU-3: a "denied" before the Local Network alert was ever answered waits for the answer.
 import Foundation
 import XCTest
 @testable import OpenCfMotoAppModel
@@ -166,8 +168,114 @@ final class ConnectionFieldFollowUpTests: XCTestCase {
         mdata.close()
     }
 
+    // MARK: FU-3 — the system alert may still be on screen
+
+    /// The first connect brought up iOS's Local Network alert and iOS refused at once (TN3179): the
+    /// check says "denied" although the rider has not answered yet. The session waits for the answer
+    /// (no Local Network dialog over the system alert) and reaches the dash once the rider allows it.
+    @MainActor
+    func testADenialBeforeTheAlertWasAnsweredWaitsForTheAnswerAndNeverShowsTheDialog() async throws {
+        let net = LinkMemoryNetwork(phoneHost: "192.168.0.2")
+        let dash = LinkFakeDash(network: net, host: "192.168.0.1")
+        dash.installProbeServer()
+        let dropping = DroppingNetwork(inner: net)
+        let h = AppTestHarness(network: dropping, frameSource: TestFrameSource())
+        h.system.localNetwork = .denied
+        h.system.hasAnsweredLocalNetworkAlert = false
+        h.connection.tuning.localNetworkAnswerRecheck = 0.05
+        h.connection.tuning.localNetworkAnswerChecks = 200
+        h.addBike()
+        let before = lastLogID()
+        h.connection.connect()
+        let (waiting, seen) = await issuesSeen(h) {
+            h.connection.detail == SessionText.localNetworkAwaitingAnswer(h.language)
+        }
+        XCTAssertTrue(waiting, "\(h.connection.detail)")
+        XCTAssertTrue(seen.isEmpty, "\(seen)")
+        XCTAssertTrue(messages(since: before).contains("[LAN] Local Network refused before its alert was ever answered \u{2014} waiting for the answer"))
+        await settle(0.3) // several re-checks, still "denied": no dialog
+        XCTAssertNil(h.connection.issue)
+        XCTAssertNil(h.connection.blockCause)
+        // The rider taps Allow.
+        dropping.drop.set(false)
+        h.system.localNetwork = .granted
+        let (probed, later) = await issuesSeen(h) { dash.acceptedCount.current >= 1 }
+        XCTAssertTrue(probed)
+        XCTAssertFalse(later.contains(.localNetworkDenied), "\(later)")
+        XCTAssertNotEqual(h.connection.blockCause, .privacy)
+        h.connection.stop()
+    }
+
+    /// The rider tapped "Don't Allow" (or never answered): after the wait, the Local Network dialog.
+    @MainActor
+    func testADenialThatStaysAfterTheWaitShowsTheLocalNetworkDialog() async {
+        let h = AppTestHarness(network: LocalNetworkDeniedNetwork())
+        h.system.localNetwork = .denied
+        h.system.hasAnsweredLocalNetworkAlert = false
+        h.connection.tuning.localNetworkAnswerRecheck = 0.05
+        h.connection.tuning.localNetworkAnswerChecks = 3
+        h.addBike()
+        let before = lastLogID()
+        h.connection.connect()
+        let raised = await eventually { h.connection.issue == .localNetworkDenied }
+        XCTAssertTrue(raised, "\(String(describing: h.connection.issue))")
+        XCTAssertEqual(h.connection.blockCause, .privacy)
+        XCTAssertEqual(h.connection.detail, SessionText.localNetworkDenied(h.language))
+        let lines = messages(since: before)
+        XCTAssertTrue(lines.contains("[LAN] Local Network refused before its alert was ever answered \u{2014} waiting for the answer"), "\(lines)")
+        h.connection.stop()
+    }
+
+    /// An answered alert (the usual case after the first ride): no wait, the dialog at once.
+    @MainActor
+    func testADenialAfterTheAlertWasAnsweredShowsTheDialogWithoutWaiting() async {
+        let h = AppTestHarness(network: LocalNetworkDeniedNetwork())
+        h.system.localNetwork = .denied
+        h.connection.tuning.localNetworkAnswerRecheck = 60 // a wait would time the test out
+        h.addBike()
+        let before = lastLogID()
+        h.connection.connect()
+        let raised = await eventually { h.connection.issue == .localNetworkDenied }
+        XCTAssertTrue(raised)
+        XCTAssertFalse(messages(since: before).contains { $0.hasSuffix("waiting for the answer") })
+        h.connection.stop()
+    }
+
+    // MARK: FU-2 — a drop while the bike Wi-Fi is gone is not a Local Network problem
+
+    /// The bike Wi-Fi goes away while the session waits for the alert's answer: the wait ends without a
+    /// verdict (no dialog), and the drops that follow (no route to the dash) are the Wi-Fi supervisor's.
+    @MainActor
+    func testDropsWhileTheBikeWifiIsGoneGiveNoLocalNetworkVerdict() async {
+        let net = LocalNetworkDeniedNetwork()
+        let h = AppTestHarness(network: net)
+        h.system.localNetwork = .denied
+        h.system.hasAnsweredLocalNetworkAlert = false
+        h.connection.tuning.localNetworkAnswerRecheck = 0.05
+        h.connection.tuning.localNetworkAnswerChecks = 10
+        h.connection.tuning.wifiParkGrace = 30
+        h.addBike()
+        h.connection.connect()
+        let waiting = await eventually { h.connection.detail == SessionText.localNetworkAwaitingAnswer(h.language) }
+        XCTAssertTrue(waiting, "\(h.connection.detail)")
+        let before = lastLogID()
+        h.wifi.setNetwork(.unavailable)
+        let lost = await eventually { h.connection.isBikeWifiLost }
+        XCTAssertTrue(lost)
+        let attempts = net.connectAttempts
+        let rearmed = await eventually { net.connectAttempts >= attempts + 2 }
+        XCTAssertTrue(rearmed)
+        await settle(0.8) // past the whole answer wait (10 × 0.05 s)
+        XCTAssertNil(h.connection.issue)
+        XCTAssertNil(h.connection.blockCause)
+        XCTAssertEqual(h.connection.detail, SessionText.waitingForBikeWifi(h.language))
+        XCTAssertFalse(messages(since: before).contains { $0.hasPrefix("[LAN] Local Network check after the dropped connect") })
+        h.connection.stop()
+    }
+
     func testBlockTextsExistInBothLanguagesAndDiffer() {
         let pairs: [(String, String)] = [
+            (SessionText.localNetworkAwaitingAnswer(.en), SessionText.localNetworkAwaitingAnswer(.es)),
             (SessionText.systemBlocksBikeLink(.en), SessionText.systemBlocksBikeLink(.es)),
             (SessionText.systemBlocksBikeLinkMessage(.en), SessionText.systemBlocksBikeLinkMessage(.es)),
             (SessionText.bikeLinkBlocked(.en), SessionText.bikeLinkBlocked(.es)),

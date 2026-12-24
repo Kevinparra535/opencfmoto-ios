@@ -97,7 +97,7 @@ public extension BikeQR {
     /// Shown (EN; the app localizes it) for dashes that join the phone's hotspot instead of offering
     /// their own Wi-Fi (Carbit `action=128` / `bm=` / `CARBIT…` QRs) — at pairing and at Connect.
     static let iosPhoneHotspotUnsupportedHint =
-        "This dash joins the phone's hotspot instead of offering its own Wi-Fi \u{2014} OpenCfMoto can't connect that way on iPhone yet. If the dash can show a Wi-Fi QR with an SSID and password, scan that one."
+        "This dash joins the phone's hotspot instead of offering its own Wi-Fi \u{2014} RoadTrip can't connect that way on iPhone yet. If the dash can show a Wi-Fi QR with an SSID and password, scan that one."
 
     /// The QR only offers the phone-hotspot transport: no SoftAP credentials (synthetic
     /// `PHONE-HOTSPOT-xxxxxx` SSID, empty password). Such a bike cannot be joined from an iPhone.

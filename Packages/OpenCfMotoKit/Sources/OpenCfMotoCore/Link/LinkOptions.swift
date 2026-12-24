@@ -48,6 +48,11 @@ public struct LinkTimings: Sendable, Equatable {
     public var errorRearmInterval: TimeInterval? = 20
     /// Window for `LinkStats.pullRate`.
     public var statsWindow: TimeInterval = 5
+    /// A listener that worked at least this long before it died earns a fresh re-listen budget (5
+    /// binds), like one that accepted a connection: a ride with many suspensions and no dash in between
+    /// (bike off at every stop, phone locked) must not use the budget up (review FU-1). A listener that
+    /// dies sooner keeps counting, so a port that dies at once gives up after 5 binds.
+    public var relistenBudgetRefresh: TimeInterval = 30
 
     public init() {}
 
@@ -75,6 +80,7 @@ public struct LinkTimings: Sendable, Equatable {
         t.watchdogTick *= factor
         t.errorRearmInterval = errorRearmInterval.map { $0 * factor }
         t.statsWindow *= factor
+        t.relistenBudgetRefresh *= factor
         return t
     }
 }

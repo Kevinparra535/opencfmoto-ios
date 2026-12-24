@@ -90,6 +90,10 @@ struct ConnectionTuning {
     var stallReconnectCooldown: TimeInterval = 20
     var maxReconnectAttempts: Int = 20
     var framePullTimeout: TimeInterval = 3
+    /// A "denied" Local Network check before the alert was ever answered is checked again this often,
+    /// up to `localNetworkAnswerChecks` times, before the session blames privacy (review FU-3).
+    var localNetworkAnswerRecheck: TimeInterval = 4
+    var localNetworkAnswerChecks: Int = 8
     /// Local IPv4 source for the link (nil = getifaddrs).
     var interfaceProvider: (@Sendable () -> [InterfaceAddress])?
 }
@@ -906,6 +910,10 @@ public final class ConnectionModel {
         } else if wifiLostAt == nil {
             resumeToken &+= 1
             wifiLostAt = core.services.clock.now()
+            // A Local Network check in flight (or waiting for the alert's answer) has no verdict to give
+            // once the bike Wi-Fi is gone (review FU-2).
+            blockCheckTask?.cancel()
+            blockCheckTask = nil
             Log.w("WIFI", "Wi-Fi lost: bike network gone (\(Self.describe(info)))")
             if !isParked {
                 setPhase(.reconnecting, detail: SessionText.waitingForBikeWifi(l))
@@ -1210,13 +1218,31 @@ public final class ConnectionModel {
         let serial = linkSerial
         let system = core.services.system
         let wifi = core.services.wifi
+        // Read before the check: a decisive answer of this very check marks the alert answered.
+        let alertMayBeOpen = !system.hasAnsweredLocalNetworkAlert
+        let recheck = tuning.localNetworkAnswerRecheck
+        let checks = tuning.localNetworkAnswerChecks
+        let l = core.language
         blockCheckTask = Task { [weak self] in
             let pathDenied = await wifi.currentNetwork().isLocalNetworkDenied
-            let access: LocalNetworkAccessState
+            var access: LocalNetworkAccessState
             if pathDenied {
                 access = .denied
             } else {
                 access = await system.checkLocalNetworkAccessAfterBlockedConnect()
+            }
+            if access == .denied, alertMayBeOpen {
+                // The first connect brought up the system alert and iOS refused it at once (TN3179):
+                // "denied" may only mean "not answered yet". Wait for the answer (review FU-3).
+                guard !Task.isCancelled, let self, gen == self.generation else { return }
+                Log.i("APP", "[LAN] Local Network refused before its alert was ever answered \u{2014} waiting for the answer")
+                self.setPhase(.error, detail: SessionText.localNetworkAwaitingAnswer(l))
+                for _ in 0 ..< checks {
+                    await sleepSeconds(recheck)
+                    guard !Task.isCancelled, gen == self.generation else { return }
+                    access = await system.checkLocalNetworkAccessAfterBlockedConnect()
+                    if access != .denied { break }
+                }
             }
             guard !Task.isCancelled, let self, gen == self.generation else { return }
             self.blockCheckTask = nil
@@ -1228,6 +1254,13 @@ public final class ConnectionModel {
         Log.i("APP", "[LAN] Local Network check after the dropped connect: \(access.rawValue)\(pathDenied ? " (the Wi-Fi path says localNetworkDenied)" : "")")
         // The link moved on meanwhile (re-armed and reached the dash, or another link): nothing to say.
         guard let s = session, serial == linkSerial, linkState == .failed(.localNetworkDenied) else { return }
+        // The bike Wi-Fi went away during the check: the drop proves nothing about Local Network access
+        // (review FU-2); the Wi-Fi loss already says what is going on. (An attempt on a look-alike
+        // network, SSID unknown, still gets its verdict.)
+        guard wifiLostAt == nil && !isParked || unconfirmedNetwork != nil else {
+            Log.i("APP", "[LAN] the bike Wi-Fi went away during the check \u{2014} no Local Network verdict")
+            return
+        }
         switch access {
         case .denied:
             applyBlockCause(.privacy, session: s)

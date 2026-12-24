@@ -109,9 +109,9 @@ public enum WifiJoinMessages {
     /// Instructions for the manual join path (free flavor, or after a failure).
     public static func manualJoin(ssid: String, language: String) -> String {
         if isSpanish(language) {
-            return "Abre Ajustes › Wi-Fi y únete a “\(ssid)” con la contraseña que te muestra la app. Luego vuelve a OpenCfMoto."
+            return "Abre Ajustes › Wi-Fi y únete a “\(ssid)” con la contraseña que te muestra la app. Luego vuelve a RoadTrip."
         }
-        return "Open Settings › Wi-Fi and join “\(ssid)” with the password the app shows. Then come back to OpenCfMoto."
+        return "Open Settings › Wi-Fi and join “\(ssid)” with the password the app shows. Then come back to RoadTrip."
     }
 
     static func text(for e: WifiJoinError, spanish es: Bool) -> String {
@@ -135,8 +135,8 @@ public enum WifiJoinMessages {
             return es ? "Hay otra conexión Wi-Fi en curso. Espera un momento e inténtalo de nuevo."
                 : "Another Wi-Fi join is still in progress. Wait a moment and try again."
         case .notInForeground:
-            return es ? "Abre OpenCfMoto para unirte al Wi-Fi de la moto: iOS solo lo permite con la app en pantalla."
-                : "Open OpenCfMoto to join the bike's Wi-Fi: iOS only allows it while the app is on screen."
+            return es ? "Abre RoadTrip para unirte al Wi-Fi de la moto: iOS solo lo permite con la app en pantalla."
+                : "Open RoadTrip to join the bike's Wi-Fi: iOS only allows it while the app is on screen."
         case let .internalFailure(code):
             return es ? "iOS no pudo unirse al Wi-Fi de la moto (error interno \(code)). Muestra el QR de emparejamiento en el tablero e inténtalo de nuevo, o únete desde Ajustes › Wi-Fi."
                 : "iOS could not join the bike's Wi-Fi (internal error \(code)). Show the pairing QR on the dash and try again, or join it in Settings › Wi-Fi."

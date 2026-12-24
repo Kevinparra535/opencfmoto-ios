@@ -23,6 +23,8 @@ public final class PreviewSystem: SystemControlling {
     public var thermalLevel: ThermalLevel = .none
     public var onPowerStateChange: (() -> Void)?
     public var localNetwork: LocalNetworkAccessState = .granted
+    /// ADDITION (review FU-3): false = the Local Network alert may still be on screen.
+    public var hasAnsweredLocalNetworkAlert = true
     /// ADDITION (fix-media, SPEC:CL-10): the simulated system appearance (tests flip it and call
     /// `onPowerStateChange`).
     public var isSystemDarkMode = false

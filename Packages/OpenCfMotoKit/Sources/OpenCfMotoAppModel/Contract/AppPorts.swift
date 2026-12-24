@@ -71,6 +71,12 @@ public protocol SystemControlling: AnyObject {
     /// system alert if it was due, so unlike `checkLocalNetworkAccess` this may probe without an earlier
     /// explicit request. Default (protocol extension): `checkLocalNetworkAccess()`.
     func checkLocalNetworkAccessAfterBlockedConnect() async -> LocalNetworkAccessState
+    /// ADDITION (review FU-3): a Local Network check has ever had a decisive answer on this phone, so
+    /// the system alert is no longer pending. While it is false, a "denied" right after the first
+    /// dropped connect may only mean the alert is still on screen (TN3179: iOS refuses at once, before
+    /// the user answers); the session waits for the answer before it shows its own dialog.
+    /// Default (protocol extension): true (conformers that cannot tell never wait).
+    var hasAnsweredLocalNetworkAlert: Bool { get }
     /// ADDITION (locked iPhone, Phase 0, P0-12): the battery level and state (UIDevice battery
     /// monitoring, cached by the app's BatteryMonitor), for the `[lock]` status line. nil = unknown.
     /// Default (protocol extension): nil.
@@ -85,6 +91,9 @@ public extension SystemControlling {
     func checkLocalNetworkAccessAfterBlockedConnect() async -> LocalNetworkAccessState {
         await checkLocalNetworkAccess()
     }
+
+    /// Conformers that cannot tell never wait for the alert.
+    var hasAnsweredLocalNetworkAlert: Bool { true }
 
     /// Conformers without battery monitoring report nothing.
     var batteryStatus: BatteryStatus? { nil }

@@ -113,7 +113,7 @@ public enum MirrorPlaceholderPicture {
     }
 
     public static func hint(_ l: NavLanguage) -> String {
-        l == .es ? "OpenCfMoto ▸ Espejo ▸ paso 2" : "OpenCfMoto ▸ Mirror ▸ step 2"
+        l == .es ? "RoadTrip ▸ Espejo ▸ paso 2" : "RoadTrip ▸ Mirror ▸ step 2"
     }
 
     /// The card at exactly `canvas` (black around it, dash palette, density-scaled sizes).

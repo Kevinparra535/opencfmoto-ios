@@ -85,15 +85,16 @@ public final class SwiftCPUEncoder: DashVideoEncoder, @unchecked Sendable {
         // The I420 planes are taken out while encoding (uniquely referenced: converted in place, no copy).
         let taken: (encoder: SoftH264Encoder, converter: BGRAToI420Converter, frame: I420Frame,
                     sink: (@Sendable (EncodedFrame) -> Void)?)? = lock.withLock {
-            guard let encoder, let converter, let picture else { return nil }
+            // Explicit `self.`: a bare `encoder` here would name the local declared below.
+            guard let current = self.encoder, let converter = self.converter, let picture = self.picture else { return nil }
             self.picture = nil
-            return (encoder, converter, picture, _onFrame)
+            return (current, converter, picture, self._onFrame)
         }
         guard let taken else { return false }
         let encoder = taken.encoder
         var frame = taken.frame
         func giveBack() {
-            lock.withLock { if self.encoder === encoder, picture == nil { picture = frame } }
+            lock.withLock { if self.encoder === encoder, self.picture == nil { self.picture = frame } }
         }
         let width = CVPixelBufferGetWidth(pixelBuffer), height = CVPixelBufferGetHeight(pixelBuffer)
         guard width == frame.width, height == frame.height else {
@@ -117,14 +118,14 @@ public final class SwiftCPUEncoder: DashVideoEncoder, @unchecked Sendable {
         let out: EncodedFrame? = lock.withLock {
             // Invalidated (or re-configured) while encoding: nothing comes out after `invalidate()`.
             guard self.encoder === encoder else { return nil }
-            picture = frame
-            _averageEncodeMs = _averageEncodeMs == 0 ? ms : _averageEncodeMs * 0.9 + ms * 0.1
+            self.picture = frame
+            self._averageEncodeMs = self._averageEncodeMs == 0 ? ms : self._averageEncodeMs * 0.9 + ms * 0.1
             if isKeyframe {
-                sps = [Data(encoder.sequenceParameterSet)]
-                pps = [Data(encoder.pictureParameterSet)]
+                self.sps = [Data(encoder.sequenceParameterSet)]
+                self.pps = [Data(encoder.pictureParameterSet)]
             }
-            sequence += 1
-            return EncodedFrame(accessUnit: Data(bytes), isKeyframe: isKeyframe, presentationTime: pts, sequence: sequence)
+            self.sequence += 1
+            return EncodedFrame(accessUnit: Data(bytes), isKeyframe: isKeyframe, presentationTime: pts, sequence: self.sequence)
         }
         guard let out else { return false }
         taken.sink?(out)

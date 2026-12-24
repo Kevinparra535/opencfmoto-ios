@@ -1401,7 +1401,10 @@ platform knowledge, not from the Android repo. Verify each platform claim on a d
   a non-blocking defunct listener never wakes a parked accept (`accept(2)` answers `EAGAIN`; kqueue reports a
   listener readable only with a completed connection, and none completes): a parked accept reads the listener's
   `SO_ERROR` every 5 s (`EBADF` once defunct) and fails, and the session closes that listener and binds the port
-  again (closing first: the dead socket still holds the port), with 5 tries per death.
+  again (closing first: the dead socket still holds the port). Up to 5 binds since the listener last worked: an
+  accepted connection, or 30 s of life before it died (`relistenBudgetRefresh`), earns a fresh budget, so a ride with
+  many suspensions and no dash in between keeps its listeners, while a port that dies at once gives up after 5 binds
+  (review FU-1).
 - Probe/scan connections: IPv4, `IP_BOUND_IF` = the interface whose IPv4/netmask contains the destination (longest
   prefix, `getifaddrs`; never by name), so the source address is the Wi-Fi IPv4 the dash will call back (§4.5).
   Loopback destinations and destinations outside every local subnet connect unbound. TCP connect timeout 3 s, own 5 s
@@ -1420,6 +1423,14 @@ platform knowledge, not from the Android repo. Verify each platform claim on a d
   its Bonjour-based Local Network check is refused (or the Wi-Fi path says `localNetworkDenied`). Check granted → one
   immediate retry (the alert may have been answered meanwhile), then "something on the phone blocks the bike Wi-Fi
   (VPN, data restriction or filter)"; no answer → a neutral hint naming both. Both kinds re-arm every 20 s.
+- Refused before the alert was ever answered (no Local Network check has had a decisive answer on this phone,
+  `hasAnsweredLocalNetworkAlert`): iOS refuses at once while its alert is on screen (TN3179), so "denied" may only
+  mean "not answered yet". The status asks the rider to allow access in the iOS prompt and the check runs again every
+  4 s, up to 8 times; granted → the immediate retry above; still denied → the Local Network dialog. No dialog of the
+  app covers the system alert (review FU-3).
+- The bike Wi-Fi goes away while that check runs: the check is cancelled and gives no verdict (a connect with no
+  route to the dash proves nothing about Local Network access); the Wi-Fi supervisor's "waiting for bike Wi-Fi" stays.
+  An attempt on a look-alike network (SSID unknown) still gets its verdict (review FU-2).
 - Bonjour: `NWBrowser(.bonjourWithTXTRecord(type: "_EasyConn._tcp", domain: nil))`; connect the probe directly to the
   result endpoint (resolution happens in `NWConnection`, IPv4 forced), or use TXT `ip`/`port` as a fallback. Never
   wait on Bonjour alone: race it with `gateway:10930` (`control-plane.md` §18.5). Keep the 10915–10935 scan as the

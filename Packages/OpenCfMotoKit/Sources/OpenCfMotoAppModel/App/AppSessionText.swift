@@ -98,8 +98,15 @@ enum SessionText {
     }
 
     static func localNetworkDenied(_ l: NavLanguage) -> String {
-        pick(l, "Local Network access is off \u{2014} allow it in Settings \u{25B8} OpenCfMoto",
-             "El acceso a la red local está desactivado: actívalo en Ajustes \u{25B8} OpenCfMoto")
+        pick(l, "Local Network access is off \u{2014} allow it in Settings \u{25B8} RoadTrip",
+             "El acceso a la red local está desactivado: actívalo en Ajustes \u{25B8} RoadTrip")
+    }
+
+    /// The first connect brought up iOS's Local Network alert and the session waits for the answer
+    /// (review FU-3).
+    static func localNetworkAwaitingAnswer(_ l: NavLanguage) -> String {
+        pick(l, "Allow Local Network access in the iOS prompt to reach the dash",
+             "Permite el acceso a la red local en el aviso de iOS para llegar al tablero")
     }
 
     /// The system dropped the link's connect() although Local Network access works (review POSIX-2).
@@ -110,8 +117,8 @@ enum SessionText {
 
     /// Dialog text for `systemBlocksBikeLink`.
     static func systemBlocksBikeLinkMessage(_ l: NavLanguage) -> String {
-        pick(l, "Local Network access is on, but iOS still blocked the connection to the dash. A VPN without local-network access, a Wi-Fi data restriction for OpenCfMoto or a content filter does that: turn it off, then tap Connect again. Share Logs if it keeps happening.",
-             "El acceso a la red local está activado, pero iOS bloqueó igualmente la conexión con el tablero. Eso lo hace una VPN sin acceso a la red local, una restricción de datos Wi-Fi para OpenCfMoto o un filtro de contenido: desactívalo y vuelve a tocar Conectar. Comparte los registros si sigue pasando.")
+        pick(l, "Local Network access is on, but iOS still blocked the connection to the dash. A VPN without local-network access, a Wi-Fi data restriction for RoadTrip or a content filter does that: turn it off, then tap Connect again. Share Logs if it keeps happening.",
+             "El acceso a la red local está activado, pero iOS bloqueó igualmente la conexión con el tablero. Eso lo hace una VPN sin acceso a la red local, una restricción de datos Wi-Fi para RoadTrip o un filtro de contenido: desactívalo y vuelve a tocar Conectar. Comparte los registros si sigue pasando.")
     }
 
     /// The system dropped the link's connect() and the Local Network check could not tell why.
@@ -122,14 +129,14 @@ enum SessionText {
 
     /// Dialog text for `bikeLinkBlocked`.
     static func bikeLinkBlockedMessage(_ l: NavLanguage) -> String {
-        pick(l, "iOS blocked the connection to the dash. Check that Local Network access is on for OpenCfMoto (Settings \u{25B8} OpenCfMoto \u{25B8} Local Network) and that no VPN, Wi-Fi data restriction or content filter blocks the bike Wi-Fi, then tap Connect again.",
-             "iOS bloqueó la conexión con el tablero. Comprueba que el acceso a la red local esté activado para OpenCfMoto (Ajustes \u{25B8} OpenCfMoto \u{25B8} Red local) y que ninguna VPN, restricción de datos Wi-Fi o filtro de contenido bloquee el Wi-Fi de la moto; luego vuelve a tocar Conectar.")
+        pick(l, "iOS blocked the connection to the dash. Check that Local Network access is on for RoadTrip (Settings \u{25B8} RoadTrip \u{25B8} Local Network) and that no VPN, Wi-Fi data restriction or content filter blocks the bike Wi-Fi, then tap Connect again.",
+             "iOS bloqueó la conexión con el tablero. Comprueba que el acceso a la red local esté activado para RoadTrip (Ajustes \u{25B8} RoadTrip \u{25B8} Red local) y que ninguna VPN, restricción de datos Wi-Fi o filtro de contenido bloquee el Wi-Fi de la moto; luego vuelve a tocar Conectar.")
     }
 
     /// The rider tapped "I've joined" while iOS still reports another Wi-Fi (review SESS-1).
     static func manualJoinStillOnOtherWifi(other: String, ssid: String, _ l: NavLanguage) -> String {
-        pick(l, "iOS still reports \u{201C}\(other)\u{201D}. Join \u{201C}\(ssid)\u{201D} in Settings \u{25B8} Wi-Fi with the password below, then come back \u{2014} OpenCfMoto continues automatically.",
-             "iOS sigue indicando «\(other)». Únete a «\(ssid)» en Ajustes \u{25B8} Wi-Fi con la contraseña de abajo y vuelve: OpenCfMoto seguirá automáticamente.")
+        pick(l, "iOS still reports \u{201C}\(other)\u{201D}. Join \u{201C}\(ssid)\u{201D} in Settings \u{25B8} Wi-Fi with the password below, then come back \u{2014} RoadTrip continues automatically.",
+             "iOS sigue indicando «\(other)». Únete a «\(ssid)» en Ajustes \u{25B8} Wi-Fi con la contraseña de abajo y vuelve: RoadTrip seguirá automáticamente.")
     }
 
     static func noWifiAddress(_ l: NavLanguage) -> String {
@@ -144,8 +151,8 @@ enum SessionText {
 
     /// Manual-join instructions (free flavor: no Hotspot Configuration entitlement).
     static func manualJoinMessage(ssid: String, _ l: NavLanguage) -> String {
-        pick(l, "Open Settings \u{25B8} Wi-Fi and join \u{201C}\(ssid)\u{201D} with the password below, then come back to OpenCfMoto \u{2014} it continues automatically.",
-             "Abre Ajustes \u{25B8} Wi-Fi y únete a «\(ssid)» con la contraseña de abajo; luego vuelve a OpenCfMoto y seguirá automáticamente.")
+        pick(l, "Open Settings \u{25B8} Wi-Fi and join \u{201C}\(ssid)\u{201D} with the password below, then come back to RoadTrip \u{2014} it continues automatically.",
+             "Abre Ajustes \u{25B8} Wi-Fi y únete a «\(ssid)» con la contraseña de abajo; luego vuelve a RoadTrip y seguirá automáticamente.")
     }
 
     /// Duplicate Mirror tap (MainActivity.kt:1504).
@@ -162,8 +169,8 @@ enum SessionText {
     /// Mirror tapped with location denied / restricted (review IOS-2): background location is what
     /// keeps the host's dash link alive while the rider uses other apps.
     static func mirrorNeedsLocation(_ l: NavLanguage) -> String {
-        pick(l, "Mirroring needs Location access (While Using the App): it keeps the dash link alive while you use other apps. Allow it in Settings \u{25B8} OpenCfMoto \u{25B8} Location, then tap Mirror again.",
-             "El modo Espejo necesita acceso a la ubicación (Al usar la app): mantiene el enlace con el tablero mientras usas otras apps. Actívalo en Ajustes \u{25B8} OpenCfMoto \u{25B8} Ubicación y vuelve a tocar Espejo.")
+        pick(l, "Mirroring needs Location access (While Using the App): it keeps the dash link alive while you use other apps. Allow it in Settings \u{25B8} RoadTrip \u{25B8} Location, then tap Mirror again.",
+             "El modo Espejo necesita acceso a la ubicación (Al usar la app): mantiene el enlace con el tablero mientras usas otras apps. Actívalo en Ajustes \u{25B8} RoadTrip \u{25B8} Ubicación y vuelve a tocar Espejo.")
     }
 
     static func mirrorUnavailable(_ l: NavLanguage) -> String {

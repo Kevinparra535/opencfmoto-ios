@@ -125,6 +125,11 @@ final class IOSSystem: SystemControlling {
         return Self.map(access)
     }
 
+    /// A check got a decisive answer once (the key the checks above set): the alert is not pending.
+    var hasAnsweredLocalNetworkAlert: Bool {
+        store.bool(forKey: Self.localNetworkRequestedKey) == true
+    }
+
     private static func map(_ access: LocalNetworkAccess) -> LocalNetworkAccessState {
         switch access {
         case .granted: return .granted

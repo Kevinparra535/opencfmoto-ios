@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Follow-ups to the first field test on the link engine (review of the BSD-socket transport):
 // - POSIX-1: a listener that dies mid-session (iOS reclaims the sockets of a suspended app) is closed,
-//   forgotten and bound again, every time it happens in a session.
+//   forgotten and bound again, every time it happens in a session (FU-1: also with no dash connection
+//   between the deaths, as long as each listener worked for a while).
 // - POSIX-2: a connect() dropped by the system while the session proved Local Network access works
 //   (its Bonjour browse listed the dash, or a probe connected) is a VPN / data rule / filter
 //   (`.localNetworkBlocked`), not Local Network privacy (`.localNetworkDenied`).
@@ -13,9 +14,10 @@ import XCTest
 
 final class LinkFieldFollowUpTests: XCTestCase {
     private func makeLink(_ net: NetworkProvider, discovery: DashDiscovery? = nil,
-                          gateway: String? = "192.168.0.1") -> EasyConnLink {
+                          gateway: String? = "192.168.0.1",
+                          timings: LinkTimings = LinkEndToEndTests.fastTimings) -> EasyConnLink {
         var options = LinkOptions()
-        options.timings = LinkEndToEndTests.fastTimings
+        options.timings = timings
         options.interfaceProvider = { [] }
         return EasyConnLink(configuration: LinkConfiguration(localHost: "192.168.0.50"), network: net,
                             frameSource: LinkFakeFrameSource(), signer: LinkTestKeys.fixtureSigner,
@@ -57,6 +59,51 @@ final class LinkFieldFollowUpTests: XCTestCase {
         link.stop()
         let closed = await linkEventually { net.openListenerPorts.isEmpty }
         XCTAssertTrue(closed, "the replacement listeners close with the session")
+    }
+
+    /// FU-1: many suspensions in one ride with no dash in between (bike off at every stop, phone locked):
+    /// a listener that worked for `relistenBudgetRefresh` before it died earns a fresh budget, so the
+    /// port is bound again every time, not only 5 times per session.
+    func testAListenerThatLivedAWhileIsBoundAgainEvenWithoutAnAcceptBetweenDeaths() async throws {
+        var timings = LinkEndToEndTests.fastTimings
+        timings.relistenBudgetRefresh = 0.25
+        let net = LinkMemoryNetwork(phoneHost: "192.168.0.50")
+        let link = makeLink(net, timings: timings)
+        let before = lastLogID()
+        link.start()
+        let listening = await linkEventually { net.openListenerPorts == [10920, 10921, 10922] }
+        XCTAssertTrue(listening, "\(net.listenLog)")
+        for round in 1 ... 8 {
+            try await Task.sleep(nanoseconds: 300_000_000) // the listener lives past the refresh time
+            XCTAssertTrue(net.failAccept(port: 10922, with: TransportError.failed("accept :10922 failed: listener reclaimed (EBADF)")), "round \(round)")
+            let rebound = await linkEventually { net.listenCount(10922) == round + 1 && net.openListenerPorts.contains(10922) }
+            XCTAssertTrue(rebound, "round \(round): \(net.listenLog)")
+        }
+        XCTAssertFalse(messages(since: before).contains { $0.hasPrefix("[:10922] !! cannot listen on this port any more") })
+        link.stop()
+    }
+
+    /// The other side of FU-1: a listener that dies at once, again and again, still uses up its budget
+    /// (5 binds) and gives up, instead of binding in a loop.
+    func testAListenerThatDiesAtOnceEveryTimeGivesUpAfterFiveBinds() async throws {
+        let net = LinkMemoryNetwork(phoneHost: "192.168.0.50")
+        let link = makeLink(net) // relistenBudgetRefresh 30 s: no death here lives that long
+        let before = lastLogID()
+        link.start()
+        let listening = await linkEventually { net.openListenerPorts == [10920, 10921, 10922] }
+        XCTAssertTrue(listening)
+        for round in 1 ... 5 {
+            XCTAssertTrue(net.failAccept(port: 10922, with: TransportError.failed("accept :10922 failed: listener reclaimed (EBADF)")), "round \(round)")
+            let rebound = await linkEventually { net.listenCount(10922) == round + 1 && net.openListenerPorts.contains(10922) }
+            XCTAssertTrue(rebound, "round \(round): \(net.listenLog)")
+        }
+        XCTAssertTrue(net.failAccept(port: 10922, with: TransportError.failed("accept :10922 failed: listener reclaimed (EBADF)")))
+        let gaveUp = await linkEventually {
+            self.messages(since: before).contains { $0.hasPrefix("[:10922] !! cannot listen on this port any more") }
+        }
+        XCTAssertTrue(gaveUp)
+        XCTAssertEqual(net.listenCount(10922), 6)
+        link.stop()
     }
 
     func testAPortThatCannotBeBoundAgainGivesUpAfterFiveTriesAndSaysSo() async throws {

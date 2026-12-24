@@ -334,6 +334,7 @@ final class LinkSession: @unchecked Sendable {
     private func acceptLoop(port: UInt16, listener initial: any StreamListener) async {
         var listener = initial
         var relistens = 0
+        var listeningSince = clock.now()
         while isAlive {
             let stream: any ByteStream
             do {
@@ -350,8 +351,12 @@ final class LinkSession: @unchecked Sendable {
                 withLock {
                     if let current = listeners[port], current === dead { listeners[port] = nil }
                 }
+                if clock.now() - listeningSince >= timings.relistenBudgetRefresh {
+                    relistens = 0 // it worked for a while: a suspension, not a port that dies at once (FU-1)
+                }
                 guard let fresh = await listenAgain(port: port, attempts: &relistens) else { return }
                 listener = fresh
+                listeningSince = clock.now()
                 continue
             }
             switch register(stream) {
@@ -375,8 +380,9 @@ final class LinkSession: @unchecked Sendable {
         }
     }
 
-    /// Binds `port` again after its listener died: up to 5 tries per death (`attempts`, reset by the
-    /// next successful accept), with a growing pause. nil when the session ended or every try failed.
+    /// Binds `port` again after its listener died, with a growing pause. `attempts` counts the binds
+    /// since the listener last worked (accepted a connection, or lived `relistenBudgetRefresh`): up to 5,
+    /// so a port that dies at once gives up. nil when the session ended or every try failed.
     private func listenAgain(port: UInt16, attempts: inout Int) async -> (any StreamListener)? {
         while attempts < 5 {
             attempts += 1
