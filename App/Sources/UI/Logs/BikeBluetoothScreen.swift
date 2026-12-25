@@ -23,6 +23,8 @@ struct BikeBluetoothScreen: View {
     @State private var lab = BikeBluetoothLab(transport: BikeBluetoothAdapter())
     @State private var condition: Lab.Condition = .engineOff
     @State private var readBattery = false
+    @State private var observeActivity = false
+    @State private var comparing = false
     @State private var pending: Lab.Device?
 
     var body: some View {
@@ -37,16 +39,27 @@ struct BikeBluetoothScreen: View {
                 } else {
                     activeTest
                 }
+                if model.fuel.canLogNow, lab.phase == .idle || lab.phase == .finished {
+                    Button { comparing = true } label: {
+                        Label("Compare Bluetooth tests", systemImage: "arrow.left.arrow.right")
+                    }
+                    .buttonStyle(TonalButtonStyle())
+                }
             }
             .padding(Theme.padding)
         }
         .navigationTitle("Bike Bluetooth")
         .navigationBarTitleDisplayMode(.inline)
         .featureScreenChrome()
+        .sheet(isPresented: $comparing) {
+            NavigationStack {
+                BikeBluetoothComparisonScreen(first: lab.reference, second: lab.report)
+            }
+        }
         .alert(item: $pending) { device in
             Alert(title: Text("Is this your bike?"),
                   message: Text(verbatim: device.name),
-                  primaryButton: .default(Text("Check services")) {
+                  primaryButton: .default(observeActivity ? Text("Observe for 20 seconds") : Text("Check services")) {
                       guard model.fuel.canLogNow, scenePhase == .active else { reset(); return }
                       lab.inspect(device.id)
                   },
@@ -56,11 +69,12 @@ struct BikeBluetoothScreen: View {
             if phase != .choosing { pending = nil }
         }
         .onChange(of: model.fuel.canLogNow) { _, stopped in
-            if !stopped { reset() }
+            if !stopped { comparing = false; reset() }
         }
         .onChange(of: scenePhase) { _, phase in
             // System permission prompts briefly make the scene inactive. A real background
             // transition always stops the radio. Keep a finished report through the share sheet.
+            if phase == .background { lab.forgetSamples() }
             guard lab.phase != .finished else { return }
             if phase == .background || (phase == .inactive && lab.phase != .preparing) { reset() }
         }
@@ -71,30 +85,43 @@ struct BikeBluetoothScreen: View {
         pending = nil
         lab.clear()
         readBattery = false
+        observeActivity = false
     }
 
     private var setup: some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("Local Bluetooth test", systemImage: "antenna.radiowaves.left.and.right")
                 .font(.headline)
+            if let reference = lab.reference {
+                Label("Reference A saved for this screen", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(Theme.live)
+                Text(reference.condition.bleTitle)
+                Text("Keep this screen open. Select the same device to compare the last samples.")
+                    .font(.footnote)
+                Button("Discard reference") { reset() }.buttonStyle(TonalButtonStyle())
+            }
             Text("Park the bike and turn on the dash. Keep this screen open. Only Bluetooth LE devices advertising a CFMOTO name appear here.")
             Picker("Test condition", selection: $condition) {
                 Text("Engine off").tag(Lab.Condition.engineOff)
                 Text("At idle").tag(Lab.Condition.idling)
             }
             .pickerStyle(.segmented)
+            Toggle("Observe activity for 20 seconds", isOn: $observeActivity)
+            Text("Optional. Read supported entries and temporarily enable updates on your device. Only counts, sizes and differences go into the summary.")
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
             Toggle("Read device battery level", isOn: $readBattery)
             Text("Optional. A standard Bluetooth battery percentage belongs to the device. It does not measure tank level or bike voltage.")
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
             Button {
                 guard model.fuel.canLogNow, scenePhase == .active else { return }
-                lab.start(condition: condition, readBattery: readBattery)
+                lab.start(condition: condition, readBattery: readBattery, observeActivity: observeActivity)
             } label: {
                 Label("Search for 15 seconds", systemImage: "magnifyingglass")
             }
             .buttonStyle(PrimaryButtonStyle())
-            Text("You choose which device to check. No changes are made to the bike. The test works without MotoPlay or internet.")
+            Text("You choose the device. RoadTrip sends no control commands. This test works without MotoPlay or internet.")
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
         }
@@ -123,6 +150,13 @@ struct BikeBluetoothScreen: View {
                     }
                     .buttonStyle(TonalButtonStyle())
                 }
+            } else if lab.phase == .observing {
+                Label("Observing Bluetooth activity", systemImage: "waveform.path.ecg").font(.headline)
+                ProgressView(value: Double(lab.elapsed), total: Double(Lab.observationSeconds))
+                    .tint(Theme.live)
+                Text("\(lab.elapsed) s / 20 s · \(lab.samples) samples · \(lab.changes) changes")
+                    .monospacedDigit()
+                Text("Stay parked and keep this screen open.").font(.footnote)
             } else {
                 HStack(spacing: 10) {
                     ProgressView()
@@ -158,6 +192,23 @@ struct BikeBluetoothScreen: View {
                 if report.condition == .engineOff { Text("Engine off") } else { Text("At idle") }
             }
             Text(outcome(report.outcome))
+            if let window = report.window {
+                if window.seconds == 0 && report.outcome == .complete {
+                    Text("No eligible entries to observe.").foregroundStyle(Theme.busy)
+                } else {
+                    Text("\(window.seconds) s · \(lab.samples) samples · \(lab.changes) changes")
+                        .font(.headline.monospacedDigit())
+                    if let baseline = window.referenceCondition {
+                        LabeledContent("Reference A") { Text(baseline.bleTitle) }
+                    } else if lab.reference != nil {
+                        Text("Last samples could not be paired. Check the device and both test results.")
+                            .foregroundStyle(Theme.busy)
+                    }
+                    if window.skipped > 0 {
+                        Text("\(window.skipped) entries beyond the observation limit").foregroundStyle(Theme.busy)
+                    }
+                }
+            }
             if let percent = lab.batteryPercent {
                 LabeledContent("Bluetooth device battery") { Text(verbatim: "\(percent)%") }
             } else if report.battery != .notRequested {
@@ -171,11 +222,19 @@ struct BikeBluetoothScreen: View {
                     let profile = report.profiles[index]
                     Divider()
                     Text(service(profile.kind)).font(.subheadline.bold())
+                    if let tag = profile.tag {
+                        Text(verbatim: String(format: "%08X", tag)).font(.caption.monospaced())
+                    }
                     if profile.incomplete {
                         Text("Details unavailable").font(.caption)
                     } else {
                         Text("\(profile.characteristics) entries · \(profile.readable) readable · \(profile.canNotify) with notifications")
                             .font(.caption.monospacedDigit())
+                        if let channels = profile.channels {
+                            ForEach(channels.indices, id: \.self) { entry in
+                                BluetoothChannelView(channel: channels[entry])
+                            }
+                        }
                     }
                 }
                 if report.omittedServices > 0 {
@@ -186,13 +245,24 @@ struct BikeBluetoothScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
 
-        Text("Save before leaving. This JSON omits device names, identifiers and readings. Share it separately from your Wi-Fi capture.")
+        Text("Save before leaving. The JSON contains local labels for Bluetooth types. It omits device names, UUIDs and readings.")
             .font(.footnote)
             .foregroundStyle(Theme.textSecondary)
         ShareLink(item: BluetoothExport(report: report), preview: SharePreview("Bluetooth result")) {
             Label("Share Bluetooth summary (JSON)", systemImage: "square.and.arrow.up")
         }
         .buttonStyle(PrimaryButtonStyle())
+        if lab.canKeepReference {
+            Button {
+                lab.keepReference()
+                condition = report.condition == .engineOff ? .idling : .engineOff
+            } label: {
+                Label("Keep as A and repeat", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .buttonStyle(TonalButtonStyle())
+            Text("Save this JSON first. The last samples stay in memory only for the comparison, until you leave or clear the test.")
+                .font(.footnote).foregroundStyle(Theme.textSecondary)
+        }
         Button("Clear Bluetooth test") { reset() }
             .buttonStyle(TonalButtonStyle())
     }
@@ -202,7 +272,11 @@ struct BikeBluetoothScreen: View {
         case .battery: return "Battery service"
         case .deviceInformation: return "Device information"
         case .environmentalSensing: return "Environmental sensing"
+        case .cycling: return "Cycling speed and cadence"
+        case .navigation: return "Location and navigation"
         case .generic: return "Bluetooth system service"
+        case .shortCode: return "Unrecognized service · short UUID"
+        case .longCode: return "Unrecognized service · 128-bit UUID"
         case .other: return "Other service"
         }
     }

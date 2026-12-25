@@ -70,7 +70,7 @@ targets:
         # workflow's secret STADIA_API_KEY wrote OCM_STADIA_API_KEY into Config/Local.xcconfig.
         OCMStadiaAPIKey: $(OCM_STADIA_API_KEY)
         # Purpose strings: keep in sync with App/Resources/{en,es}.lproj/InfoPlist.strings (localized).
-        NSBluetoothAlwaysUsageDescription: "RoadTrip uses Bluetooth when you start a local test to find your CFMOTO, check the selected device’s services and optionally read the device’s battery level."
+        NSBluetoothAlwaysUsageDescription: "RoadTrip uses Bluetooth to find your CFMOTO and check its services. If you opt in, it reads the device battery or observes readings and updates for 20 seconds."
         NSCameraUsageDescription: "RoadTrip uses the camera to scan the pairing QR code shown on your bike's dash."
         NSLocationWhenInUseUsageDescription: "RoadTrip uses your location, also while your iPhone is locked during a ride, to show the map and turn-by-turn guidance on your bike's dash and to log your rides on this iPhone. To find places, routes and speed limits, it sends your searches and positions to OpenStreetMap-based online services."
         UIRequiresPersistentWiFi: true

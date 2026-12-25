@@ -121,6 +121,36 @@
         }
       }
     },
+    "%lld entries beyond the observation limit": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld características superan el límite de observación"
+          }
+        }
+      }
+    },
+    "%lld entries with different activity": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld características con actividad distinta"
+          }
+        }
+      }
+    },
+    "%lld entries with different properties": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld características con propiedades distintas"
+          }
+        }
+      }
+    },
     "%lld entries · %lld readable · %lld with notifications": {
       "localizations": {
         "es": {
@@ -161,6 +191,26 @@
         }
       }
     },
+    "%lld reads · %lld updates · %lld changes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lecturas · %lld avisos · %lld cambios"
+          }
+        }
+      }
+    },
+    "%lld s / 20 s · %lld samples · %lld changes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s / 20 s · %lld muestras · %lld cambios"
+          }
+        }
+      }
+    },
     "%lld s · %lld messages · %lld groups": {
       "localizations": {
         "es": {
@@ -171,12 +221,42 @@
         }
       }
     },
+    "%lld s · %lld samples · %lld changes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s · %lld muestras · %lld cambios"
+          }
+        }
+      }
+    },
+    "%lld seconds observed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld segundos de observación"
+          }
+        }
+      }
+    },
     "%lld services beyond the limit": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld servicios superan el límite"
+          }
+        }
+      }
+    },
+    "%lld services · %lld entries": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld servicios · %lld características"
           }
         }
       }
@@ -507,6 +587,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Actividad por minuto"
+          }
+        }
+      }
+    },
+    "Activity changed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambió la actividad"
+          }
+        }
+      }
+    },
+    "Activity counts and sizes match": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los recuentos y tamaños coinciden"
           }
         }
       }
@@ -1131,6 +1231,16 @@
         }
       }
     },
+    "Battery level": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivel de batería"
+          }
+        }
+      }
+    },
     "Battery saver — 20 fps (coolest)": {
       "localizations": {
         "es": {
@@ -1421,6 +1531,16 @@
         }
       }
     },
+    "Build 12 only recorded totals. No samples can be inferred from those files.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La build 12 solo registró recuentos. Sus archivos no permiten comparar muestras."
+          }
+        }
+      }
+    },
     "Builds a shareable report with diagnostics + recent log (secrets redacted unless enabled in Settings).": {
       "localizations": {
         "es": {
@@ -1621,6 +1741,16 @@
         }
       }
     },
+    "Catalog only": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo catálogo"
+          }
+        }
+      }
+    },
     "Change destination": {
       "localizations": {
         "es": {
@@ -1781,6 +1911,16 @@
         }
       }
     },
+    "Choose a complete roadtrip-ble JSON, version 1 or 2, up to 256 KiB.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un JSON completo de roadtrip-ble, versión 1 o 2, de hasta 256 KiB."
+          }
+        }
+      }
+    },
     "Choose a completed local telemetry JSON export (version 1 or 2, up to 512 KiB).": {
       "localizations": {
         "es": {
@@ -1817,6 +1957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elegir moto"
+          }
+        }
+      }
+    },
+    "Choose two completed Bluetooth summaries. A is the reference. Wi-Fi files use a separate comparison.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige dos resúmenes completos de Bluetooth. A es la referencia. Los archivos Wi-Fi tienen su propio comparador."
           }
         }
       }
@@ -1997,6 +2147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tarjeta de giro compacta que crece cerca del giro, la llegada en una línea, la ruta en ámbar y sin burbuja de velocidad: la moto ya la muestra."
+          }
+        }
+      }
+    },
+    "Compare Bluetooth tests": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparar pruebas Bluetooth"
           }
         }
       }
@@ -2287,6 +2447,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Créditos"
+          }
+        }
+      }
+    },
+    "Cycling measurement": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medición de ciclismo"
+          }
+        }
+      }
+    },
+    "Cycling speed and cadence": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad y cadencia de ciclismo"
           }
         }
       }
@@ -2611,6 +2791,16 @@
         }
       }
     },
+    "Different name families. Entries cannot be paired.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los nombres pertenecen a familias distintas. No se pueden emparejar las características."
+          }
+        }
+      }
+    },
     "Different size ranges": {
       "localizations": {
         "es": {
@@ -2637,6 +2827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descartar"
+          }
+        }
+      }
+    },
+    "Discard reference": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar referencia"
           }
         }
       }
@@ -2911,12 +3111,42 @@
         }
       }
     },
+    "Environmental humidity": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Humedad ambiental"
+          }
+        }
+      }
+    },
+    "Environmental pressure": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presión ambiental"
+          }
+        }
+      }
+    },
     "Environmental sensing": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Sensores ambientales"
+          }
+        }
+      }
+    },
+    "Environmental temperature": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatura ambiental"
           }
         }
       }
@@ -4031,6 +4261,16 @@
         }
       }
     },
+    "Incomplete observation": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observación incompleta"
+          }
+        }
+      }
+    },
     "Info": {
       "localizations": {
         "es": {
@@ -4131,6 +4371,16 @@
         }
       }
     },
+    "Keep as A and repeat": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar como A y repetir"
+          }
+        }
+      }
+    },
     "Keep screen on while projecting": {
       "localizations": {
         "es": {
@@ -4147,6 +4397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seguir con la ruta"
+          }
+        }
+      }
+    },
+    "Keep this screen open. Select the same device to compare the last samples.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén esta pantalla abierta. Elige el mismo dispositivo para comparar las últimas muestras."
           }
         }
       }
@@ -4197,6 +4457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rueda adelante (elemento siguiente)"
+          }
+        }
+      }
+    },
+    "Labels match types on the same installation. Check that both tests used your device. Files compare activity, not actual readings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las etiquetas identifican tipos en la misma instalación. Verifica que elegiste tu dispositivo en ambas pruebas. Los archivos solo permiten comparar estadísticas de actividad."
           }
         }
       }
@@ -4267,6 +4537,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Última muestra en el segundo %lld · %lld en total"
+          }
+        }
+      }
+    },
+    "Last sample differs from reference A": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La última muestra cambió respecto a la referencia A"
+          }
+        }
+      }
+    },
+    "Last sample matches reference A": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La última muestra coincide con la referencia A"
+          }
+        }
+      }
+    },
+    "Last samples could not be paired. Check the device and both test results.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron comparar las últimas muestras. Revisa el dispositivo y los dos resultados."
           }
         }
       }
@@ -4547,6 +4847,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ubicación permitida"
+          }
+        }
+      }
+    },
+    "Location and navigation": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubicación y navegación"
+          }
+        }
+      }
+    },
+    "Location and speed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubicación y velocidad"
           }
         }
       }
@@ -5391,6 +5711,16 @@
         }
       }
     },
+    "No comparable activity": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin actividad comparable"
+          }
+        }
+      }
+    },
     "No connection": {
       "localizations": {
         "es": {
@@ -5417,6 +5747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hubo objetos JSON aptos para buscar lecturas."
+          }
+        }
+      }
+    },
+    "No eligible entries to observe.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay características compatibles con esta prueba."
           }
         }
       }
@@ -5811,6 +6151,36 @@
         }
       }
     },
+    "Observe activity for 20 seconds": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observar actividad durante 20 segundos"
+          }
+        }
+      }
+    },
+    "Observe for 20 seconds": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observar durante 20 segundos"
+          }
+        }
+      }
+    },
+    "Observing Bluetooth activity": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observando la actividad Bluetooth"
+          }
+        }
+      }
+    },
     "Off the route": {
       "localizations": {
         "es": {
@@ -6181,12 +6551,32 @@
         }
       }
     },
+    "Optional. Read supported entries and temporarily enable updates on your device. Only counts, sizes and differences go into the summary.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si lo activas, la app leerá las características compatibles y habilitará avisos temporales. Resumirá la actividad con recuentos, tamaños y cambios."
+          }
+        }
+      }
+    },
     "Options": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Opciones"
+          }
+        }
+      }
+    },
+    "Other Bluetooth entry": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra característica Bluetooth"
           }
         }
       }
@@ -6247,6 +6637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alejar"
+          }
+        }
+      }
+    },
+    "Outside the activity test": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuera de la prueba de actividad"
           }
         }
       }
@@ -6821,6 +7221,16 @@
         }
       }
     },
+    "Properties changed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiaron las propiedades"
+          }
+        }
+      }
+    },
     "Published figure · %@": {
       "localizations": {
         "es": {
@@ -7111,6 +7521,26 @@
         }
       }
     },
+    "Reference A": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referencia A"
+          }
+        }
+      }
+    },
+    "Reference A saved for this screen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referencia A guardada en esta pantalla"
+          }
+        }
+      }
+    },
     "Refuel at": {
       "localizations": {
         "es": {
@@ -7327,6 +7757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Renombrar moto"
+          }
+        }
+      }
+    },
+    "Repeated type. No individual match.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo repetido. No es posible distinguir las características."
           }
         }
       }
@@ -7761,6 +8201,16 @@
         }
       }
     },
+    "Sample limit reached": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se alcanzó el límite de muestras"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "es": {
@@ -7771,12 +8221,12 @@
         }
       }
     },
-    "Save before leaving. This JSON omits device names, identifiers and readings. Share it separately from your Wi-Fi capture.": {
+    "Save before leaving. The JSON contains local labels for Bluetooth types. It omits device names, UUIDs and readings.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guarda el resumen antes de salir. El JSON omite nombres de dispositivos, identificadores y lecturas. Compártelo por separado de la captura Wi-Fi."
+            "value": "Guarda el resumen antes de salir. El JSON incluye etiquetas locales de los tipos Bluetooth y omite nombres, UUID y lecturas."
           }
         }
       }
@@ -7797,6 +8247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar clave de enrutamiento"
+          }
+        }
+      }
+    },
+    "Save this JSON first. The last samples stay in memory only for the comparison, until you leave or clear the test.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda primero este JSON. Las últimas muestras quedan en memoria para comparar hasta que salgas o borres la prueba."
           }
         }
       }
@@ -8167,6 +8627,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Envía al tablero la marca y el modelo de un teléfono Android en lugar de «Apple / iPhone». Todo lo demás ya es idéntico a la app de Android. Actívalo solo si tu tablero no se conecta o corta el enlace a menudo. Se aplica en la próxima conexión."
+          }
+        }
+      }
+    },
+    "Service categories and counts match": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las categorías de servicio y los recuentos coinciden"
+          }
+        }
+      }
+    },
+    "Service categories or counts changed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiaron las categorías de servicio o los recuentos"
           }
         }
       }
@@ -8721,6 +9201,16 @@
         }
       }
     },
+    "Stay parked and keep this screen open.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén la moto estacionada y esta pantalla abierta."
+          }
+        }
+      }
+    },
     "Step %lld of %lld": {
       "localizations": {
         "es": {
@@ -8931,6 +9421,36 @@
         }
       }
     },
+    "Subscribed, no updates received": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscripción activa durante la prueba, sin avisos recibidos"
+          }
+        }
+      }
+    },
+    "Subscription confirmed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscripción confirmada"
+          }
+        }
+      }
+    },
+    "Subscription failed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló la suscripción"
+          }
+        }
+      }
+    },
     "Suggested refuel": {
       "localizations": {
         "es": {
@@ -8947,6 +9467,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carga sugerida · cerca"
+          }
+        }
+      }
+    },
+    "Supports indications": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admite indicaciones"
+          }
+        }
+      }
+    },
+    "Supports notifications": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admite notificaciones"
+          }
+        }
+      }
+    },
+    "Supports reading": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admite lectura"
           }
         }
       }
@@ -9941,6 +10491,46 @@
         }
       }
     },
+    "Unrecognized entry · 128-bit UUID": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Característica sin identificar · UUID de 128 bits"
+          }
+        }
+      }
+    },
+    "Unrecognized entry · short UUID": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Característica sin identificar · UUID corto"
+          }
+        }
+      }
+    },
+    "Unrecognized service · 128-bit UUID": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio sin identificar · UUID de 128 bits"
+          }
+        }
+      }
+    },
+    "Unrecognized service · short UUID": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio sin identificar · UUID corto"
+          }
+        }
+      }
+    },
     "Unverified. Compare the last sample with the dash. These values never affect speed or range.": {
       "localizations": {
         "es": {
@@ -10531,12 +11121,12 @@
         }
       }
     },
-    "You choose which device to check. No changes are made to the bike. The test works without MotoPlay or internet.": {
+    "You choose the device. RoadTrip sends no control commands. This test works without MotoPlay or internet.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tú eliges el dispositivo. La prueba funciona sin MotoPlay ni internet y no cambia los ajustes de la moto."
+            "value": "Tú eliges el equipo. RoadTrip no envía comandos de control. La prueba funciona sin MotoPlay ni internet."
           }
         }
       }

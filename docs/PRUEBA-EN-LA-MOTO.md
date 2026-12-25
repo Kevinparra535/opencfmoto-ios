@@ -169,24 +169,44 @@ compra. Los avisos de Bluetooth del equipo de audio y las funciones de la cámar
 
 1. Estaciona la moto. Termina y guarda la captura Wi-Fi si está activa. Con el contacto puesto,
    abre **Registros ▸ Más (···) ▸ Telemetría local ▸ Bluetooth de la moto**. Elige **Motor apagado**.
-2. Toca **Buscar durante 15 segundos** y permite Bluetooth. Mantén la pantalla abierta. La lista
-   admite ocho dispositivos que anuncien un nombre del tipo `CFMOTO-…` o `CFMOTO-LE-…`. Los nombres
-   solo sirven para elegir. Comprueba cuál es tu equipo y cancela si tienes dudas.
-3. Elige tu dispositivo y confirma **Consultar servicios**. Si aparece «Solo anuncio Bluetooth»,
-   RoadTrip no intenta conectar. Si aparecen dos nombres de tu moto, prueba cada uno por separado.
-4. Guarda **Compartir resumen Bluetooth (JSON)** en **En mi iPhone** antes de salir o borrar. Usa
-   un nombre como `ble-apagado.json`. Si la búsqueda no dio resultados, también puedes guardar el
-   resumen. No hace falta enviar capturas de pantalla con el nombre del equipo.
-5. Si puedes hacer la prueba al aire libre con la moto estacionada, repite en **En ralentí** y
-   guarda `ble-ralenti.json`. Para comparar, conserva el mismo estado de MotoPlay en ambas pruebas.
-   Si luego quieres aislar el efecto de la proyección, repite con MotoPlay conectado y anótalo aparte.
+2. Activa **Observar actividad durante 20 segundos**. Si lo dejas apagado, solo verás el catálogo.
+   La opción de batería es independiente y no hace falta para comparar.
+3. Pulsa **Buscar durante 15 segundos** y permite Bluetooth. Comprueba el nombre en tu tablero,
+   elige solo tu equipo y confirma **Observar durante 20 segundos**. Mantén la pantalla abierta.
+   Si solo aparece un anuncio o el nombre no coincide, termina la prueba.
+4. Guarda **Compartir resumen Bluetooth (JSON)** en **En mi iPhone** como `ble-apagado.json`.
+   Si hay muestras válidas de tipos únicos, toca **Conservar como A y repetir**. Conserva el mismo
+   estado de MotoPlay para que solo cambie la condición que quieres estudiar.
+5. Al aire libre y con la moto estacionada, repite con **En ralentí** y el mismo dispositivo.
+   Comprueba que sigue activa la referencia A. Guarda `ble-ralenti.json` antes de salir.
+   El estado del motor es una etiqueta que eliges tú. No se detecta automáticamente.
 
-El ensayo se cancela al salir, al pasar a segundo plano o al activarse el bloqueo por movimiento.
-Hay un minuto para elegir y hasta 15 segundos para cada fase de conexión y consulta. Se revisan
-como máximo 24 servicios. La app cuenta características legibles y con avisos sin suscribirse ni
-enviar comandos de escritura. Si activas la lectura opcional, se consulta una sola vez el nivel de
-batería estándar del dispositivo (servicio `180F`, característica `2A19`, hasta 8 segundos).
-El porcentaje solo aparece en pantalla y no se usa como combustible ni como voltaje.
+**Qué se mide.** Hay un minuto para elegir el dispositivo y hasta 15 segundos para cada fase
+de conexión y consulta. El catálogo cubre hasta 24 servicios y 16 características por servicio.
+Si lo pides, se consulta una vez el nivel de batería estándar del dispositivo (servicio `180F`,
+característica `2A19`, hasta 8 segundos). El porcentaje solo aparece en pantalla.
+
+La observación opcional cubre hasta ocho características compatibles. Usa los tipos ambientales
+de temperatura, presión y humedad, la medición de ciclismo y pares de tipos sin identificar de
+128 bits o del rango Fxxx. El tipo por sí solo no garantiza que pertenezca a la moto.
+Se excluyen servicios incompletos y datos estándar de identidad o ubicación. Se hacen hasta
+cuatro lecturas espaciadas en las características de solo lectura. Si hay avisos, se solicita
+la suscripción temporal después de la primera lectura o directamente si solo admite avisos.
+La app cuenta como máximo 256 muestras de 1 a 512 bytes por característica. No envía comandos
+de control. Salir, cancelar, pasar a segundo plano o activar el bloqueo de movimiento detiene
+la prueba y descarta las muestras en memoria.
+
+**Cómo comparar.** En la misma pantalla, la segunda prueba indica si cambió la última muestra
+de cada tipo que se pudo emparejar con A. Se requiere el mismo dispositivo y dos observaciones
+completas. Una señal constante en cada ventana puede ser distinta entre A y B. El campo opcional
+`differsFromReference` resume esa diferencia frente a la referencia en vivo. Si falta, no hay
+una comparación de valores válida para esa característica.
+
+**Comparar pruebas Bluetooth** acepta dos JSON completos de hasta 256 KiB cada uno. La versión 1
+(build 12) permite comparar categorías y recuentos. La versión 2 también permite comparar
+propiedades, lecturas, avisos, tamaños y cambios dentro de cada prueba. Los archivos no permiten
+reconstruir valores. Usa la misma instalación para que las etiquetas locales coincidan.
+Los tipos duplicados son ambiguos y se presentan sin emparejarlos.
 
 | Resultado | Qué podemos concluir |
 |---|---|
@@ -196,8 +216,10 @@ El porcentaje solo aparece en pantalla y no se usa como combustible ni como volt
 | Servicios visibles | Compara categorías y contadores. Una propiedad de lectura o de avisos no confirma RPM, marcha ni nivel de gasolina. |
 
 `roadtrip-ble.json` usa un formato propio. El comparador de MotoPlay solo acepta los resúmenes Wi-Fi.
-El informe omite identificadores, nombres, datos de anuncios y valores. Las categorías «Otro servicio»
-pueden agrupar servicios distintos. Para interpretar datos del fabricante haría falta un perfil documentado.
+Solo los recuentos de avisos recibidos confirman actividad. Una suscripción confirmada puede quedar
+en silencio. Un fallo de lectura tampoco equivale a un valor cero. El informe omite identificadores
+de equipos, UUID, nombres, anuncios y valores. Un cambio puede ser un contador o un mensaje interno.
+Para asignarle una unidad física se necesitan referencias independientes y resultados repetibles.
 
 La [guía de Insta360 para CFMOTO](https://onlinemanual.insta360.com/x5/en-us/operating-tutorials/connect/cfmoto)
 describe dos nombres para la X3 y confirmación por CFMOTO RIDE. Esa integración no acredita una API

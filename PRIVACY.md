@@ -150,15 +150,24 @@ compartidos». Los registros generales se comparten por separado.
 
 En **Telemetría local ▸ Bluetooth de la moto** puedes buscar dispositivos Bluetooth LE que anuncien
 un nombre de CFMOTO. RoadTrip usa el nombre y el identificador temporalmente para que elijas el
-equipo. Al confirmar, consulta sus servicios y las propiedades de sus características. Si lo pides,
-también lee una vez el porcentaje de batería estándar del dispositivo. La conexión se cierra al
-terminar. La prueba solo funciona en primer plano y no requiere internet.
+equipo. Al confirmar, consulta los servicios y las propiedades de sus características. La lectura
+del nivel de batería del dispositivo y la observación de actividad son opciones independientes.
 
-Los resultados permanecen en memoria hasta borrar la prueba o salir de la pantalla. El JSON de
-Bluetooth solo sale si decides compartirlo. Incluye la condición elegida, el resultado, el tipo de
-nombre, las categorías de servicios, recuentos y el estado de la lectura opcional. Omite nombres,
-identificadores, contenido de anuncios, ubicación y valores. La prueba no añade estos datos al
-historial de viajes ni a los registros generales.
+Si habilitas la observación, durante 20 segundos la app solicita lecturas y activa avisos temporales
+en hasta ocho características compatibles. Pueden incluir tipos que la app no reconoce. RoadTrip
+no envía comandos de control. Conserva en memoria solo la última muestra por característica para
+comparar. Puedes mantener una prueba como referencia para la siguiente en el mismo dispositivo.
+Al borrar la prueba, salir de la pantalla o pasar a segundo plano se descartan las muestras y la
+referencia. El ensayo funciona en primer plano, sin internet y sin añadir datos a los viajes ni a
+los registros generales.
+
+La app guarda en sus preferencias un valor aleatorio que genera etiquetas de tipos Bluetooth
+comparables en esa instalación. Se calculan a partir del tipo de servicio o característica,
+sin usar el nombre, el identificador del equipo ni las lecturas. Al compartir el JSON, incluyes
+esas etiquetas, la condición elegida, la familia del nombre, propiedades, resultados, recuentos,
+tamaños y, si corresponde, si la última muestra cambió respecto de la referencia. Se excluyen
+nombres, UUID, anuncios, ubicaciones y lecturas. Los archivos que elijas para comparar se
+procesan localmente y la app no conserva copias.
 
 ## Registros e informes de problemas
 
@@ -366,14 +375,22 @@ to show the range; it stays on the iPhone like the rest of the fuel data, and th
 
 In **Local telemetry ▸ Bike Bluetooth**, you can look for Bluetooth LE devices advertising a CFMOTO
 name. RoadTrip temporarily uses the name and identifier so you can select your device. Once you
-confirm, it checks services and characteristic properties. At your request it can also read the
-device’s standard battery percentage once. The connection closes when the check ends. The test
-runs in the foreground and works offline.
+confirm, it checks services and characteristic properties. Device battery level and activity
+observation are separate options.
 
-Results stay in memory until you clear the test or leave the screen. Only you can share the
-separate Bluetooth JSON. It contains the selected condition, outcome, name category, service
-categories, counts and optional read status. It omits names, identifiers, advertisement contents,
-location and values. The test adds nothing to trip history or general logs.
+If you enable observation, RoadTrip requests readings and temporarily enables updates for up to
+eight eligible characteristics for 20 seconds. This can include unrecognized types. It sends no
+control commands. Only the latest sample of each type is held in memory for comparison. You can
+keep a reference for the next test on the same device. Clearing the test, leaving the screen or
+backgrounding the app discards the samples and reference. The test works offline in the foreground
+and adds nothing to trips or general logs.
+
+A random value stored in app preferences generates Bluetooth type labels comparable within this
+installation. They depend on service or characteristic types, never the device name, peripheral
+identifier or readings. If you share the JSON it includes those labels, selected condition, name
+category, properties, outcome, counts, sizes and, when available, whether the last sample changed
+from the reference. It omits names, UUIDs, advertisements, location and readings. Selected files
+are compared locally without keeping copies.
 
 ### Logs and problem reports
 

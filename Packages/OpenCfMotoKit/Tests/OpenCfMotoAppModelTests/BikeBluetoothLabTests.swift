@@ -12,6 +12,8 @@ private final class BluetoothDouble: BikeBluetoothTransport {
     var stops = 0
     var inspections: [UUID] = []
     var reads = 0
+    var samples: [Lab.Path] = []
+    var subscriptions: [Lab.Path] = []
     var closes = 0
 
     func start(_ receive: @escaping @MainActor (Lab.Event) -> Void) {
@@ -22,6 +24,8 @@ private final class BluetoothDouble: BikeBluetoothTransport {
     func stopScanning() { stops += 1 }
     func inspect(_ id: UUID) { inspections.append(id) }
     func readBatteryLevel() { reads += 1 }
+    func readSample(_ path: Lab.Path) { samples.append(path) }
+    func listen(_ path: Lab.Path) { subscriptions.append(path) }
     func close() { closes += 1; callback = nil }
 }
 
@@ -32,10 +36,10 @@ final class BikeBluetoothLabTests: XCTestCase {
     private func profile(_ service: String = "180F", incomplete: Bool = false) -> Lab.Profile {
         .init(kind: .init(service: service), characteristics: 2, readable: 1, canNotify: 1, incomplete: incomplete)
     }
-    @MainActor private func connected(readBattery: Bool = false) -> (Lab, BluetoothDouble) {
+    @MainActor private func connected(readBattery: Bool = false, observe: Bool = false) -> (Lab, BluetoothDouble) {
         let radio = BluetoothDouble(), device = sample()
         let lab = Lab(transport: radio)
-        lab.start(condition: .idling, readBattery: readBattery)
+        lab.start(condition: .idling, readBattery: readBattery, observeActivity: observe)
         radio.emit(.started)
         radio.emit(.found(device))
         lab.choose()
@@ -205,10 +209,266 @@ final class BikeBluetoothLabTests: XCTestCase {
         XCTAssertEqual(Set(object.keys), ["format", "schemaVersion", "condition", "outcome",
                                           "family", "profiles", "omittedServices", "battery"])
         XCTAssertEqual(object["format"] as? String, "roadtrip-ble")
+        XCTAssertEqual(object["schemaVersion"] as? Int, 2)
         XCTAssertEqual(object["battery"] as? String, "received")
         XCTAssertEqual(lab.batteryPercent, 87)
         lab.clear()
         XCTAssertNil(lab.batteryPercent)
         XCTAssertNil(lab.report)
+    }
+}
+
+extension BikeBluetoothLabTests {
+    private typealias Comparison = BikeBluetoothComparison
+
+    private func signal(_ tag: UInt32, read: Bool = true, notify: Bool = false, indicate: Bool = false,
+                        service: String = "FFF0", type: String = "FFF1") -> Lab.Channel {
+        Lab.Channel(tag: tag, service: service, characteristic: type, readable: read, notify: notify, indicate: indicate)
+    }
+
+    private func catalog(_ tag: UInt32, _ channels: [Lab.Channel], incomplete: Bool = false) -> Lab.Profile {
+        .init(kind: .shortCode, characteristics: channels.count, readable: channels.filter(\.readable).count,
+              canNotify: channels.filter(\.canNotify).count, incomplete: incomplete, tag: tag, channels: channels)
+    }
+
+    @MainActor func testActivityRequiresExplicitConsentAndNeverReadsTheIdentityServices() async {
+        let (lab, radio) = connected()
+        let inventory = [catalog(10, [signal(11), signal(12, read: false, notify: true)])]
+        radio.emit(.catalog(inventory, omitted: 0))
+        XCTAssertTrue(radio.samples.isEmpty && radio.subscriptions.isEmpty)
+        XCTAssertNil(lab.report?.window)
+        XCTAssertEqual(lab.phase, .finished)
+
+        let (active, other) = connected(observe: true)
+        let excluded = [signal(1, service: "180A", type: "2A25"), signal(2, service: "180F", type: "2A19"),
+                        signal(3, service: "1819", type: "2A67"), signal(4, service: "1800", type: "FFF1"),
+                        signal(5, type: "2A00"), signal(6, read: false),
+                        signal(7, type: "00002A25-0000-1000-8000-00805F9B34FB")]
+        other.emit(.catalog([catalog(20, excluded)], omitted: 0))
+        XCTAssertEqual(active.report?.window?.seconds, 0)
+        XCTAssertEqual(other.reads, 0)
+        XCTAssertTrue(other.samples.isEmpty && other.subscriptions.isEmpty)
+        XCTAssertEqual(signal(1, service: "181a", type: "2a6e").kind, .temperature)
+        XCTAssertEqual(signal(1, service: "1816", type: "2a5b").kind, .cyclingMeasurement)
+        XCTAssertEqual(signal(1, service: UUID().uuidString, type: UUID().uuidString).kind, .longCode)
+    }
+
+    @MainActor func testReadAndNotificationUseSeparatePhasesAndOnlyCountConfirmedUpdates() async throws {
+        let (lab, radio) = connected(readBattery: true, observe: true)
+        let p = Lab.Path(service: 0, entry: 0), q = Lab.Path(service: 0, entry: 1)
+        radio.emit(.catalog([catalog(20, [signal(101, notify: true), signal(102, read: false, indicate: true)])], omitted: 0))
+        XCTAssertEqual(lab.phase, .observing)
+        XCTAssertEqual(radio.samples, [p])
+        XCTAssertEqual(radio.subscriptions, [q])
+        radio.emit(.sample(q, Data([44])))
+        radio.emit(.sample(p, Data([55])))
+        XCTAssertEqual(radio.subscriptions, [q, p])
+        radio.emit(.sample(p, Data([88])))
+        radio.emit(.subscription(p, true))
+        radio.emit(.subscription(q, true))
+        radio.emit(.sample(p, Data([55])))
+        radio.emit(.sample(p, Data([22, 23])))
+        radio.emit(.sample(.init(service: -1, entry: 99), Data([123])))
+        lab.expire()
+        let report = try XCTUnwrap(lab.report)
+        XCTAssertEqual(report.window?.seconds, 20)
+        XCTAssertEqual(report.battery, .unavailable)
+        let entries = try XCTUnwrap(report.profiles.first?.channels)
+        let stats = try XCTUnwrap(entries[0].activity)
+        XCTAssertEqual(stats.reads, 1)
+        XCTAssertEqual(stats.updates, 2)
+        XCTAssertEqual(stats.changes, 1)
+        XCTAssertEqual(stats.minBytes, 1)
+        XCTAssertEqual(stats.maxBytes, 2)
+        XCTAssertEqual(entries[1].activity?.updates, 0)
+        XCTAssertEqual(entries[1].activity?.subscription, .confirmed)
+        XCTAssertEqual(entries[1].activity?.errors, 0)
+        XCTAssertEqual(radio.closes, 1)
+        let roundTrip = try Comparison.read(report.exportJSON())
+        XCTAssertEqual(roundTrip.profiles, report.profiles)
+    }
+
+    func testBoundedReadPollingNoOverlapAndNoRetryAfterRejection() {
+        let p = Lab.Path(service: 0, entry: 0), q = Lab.Path(service: 0, entry: 1)
+        var plan = BikeBluetoothActivity(profiles: [catalog(1, [signal(8), signal(9)])])
+        XCTAssertEqual(plan.poll(), [.read(p), .read(q)])
+        XCTAssertTrue(plan.poll().isEmpty)
+        XCTAssertNil(plan.receive(q, data: nil))
+        for i in 0..<4 {
+            if i > 0 { XCTAssertEqual(plan.poll(), [.read(p)]) }
+            XCTAssertNil(plan.receive(p, data: Data([UInt8(i)])))
+        }
+        XCTAssertTrue(plan.poll().isEmpty)
+        XCTAssertEqual(plan.samples, 4)
+        XCTAssertEqual(plan.changes, 3)
+        XCTAssertEqual(plan.finish().count, 1)
+        XCTAssertEqual(plan.profiles[0].channels?[1].activity?.errors, 1)
+    }
+
+    @MainActor func testFailuresAndNoResponseDifferFromSilence() async throws {
+        let (lab, radio) = connected(observe: true)
+        let entries = [signal(1), signal(2), signal(3, read: false, notify: true), signal(4, read: false, notify: true)]
+        radio.emit(.catalog([catalog(1, entries)], omitted: 0))
+        radio.emit(.sample(.init(service: 0, entry: 0), Data(repeating: 0, count: 513)))
+        radio.emit(.subscription(.init(service: 0, entry: 2), false))
+        lab.expire()
+        let result = try XCTUnwrap(lab.report)
+        let stats = try XCTUnwrap(result.profiles.first?.channels).compactMap(\.activity)
+        XCTAssertEqual(stats.map(\.errors), [1, 1, 1, 1])
+        XCTAssertEqual(stats.map(\.subscription), [.none, .none, .failed, .failed])
+        XCTAssertFalse(lab.canKeepReference)
+        XCTAssertNoThrow(try Comparison.read(result.exportJSON()))
+    }
+
+    @MainActor func testNotificationAndChannelLimitsAndIncompleteCatalog() async throws {
+        let (lab, radio) = connected(observe: true)
+        let entries = (0..<10).map { signal(UInt32($0), read: false, notify: true) }
+        radio.emit(.catalog([catalog(11, entries), catalog(12, [signal(44)], incomplete: true)], omitted: 0))
+        XCTAssertEqual(radio.subscriptions.count, Lab.observationLimit)
+        XCTAssertTrue(radio.samples.isEmpty)
+        let p = try XCTUnwrap(radio.subscriptions.first)
+        radio.emit(.subscription(p, true))
+        for _ in 0...Lab.sampleLimit { radio.emit(.sample(p, Data([0]))) }
+        lab.expire()
+        XCTAssertEqual(lab.report?.outcome, .partial)
+        XCTAssertEqual(lab.report?.window?.skipped, 2)
+        XCTAssertEqual(lab.samples, Lab.sampleLimit)
+        XCTAssertEqual(lab.report?.profiles[0].channels?[0].activity?.capped, true)
+        XCTAssertFalse(lab.canKeepReference)
+    }
+
+    @MainActor func testCancelAndDisconnectEndTheWindowAndIgnoreLateCallbacks() async throws {
+        let (lab, radio) = connected(observe: true)
+        radio.emit(.catalog([catalog(1, [signal(2)])], omitted: 0))
+        let stale = radio.callback
+        let p = try XCTUnwrap(radio.samples.first)
+        radio.emit(.sample(p, Data([0])))
+        radio.emit(.failure(.disconnected))
+        XCTAssertEqual(lab.report?.outcome, .disconnected)
+        XCTAssertEqual(lab.samples, 1)
+        XCTAssertFalse(lab.canKeepReference)
+        XCTAssertNil(radio.callback)
+        lab.clear()
+        lab.start(condition: .engineOff, readBattery: false)
+        radio.emit(.started)
+        stale?(.sample(p, Data([20])))
+        stale?(.subscription(p, true))
+        XCTAssertEqual(lab.phase, .scanning)
+        XCTAssertEqual(lab.samples, 0)
+        lab.clear()
+        XCTAssertNil(lab.report)
+    }
+
+    @MainActor func testPairedSamplesRequireSameDeviceAndMatchByTypeNotOrder() async throws {
+        for same in [true, false] {
+            let (lab, radio) = connected(observe: true)
+            let a = catalog(100, [signal(1)]), b = catalog(200, [signal(2)])
+            let first = Lab.Path(service: 0, entry: 0), second = Lab.Path(service: 1, entry: 0)
+            radio.emit(.catalog([a, b], omitted: 0))
+            let secret = Data("private-sample".utf8)
+            radio.emit(.sample(first, secret))
+            radio.emit(.sample(second, Data([0])))
+            lab.expire()
+            XCTAssertTrue(lab.canKeepReference)
+            let id = try XCTUnwrap(radio.inspections.first)
+            lab.keepReference()
+            let device = try XCTUnwrap(Lab.Device(id: same ? id : UUID(), name: "CFMOTO-LE-AB1234", connectable: true))
+            lab.start(condition: .engineOff, readBattery: false, observeActivity: true)
+            radio.emit(.started)
+            radio.emit(.found(device))
+            lab.choose()
+            lab.inspect(device.id)
+            radio.emit(.connected)
+            radio.emit(.catalog([b, a], omitted: 0))
+            radio.emit(.sample(first, Data([1])))
+            radio.emit(.sample(second, secret))
+            lab.expire()
+            let report = try XCTUnwrap(lab.report)
+            XCTAssertEqual(report.profiles[0].channels?[0].activity?.differsFromReference, same ? true : nil)
+            XCTAssertEqual(report.profiles[1].channels?[0].activity?.differsFromReference, same ? false : nil)
+            let bytes = try report.exportJSON()
+            let json = String(decoding: bytes, as: UTF8.self)
+            for forbidden in [id.uuidString, secret.base64EncodedString(), "private-sample", "FFF0", device.name] {
+                XCTAssertFalse(json.contains(forbidden))
+            }
+            let diff = Comparison(before: try XCTUnwrap(lab.reference), after: try Comparison.read(bytes))
+            XCTAssertTrue(diff.countsMatch)
+            XCTAssertEqual(diff.rows.count, 2)
+            XCTAssertEqual(diff.rows.compactMap(\.activityChanged), [false, false])
+            lab.forgetSamples()
+            XCTAssertFalse(lab.canKeepReference)
+            XCTAssertNil(lab.reference)
+        }
+    }
+
+    @MainActor func testAmbiguousTypesAreNotPaired() async throws {
+        let (lab, radio) = connected(observe: true)
+        let duplicate = catalog(100, [signal(1)])
+        radio.emit(.catalog([duplicate, duplicate], omitted: 0))
+        for path in radio.samples { radio.emit(.sample(path, Data([7]))) }
+        lab.expire()
+        XCTAssertFalse(lab.canKeepReference)
+        let r = try XCTUnwrap(lab.report)
+        let diff = Comparison(before: r, after: r)
+        XCTAssertEqual(diff.rows.first?.ambiguous, true)
+        XCTAssertNil(diff.rows.first?.activityChanged)
+    }
+
+    // Synthetic copies of the structure of the two build 12 reports. No owner data.
+    private func legacy(_ condition: String, battery: String, count: Int = 2) -> Data {
+        let entry = #"{"kind":"other","canNotify":1,"characteristics":2,"incomplete":false,"readable":1}"#
+        let items = Array(repeating: entry, count: count).joined(separator: ",")
+        return Data("""
+            {"format":"roadtrip-ble","schemaVersion":1,"condition":"\(condition)","family":"cfmoto",
+             "omittedServices":0,"outcome":"complete","battery":"\(battery)","profiles":[\(items)]}
+            """.utf8)
+    }
+
+    func testBuild12ComparisonPreservesDuplicatesAndDoesNotInventActivity() throws {
+        let a = try Comparison.read(legacy("engineOff", battery: "notRequested"))
+        let b = try Comparison.read(legacy("idling", battery: "unavailable"))
+        let one = try Comparison.read(legacy("idling", battery: "notRequested", count: 1))
+        let diff = Comparison(before: a, after: b)
+        XCTAssertTrue(diff.countsMatch)
+        XCTAssertTrue(diff.legacy)
+        XCTAssertTrue(diff.rows.isEmpty)
+        XCTAssertFalse(Comparison(before: a, after: one).countsMatch)
+    }
+
+    @MainActor func testV2ActivityAndPropertiesAreComparedSeparately() async throws {
+        let (lab, radio) = connected(observe: true)
+        radio.emit(.catalog([catalog(5, [signal(6), signal(7)])], omitted: 0))
+        for p in radio.samples { radio.emit(.sample(p, Data([1]))) }
+        lab.expire()
+        let a = try XCTUnwrap(lab.report)
+        let (next, other) = connected(observe: true)
+        other.emit(.catalog([catalog(5, [signal(7, read: false, notify: true), signal(6)])], omitted: 0))
+        other.emit(.sample(.init(service: 0, entry: 1), Data([2, 4])))
+        other.emit(.subscription(.init(service: 0, entry: 0), true))
+        next.expire()
+        let b = try XCTUnwrap(next.report)
+        let diff = Comparison(before: a, after: b)
+        XCTAssertEqual(diff.rows.filter(\.propertiesChanged).count, 1)
+        XCTAssertEqual(diff.rows.compactMap(\.activityChanged), [true])
+        let legacyReport = try Comparison.read(legacy("idling", battery: "unavailable"))
+        XCTAssertTrue(Comparison(before: a, after: legacyReport).rows.isEmpty)
+        let bytes = try a.exportJSON()
+        let text = String(decoding: bytes, as: UTF8.self)
+        for broken in [text.replacingOccurrences(of: "\"reads\" : 1", with: "\"reads\" : 99"),
+                       text.replacingOccurrences(of: "\"changes\" : 0", with: "\"changes\" : -1")] {
+            XCTAssertNotEqual(broken, text)
+            XCTAssertThrowsError(try Comparison.read(Data(broken.utf8)))
+        }
+    }
+
+    func testRejectsIncompleteForeignAndOversizedFiles() {
+        let text = String(decoding: legacy("engineOff", battery: "notRequested"), as: UTF8.self)
+        for (from, to) in [("roadtrip-ble", "opencfmoto-local"), ("complete\"", "partial\""),
+                           ("Version\":1", "Version\":3"), ("\"readable\":1", "\"readable\":99"),
+                           ("\"characteristics\":2", "\"characteristics\":-1")] {
+            XCTAssertThrowsError(try Comparison.read(Data(text.replacingOccurrences(of: from, with: to).utf8)))
+        }
+        XCTAssertThrowsError(try Comparison.read(Data(repeating: 32, count: Comparison.maxFileBytes + 1)))
+        XCTAssertThrowsError(try Comparison.read(legacy("idling", battery: "unavailable", count: 25)))
     }
 }

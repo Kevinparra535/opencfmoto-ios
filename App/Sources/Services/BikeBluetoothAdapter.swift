@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // App target only. The extension and the normal MotoPlay link never instantiate a BLE central.
 import CoreBluetooth
+import CryptoKit
 import Foundation
 import OpenCfMotoAppModel
 
@@ -17,6 +18,25 @@ final class BikeBluetoothAdapter: NSObject, BikeBluetoothTransport {
     private var completed: [ObjectIdentifier: Lab.Profile] = [:]
     private var omitted = 0
     private var batteryLevel: CBCharacteristic?
+    private var channels: [Lab.Path: CBCharacteristic] = [:]
+    private var paths: [ObjectIdentifier: Lab.Path] = [:]
+    private var listening: Set<Lab.Path> = []
+
+    // Only GATT type codes enter this function. A random installation-local salt keeps the
+    // same types comparable across launches without sharing UUIDs or tagging a peripheral.
+    private static let typeKey: SymmetricKey = {
+        let storage = UserDefaults.standard
+        let key = "roadtrip.ble.typeSalt.v1"
+        if let data = storage.data(forKey: key), data.count == 32 { return SymmetricKey(data: data) }
+        let fresh = SymmetricKey(size: .bits256)
+        storage.set(fresh.withUnsafeBytes { Data($0) }, forKey: key)
+        return fresh
+    }()
+
+    private static func typeTag(_ type: String) -> UInt32 {
+        let mac = HMAC<SHA256>.authenticationCode(for: Data(type.utf8), using: typeKey)
+        return mac.prefix(4).reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+    }
 
     func start(_ receive: @escaping @MainActor (BikeBluetoothLab.Event) -> Void) {
         close()
@@ -51,12 +71,41 @@ final class BikeBluetoothAdapter: NSObject, BikeBluetoothTransport {
         selected.readValue(for: batteryLevel)
     }
 
+    func readSample(_ path: Lab.Path) {
+        guard let selected, selected.state == .connected, let item = channels[path],
+              item.properties.contains(.read), !item.isNotifying, !listening.contains(path) else {
+            receive?(.sample(path, nil))
+            return
+        }
+        selected.readValue(for: item)
+    }
+
+    func listen(_ path: Lab.Path) {
+        guard let selected, selected.state == .connected, let item = channels[path],
+              item.properties.contains(.notify) || item.properties.contains(.indicate),
+              !item.isNotifying, listening.insert(path).inserted else {
+            receive?(.subscription(path, false))
+            return
+        }
+        selected.setNotifyValue(true, for: item)
+    }
+
     func close() {
         receive = nil
         stopScanning()
         manager?.delegate = nil
         selected?.delegate = nil
-        if let selected, manager?.state == .poweredOn { manager?.cancelPeripheralConnection(selected) }
+        if let selected, manager?.state == .poweredOn {
+            if selected.state == .connected {
+                for path in listening {
+                    if let item = channels[path] { selected.setNotifyValue(false, for: item) }
+                }
+            }
+            manager?.cancelPeripheralConnection(selected)
+        }
+        channels.removeAll()
+        paths.removeAll()
+        listening.removeAll()
         selected = nil
         batteryLevel = nil
         services.removeAll()
@@ -129,14 +178,14 @@ extension BikeBluetoothAdapter: @preconcurrency CBPeripheralDelegate {
         omitted = found.count - services.count
         if services.isEmpty { receive?(.catalog([], omitted: 0)); return }
         for service in services {
-            // Properties only. No subscriptions, writes, descriptors or vendor value reads.
+            // No reads or subscriptions until discovery is complete and the lab opts in.
             peripheral.discoverCharacteristics(nil, for: service)
         }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         let key = ObjectIdentifier(service)
-        guard peripheral === selected, services.contains(where: { $0 === service }),
+        guard peripheral === selected, let index = services.firstIndex(where: { $0 === service }),
               completed[key] == nil else { return }
         let incomplete = error != nil || service.characteristics == nil
         let all = incomplete ? [] : (service.characteristics ?? [])
@@ -148,11 +197,26 @@ extension BikeBluetoothAdapter: @preconcurrency CBPeripheralDelegate {
             }
             batteryLevel = levels.count == 1 ? levels.first : nil
         }
+        let type = service.uuid.uuidString
+        let entries = all.prefix(Lab.channelLimit).enumerated().map { offset, item in
+            let code = item.uuid.uuidString
+            let channel = Lab.Channel(tag: Self.typeTag(type + "/" + code), service: type, characteristic: code,
+                                      readable: item.properties.contains(.read),
+                                      notify: item.properties.contains(.notify),
+                                      indicate: item.properties.contains(.indicate))
+            if channel.eligible {
+                let path = Lab.Path(service: index, entry: offset)
+                channels[path] = item
+                paths[ObjectIdentifier(item)] = path
+            }
+            return channel
+        }
         completed[key] = Lab.Profile(
             kind: kind, characteristics: all.count,
             readable: all.filter { $0.properties.contains(.read) }.count,
             canNotify: all.filter { $0.properties.contains(.notify) || $0.properties.contains(.indicate) }.count,
-            incomplete: incomplete
+            incomplete: incomplete || all.count > entries.count,
+            tag: Self.typeTag(type), channels: entries
         )
         // The same service type may appear twice. Preserve each instance and the original order.
         if completed.count == services.count {
@@ -167,7 +231,21 @@ extension BikeBluetoothAdapter: @preconcurrency CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard peripheral === selected, characteristic === batteryLevel else { return }
-        receive?(.battery(error == nil ? characteristic.value : nil))
+        guard peripheral === selected else { return }
+        let value = error == nil ? characteristic.value : nil
+        if characteristic === batteryLevel {
+            receive?(.battery(value))
+        } else if let path = paths[ObjectIdentifier(characteristic)] {
+            receive?(.sample(path, value))
+        }
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
+                    error: Error?) {
+        guard peripheral === selected, let path = paths[ObjectIdentifier(characteristic)],
+              listening.contains(path) else { return }
+        let enabled = error == nil && characteristic.isNotifying
+        if !enabled { listening.remove(path) }
+        receive?(.subscription(path, enabled))
     }
 }
