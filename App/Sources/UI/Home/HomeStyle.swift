@@ -131,13 +131,13 @@ struct HomeMetric<Sub: View>: View {
                 }
                 if !prefix.isEmpty {
                     small(prefix)
+                        .padding(.trailing, -3)
                         // Never «tilde 250».
                         .accessibilityLabel(prefix == "<" ? Text("less than") : Text("about"))
                 }
                 Text(verbatim: value)
                     .homeFont(size, .heavy, limit: 1.3)
                     .tracking(-size * 0.04)
-                    .monospacedDigit()
                     .contentTransition(.numericText())
                     .foregroundStyle(tint)
                 if !unit.isEmpty { small(unit) }
@@ -218,8 +218,8 @@ struct HomeRow<Trailing: View>: View {
         }
         .padding(.leading, 12)
         .padding(.trailing, 14)
-        .padding(.vertical, 10)
-        .frame(minHeight: 62)
+        .padding(.vertical, 9)
+        .frame(minHeight: 60)
         .homeTile(20, fill: fill, line: tone == .plain ? HomeStyle.line : tint.opacity(tone == .coral ? 0.4 : 0.28))
     }
 
@@ -399,7 +399,7 @@ struct HomeHeaderButton<Content: View>: View {
     var body: some View {
         Button(action: action) {
             content()
-                .homeFont(15, .bold, limit: 1.3)
+                .homeFont(15, .bold, limit: 1.15)
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .padding(.horizontal, 14)

@@ -89,14 +89,23 @@ struct HomeScreen: View {
             ScrollView {
                 VStack(spacing: 0) {
                     HomeHeader(moment: moment)
-                        .padding(.bottom, 20)
-                    HomeUpper(moment: moment)
-                    if hasGap(moment) { gap }
-                    HomeLower(moment: moment)
-                        .padding(.top, 14)
+                        .padding(.bottom, 16)
+                    if moment == .destination || moment == .paused {
+                        // The words at the left, the road beside them.
+                        ZStack(alignment: .topLeading) {
+                            gap
+                            HomeUpper(moment: moment).allowsHitTesting(false)
+                        }
+                    } else {
+                        HomeUpper(moment: moment)
+                        if hasGap(moment) { gap }
+                    }
+                    if moment != .joining, moment != .failed {
+                        HomeLower(moment: moment)
+                            .padding(.top, 12)
+                    }
                 }
                 .padding(.horizontal, HomeStyle.side)
-                .padding(.bottom, 10)
                 .frame(maxWidth: 600, minHeight: proxy.size.height)
                 .frame(maxWidth: .infinity)
             }
@@ -109,12 +118,17 @@ struct HomeScreen: View {
                 HomeTabBar(current: nil)
             }
             .padding(.horizontal, HomeStyle.side)
+            .padding(.top, HomeDock.fade)
             .padding(.bottom, 4)
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
             .background {
-                LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.2))
-                    .ignoresSafeArea()
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: HomeDock.fade + 10)
+                    Color.black
+                }
+                .ignoresSafeArea()
             }
         }
     }

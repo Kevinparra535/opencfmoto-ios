@@ -231,7 +231,7 @@ struct RootView: View {
     }
 
     /// `-uiScreen homedestination`, `homeriding`…: Home in one of its moments. The link is only pretended; the trip
-    /// to the demo favourite «Monserrate» is a real route over the made-up sky (DemoSky).
+    /// to the demo favourite «Autódromo de Tocancipá» is a real route over the made-up sky (DemoSky).
     private func openHome(_ moment: HomeMoment) async {
         let navigation = model.navigation, connection = model.connection
         switch moment {
@@ -243,7 +243,7 @@ struct RootView: View {
         case .linked: connection.showForScreenshot(.streaming)
         case .mirroring: connection.showForScreenshot(.mirroring)
         case .destination, .riding, .guided, .paused, .arrived:
-            guard let place = navigation.favorites.first(where: { $0.name == "Monserrate" }) ?? navigation.favorites.first else {
+            guard let place = navigation.favorites.first(where: { $0.category == "racetrack" }) ?? navigation.favorites.first else {
                 Log.w("UI", "-uiScreen home\(moment.rawValue): no favourite")
                 return
             }
@@ -259,7 +259,10 @@ struct RootView: View {
             let route = navigation.snapshot.preview?.selectedRoute
             if moment == .arrived {
                 navigation.cancelPreview()
-                model.home.showSummaryForScreenshot(place, distanceM: 128_000, movingSec: 9_480,
+                let end = GeoPoint(lat: place.lat + 0.004, lon: place.lon + 0.003)
+                AppPlatform.shared.demoStand(at: end)
+                model.home.showSummaryForScreenshot(Place(name: "Mirador del Alto", lat: end.lat, lon: end.lon, category: "viewpoint"),
+                                                    distanceM: 128_000, movingSec: 9_480,
                                                     track: (route?.points ?? []).map(\.point))
             } else if moment != .destination {
                 navigation.go()
@@ -269,6 +272,7 @@ struct RootView: View {
                     for _ in 0 ..< 50 where !navigation.snapshot.mode.isNavigating {
                         try? await Task.sleep(for: .milliseconds(100))
                     }
+                    AppPlatform.shared.demoStand()
                     model.continuity.showPauseForScreenshot()
                 }
             }

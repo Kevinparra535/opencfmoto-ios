@@ -105,8 +105,12 @@ ES=(-AppleLanguages "(es)" -AppleLocale es_ES)
 for m in linked mirroring joining failed waiting firsttime search mode help; do
   shoot "es_home_$m" 7 "${DEMO[@]}" -uiScreen "home$m" "${ES[@]}"
 done
-for m in destination riding paused arrived guided; do
+for m in destination riding guided; do
   shoot "es_home_$m" 14 "${DEMO[@]}" -uiScreen "home$m" "${ES[@]}"
+done
+# «Cargué» shows once the demo rider has stood still for a while.
+for m in paused arrived; do
+  shoot "es_home_$m" 27 "${DEMO[@]}" -uiScreen "home$m" "${ES[@]}"
 done
 shoot es_home_low 9 "${DEMO[@]}" -demoFuel low "${ES[@]}"
 shoot home_destination 14 "${DEMO[@]}" -uiScreen homedestination

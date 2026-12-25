@@ -52,6 +52,9 @@ final class AppPlatform {
     /// Monotonic seconds on the model's clock (pass to `RideModel.displayList(now:)` and DashTouch).
     func now() -> TimeInterval { clock.now() }
 
+    /// Demo only: the rider stands still, here or at `point` (the launch screens of a stop and of an arrival).
+    func demoStand(at point: GeoPoint? = nil) { demoPlayer?.stand(at: point) }
+
     private let clock: MonotonicClock
     private let projection: ProjectionAdapter
     private let demoPlayer: DemoRoutePlayer?

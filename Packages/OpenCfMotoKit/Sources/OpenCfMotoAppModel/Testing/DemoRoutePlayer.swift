@@ -76,6 +76,26 @@ public final class DemoRoutePlayer {
         task = nil
     }
 
+    /// Off the loop and standing at `point` (nil: where it is now), one fix per interval at 0 km/h: the screens of a
+    /// stop and of an arrival.
+    public func stand(at point: GeoPoint? = nil) {
+        stop()
+        let p = point ?? position
+        isPlaying = true
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                if self.location.isUpdating {
+                    self.location.emit(LocationFix(lat: p.lat, lon: p.lon, speedMps: 0, accuracyM: 5, altitudeM: 2600,
+                                                   timeMs: Int64((self.now().timeIntervalSince1970 * 1000).rounded())))
+                    self.emittedFixes += 1
+                }
+                let wait = self.interval
+                await sleepSeconds(wait)
+            }
+        }
+    }
+
     /// Advances one interval and emits a fix (when the location service is updating).
     public func step() {
         guard length > 0 else { return }

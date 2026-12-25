@@ -3236,7 +3236,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hecho"
+            "value": "Listo"
           }
         }
       }
@@ -5207,6 +5207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Izquierda"
+          }
+        }
+      }
+    },
+    "Left to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan para %@"
           }
         }
       }
@@ -11211,16 +11221,6 @@
         }
       }
     },
-    "To %@": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para %@"
-          }
-        }
-      }
-    },
     "To come back with one tap": {
       "localizations": {
         "es": {
@@ -11981,16 +11981,6 @@
         }
       }
     },
-    "Waiting for the bike": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esperando la moto"
-          }
-        }
-      }
-    },
     "Waiting for the dash": {
       "localizations": {
         "es": {
@@ -12007,6 +11997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esperando el tablero · se reconecta sola"
+          }
+        }
+      }
+    },
+    "Waiting…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando…"
           }
         }
       }
@@ -13187,6 +13187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "mantén presionado ◀ (solo tableros con teclas de pista)"
+          }
+        }
+      }
+    },
+    "refuel as soon as you can": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carga gasolina cuanto antes"
           }
         }
       }

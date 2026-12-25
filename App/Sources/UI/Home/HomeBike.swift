@@ -14,20 +14,23 @@ struct HomeHeader: View {
     let moment: HomeMoment
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             bikeMenu
-            Spacer(minLength: 8)
+            Spacer(minLength: 0)
             if AppPlatform.shared.isDemoMode, moment != .riding {
-                Text("Demo mode")
-                    .homeFont(10.5, .bold, limit: 1.2)
+                Text(verbatim: "DEMO")
+                    .homeFont(10.5, .heavy, limit: 1.1)
+                    .fixedSize()
                     .foregroundStyle(.black)
                     .lineLimit(1)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
                     .background(Theme.busy, in: Capsule())
+                    .accessibilityLabel(Text("Demo mode"))
                     .accessibilityHint(Text("Running on simulated services: no bike, no real GPS"))
             }
             action
+                .fixedSize(horizontal: true, vertical: false)
         }
         .frame(minHeight: 48)
     }
@@ -74,13 +77,13 @@ struct HomeHeader: View {
                 }
             }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 MainBrandMark(height: 30)
                     .foregroundStyle(Theme.brand)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(verbatim: garage.selected?.name ?? "RoadTrip")
-                            .homeFont(17, .bold, limit: 1.4)
+                            .homeFont(17, .bold, limit: 1.2)
                             .foregroundStyle(Theme.text)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 11, weight: .bold))
@@ -91,11 +94,12 @@ struct HomeHeader: View {
                             .fill(status.tint)
                             .frame(width: 7, height: 7)
                         status.words
-                            .homeFont(13, limit: 1.4)
+                            .homeFont(13, limit: 1.2)
                             .foregroundStyle(status.tint)
                     }
                 }
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .multilineTextAlignment(.leading)
             }
             .contentShape(Rectangle())
@@ -142,16 +146,16 @@ struct HomeHeader: View {
         Button {
             router?.homeSheet = .onBike
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: "display")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(HomeStyle.soft)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("On the bike").homeFont(12.5, .bold, limit: 1.25).foregroundStyle(Theme.text)
+                    Text("On the bike").homeFont(12.5, .bold, limit: 1.15).foregroundStyle(Theme.text)
                     Group {
                         if model.connection.mode == .mirror { Text("Mirror") } else { Text("Map") }
                     }
-                    .homeFont(12, limit: 1.25)
+                    .homeFont(12, limit: 1.15)
                     .foregroundStyle(HomeStyle.soft)
                 }
                 .lineLimit(1)
@@ -159,7 +163,7 @@ struct HomeHeader: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(HomeStyle.muted)
             }
-            .padding(.horizontal, 13)
+            .padding(.horizontal, 11)
             .frame(minHeight: 48)
             .homeTile(16, fill: HomeStyle.tile.opacity(0.92))
         }
@@ -242,7 +246,8 @@ struct HomeBikeFrame: View {
             .onAppear { feed.renderScale = Double(proxy.size.width * displayScale) / max(model.ride.canvasSize.width, 1) }
         }
         .aspectRatio(aspect, contentMode: .fit)
-        .frame(maxHeight: 330)
+        // A tall dash (800×951) does not take the page; the frame is always the picture's shape.
+        .frame(maxWidth: aspect < 1.2 ? 330 * aspect : .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.brand, lineWidth: 2))
         .overlay(alignment: .trailing) {
@@ -263,6 +268,9 @@ struct HomeBikeFrame: View {
 
 /// The empty frame where the map will be, and the thread climbing to it with a bead per step.
 struct HomeJoining: View {
+    /// The thread's middle, from the cards' left edge: HomeDock ties it to the button.
+    static let threadX: CGFloat = 38
+
     @Environment(AppModel.self) private var model
     let moment: HomeMoment
 
@@ -279,7 +287,7 @@ struct HomeJoining: View {
                 HomeStepRow(state: model.home.step(.wifi), title: title(.wifi), detail: detail(.wifi))
                 HomeThreadPiece(state: failed && model.home.step(.wifi) == .failed ? .failed : .now)
             }
-            .padding(.leading, 24)
+            .padding(.leading, HomeJoining.threadX - 14)
             .frame(maxHeight: .infinity)
         }
         .frame(maxHeight: .infinity)

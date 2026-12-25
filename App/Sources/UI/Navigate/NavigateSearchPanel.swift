@@ -168,6 +168,7 @@ struct NavigatePlaceRow: View {
                         Text(verbatim: place.name)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Theme.text)
+                            .multilineTextAlignment(.leading)
                             .lineLimit(2)
                         if !place.subtitle.isEmpty {
                             Text(verbatim: place.subtitle)

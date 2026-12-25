@@ -68,6 +68,8 @@ struct HomeRangeMetric: View {
             if km * 1000 >= left { Text("you make it").foregroundStyle(HomeStyle.mint) } else { Text("not enough").foregroundStyle(HomeStyle.coral) }
         } else if e.aged != nil {
             Text("check your bike's gauge")
+        } else if case .reserve = e.state {
+            Text("refuel as soon as you can")
         } else if let percent = e.bikePercent {
             Text("bike level \("\(Int(percent.rounded()))%")")
         } else {
@@ -114,7 +116,7 @@ struct HomeNowMetric: View {
                     case .wet: Text("Rain for hours").foregroundStyle(HomeStyle.blue)
                     }
                 }
-                HomeSkyCredit()
+                HomeSkyCredit(short: true)
             }
             .transition(.opacity)
         }

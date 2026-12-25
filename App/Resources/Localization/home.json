@@ -34,7 +34,7 @@
   "Finding the way…": "Buscando el camino…",
   "No route found to this place": "No hay una ruta a este lugar",
   "Your route": "Tu ruta",
-  "To %@": "Para %@",
+  "Left to %@": "Faltan para %@",
   "To go": "Faltan",
   "Arrival %@ if you leave now": "Llegada %@ si sales ahora",
   "You arrived · %@": "Llegaste · %@",
@@ -66,7 +66,7 @@
   "Explore without a bike": "Explorar sin moto",
   "Joining…": "Uniéndose…",
   "Help": "Ayuda",
-  "Waiting for the bike": "Esperando la moto",
+  "Waiting…": "Esperando…",
   "Back to the map": "Volver al mapa",
   "Your iPhone's screen leaves the dash": "La pantalla de tu iPhone sale del tablero",
   "or turn the bike on: it goes on by itself": "o enciende la moto: sigue sola",
@@ -145,5 +145,6 @@
   "From %@, about %@": "Desde las %@, unos %@",
   "%@. Keep the rain suit at hand": "%@. Lleva el impermeable a mano",
   "Down to %@ on the way": "Hasta %@ en el camino",
-  "%@ up at %@": "%@ a %@ de altura"
+  "%@ up at %@": "%@ a %@ de altura",
+  "refuel as soon as you can": "carga gasolina cuanto antes"
 }

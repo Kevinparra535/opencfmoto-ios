@@ -344,10 +344,10 @@ private struct HomeSheetDone: View {
     var body: some View {
         Button(action: action) {
             Text("Done")
-                .homeFont(17, .bold, limit: 1.4)
-                .foregroundStyle(Theme.text)
-                .frame(maxWidth: .infinity, minHeight: 60)
-                .homeTile(24, fill: HomeStyle.tileHigh)
+                .homeFont(18, .heavy, limit: 1.4)
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity, minHeight: 62)
+                .background(Theme.brand, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(HomePressStyle())
     }

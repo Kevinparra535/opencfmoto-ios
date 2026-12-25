@@ -25,6 +25,12 @@ enum HomeText {
         return "\(v.value) \(v.unit)"
     }
 
+    /// «2:38 h», «38 min»: a duration as a figure.
+    static func time(_ seconds: Double) -> HomeFigure {
+        let m = max(1, Int((seconds / 60).rounded()))
+        return HomeFigure(m >= 60 ? String(format: "%d:%02d h", m / 60, m % 60) : "\(m) min")
+    }
+
     // MARK: How the bike is
 
     struct Status {
@@ -146,9 +152,16 @@ struct HomeNoticeRow: View {
 
 /// «Datos del tiempo: Open-Meteo.com», wherever Home shows the sky.
 struct HomeSkyCredit: View {
+    /// Under a figure: only the name, in one line.
+    var short = false
+
     var body: some View {
-        Text("Weather data by Open-Meteo.com")
-            .homeFont(10.5, .medium, limit: 1.3)
-            .foregroundStyle(HomeStyle.dim)
+        Group {
+            if short { Text(verbatim: "Open-Meteo.com") } else { Text("Weather data by Open-Meteo.com") }
+        }
+        .homeFont(10.5, .medium, limit: 1.3)
+        .foregroundStyle(HomeStyle.dim)
+        .lineLimit(1)
+        .accessibilityLabel(Text("Weather data by Open-Meteo.com"))
     }
 }

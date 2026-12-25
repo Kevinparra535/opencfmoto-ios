@@ -24,7 +24,7 @@ struct HomeUpper: View {
         case .waiting:
             HomeWaiting()
         case .linked, .mirroring:
-            VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 20) {
                 HomeBikeFrame()
                 HomeTopMetrics()
             }
@@ -56,7 +56,7 @@ private struct HomeDestinationHead: View {
         if let p = model.navigation.snapshot.preview {
             let units = model.fuel.units
             let route = p.selectedRoute
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 16) {
                 HomeTitle(p.place.name)
                 if let route {
                     TimelineView(.everyMinute) { context in
@@ -135,10 +135,10 @@ private struct HomePausedHead: View {
         let since = model.continuity.pausedSince
         TimelineView(.everyMinute) { context in
             VStack(alignment: .leading, spacing: 8) {
-                HomeCaption(snap.destination.map { Text("To \($0.name)") } ?? Text("To go"))
+                HomeCaption(snap.destination.map { Text("Left to \($0.name)") } ?? Text("To go"))
                 let left = snap.progress.map { HomeFigure(HomeText.distance($0.remainM, units)) }
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(verbatim: left?.value ?? "—").homeFont(68, .heavy, limit: 1.15).tracking(-3).monospacedDigit()
+                    Text(verbatim: left?.value ?? "—").homeFont(68, .heavy, limit: 1.15).tracking(-3)
                     Text(verbatim: left?.unit ?? "").homeFont(30, .bold, limit: 1.15).foregroundStyle(HomeStyle.muted)
                 }
                 .foregroundStyle(Theme.text)
@@ -286,6 +286,8 @@ private struct HomePlaces: View {
                 .homeRise(Double(i) * 0.07)
             }
         }
+        // As tall as the longest name asks for, all three alike; the spare height is the map's.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func open(_ p: HomePlace) {
@@ -322,7 +324,7 @@ private struct HomePlaces: View {
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 84, maxHeight: .infinity, alignment: .topLeading)
         .homeTile(22)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Shows the route preview"))
@@ -397,36 +399,47 @@ private struct HomeRoutePicker: View {
     var body: some View {
         let options = model.home.routeOptions
         if options.count > 1 {
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
-            layout {
-                ForEach(options) { o in
-                    Button {
-                        DeckHaptics.select()
-                        model.navigation.selectRoute(o.id)
-                    } label: {
-                        HStack(spacing: 7) {
-                            title(o).homeFont(15, .bold, limit: 1.4)
-                            Text(verbatim: DeckFormat.duration(Int(o.durationSec))).homeFont(13, limit: 1.4)
-                        }
-                        .foregroundStyle(o.isSelected ? Theme.text : HomeStyle.muted)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .padding(.horizontal, 8)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(o.isSelected ? HomeStyle.tileHigh : .clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay {
-                            if o.isSelected {
-                                RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.brand.opacity(0.55), lineWidth: 1.5)
-                            }
-                        }
-                        .contentShape(Rectangle())
+            Group {
+                if typeSize.isAccessibilitySize {
+                    VStack(spacing: 4) { segments(options, stacked: false) }
+                } else {
+                    // Name and time side by side when all of them fit; else one over the other, all alike.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 4) { segments(options, stacked: false) }
+                        HStack(spacing: 4) { segments(options, stacked: true) }
                     }
-                    .buttonStyle(HomePressStyle())
-                    .accessibilityAddTraits(o.isSelected ? .isSelected : [])
                 }
             }
             .padding(4)
             .homeTile(22, fill: HomeStyle.bar)
+        }
+    }
+
+    private func segments(_ options: [HomeRouteOption], stacked: Bool) -> some View {
+        ForEach(options) { o in
+            let layout = stacked ? AnyLayout(VStackLayout(spacing: 1)) : AnyLayout(HStackLayout(spacing: 7))
+            Button {
+                DeckHaptics.select()
+                model.navigation.selectRoute(o.id)
+            } label: {
+                layout {
+                    title(o).homeFont(15, .bold, limit: 1.4)
+                    Text(verbatim: DeckFormat.duration(Int(o.durationSec))).homeFont(stacked ? 12 : 13, limit: 1.4)
+                }
+                .foregroundStyle(o.isSelected ? Theme.text : HomeStyle.muted)
+                .lineLimit(1)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(o.isSelected ? HomeStyle.tileHigh : .clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay {
+                    if o.isSelected {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.brand.opacity(0.55), lineWidth: 1.5)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(HomePressStyle())
+            .accessibilityAddTraits(o.isSelected ? .isSelected : [])
         }
     }
 
@@ -526,7 +539,8 @@ private struct HomeArrivedCards: View {
                     if trip.isRecorded { Text("saved in Trips") }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                HomeMetric(label: Text("Riding"), value: DeckFormat.duration(Int(trip.movingSec)), size: 30) {
+                let time = HomeText.time(trip.movingSec)
+                HomeMetric(label: Text("Riding"), value: time.value, unit: time.unit, size: 38) {
                     switch trip.stops {
                     case 0: Text("without a stop")
                     case 1: Text("one stop")
@@ -625,7 +639,6 @@ struct HomeFirstTime: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(Color.black.opacity(0.6).ignoresSafeArea())
     }
 }
 

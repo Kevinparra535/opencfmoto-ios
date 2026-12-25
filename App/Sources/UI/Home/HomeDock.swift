@@ -36,7 +36,7 @@ struct HomeDock: View {
                     .accessibilityHint(Text("Tries the bike again right away instead of waiting for the automatic retry"))
                 HomeSideButton(symbol: "questionmark", title: Text("Help")) { router?.homeSheet = .help }
             case .waiting:
-                HomeWaitingButton(symbol: "moon.zzz.fill", title: Text("Waiting for the bike"), cancel: Text("Stop")) {
+                HomeWaitingButton(symbol: "moon.zzz.fill", title: Text("Waiting…"), cancel: Text("Stop")) {
                     model.connection.stop()
                 }
                 deckSide()
@@ -48,7 +48,6 @@ struct HomeDock: View {
                                   detail: Text("Your iPhone's screen leaves the dash"), height: 84) {
                     model.connection.connect()
                 }
-                pocketSide(height: 84)
             case .guided:
                 if model.connection.isSessionActive || model.garage.bikes.isEmpty {
                     openDeck
@@ -65,7 +64,20 @@ struct HomeDock: View {
                 afterTheTrip
             }
         }
+        .overlay(alignment: .topLeading) {
+            // On the way to the dash the thread starts at the button.
+            if moment == .joining || moment == .failed {
+                Rectangle()
+                    .fill(Theme.brand)
+                    .frame(width: 2, height: HomeDock.fade)
+                    .offset(x: HomeJoining.threadX - 1, y: -HomeDock.fade)
+                    .accessibilityHidden(true)
+            }
+        }
     }
+
+    /// The space over the buttons where the cards fade out.
+    static let fade: CGFloat = 14
 
     // MARK: Amber
 
@@ -130,7 +142,7 @@ struct HomeDock: View {
 
     @ViewBuilder
     private func pocketSide(height: CGFloat) -> some View {
-        if model.ride.isProjecting {
+        if model.ride.isProjecting || model.connection.phase == .streaming {
             HomeSideButton(symbol: "moon.zzz.fill", title: Text("Pocket"), height: height) { MainRideMode.enter(model.ride) }
                 .accessibilityLabel(Text("Pocket mode"))
                 .accessibilityHint(Text("Black screen that keeps the dash live. Press and hold to exit."))

@@ -2821,7 +2821,8 @@ navigation. `RefuelFlow` (Core, pure, Linux-tested) turns them into a stage and 
 
 ## 16. Home — iOS design, replaces §7.1
 
-Home is the deck stood upright: the bike on top, the rider below, the map behind both. Rules of the design:
+Home is the deck stood upright: the bike on top, the rider below, the map between them (dark and without colour; where
+the cards leave no gap there is no map, only contour lines). Rules of the design:
 **la moto arriba, tú abajo** · **un solo botón ámbar** (always the next step, always in the same place) · **una
 pregunta a la vez** (one moment, never two) · **el mismo hilo** (the line at the top edge: amber while linked, dashed
 without a bike, broken when it does not answer) · **gira y es el deck**.
@@ -2838,9 +2839,9 @@ First match wins:
 | `mirroring` | the iPhone's screen is on the dash | the frame says so, range · sky | search, places | Volver al mapa |
 | `joining` / `failed` | on the way to the dash for the first time in the session | empty frame, thread with Wi-Fi · dash · map | — | outline «Uniéndose… Cancelar» / Reintentar ahora + Ayuda |
 | `guided` | navigating with no dash (or it dropped on the way) | where to, next turn, trip figures | the one thing ahead, change / end | Conectar / Abrir el deck |
-| `arrived` | the trip just ended (3 h at most) | «Llegaste», name | figures, save the place, «Cargué» | Volver a casa / Hecho |
+| `arrived` | the trip just ended (3 h at most) | «Llegaste», name | figures, save the place, «Cargué» | Volver a casa / Listo |
 | `linked` | map on the dash, no route | live dash, range · sky | search, places | Abrir el deck |
-| `waiting` | the dash was reached and is away | empty frame, range · sky | search, places | outline «Esperando la moto… Detener» |
+| `waiting` | the dash was reached and is away | empty frame, range · sky | search, places | outline «Esperando… Detener» |
 | `ready` | nothing linked | range · sky | search, places (or the reach and the station) | Conectar |
 | `firstTime` | no bike | — | — | Escanear el código |
 

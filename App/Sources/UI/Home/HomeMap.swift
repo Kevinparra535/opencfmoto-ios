@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Home's background: the map around the rider, with what the moment is about — the places one tap away, the road to
 // the picked one (its rain in blue, its coldest point, the refuel stop), how far the fuel reaches, or the trip that
-// just ended. It never takes a touch: the gap between the cards opens the Map hub (HomeScreen).
+// just ended. It never takes a touch: the gap between the cards opens the Map hub (HomeScreen). Where the cards leave
+// no gap there is no map either, only contour lines: names of streets behind the figures would make them harder to read.
 
 import SwiftUI
 import MapKit
+import UIKit
 import OpenCfMotoCore
 import OpenCfMotoAppModel
 
@@ -25,25 +27,22 @@ struct HomeMap: View {
     let size: CGSize
 
     @State private var camera: MapCameraPosition = .automatic
+    /// Counts the camera's moves: the marks are drawn over the map and follow it.
+    @State private var moves = 0
 
     var body: some View {
         let road = HomeRoad(moment: moment, model: model)
         let look = framing(road)
         ZStack {
-            Map(position: $camera, interactionModes: []) {
-                reachZone
-                if let road { roadLines(road) }
-                if let road { roadMarks(road) }
-                if road == nil { places }
-                rider(road)
+            if gap != nil {
+                map(road)
+                    .transition(.opacity)
+            } else {
+                HomeValley()
+                    .transition(.opacity)
             }
-            .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
-            .mapControlVisibility(.hidden)
-            .safeAreaPadding(insets)
-            .allowsHitTesting(false)
-            Color.black.opacity(gap == nil ? 0.55 : 0.28)
-            scrims
         }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onChange(of: look, initial: true) { old, new in
             let animated = !reduceMotion && old != new && old.points.isEmpty == false
@@ -51,109 +50,121 @@ struct HomeMap: View {
         }
     }
 
+    /// Almost black and without colour, so that the road and the places are what one sees. They are drawn over it:
+    /// the map's own marks would lose their colour with it.
+    private func map(_ road: HomeRoad?) -> some View {
+        MapReader { proxy in
+            ZStack {
+                Map(position: $camera, interactionModes: []) {}
+                    .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+                    .mapControlVisibility(.hidden)
+                    .safeAreaPadding(insets)
+                    .onMapCameraChange(frequency: .continuous) { _ in moves &+= 1 }
+                    .saturation(0.05)
+                    .contrast(1.25)
+                Color.black.opacity(0.25)
+                scrims
+                marks(proxy, road, moves)
+                    .mask { free }
+            }
+            .coordinateSpace(.named(Self.space))
+        }
+    }
+
+    /// The marks' coordinates: the whole background, whatever the map's own insets.
+    private static let space = "homeMap"
+
+    /// Only the gap and a hair around it: no pin peeks out between the cards.
+    private var free: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: max(0, (gap?.minY ?? 0) - 6))
+            Color.black
+            Color.clear.frame(height: max(0, size.height - (gap?.maxY ?? size.height) - 6))
+        }
+    }
+
     // MARK: What is drawn
 
-    @MapContentBuilder
-    private var reachZone: some MapContent {
-        if showsPlaces, let reach = model.home.fuelReach {
-            MapCircle(center: NavigateGeometry.coordinate(reach.center), radius: reach.radiusM)
-                .foregroundStyle(HomeStyle.coral.opacity(0.09))
-                .stroke(HomeStyle.coral, style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
-        }
-    }
-
-    private static func stroke(_ width: CGFloat) -> StrokeStyle {
-        StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
-    }
-
-    @MapContentBuilder
-    private func roadLines(_ road: HomeRoad) -> some MapContent {
-        ForEach(road.others.indices, id: \.self) { i in
-            MapPolyline(coordinates: road.others[i]).stroke(Color(hex: 0x59606B), style: Self.stroke(4))
-        }
-        if road.done.count > 1 {
-            MapPolyline(coordinates: road.done).stroke(Color(hex: 0x59606B), style: Self.stroke(5))
-        }
-        if road.line.count > 1 {
-            MapPolyline(coordinates: road.line).stroke(Theme.brand, style: Self.stroke(6))
-        }
-        if road.wet.count > 1 {
-            MapPolyline(coordinates: road.wet).stroke(HomeStyle.rain, style: Self.stroke(6))
-            MapPolyline(coordinates: road.wet)
-                .stroke(Color(hex: 0xCFE8FF), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [0.5, 9]))
-        }
-    }
-
-    @MapContentBuilder
-    private func roadMarks(_ road: HomeRoad) -> some MapContent {
-        if let start = road.start {
-            Annotation("", coordinate: start) { HomeRing(tint: HomeStyle.muted) }
-        }
-        if let fuel = road.fuel {
-            Annotation("", coordinate: fuel) { HomeFuelDot() }
-        }
-        if let cold = road.cold {
-            Annotation("", coordinate: cold.at, anchor: .bottom) {
-                Text(verbatim: cold.text)
-                    .font(.system(size: 15, weight: .heavy))
-                    .foregroundStyle(Color(hex: 0x04121F))
-                    .padding(.horizontal, 12)
-                    .frame(height: 26)
-                    .background(HomeStyle.cold, in: Capsule())
-                    .padding(.bottom, 10)
+    /// `moves` is only there to draw again when the camera moved.
+    @ViewBuilder
+    private func marks(_ proxy: MapProxy, _ road: HomeRoad?, _ moves: Int) -> some View {
+        let at: (CLLocationCoordinate2D) -> CGPoint? = { proxy.convert($0, to: .named(Self.space)) }
+        ZStack {
+            if let road {
+                HomeRoadLines(road: road, at: at)
+                HomeRoadMarks(road: road, at: at)
+            } else if showsPlaces {
+                reachZone(at)
+                places(at)
             }
-        }
-        if let end = road.end {
-            Annotation("", coordinate: end, anchor: .bottomLeading) {
-                Image(systemName: "flag.fill")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(road.isFinished ? HomeStyle.mint : Theme.text)
-                    .shadow(color: .black, radius: 3)
-            }
-        }
-    }
-
-    @MapContentBuilder
-    private var places: some MapContent {
-        if showsPlaces {
-            let units = model.fuel.units
-            let middle = pinMiddle
-            ForEach(pins) { p in
-                if let place = p.place {
-                    Annotation("", coordinate: NavigateGeometry.coordinate(place)) {
-                        HomeRing(tint: p.isReachable ? Theme.text : HomeStyle.dim)
-                            .overlay(alignment: place.lon > middle ? .trailing : .leading) {
-                                HomePinLabel(name: place.name,
-                                             detail: p.isReachable ? p.distanceM.map { HomeText.away($0, units) }
-                                                 : String(localized: "out of reach"),
-                                             isDim: !p.isReachable, isLeft: place.lon > middle)
-                                    .fixedSize()
-                                    .offset(x: place.lon > middle ? -24 : 24)
-                            }
-                    }
-                }
-            }
-            if let station = model.home.station, let place = station.place {
-                Annotation("", coordinate: NavigateGeometry.coordinate(place)) {
-                    HomeFuelDot()
-                        .overlay(alignment: .leading) {
-                            Text(verbatim: station.distanceM.map { HomeText.away($0, units) } ?? "")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(Theme.brand)
-                                .shadow(color: .black, radius: 3)
-                                .fixedSize()
-                                .offset(x: 34)
-                        }
-                }
-            }
-        }
-    }
-
-    @MapContentBuilder
-    private func rider(_ road: HomeRoad?) -> some MapContent {
-        if let at = riderPoint, moment != .arrived || road == nil {
-            Annotation("", coordinate: NavigateGeometry.coordinate(at)) {
+            if let here = riderPoint, moment != .arrived || road == nil, let p = at(NavigateGeometry.coordinate(here)) {
                 HomePuck(bearing: model.navigation.snapshot.mode.isNavigating ? model.navigation.snapshot.puckBearingDeg : nil)
+                    .position(p)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func reachZone(_ at: (CLLocationCoordinate2D) -> CGPoint?) -> some View {
+        if let reach = model.home.fuelReach, let c = at(NavigateGeometry.coordinate(reach.center)),
+           let edge = at(NavigateGeometry.coordinate(GeoPoint(lat: reach.center.lat + reach.radiusM / GeoMath.metresPerDegree,
+                                                              lon: reach.center.lon))) {
+            let r = hypot(edge.x - c.x, edge.y - c.y)
+            Circle()
+                .fill(HomeStyle.coral.opacity(0.1))
+                .overlay(Circle().strokeBorder(HomeStyle.coral, style: StrokeStyle(lineWidth: 1.6, dash: [6, 6])))
+                .frame(width: r * 2, height: r * 2)
+                .position(c)
+        }
+    }
+
+    private struct Pin: Identifiable {
+        var id: String
+        var at: CGPoint
+        var name: String?
+        var detail: String?
+        var isReachable = true
+        var isStation = false
+        var width: CGFloat = 0
+        var side: HomeLabels.Side?
+    }
+
+    /// The station first, then the places in the cards' order: when two names do not fit, the first one stays.
+    private func placed(_ at: (CLLocationCoordinate2D) -> CGPoint?) -> [Pin] {
+        let units = model.fuel.units
+        var out: [Pin] = []
+        if let station = model.home.station, let place = station.place, let p = at(NavigateGeometry.coordinate(place)) {
+            out.append(Pin(id: "station", at: p, detail: station.distanceM.map { HomeText.away($0, units) }, isStation: true))
+        }
+        for pin in pins {
+            guard let place = pin.place, let p = at(NavigateGeometry.coordinate(place)) else { continue }
+            out.append(Pin(id: pin.id, at: p, name: place.name,
+                           detail: pin.isReachable ? pin.distanceM.map { HomeText.away($0, units) } : String(localized: "out of reach"),
+                           isReachable: pin.isReachable))
+        }
+        for i in out.indices { out[i].width = HomePinLabel.width(out[i].name, out[i].detail) }
+        let rider = riderPoint.flatMap { at(NavigateGeometry.coordinate($0)) }
+        let sides = HomeLabels.sides(out.map { .init(x: $0.at.x, y: $0.at.y, width: $0.width) }, screenWidth: size.width,
+                                     keepClear: rider.map { [DashRect(x: $0.x - 14, y: $0.y - 14, width: 28, height: 28)] } ?? [])
+        for i in out.indices { out[i].side = sides[i] }
+        return out
+    }
+
+    @ViewBuilder
+    private func places(_ at: (CLLocationCoordinate2D) -> CGPoint?) -> some View {
+        // The most important on top.
+        ForEach(placed(at).reversed()) { p in
+            if p.isStation {
+                HomeFuelDot().position(p.at)
+            } else {
+                HomeRing(tint: p.isReachable ? Theme.text : HomeStyle.dim).position(p.at)
+            }
+            if let side = p.side {
+                let r = HomeLabels.rect(.init(x: p.at.x, y: p.at.y, width: p.width), side)
+                HomePinLabel(name: p.name, detail: p.detail, tint: p.isStation ? Theme.brand : p.isReachable ? Theme.text : HomeStyle.dim,
+                             isLeft: side == .left)
+                    .position(x: r.midX, y: r.midY)
             }
         }
     }
@@ -171,12 +182,6 @@ struct HomeMap: View {
     /// Far places would zoom the map out to a continent: they stay in the cards.
     private var pins: [HomePlace] {
         model.home.places.filter { $0.place != nil && ($0.distanceM ?? 0) < 200_000 }
-    }
-
-    private var pinMiddle: Double {
-        let lons = pins.compactMap { $0.place?.lon } + [riderPoint?.lon].compactMap { $0 }
-        guard let lo = lons.min(), let hi = lons.max() else { return 0 }
-        return (lo + hi) / 2
     }
 
     private func framing(_ road: HomeRoad?) -> HomeFraming {
@@ -205,8 +210,10 @@ struct HomeMap: View {
     private var insets: EdgeInsets {
         guard let gap, gap.height > 60 else { return EdgeInsets() }
         func step(_ v: CGFloat) -> CGFloat { max(0, (v / 8).rounded() * 8) }
+        // The words are at the left and the road at the right; Apple's name stays clear of the fade.
         let isRoad = moment == .destination || moment == .paused
-        return EdgeInsets(top: step(gap.minY), leading: isRoad ? 150 : 0, bottom: step(size.height - gap.maxY), trailing: 0)
+        return EdgeInsets(top: step(gap.minY + (moment == .paused ? 56 : 0)), leading: isRoad ? 168 : 0,
+                          bottom: step(size.height - gap.maxY + 24), trailing: 0)
     }
 
     // MARK: Scrims
@@ -214,29 +221,25 @@ struct HomeMap: View {
     /// Black behind the header and the cards, clear over the gap.
     private var scrims: some View {
         ZStack {
-            VStack(spacing: 0) {
-                LinearGradient(stops: [.init(color: .black.opacity(0.94), location: 0),
-                                       .init(color: .black.opacity(0.7), location: 0.62),
-                                       .init(color: .black.opacity(0), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(height: max(170, (gap?.minY ?? 150) + 34))
-                Spacer(minLength: 0)
-            }
             if let gap {
+                let fade: CGFloat = 46
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: max(0, gap.maxY - 72))
+                    Color.black.opacity(0.94).frame(height: max(0, gap.minY - 4))
+                    LinearGradient(colors: [.black.opacity(0.94), .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: fade)
+                    Color.clear.frame(height: max(0, gap.maxY - gap.minY - fade - 40))
                     LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 84)
+                        .frame(height: fade)
                     Color.black
                 }
             }
             if moment == .destination || moment == .paused {
                 HStack(spacing: 0) {
-                    LinearGradient(stops: [.init(color: .black.opacity(0.92), location: 0),
-                                           .init(color: .black.opacity(0.7), location: 0.55),
+                    LinearGradient(stops: [.init(color: .black.opacity(0.94), location: 0),
+                                           .init(color: .black.opacity(0.8), location: 0.55),
                                            .init(color: .black.opacity(0), location: 1)],
                                    startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 256)
+                        .frame(width: 270)
                     Spacer(minLength: 0)
                 }
             }
@@ -247,7 +250,7 @@ struct HomeMap: View {
 
 // MARK: - The road
 
-/// The road the moment is about, ready to draw.
+/// The road the moment is about, ready to draw (long routes lose points nobody would see).
 struct HomeRoad {
     var line: [CLLocationCoordinate2D] = []
     /// Behind the rider.
@@ -268,7 +271,7 @@ struct HomeRoad {
         switch moment {
         case .destination:
             guard let p = nav.preview, let route = p.selectedRoute, route.points.count > 1 else { return nil }
-            others = NavigateGeometry.alternativeIndices(p).map { NavigateGeometry.coordinates(p.routes[$0].points) }
+            others = NavigateGeometry.alternativeIndices(p).map { NavigateGeometry.coordinates(p.routes[$0].points, maxPoints: 400) }
             fill(route, from: 0, wet: model.home.previewRainVertices, cold: model.home.previewInsights?.coldAhead, model: model)
             if !model.refuel.isActiveRoute { fuel = Self.station(model) }
         case .guided, .paused:
@@ -278,7 +281,7 @@ struct HomeRoad {
             if model.refuel.isActiveRoute { fuel = Self.station(model) }
         case .arrived:
             guard let trip = model.home.summary, trip.track.count > 1 else { return nil }
-            line = trip.track.map(NavigateGeometry.coordinate)
+            line = Self.thin(trip.track.map(NavigateGeometry.coordinate))
             start = line.first
             end = line.last
             isFinished = true
@@ -292,11 +295,11 @@ struct HomeRoad {
     private mutating func fill(_ route: Route, from first: Int, wet rain: ClosedRange<Int>?, cold spot: RouteSkySpot?, model: AppModel) {
         let points = route.points
         let k = min(max(0, first), points.count - 1)
-        line = NavigateGeometry.coordinates(Array(points[k...]))
-        if k > 0 { done = NavigateGeometry.coordinates(Array(points[...k])) }
+        line = NavigateGeometry.coordinates(Array(points[k...]), maxPoints: 400)
+        if k > 0 { done = NavigateGeometry.coordinates(Array(points[...k]), maxPoints: 400) }
         if let rain {
             let a = max(rain.lowerBound, k), b = min(rain.upperBound, points.count - 1)
-            if b > a { wet = NavigateGeometry.coordinates(Array(points[a ... b])) }
+            if b > a { wet = NavigateGeometry.coordinates(Array(points[a ... b]), maxPoints: 400) }
         }
         if let spot, let t = spot.tempC {
             let along = RefuelRoute(route).alongM
@@ -312,6 +315,12 @@ struct HomeRoad {
     @MainActor
     private static func station(_ model: AppModel) -> CLLocationCoordinate2D? {
         model.refuel.plan.need?.pick.map { NavigateGeometry.coordinate($0.station.place) }
+    }
+
+    /// At most about 400 points, the last one always.
+    private static func thin(_ c: [CLLocationCoordinate2D]) -> [CLLocationCoordinate2D] {
+        guard c.count > 400, let last = c.last else { return c }
+        return stride(from: 0, to: c.count - 1, by: c.count / 400 + 1).map { c[$0] } + [last]
     }
 
     /// The two corners around every point.
@@ -346,6 +355,87 @@ private struct HomeFraming: Equatable {
 
 // MARK: - Marks
 
+private struct HomeRoadLines: View {
+    let road: HomeRoad
+    let at: (CLLocationCoordinate2D) -> CGPoint?
+
+    var body: some View {
+        ZStack {
+            ForEach(road.others.indices, id: \.self) { i in
+                path(road.others[i]).stroke(Color(hex: 0x4A515C), style: Self.style(4))
+            }
+            path(road.done).stroke(Color(hex: 0x4A3D1E), style: Self.style(5))
+            path(road.line).stroke(.black.opacity(0.7), style: Self.style(10))
+            path(road.line).stroke(Theme.brand, style: Self.style(6))
+            path(road.wet).stroke(HomeStyle.rain, style: Self.style(6))
+            path(road.wet).stroke(Color(hex: 0xDCEBFF), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [0.5, 9]))
+        }
+    }
+
+    private static func style(_ width: CGFloat) -> StrokeStyle {
+        StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+    }
+
+    private func path(_ c: [CLLocationCoordinate2D]) -> Path {
+        var p = Path()
+        guard c.count > 1 else { return p }
+        p.addLines(c.compactMap(at))
+        return p
+    }
+}
+
+private struct HomeRoadMarks: View {
+    let road: HomeRoad
+    let at: (CLLocationCoordinate2D) -> CGPoint?
+
+    var body: some View {
+        ZStack {
+            if let p = road.start.flatMap(at) { HomeRing(tint: HomeStyle.muted).position(p) }
+            if let p = road.fuel.flatMap(at) { HomeFuelDot().position(p) }
+            if let cold = road.cold, let p = at(cold.at) {
+                Text(verbatim: cold.text)
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundStyle(Color(hex: 0x04121F))
+                    .padding(.horizontal, 12)
+                    .frame(height: 26)
+                    .background(HomeStyle.cold, in: Capsule())
+                    .fixedSize()
+                    .position(x: p.x, y: p.y - 26)
+            }
+            if let p = road.end.flatMap(at) {
+                Image(systemName: "flag.fill")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(road.isFinished ? HomeStyle.mint : Theme.text)
+                    .shadow(color: .black, radius: 3)
+                    .fixedSize()
+                    // The foot of the pole on the point.
+                    .position(x: p.x + 9, y: p.y - 12)
+            }
+        }
+    }
+}
+
+/// The moments without a map: the design's valley in contour lines, so faint that it is only depth.
+private struct HomeValley: View {
+    var body: some View {
+        Canvas { context, size in
+            let k: Double = max(Double(size.width) / HomeContours.width, Double(size.height) / HomeContours.height)
+            func path(_ lines: [HomeContours.Segment]) -> Path {
+                var p = Path()
+                for s in lines {
+                    p.move(to: CGPoint(x: s.x0 * k, y: s.y0 * k))
+                    p.addLine(to: CGPoint(x: s.x1 * k, y: s.y1 * k))
+                }
+                return p
+            }
+            context.stroke(path(HomeContours.lines.minor), with: .color(Color(hex: 0x12171D)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            context.stroke(path(HomeContours.lines.major), with: .color(Color(hex: 0x1A2028)), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+        }
+        .overlay(LinearGradient(colors: [.black.opacity(0.75), .black.opacity(0)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)))
+        .drawingGroup()
+    }
+}
+
 private struct HomeRing: View {
     let tint: Color
 
@@ -369,25 +459,33 @@ private struct HomeFuelDot: View {
 }
 
 private struct HomePinLabel: View {
-    let name: String
+    let name: String?
     let detail: String?
-    let isDim: Bool
+    let tint: Color
     let isLeft: Bool
 
     var body: some View {
         VStack(alignment: isLeft ? .trailing : .leading, spacing: 1) {
-            Text(verbatim: name)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(isDim ? HomeStyle.dim : Theme.text)
+            if let name {
+                Text(verbatim: name)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(tint)
+            }
             if let detail {
                 Text(verbatim: detail)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(isDim ? HomeStyle.dim : HomeStyle.muted)
+                    .foregroundStyle(name == nil ? tint : tint == Theme.text ? HomeStyle.muted : HomeStyle.dim)
             }
         }
         .lineLimit(1)
+        .fixedSize()
         .shadow(color: .black, radius: 2)
         .shadow(color: .black, radius: 4)
+    }
+
+    static func width(_ name: String?, _ detail: String?) -> CGFloat {
+        func w(_ s: String?, _ font: UIFont) -> CGFloat { s.map { ($0 as NSString).size(withAttributes: [.font: font]).width } ?? 0 }
+        return max(w(name, .systemFont(ofSize: 13, weight: .bold)), w(detail, .systemFont(ofSize: 12, weight: .semibold))).rounded(.up)
     }
 }
 
@@ -410,8 +508,9 @@ private struct HomePuck: View {
             } else {
                 Circle()
                     .fill(Theme.text)
-                    .overlay(Circle().strokeBorder(.black, lineWidth: 3))
+                    .overlay(Circle().strokeBorder(Theme.brand, lineWidth: 5))
                     .frame(width: 20, height: 20)
+                    .shadow(color: .black, radius: 2)
             }
         }
     }
