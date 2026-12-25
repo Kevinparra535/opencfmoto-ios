@@ -23,6 +23,7 @@ struct HomeUpper: View {
             HomeJoining(moment: moment)
         case .waiting:
             HomeWaiting()
+                .frame(maxHeight: .infinity, alignment: .top)
         case .linked, .mirroring:
             VStack(alignment: .leading, spacing: 20) {
                 HomeBikeFrame()
