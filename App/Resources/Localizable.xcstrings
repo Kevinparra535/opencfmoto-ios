@@ -1241,6 +1241,16 @@
         }
       }
     },
+    "Battery read": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lectura de la batería"
+          }
+        }
+      }
+    },
     "Battery saver — 20 fps (coolest)": {
       "localizations": {
         "es": {
@@ -1471,6 +1481,16 @@
         }
       }
     },
+    "Bluetooth attribute error.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error de atributo Bluetooth."
+          }
+        }
+      }
+    },
     "Bluetooth changed during the test. Try again.": {
       "localizations": {
         "es": {
@@ -1481,12 +1501,72 @@
         }
       }
     },
+    "Bluetooth connection": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conexión Bluetooth"
+          }
+        }
+      }
+    },
+    "Bluetooth connection timed out.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se agotó el tiempo de la conexión Bluetooth."
+          }
+        }
+      }
+    },
     "Bluetooth device battery": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Batería del dispositivo Bluetooth"
+          }
+        }
+      }
+    },
+    "Bluetooth disconnection": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconexión Bluetooth"
+          }
+        }
+      }
+    },
+    "Bluetooth error reported by iOS.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS informó de un error de Bluetooth."
+          }
+        }
+      }
+    },
+    "Bluetooth operation canceled.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operación Bluetooth cancelada."
+          }
+        }
+      }
+    },
+    "Bluetooth read": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lectura Bluetooth"
           }
         }
       }
@@ -1511,12 +1591,32 @@
         }
       }
     },
+    "Bluetooth subscription": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscripción Bluetooth"
+          }
+        }
+      }
+    },
     "Bluetooth system service": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Servicio del sistema Bluetooth"
+          }
+        }
+      }
+    },
+    "Bluetooth update": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aviso Bluetooth"
           }
         }
       }
@@ -1537,6 +1637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La build 12 solo registró recuentos. Sus archivos no permiten comparar muestras."
+          }
+        }
+      }
+    },
+    "Build 13 did not record the cause of the interruption.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La build 13 no registró la causa de la interrupción."
           }
         }
       }
@@ -1801,6 +1911,16 @@
         }
       }
     },
+    "Characteristic discovery": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consulta de características"
+          }
+        }
+      }
+    },
     "Check and save": {
       "localizations": {
         "es": {
@@ -1911,16 +2031,6 @@
         }
       }
     },
-    "Choose a complete roadtrip-ble JSON, version 1 or 2, up to 256 KiB.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige un JSON completo de roadtrip-ble, versión 1 o 2, de hasta 256 KiB."
-          }
-        }
-      }
-    },
     "Choose a completed local telemetry JSON export (version 1 or 2, up to 512 KiB).": {
       "localizations": {
         "es": {
@@ -1937,6 +2047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elegir dispositivo"
+          }
+        }
+      }
+    },
+    "Choose a roadtrip-ble JSON with a complete catalog, version 1, 2 or 3, up to 256 KiB.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un JSON de roadtrip-ble con catálogo completo, versión 1, 2 o 3, de hasta 256 KiB."
           }
         }
       }
@@ -1961,12 +2081,12 @@
         }
       }
     },
-    "Choose two completed Bluetooth summaries. A is the reference. Wi-Fi files use a separate comparison.": {
+    "Choose two Bluetooth summaries. You can inspect interrupted tests here. Wi-Fi files use a separate comparison.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige dos resúmenes completos de Bluetooth. A es la referencia. Los archivos Wi-Fi tienen su propio comparador."
+            "value": "Elige dos resúmenes Bluetooth. Aquí también puedes revisar las pruebas interrumpidas. Los archivos Wi-Fi tienen su propio comparador."
           }
         }
       }
@@ -2377,6 +2497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Costo por %@"
+          }
+        }
+      }
+    },
+    "Could not establish a Bluetooth connection.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo establecer la conexión Bluetooth."
           }
         }
       }
@@ -3017,6 +3147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archivo vacío"
+          }
+        }
+      }
+    },
+    "Empty or invalid sample.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra vacía o no válida."
           }
         }
       }
@@ -4301,6 +4441,36 @@
         }
       }
     },
+    "Insufficient authentication.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autenticación insuficiente."
+          }
+        }
+      }
+    },
+    "Insufficient authorization.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorización insuficiente."
+          }
+        }
+      }
+    },
+    "Insufficient encryption.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cifrado insuficiente."
+          }
+        }
+      }
+    },
     "Invalid QR": {
       "localizations": {
         "es": {
@@ -4377,6 +4547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conservar como A y repetir"
+          }
+        }
+      }
+    },
+    "Keep partial summary as A and repeat": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar resumen parcial como A y repetir"
           }
         }
       }
@@ -5881,6 +6061,16 @@
         }
       }
     },
+    "No response within 20 seconds.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se recibió respuesta en 20 segundos."
+          }
+        }
+      }
+    },
     "No results": {
       "localizations": {
         "es": {
@@ -6451,6 +6641,16 @@
         }
       }
     },
+    "Only the counters are kept. This test cannot serve as a sample reference.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se conserva el resumen sin las muestras. Esta prueba no sirve como referencia para comparar valores."
+          }
+        }
+      }
+    },
     "Only the iPhone's software encoder; the dash shows a paused picture if iOS refuses it.": {
       "localizations": {
         "es": {
@@ -6551,12 +6751,12 @@
         }
       }
     },
-    "Optional. Read supported entries and temporarily enable updates on your device. Only counts, sizes and differences go into the summary.": {
+    "Optional. Subscribe to updates immediately and sample read-only entries. The summary includes counts, sizes, changes and error codes.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si lo activas, la app leerá las características compatibles y habilitará avisos temporales. Resumirá la actividad con recuentos, tamaños y cambios."
+            "value": "Si lo activas, la app solicitará avisos de inmediato y consultará los canales de solo lectura. El resumen incluye recuentos, tamaños, cambios y códigos de error."
           }
         }
       }
@@ -6751,12 +6951,42 @@
         }
       }
     },
+    "Partial counts are shown separately. Activity cannot be compared.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los recuentos parciales se muestran por separado. No se puede comparar la actividad."
+          }
+        }
+      }
+    },
     "Partial refuel": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Carga parcial"
+          }
+        }
+      }
+    },
+    "Partial summary A saved for this screen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen parcial A guardado en esta pantalla"
+          }
+        }
+      }
+    },
+    "Partial summary. The observation was interrupted.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen parcial. La observación se interrumpió."
           }
         }
       }
@@ -7357,6 +7587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leer la batería del dispositivo"
+          }
+        }
+      }
+    },
+    "Read not permitted.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lectura no permitida."
           }
         }
       }
@@ -8651,6 +8891,16 @@
         }
       }
     },
+    "Service discovery": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consulta de servicios"
+          }
+        }
+      }
+    },
     "Set Home here": {
       "localizations": {
         "es": {
@@ -9451,6 +9701,16 @@
         }
       }
     },
+    "Subscription not confirmed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscripción sin confirmar"
+          }
+        }
+      }
+    },
     "Suggested refuel": {
       "localizations": {
         "es": {
@@ -9781,6 +10041,16 @@
         }
       }
     },
+    "The device was not connected.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo no estaba conectado."
+          }
+        }
+      }
+    },
     "The distance and time logged so far are thrown away. Nothing is saved — automatic logging then starts a new ride.": {
       "localizations": {
         "es": {
@@ -9841,6 +10111,16 @@
         }
       }
     },
+    "The operation was unavailable.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La operación no estaba disponible."
+          }
+        }
+      }
+    },
     "The range counts down to this level, never to an empty tank.": {
       "localizations": {
         "es": {
@@ -9887,6 +10167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La plantilla necesita {z}, {x} y {y} y debe empezar por https://"
+          }
+        }
+      }
+    },
+    "The test ended before a response arrived.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La prueba terminó antes de recibir una respuesta."
           }
         }
       }
@@ -10511,6 +10801,16 @@
         }
       }
     },
+    "Unrecognized error domain.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Origen del error desconocido."
+          }
+        }
+      }
+    },
     "Unrecognized service · 128-bit UUID": {
       "localizations": {
         "es": {
@@ -11041,6 +11341,16 @@
         }
       }
     },
+    "Write not permitted.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escritura no permitida."
+          }
+        }
+      }
+    },
     "Year (optional)": {
       "localizations": {
         "es": {
@@ -11517,6 +11827,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS da estos botones a una sola app a la vez: mientras esté activado, la música de otras apps se pausa (presiona ★ en la app de música o desactiva esto para recuperarla). Empareja antes el teléfono con la moto por Bluetooth. Desactivado en modo espejo. Puede que no se acepte en las versiones de la App Store."
+          }
+        }
+      }
+    },
+    "iOS reported a lost connection.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS informó de una pérdida de conexión."
+          }
+        }
+      }
+    },
+    "iOS supplied no error code.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS no indicó un código de error."
           }
         }
       }

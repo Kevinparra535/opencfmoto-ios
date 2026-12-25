@@ -76,13 +76,14 @@ extension BikeBluetoothLab {
 
     public struct Activity: Codable, Sendable, Equatable {
         public enum Subscription: String, Codable, Sendable {
-            case none, pending, confirmed, failed
+            case none, pending, confirmed, failed, unconfirmed
         }
         public internal(set) var subscription = Subscription.none
         public internal(set) var reads = 0
         public internal(set) var updates = 0
         public internal(set) var changes = 0
         public internal(set) var errors = 0
+        public internal(set) var issue: Diagnostic?
         public internal(set) var minBytes: Int?
         public internal(set) var maxBytes: Int?
         public internal(set) var capped = false
@@ -141,45 +142,51 @@ struct BikeBluetoothActivity {
         profiles[path.service].channels?[path.entry].activity = activity
     }
 
-    /// Read-only entries: up to four spaced reads, never two in flight. Entries supporting
-    /// both modes get a single baseline read before subscribing. CoreBluetooth shares the
-    /// callback for both modes, so never poll an entry with a subscription.
+    /// Subscribe immediately, even for entries that also advertise read support.
+    /// CoreBluetooth shares one callback for reads and updates. Keep those paths disjoint.
     mutating func poll() -> [Request] {
-        var requests: [Request] = []
+        var subscriptions: [Request] = [], reads: [Request] = []
         for path in paths {
             let entry = channel(path)
             guard var stats = entry.activity, stats.errors == 0, stats.subscription == .none,
                   !awaitingRead.contains(path) else { continue }
-            if entry.readable && stats.reads < 4 {
-                awaitingRead.insert(path)
-                requests.append(.read(path))
-            } else if entry.canNotify {
+            if entry.canNotify {
                 stats.subscription = .pending
                 set(stats, at: path)
-                requests.append(.subscribe(path))
+                subscriptions.append(.subscribe(path))
+            } else if entry.readable && stats.reads < 4 {
+                awaitingRead.insert(path)
+                reads.append(.read(path))
             }
         }
-        return requests
+        return subscriptions + reads
     }
 
-    mutating func subscribed(_ path: Path, success: Bool) {
+    mutating func subscribed(_ path: Path, success: Bool, issue: Lab.Diagnostic? = nil) {
         guard paths.contains(path), var stats = channel(path).activity,
               stats.subscription == .pending || (stats.subscription == .confirmed && !success) else { return }
         stats.subscription = success ? .confirmed : .failed
-        if !success { stats.errors += 1 }
+        if !success {
+            stats.errors += 1
+            stats.issue = issue ?? .init(.subscribe, local: .unavailable)
+        }
         set(stats, at: path)
     }
 
-    mutating func receive(_ path: Path, data: Data?) -> Request? {
-        guard paths.contains(path) else { return nil }
+    mutating func receive(_ path: Path, data: Data?, issue: Lab.Diagnostic? = nil) {
+        guard paths.contains(path) else { return }
         let entry = channel(path)
-        guard var stats = entry.activity, !stats.capped, stats.errors == 0 else { return nil }
+        guard var stats = entry.activity, !stats.capped else { return }
         let isRead = awaitingRead.remove(path) != nil
-        guard isRead || stats.subscription == .confirmed else { return nil }
+        guard isRead || stats.subscription == .confirmed else { return }
         defer { set(stats, at: path) }
-        guard let data, (1...Lab.byteLimit).contains(data.count) else {
-            stats.errors += 1
-            return nil
+        guard issue == nil, let data, (1...Lab.byteLimit).contains(data.count) else {
+            // A malformed notification does not invalidate later valid updates.
+            if stats.issue == nil {
+                stats.errors += 1
+                stats.issue = issue ?? .init(isRead ? .read : .update, local: .invalidValue)
+            }
+            return
         }
         if isRead { stats.reads += 1 } else { stats.updates += 1 }
         if let last = previous[path], last != data { stats.changes += 1 }
@@ -187,11 +194,6 @@ struct BikeBluetoothActivity {
         stats.minBytes = min(stats.minBytes ?? data.count, data.count)
         stats.maxBytes = max(stats.maxBytes ?? data.count, data.count)
         stats.capped = stats.samples >= Lab.sampleLimit
-        if isRead && entry.canNotify {
-            stats.subscription = .pending
-            return .subscribe(path)
-        }
-        return nil
     }
 
     /// Drop ambiguous service or characteristic types. Two instances of a service can
@@ -203,25 +205,28 @@ struct BikeBluetoothActivity {
             let service = profiles[path.service], item = channel(path)
             guard let tag = service.tag, groups[tag]?.count == 1,
                   service.channels?.filter({ $0.tag == item.tag }).count == 1,
-                  let stats = item.activity, stats.errors == 0, !stats.capped,
+                  let stats = item.activity, stats.errors == 0, stats.issue == nil, !stats.capped,
                   previous[path] != nil else { continue }
             result[(UInt64(tag) << 32) | UInt64(item.tag)] = path
         }
         return result
     }
 
-    mutating func finish(reference: [UInt64: Data] = [:]) -> [UInt64: Data] {
+    mutating func finish(reference: [UInt64: Data] = [:], interrupted: Bool = false) -> [UInt64: Data] {
+        let unanswered: Lab.Diagnostic.Kind = interrupted ? .interrupted : .noResponse
         for path in paths {
             guard var stats = channel(path).activity else { continue }
-            if awaitingRead.contains(path) { stats.errors += 1 }
+            // The lack of a callback is not an error reported by CoreBluetooth.
+            if awaitingRead.contains(path) { stats.issue = .init(.read, local: unanswered) }
             if stats.subscription == .pending {
-                stats.subscription = .failed
-                stats.errors += 1
+                stats.subscription = .unconfirmed
+                stats.issue = .init(.subscribe, local: unanswered)
             }
             set(stats, at: path)
         }
         awaitingRead.removeAll()
         defer { previous.removeAll() }
+        guard !interrupted else { return [:] }
         var last: [UInt64: Data] = [:]
         for (key, path) in uniqueSamples {
             guard let data = previous[path] else { continue }

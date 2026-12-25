@@ -165,8 +165,10 @@ La app guarda en sus preferencias un valor aleatorio que genera etiquetas de tip
 comparables en esa instalación. Se calculan a partir del tipo de servicio o característica,
 sin usar el nombre, el identificador del equipo ni las lecturas. Al compartir el JSON, incluyes
 esas etiquetas, la condición elegida, la familia del nombre, propiedades, resultados, recuentos,
-tamaños y, si corresponde, si la última muestra cambió respecto de la referencia. Se excluyen
-nombres, UUID, anuncios, ubicaciones y lecturas. Los archivos que elijas para comparar se
+tamaños y, si corresponde, si la última muestra cambió respecto de la referencia. Si se interrumpe
+la observación, puedes compartir el resumen parcial. Los diagnósticos incluyen la operación
+afectada y, cuando está disponible, el código numérico de Core Bluetooth o ATT. Se excluyen
+mensajes de error originales, nombres, UUID, anuncios, ubicaciones y lecturas. Los archivos que elijas para comparar se
 procesan localmente y la app no conserva copias.
 
 ## Registros e informes de problemas
@@ -389,7 +391,9 @@ A random value stored in app preferences generates Bluetooth type labels compara
 installation. They depend on service or characteristic types, never the device name, peripheral
 identifier or readings. If you share the JSON it includes those labels, selected condition, name
 category, properties, outcome, counts, sizes and, when available, whether the last sample changed
-from the reference. It omits names, UUIDs, advertisements, location and readings. Selected files
+from the reference. You can share a partial summary after an interruption. Diagnostics include
+the affected operation and any available numeric Core Bluetooth or ATT error code. The summary
+omits raw error messages, names, UUIDs, advertisements, location and readings. Selected files
 are compared locally without keeping copies.
 
 ### Logs and problem reports

@@ -73,8 +73,9 @@ final class BikeBluetoothAdapter: NSObject, BikeBluetoothTransport {
 
     func readSample(_ path: BikeBluetoothLab.Path) {
         guard let selected, selected.state == .connected, let item = channels[path],
-              item.properties.contains(.read), !item.isNotifying, !listening.contains(path) else {
-            receive?(.sample(path, nil))
+              item.properties.contains(.read), !item.properties.contains(.notify),
+              !item.properties.contains(.indicate), !item.isNotifying, !listening.contains(path) else {
+            receive?(.sample(path, nil, issue: .init(.read, error: nil)))
             return
         }
         selected.readValue(for: item)
@@ -158,11 +159,13 @@ extension BikeBluetoothAdapter: @preconcurrency CBCentralManagerDelegate {
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         guard central === manager, peripheral === selected else { return }
+        receive?(.diagnostic(.init(.connect, error: error)))
         receive?(.failure(.failed))
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         guard central === manager, peripheral === selected else { return }
+        receive?(.diagnostic(.init(.disconnect, error: error)))
         receive?(.failure(.disconnected))
     }
 }
@@ -171,6 +174,7 @@ extension BikeBluetoothAdapter: @preconcurrency CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard peripheral === selected, services.isEmpty else { return }
         guard error == nil, let found = peripheral.services else {
+            receive?(.diagnostic(.init(.services, error: error)))
             receive?(.failure(.failed))
             return
         }
@@ -188,6 +192,7 @@ extension BikeBluetoothAdapter: @preconcurrency CBPeripheralDelegate {
         guard peripheral === selected, let index = services.firstIndex(where: { $0 === service }),
               completed[key] == nil else { return }
         let incomplete = error != nil || service.characteristics == nil
+        if incomplete { receive?(.diagnostic(.init(.characteristics, error: error))) }
         let all = incomplete ? [] : (service.characteristics ?? [])
         let kind = Lab.Profile.Kind(service: service.uuid.uuidString)
         if kind == .battery {
@@ -234,9 +239,12 @@ extension BikeBluetoothAdapter: @preconcurrency CBPeripheralDelegate {
         guard peripheral === selected else { return }
         let value = error == nil ? characteristic.value : nil
         if characteristic === batteryLevel {
+            if let error { receive?(.diagnostic(.init(.battery, error: error))) }
             receive?(.battery(value))
         } else if let path = paths[ObjectIdentifier(characteristic)] {
-            receive?(.sample(path, value))
+            let operation: Lab.Diagnostic.Operation = listening.contains(path) ? .update : .read
+            let issue = error.map { Lab.Diagnostic(operation, error: $0) }
+            receive?(.sample(path, value, issue: issue))
         }
     }
 
@@ -246,6 +254,7 @@ extension BikeBluetoothAdapter: @preconcurrency CBPeripheralDelegate {
               listening.contains(path) else { return }
         let enabled = error == nil && characteristic.isNotifying
         if !enabled { listening.remove(path) }
-        receive?(.subscription(path, enabled))
+        let issue = error.map { Lab.Diagnostic(.subscribe, error: $0) }
+        receive?(.subscription(path, enabled, issue: issue))
     }
 }

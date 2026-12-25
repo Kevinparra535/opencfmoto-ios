@@ -175,10 +175,12 @@ compra. Los avisos de Bluetooth del equipo de audio y las funciones de la cámar
    elige solo tu equipo y confirma **Observar durante 20 segundos**. Mantén la pantalla abierta.
    Si solo aparece un anuncio o el nombre no coincide, termina la prueba.
 4. Guarda **Compartir resumen Bluetooth (JSON)** en **En mi iPhone** como `ble-apagado.json`.
-   Si hay muestras válidas de tipos únicos, toca **Conservar como A y repetir**. Conserva el mismo
+   Si hay muestras válidas de tipos únicos, toca **Conservar como A y repetir**. Si se interrumpió
+   la observación, guarda el JSON y usa **Conservar resumen parcial como A y repetir** para
+   revisar los dos diagnósticos. Mantén el mismo
    estado de MotoPlay para que solo cambie la condición que quieres estudiar.
 5. Al aire libre y con la moto estacionada, repite con **En ralentí** y el mismo dispositivo.
-   Comprueba que sigue activa la referencia A. Guarda `ble-ralenti.json` antes de salir.
+   Comprueba que se ve el resumen A. Guarda `ble-ralenti.json` antes de salir.
    El estado del motor es una etiqueta que eliges tú. No se detecta automáticamente.
 
 **Qué se mide.** Hay un minuto para elegir el dispositivo y hasta 15 segundos para cada fase
@@ -190,8 +192,10 @@ La observación opcional cubre hasta ocho características compatibles. Usa los 
 de temperatura, presión y humedad, la medición de ciclismo y pares de tipos sin identificar de
 128 bits o del rango Fxxx. El tipo por sí solo no garantiza que pertenezca a la moto.
 Se excluyen servicios incompletos y datos estándar de identidad o ubicación. Se hacen hasta
-cuatro lecturas espaciadas en las características de solo lectura. Si hay avisos, se solicita
-la suscripción temporal después de la primera lectura o directamente si solo admite avisos.
+cuatro lecturas espaciadas en las características de solo lectura. Al empezar la observación
+se solicitan primero las suscripciones temporales. Si una característica admite avisos o
+indicaciones, la app se suscribe directamente, incluso cuando también admite lectura. Así se
+evita esperar una lectura inicial y se cuentan los avisos solo tras confirmar la suscripción.
 La app cuenta como máximo 256 muestras de 1 a 512 bytes por característica. No envía comandos
 de control. Salir, cancelar, pasar a segundo plano o activar el bloqueo de movimiento detiene
 la prueba y descarta las muestras en memoria.
@@ -202,11 +206,24 @@ completas. Una señal constante en cada ventana puede ser distinta entre A y B. 
 `differsFromReference` resume esa diferencia frente a la referencia en vivo. Si falta, no hay
 una comparación de valores válida para esa característica.
 
-**Comparar pruebas Bluetooth** acepta dos JSON completos de hasta 256 KiB cada uno. La versión 1
+**Comparar pruebas Bluetooth** acepta dos JSON con catálogo completo de hasta 256 KiB cada uno. La versión 1
 (build 12) permite comparar categorías y recuentos. La versión 2 también permite comparar
-propiedades, lecturas, avisos, tamaños y cambios dentro de cada prueba. Los archivos no permiten
-reconstruir valores. Usa la misma instalación para que las etiquetas locales coincidan.
-Los tipos duplicados son ambiguos y se presentan sin emparejarlos.
+propiedades, lecturas, avisos, tamaños y cambios dentro de cada prueba. La versión 3 registra
+la operación afectada y el código de iOS cuando está disponible. Usa la misma instalación
+para que coincidan las etiquetas locales. Los tipos duplicados se presentan sin emparejarlos.
+Si el método de observación cambió entre versiones, se omite la comparación de actividad
+de las características que admiten tanto lectura como avisos.
+
+**Si se corta la conexión**, el resumen conserva los segundos observados, los contadores y los
+diagnósticos disponibles. Se puede compartir en esa pantalla y abrir en el comparador, incluso
+si es una prueba interrumpida de la build 13. Los dos informes se muestran por separado. Una
+observación interrumpida nunca sirve como referencia de valores. La build 13 podía contar
+una lectura aún pendiente como error y no guardaba el motivo de la desconexión.
+
+En la versión 3, `diagnostics` contiene los problemas generales, incluida la desconexión.
+En cada canal, `activity.issue` indica la operación afectada. `CBErrorDomain` y
+`CBATTErrorDomain` conservan el código numérico. `noCode` indica que iOS no dio un código.
+El código puede describir el síntoma sin identificar qué equipo provocó el corte.
 
 | Resultado | Qué podemos concluir |
 |---|---|
@@ -214,6 +231,9 @@ Los tipos duplicados son ambiguos y se presentan sin emparejarlos.
 | Solo anuncio | Se recibió un anuncio sin confirmar que acepte conexión. |
 | Conexión incompleta | Revisa permisos, distancia y alimentación. Un error de entrada no equivale a cero servicios. |
 | Servicios visibles | Compara categorías y contadores. Una propiedad de lectura o de avisos no confirma RPM, marcha ni nivel de gasolina. |
+| `unconfirmed` | La suscripción quedó sin respuesta al interrumpirse la prueba (`interrupted`) o al agotarse el tiempo (`noResponse`). |
+| `failed` | La suscripción falló o dejó de estar activa. Revisa el diagnóstico del canal. |
+| `confirmed` | Se confirmó la suscripción. El contador `updates` indica cuántos avisos válidos se recibieron. |
 
 `roadtrip-ble.json` usa un formato propio. El comparador de MotoPlay solo acepta los resúmenes Wi-Fi.
 Solo los recuentos de avisos recibidos confirman actividad. Una suscripción confirmada puede quedar

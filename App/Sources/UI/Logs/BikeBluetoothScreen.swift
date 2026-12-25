@@ -93,11 +93,17 @@ struct BikeBluetoothScreen: View {
             Label("Local Bluetooth test", systemImage: "antenna.radiowaves.left.and.right")
                 .font(.headline)
             if let reference = lab.reference {
-                Label("Reference A saved for this screen", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(Theme.live)
+                if reference.interrupted {
+                    Label("Partial summary A saved for this screen", systemImage: "doc.text")
+                    Text("Only the counters are kept. This test cannot serve as a sample reference.")
+                        .font(.footnote)
+                } else {
+                    Label("Reference A saved for this screen", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(Theme.live)
+                    Text("Keep this screen open. Select the same device to compare the last samples.")
+                        .font(.footnote)
+                }
                 Text(reference.condition.bleTitle)
-                Text("Keep this screen open. Select the same device to compare the last samples.")
-                    .font(.footnote)
                 Button("Discard reference") { reset() }.buttonStyle(TonalButtonStyle())
             }
             Text("Park the bike and turn on the dash. Keep this screen open. Only Bluetooth LE devices advertising a CFMOTO name appear here.")
@@ -107,7 +113,7 @@ struct BikeBluetoothScreen: View {
             }
             .pickerStyle(.segmented)
             Toggle("Observe activity for 20 seconds", isOn: $observeActivity)
-            Text("Optional. Read supported entries and temporarily enable updates on your device. Only counts, sizes and differences go into the summary.")
+            Text("Optional. Subscribe to updates immediately and sample read-only entries. The summary includes counts, sizes, changes and error codes.")
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
             Toggle("Read device battery level", isOn: $readBattery)
@@ -192,6 +198,7 @@ struct BikeBluetoothScreen: View {
                 if report.condition == .engineOff { Text("Engine off") } else { Text("At idle") }
             }
             Text(outcome(report.outcome))
+            BluetoothReportStatus(report: report)
             if let window = report.window {
                 if window.seconds == 0 && report.outcome == .complete {
                     Text("No eligible entries to observe.").foregroundStyle(Theme.busy)
@@ -200,6 +207,8 @@ struct BikeBluetoothScreen: View {
                         .font(.headline.monospacedDigit())
                     if let baseline = window.referenceCondition {
                         LabeledContent("Reference A") { Text(baseline.bleTitle) }
+                    } else if lab.reference?.interrupted == true {
+                        Text("Partial counts are shown separately. Activity cannot be compared.").foregroundStyle(Theme.busy)
                     } else if lab.reference != nil {
                         Text("Last samples could not be paired. Check the device and both test results.")
                             .foregroundStyle(Theme.busy)
@@ -261,6 +270,16 @@ struct BikeBluetoothScreen: View {
             }
             .buttonStyle(TonalButtonStyle())
             Text("Save this JSON first. The last samples stay in memory only for the comparison, until you leave or clear the test.")
+                .font(.footnote).foregroundStyle(Theme.textSecondary)
+        } else if report.interrupted && report.inspectable {
+            Button {
+                lab.keepPartialSummary()
+                condition = report.condition == .engineOff ? .idling : .engineOff
+            } label: {
+                Label("Keep partial summary as A and repeat", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .buttonStyle(TonalButtonStyle())
+            Text("Only the counters are kept. This test cannot serve as a sample reference.")
                 .font(.footnote).foregroundStyle(Theme.textSecondary)
         }
         Button("Clear Bluetooth test") { reset() }

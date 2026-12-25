@@ -91,6 +91,43 @@ public final class BikeBluetoothLab {
         }
     }
 
+    /// Never retain NSError, its userInfo, arbitrary domains or localized descriptions.
+    /// Only the two public Bluetooth domains carry numeric codes across this boundary.
+    public struct Diagnostic: Codable, Sendable, Equatable {
+        public enum Operation: String, Codable, Sendable {
+            case connect, services, characteristics, battery, subscribe, read, update, disconnect
+        }
+        public enum Kind: String, Codable, Sendable {
+            case bluetooth = "CBErrorDomain", attribute = "CBATTErrorDomain"
+            case other, noCode, interrupted, noResponse, invalidValue, unavailable
+        }
+        public let operation: Operation
+        public let kind: Kind
+        public let code: Int?
+
+        public init(_ operation: Operation, error: Error?) {
+            self.operation = operation
+            guard let error else { kind = .noCode; code = nil; return }
+            let ns = error as NSError
+            switch ns.domain {
+            case Kind.bluetooth.rawValue: kind = .bluetooth
+            case Kind.attribute.rawValue: kind = .attribute
+            default: kind = .other; code = nil; return
+            }
+            code = ns.code
+        }
+
+        init(_ operation: Operation, local kind: Kind) {
+            self.operation = operation
+            self.kind = kind
+            code = nil
+        }
+
+        var hasValidCode: Bool {
+            (kind == .bluetooth || kind == .attribute) == (code != nil)
+        }
+    }
+
     /// Separate format from the Wi-Fi lab. Raw Bluetooth errors can contain a device name.
     public struct Report: Codable, Sendable {
         public let format: String
@@ -102,6 +139,17 @@ public final class BikeBluetoothLab {
         public let omittedServices: Int
         public let battery: Battery
         public let window: Window?
+        public let diagnostics: [Diagnostic]?
+
+        public var interrupted: Bool {
+            window != nil && [.disconnected, .unavailable, .poweredOff, .failed, .denied].contains(outcome)
+        }
+
+        /// Interrupted observations can be inspected, but cannot supply a reference sample.
+        public var inspectable: Bool {
+            (outcome == .complete || interrupted) && omittedServices == 0 &&
+                !profiles.isEmpty && profiles.allSatisfy { !$0.incomplete }
+        }
 
         public func exportJSON() throws -> Data {
             let encoder = JSONEncoder()
@@ -120,7 +168,8 @@ public final class BikeBluetoothLab {
     public enum Event {
         case started, found(Device), connected, catalog([Profile], omitted: Int)
         case batteryUnavailable, battery(Data?), failure(Outcome)
-        case subscription(Path, Bool), sample(Path, Data?)
+        case diagnostic(Diagnostic)
+        case subscription(Path, Bool, issue: Diagnostic? = nil), sample(Path, Data?, issue: Diagnostic? = nil)
     }
 
     nonisolated public static let deviceLimit = 8
@@ -151,6 +200,7 @@ public final class BikeBluetoothLab {
     @ObservationIgnored private var readBattery = false
     @ObservationIgnored private var selected: Family?
     @ObservationIgnored private var profiles: [Profile] = []
+    @ObservationIgnored private var diagnostics: [Diagnostic] = []
     @ObservationIgnored private var omitted = 0
 
     public init(transport: any BikeBluetoothTransport) { self.transport = transport }
@@ -200,6 +250,14 @@ public final class BikeBluetoothLab {
         resetTest()
     }
 
+    /// Keep the counters only. Never pair an interrupted test with a fresh reading.
+    public func keepPartialSummary() {
+        guard phase == .finished, let report, report.interrupted, report.inspectable else { return }
+        forgetSamples()
+        reference = report
+        resetTest()
+    }
+
     public func forgetSamples() {
         reference = nil
         referenceID = nil
@@ -217,6 +275,7 @@ public final class BikeBluetoothLab {
         lastValues.removeAll()
         canKeepReference = false
         profiles = []
+        diagnostics = []
         omitted = 0
         batteryPercent = nil
         elapsed = 0
@@ -260,12 +319,17 @@ public final class BikeBluetoothLab {
             }
             batteryPercent = Int(value)
             afterBattery(.received)
-        case let .subscription(path, enabled) where phase == .observing:
+        case let .diagnostic(issue):
+            // Keep the first failure of each setup operation and always leave room for disconnect.
+            if !diagnostics.contains(where: { $0.operation == issue.operation }) {
+                diagnostics.append(issue)
+            }
+        case let .subscription(path, enabled, issue) where phase == .observing:
             guard inWindow else { expire(); return }
-            activity?.subscribed(path, success: enabled)
-        case let .sample(path, value) where phase == .observing:
+            activity?.subscribed(path, success: enabled, issue: issue)
+        case let .sample(path, value, issue) where phase == .observing:
             guard inWindow else { expire(); return }
-            if let next = activity?.receive(path, data: value) { request(next) }
+            activity?.receive(path, data: value, issue: issue)
         case let .failure(reason):
             finish(reason, phase == .reading ? .failed : batteryResult)
         default: break // Out-of-order or duplicate callback.
@@ -345,9 +409,13 @@ public final class BikeBluetoothLab {
     }
 
     private func finish(_ outcome: Outcome, _ battery: Battery = .notRequested) {
+        let interrupted = phase == .observing && outcome != .complete && outcome != .partial
+        if interrupted, let windowStart {
+            elapsed = min(Self.observationSeconds, Int(windowStart.duration(to: .now).components.seconds))
+        }
         let fullWindow = outcome == .complete && elapsed == Self.observationSeconds
         let paired = fullWindow && referenceID != nil && selectedID == referenceID
-        let last = activity?.finish(reference: paired ? referenceValues : [:]) ?? [:]
+        let last = activity?.finish(reference: paired ? referenceValues : [:], interrupted: interrupted) ?? [:]
         referenceValues.removeAll()
         referenceID = nil
         if fullWindow && !last.isEmpty {
@@ -365,8 +433,9 @@ public final class BikeBluetoothLab {
             changes = activity.changes
         }
         close()
-        report = Report(format: "roadtrip-ble", schemaVersion: 2, condition: condition, outcome: outcome,
-                        family: selected, profiles: profiles, omittedServices: omitted, battery: battery, window: window)
+        report = Report(format: "roadtrip-ble", schemaVersion: 3, condition: condition, outcome: outcome,
+                        family: selected, profiles: profiles, omittedServices: omitted, battery: battery,
+                        window: window, diagnostics: diagnostics.isEmpty ? nil : diagnostics)
         phase = .finished
     }
 
