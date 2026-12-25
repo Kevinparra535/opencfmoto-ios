@@ -71,7 +71,7 @@ final class BikeBluetoothAdapter: NSObject, BikeBluetoothTransport {
         selected.readValue(for: batteryLevel)
     }
 
-    func readSample(_ path: Lab.Path) {
+    func readSample(_ path: BikeBluetoothLab.Path) {
         guard let selected, selected.state == .connected, let item = channels[path],
               item.properties.contains(.read), !item.isNotifying, !listening.contains(path) else {
             receive?(.sample(path, nil))
@@ -80,7 +80,7 @@ final class BikeBluetoothAdapter: NSObject, BikeBluetoothTransport {
         selected.readValue(for: item)
     }
 
-    func listen(_ path: Lab.Path) {
+    func listen(_ path: BikeBluetoothLab.Path) {
         guard let selected, selected.state == .connected, let item = channels[path],
               item.properties.contains(.notify) || item.properties.contains(.indicate),
               !item.isNotifying, listening.insert(path).inserted else {
