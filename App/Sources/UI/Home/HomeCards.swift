@@ -30,7 +30,7 @@ struct HomeUpper: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         case .riding:
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 12) {
                 HomeBikeFrame()
                 HomeTripMetrics()
             }
@@ -56,17 +56,17 @@ private struct HomeDestinationHead: View {
         if let p = model.navigation.snapshot.preview {
             let units = model.fuel.units
             let route = p.selectedRoute
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 12) {
                 HomeTitle(p.place.name)
                 if let route {
                     TimelineView(.everyMinute) { context in
                         HomeMetric(label: Text("Arrival"),
-                                   value: DashEcoFormat.clock(context.date.addingTimeInterval(route.durationSec), timeZone: .current)) {
+                                   value: DashEcoFormat.clock(context.date.addingTimeInterval(route.durationSec), timeZone: .current), size: 40) {
                             Text("if you leave now")
                         }
                     }
                     let way = HomeFigure(HomeText.distance(route.distanceM, units))
-                    HomeMetric(label: Text("Road"), value: way.value, unit: way.unit) {
+                    HomeMetric(label: Text("Road"), value: way.value, unit: way.unit, size: 40) {
                         if let top = model.home.previewInsights?.climbsTo?.elevationM {
                             Text("\(DeckFormat.duration(Int(route.durationSec))) · climbs to \(HomeText.altitudeText(top, units))")
                         } else {
@@ -403,11 +403,8 @@ private struct HomeRoutePicker: View {
                 if typeSize.isAccessibilitySize {
                     VStack(spacing: 4) { segments(options, stacked: false) }
                 } else {
-                    // Name and time side by side when all of them fit; else one over the other, all alike.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 4) { segments(options, stacked: false) }
-                        HStack(spacing: 4) { segments(options, stacked: true) }
-                    }
+                    // Two: name and time side by side. Three: one over the other, so that no name is cut.
+                    HStack(spacing: 4) { segments(options, stacked: options.count > 2) }
                 }
             }
             .padding(4)
@@ -531,31 +528,18 @@ private struct HomeArrivedCards: View {
     var body: some View {
         if let trip = model.home.summary {
             let units = model.fuel.units
-            let way = HomeFigure(HomeText.distance(trip.distanceM, units))
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-                : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-            layout {
-                HomeMetric(label: Text("Road"), value: way.value, unit: way.unit, size: 38) {
-                    if trip.isRecorded { Text("saved in Trips") }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                let time = HomeText.time(trip.movingSec)
-                HomeMetric(label: Text("Riding"), value: time.value, unit: time.unit, size: 38) {
-                    switch trip.stops {
-                    case 0: Text("without a stop")
-                    case 1: Text("one stop")
-                    default: Text("\(trip.stops) stops")
+            Group {
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 14) { figures(trip, units) }
+                } else {
+                    // Each as wide as it needs; only when they do not fit, in equal parts.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: 14) { figures(trip, units) }.fixedSize()
+                        HStack(alignment: .top, spacing: 10) { figures(trip, units) }
                     }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let high = trip.highestM {
-                    let top = HomeText.altitude(high, units)
-                    HomeMetric(label: Text("Highest"), value: top.value, unit: top.unit, size: 38) {
-                        if let c = trip.coldestC { Text("down to \(DeckFormat.temperature(c, units))") }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 2)
             .padding(.bottom, 12)
             if !model.navigation.favorites.contains(where: { $0.isSameLocation(as: trip.place) }) {
@@ -571,6 +555,28 @@ private struct HomeArrivedCards: View {
                 .homeRise()
             }
             HomeRefueledRow(atEnd: true)
+        }
+    }
+
+    @ViewBuilder
+    private func figures(_ trip: HomeTripSummary, _ units: MapUnits) -> some View {
+        let way = HomeFigure(HomeText.distance(trip.distanceM, units))
+        HomeMetric(label: Text("Road"), value: way.value, unit: way.unit, size: 36) {
+            if trip.isRecorded { Text("saved in Trips") }
+        }
+        let time = HomeText.time(trip.movingSec)
+        HomeMetric(label: Text("Riding"), value: time.value, unit: time.unit, size: 36) {
+            switch trip.stops {
+            case 0: Text("without a stop")
+            case 1: Text("one stop")
+            default: Text("\(trip.stops) stops")
+            }
+        }
+        if let high = trip.highestM {
+            let top = HomeText.altitude(high, units)
+            HomeMetric(label: Text("Highest"), value: top.value, unit: top.unit, size: 36) {
+                if let c = trip.coldestC { Text("down to \(DeckFormat.temperature(c, units))") }
+            }
         }
     }
 }

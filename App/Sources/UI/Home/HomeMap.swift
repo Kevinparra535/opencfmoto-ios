@@ -21,6 +21,7 @@ struct HomeGapKey: PreferenceKey {
 struct HomeMap: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     let moment: HomeMoment
     /// The free part of the screen; nil when the cards cover it all.
     let gap: CGRect?
@@ -32,16 +33,21 @@ struct HomeMap: View {
 
     var body: some View {
         let road = HomeRoad(moment: moment, model: model)
-        let look = framing(road)
-        ZStack {
-            if gap != nil {
-                map(road)
+        let area = window
+        let look = framing(road, area)
+        ZStack(alignment: .topLeading) {
+            if let area {
+                map(road, area)
+                    .frame(width: area.width, height: area.height)
+                    .clipped()
+                    .offset(x: area.minX, y: area.minY)
                     .transition(.opacity)
             } else {
                 HomeValley()
                     .transition(.opacity)
             }
         }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onChange(of: look, initial: true) { old, new in
@@ -50,44 +56,47 @@ struct HomeMap: View {
         }
     }
 
+    /// The words of a picked place and of a stop are at the left, the road beside them.
+    private var isBesideWords: Bool { moment == .destination || moment == .paused }
+
+    /// The map is only as large as what one sees of it. Safe-area padding would do the same to the camera, but
+    /// `MapProxy` leaves that padding out of its points: the marks would land beside their places.
+    private var window: CGRect? {
+        guard let gap, gap.height > 60, size.width > 240 else { return nil }
+        let x: CGFloat = isBesideWords ? (typeSize.isAccessibilitySize ? 230 : 170) : 0
+        return CGRect(x: x, y: gap.minY, width: size.width - x, height: gap.height + 8)
+    }
+
+    /// Lifts Apple's name and the legal link over the fade. At the bottom only: it does not move the origin.
+    private static let nameInset: CGFloat = 34
+
     /// Almost black and without colour, so that the road and the places are what one sees. They are drawn over it:
     /// the map's own marks would lose their colour with it.
-    private func map(_ road: HomeRoad?) -> some View {
+    private func map(_ road: HomeRoad?, _ window: CGRect) -> some View {
         MapReader { proxy in
             ZStack {
                 Map(position: $camera, interactionModes: []) {}
                     .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
                     .mapControlVisibility(.hidden)
-                    .safeAreaPadding(insets)
+                    .safeAreaPadding(.bottom, Self.nameInset)
                     .onMapCameraChange(frequency: .continuous) { _ in moves &+= 1 }
                     .saturation(0.05)
                     .contrast(1.25)
                 Color.black.opacity(0.25)
-                scrims
-                marks(proxy, road, moves)
-                    .mask { free }
+                fades
+                marks(proxy, road, moves, width: window.width)
             }
             .coordinateSpace(.named(Self.space))
         }
     }
 
-    /// The marks' coordinates: the whole background, whatever the map's own insets.
     private static let space = "homeMap"
-
-    /// Only the gap and a hair around it: no pin peeks out between the cards.
-    private var free: some View {
-        VStack(spacing: 0) {
-            Color.clear.frame(height: max(0, (gap?.minY ?? 0) - 6))
-            Color.black
-            Color.clear.frame(height: max(0, size.height - (gap?.maxY ?? size.height) - 6))
-        }
-    }
 
     // MARK: What is drawn
 
     /// `moves` is only there to draw again when the camera moved.
     @ViewBuilder
-    private func marks(_ proxy: MapProxy, _ road: HomeRoad?, _ moves: Int) -> some View {
+    private func marks(_ proxy: MapProxy, _ road: HomeRoad?, _ moves: Int, width: CGFloat) -> some View {
         let at: (CLLocationCoordinate2D) -> CGPoint? = { proxy.convert($0, to: .named(Self.space)) }
         ZStack {
             if let road {
@@ -95,7 +104,7 @@ struct HomeMap: View {
                 HomeRoadMarks(road: road, at: at)
             } else if showsPlaces {
                 reachZone(at)
-                places(at)
+                places(at, width: width)
             }
             if let here = riderPoint, moment != .arrived || road == nil, let p = at(NavigateGeometry.coordinate(here)) {
                 HomePuck(bearing: model.navigation.snapshot.mode.isNavigating ? model.navigation.snapshot.puckBearingDeg : nil)
@@ -131,7 +140,7 @@ struct HomeMap: View {
     }
 
     /// The station first, then the places in the cards' order: when two names do not fit, the first one stays.
-    private func placed(_ at: (CLLocationCoordinate2D) -> CGPoint?) -> [Pin] {
+    private func placed(_ at: (CLLocationCoordinate2D) -> CGPoint?, width: CGFloat) -> [Pin] {
         let units = model.fuel.units
         var out: [Pin] = []
         if let station = model.home.station, let place = station.place, let p = at(NavigateGeometry.coordinate(place)) {
@@ -145,16 +154,16 @@ struct HomeMap: View {
         }
         for i in out.indices { out[i].width = HomePinLabel.width(out[i].name, out[i].detail) }
         let rider = riderPoint.flatMap { at(NavigateGeometry.coordinate($0)) }
-        let sides = HomeLabels.sides(out.map { .init(x: $0.at.x, y: $0.at.y, width: $0.width) }, screenWidth: size.width,
+        let sides = HomeLabels.sides(out.map { .init(x: $0.at.x, y: $0.at.y, width: $0.width) }, screenWidth: width,
                                      keepClear: rider.map { [DashRect(x: $0.x - 14, y: $0.y - 14, width: 28, height: 28)] } ?? [])
         for i in out.indices { out[i].side = sides[i] }
         return out
     }
 
     @ViewBuilder
-    private func places(_ at: (CLLocationCoordinate2D) -> CGPoint?) -> some View {
+    private func places(_ at: (CLLocationCoordinate2D) -> CGPoint?, width: CGFloat) -> some View {
         // The most important on top.
-        ForEach(placed(at).reversed()) { p in
+        ForEach(placed(at, width: width).reversed()) { p in
             if p.isStation {
                 HomeFuelDot().position(p.at)
             } else {
@@ -184,7 +193,7 @@ struct HomeMap: View {
         model.home.places.filter { $0.place != nil && ($0.distanceM ?? 0) < 200_000 }
     }
 
-    private func framing(_ road: HomeRoad?) -> HomeFraming {
+    private func framing(_ road: HomeRoad?, _ window: CGRect?) -> HomeFraming {
         var points: [GeoPoint] = []
         var side = 3_000.0
         if let road {
@@ -197,8 +206,12 @@ struct HomeMap: View {
             if showsPlaces { points += pins.compactMap { $0.place.map { GeoPoint(lat: $0.lat, lon: $0.lon) } } }
         }
         return HomeFraming(points: points.map(HomeFraming.rounded), minimumSideM: side,
-                           insets: [insets.top, insets.leading, insets.bottom, insets.trailing].map { Int($0) })
+                           width: Self.step(window?.width), height: Self.step(window.map { $0.height - Self.nameInset }),
+                           top: moment == .paused ? 56 : 36, side: isBesideWords ? 32 : 36)
     }
+
+    /// Steps of 8 pt: a card that grows by a hair does not move the map.
+    private static func step(_ v: CGFloat?) -> Double { v.map { ($0 / 8).rounded() * 8 } ?? 0 }
 
     private static func box(_ c: GeoPoint, radiusM r: Double) -> [GeoPoint] {
         let dLat = r / GeoMath.metresPerDegree
@@ -206,45 +219,23 @@ struct HomeMap: View {
         return [GeoPoint(lat: c.lat - dLat, lon: c.lon - dLon), GeoPoint(lat: c.lat + dLat, lon: c.lon + dLon)]
     }
 
-    /// Keeps the content in the gap (steps of 8 pt: a card that grows by a hair does not move the map).
-    private var insets: EdgeInsets {
-        guard let gap, gap.height > 60 else { return EdgeInsets() }
-        func step(_ v: CGFloat) -> CGFloat { max(0, (v / 8).rounded() * 8) }
-        // The words are at the left and the road at the right; Apple's name stays clear of the fade.
-        let isRoad = moment == .destination || moment == .paused
-        return EdgeInsets(top: step(gap.minY + (moment == .paused ? 56 : 0)), leading: isRoad ? 168 : 0,
-                          bottom: step(size.height - gap.maxY + 24), trailing: 0)
-    }
+    // MARK: Fades
 
-    // MARK: Scrims
-
-    /// Black behind the header and the cards, clear over the gap.
-    private var scrims: some View {
+    /// Into black towards the header, the cards and the words beside it.
+    private var fades: some View {
         ZStack {
-            if let gap {
-                let fade: CGFloat = 46
-                VStack(spacing: 0) {
-                    Color.black.opacity(0.94).frame(height: max(0, gap.minY - 4))
-                    LinearGradient(colors: [.black.opacity(0.94), .black.opacity(0)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: fade)
-                    Color.clear.frame(height: max(0, gap.maxY - gap.minY - fade - 40))
-                    LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: fade)
-                    Color.black
-                }
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 46)
+                Spacer(minLength: 0)
+                LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom).frame(height: 38)
             }
-            if moment == .destination || moment == .paused {
+            if isBesideWords {
                 HStack(spacing: 0) {
-                    LinearGradient(stops: [.init(color: .black.opacity(0.94), location: 0),
-                                           .init(color: .black.opacity(0.8), location: 0.55),
-                                           .init(color: .black.opacity(0), location: 1)],
-                                   startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 270)
+                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .leading, endPoint: .trailing).frame(width: 74)
                     Spacer(minLength: 0)
                 }
             }
         }
-        .allowsHitTesting(false)
     }
 }
 
@@ -339,7 +330,12 @@ struct HomeRoad {
 private struct HomeFraming: Equatable {
     var points: [GeoPoint]
     var minimumSideM: Double
-    var insets: [Int]
+    /// The part of the map the camera fills (pt), and the margins the content keeps in it.
+    var width: Double
+    var height: Double
+    var top: Double
+    var side: Double
+    private static let bottom = 14.0
 
     /// About 100 m: the rider's own jitter does not move the map.
     static func rounded(_ p: GeoPoint) -> GeoPoint {
@@ -347,9 +343,17 @@ private struct HomeFraming: Equatable {
     }
 
     var position: MapCameraPosition {
-        let rect = NavigateGeometry.framingRect(points.map(NavigateGeometry.coordinate), minimumSideMeters: minimumSideM,
-                                                bottomPadding: 0.18)
-        return rect.map { .rect($0) } ?? .automatic
+        let c = points.map(NavigateGeometry.coordinate).filter(CLLocationCoordinate2DIsValid)
+        let at = c.map { MKMapPoint($0) }
+        guard let west = at.map(\.x).min(), let east = at.map(\.x).max(), let north = at.map(\.y).min(),
+              let south = at.map(\.y).max(), width > 0, height > 0 else { return .automatic }
+        let middle = MKMapPoint(x: (west + east) / 2, y: (north + south) / 2)
+        let least = minimumSideM * MKMapPointsPerMeterAtLatitude(middle.coordinate.latitude)
+        let freeWidth = max(40, width - 2 * side), freeHeight = max(40, height - top - Self.bottom)
+        // Map points per point of the screen; the rectangle has the window's own shape, so nothing is cut or added.
+        let scale = max(max(east - west, least) / freeWidth, max(south - north, least) / freeHeight)
+        return .rect(MKMapRect(x: middle.x - (side + freeWidth / 2) * scale, y: middle.y - (top + freeHeight / 2) * scale,
+                               width: width * scale, height: height * scale))
     }
 }
 
