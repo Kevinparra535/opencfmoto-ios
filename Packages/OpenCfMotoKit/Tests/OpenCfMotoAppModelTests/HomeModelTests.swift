@@ -454,6 +454,37 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(env.model.home.moment, .ready)
     }
 
+    /// The launch screens (`-uiScreen home…`) show each moment without a bike around.
+    func testThePretendedLinkShowsEachMoment() async {
+        for (phase, reached, moment) in [(ConnectionPhase.linking, false, HomeMoment.joining), (.error, false, .failed),
+                                         (.waitingForBike, true, .waiting), (.streaming, false, .linked), (.mirroring, false, .mirroring)] {
+            let env = FuelTestEnv()
+            env.h.connection.showForScreenshot(phase, reachedDash: reached)
+            XCTAssertEqual(env.model.home.moment, moment)
+        }
+        let env = FuelTestEnv()
+        env.h.connection.showForScreenshot(.error)
+        XCTAssertEqual(HomeLinkStep.allCases.map { env.model.home.step($0) }, [.done, .failed, .next])
+        env.h.connection.stop()
+        XCTAssertEqual(env.model.home.moment, .ready, "a pretended link stops like a real one")
+    }
+
+    func testThePretendedStopAndSummary() async {
+        let env = FuelTestEnv()
+        _ = fake(env)
+        env.model.continuity.showPauseForScreenshot()
+        XCTAssertNil(env.model.continuity.pausedSince, "nothing to pause")
+        await startTrip(env)
+        env.model.continuity.showPauseForScreenshot()
+        XCTAssertEqual(env.model.home.moment, .paused)
+        XCTAssertEqual(env.model.continuity.pausedSince.map { env.wall.current.timeIntervalSince($0) } ?? 0, 720, accuracy: 1)
+        env.model.navigation.endNavigation()
+        let ended = await eventually { !env.model.navigation.snapshot.mode.isNavigating }
+        XCTAssertTrue(ended)
+        env.model.home.showSummaryForScreenshot(Self.place("Mirador del Alto", north: 40_000), distanceM: 40_000, movingSec: 3_600, track: [])
+        XCTAssertEqual(env.model.home.moment, .arrived)
+    }
+
     func testWithoutABikeItIsTheFirstTime() async {
         let env = FuelTestEnv(seedBike: false)
         XCTAssertEqual(env.model.home.moment, .firstTime)
