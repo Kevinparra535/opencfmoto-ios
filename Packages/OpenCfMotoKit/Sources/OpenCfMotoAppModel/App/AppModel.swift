@@ -55,7 +55,7 @@ public final class AppModel {
     public let connection: ConnectionModel
     /// The landscape companion deck (docs/spec/deck.md): big buttons that choose what the dash shows.
     public let deck: DeckModel
-    /// Home (docs/spec/app-features.md §18): the moment, the places, the sky and the trip that just ended.
+    /// Home (docs/spec/app-features.md §16): the moment, the places, the sky and the trip that just ended.
     public let home: HomeModel
 
     /// One-line transient message for the whole app (imports, errors); auto-cleared.

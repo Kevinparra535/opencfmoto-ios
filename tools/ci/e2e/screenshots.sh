@@ -100,7 +100,7 @@ shoot es_settings 5 "${DEMO[@]}" -uiScreen settings -AppleLanguages "(es)" -Appl
 shoot es_settings_music 5 "${DEMO[@]}" -uiScreen settings -uiSettingsAnchor music -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_dash 9 "${DEMO[@]}" -uiScreen dash -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_dash_music 7 "${DEMO[@]}" -uiScreen dash -uiDashSheet music -AppleLanguages "(es)" -AppleLocale es_ES
-# Home's moments (docs/spec/app-features.md §18), in the design's order, then a few in English.
+# Home's moments (docs/spec/app-features.md §16), in the design's order, then a few in English.
 ES=(-AppleLanguages "(es)" -AppleLocale es_ES)
 for m in linked mirroring joining failed waiting firsttime search mode help; do
   shoot "es_home_$m" 7 "${DEMO[@]}" -uiScreen "home$m" "${ES[@]}"

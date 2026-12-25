@@ -48,8 +48,9 @@ permiso de red local, el codificador de video del teléfono y el comportamiento 
 
 1. Enciende el tablero y abre su pantalla de **conexión del teléfono / QR** (la misma que usa la app
    oficial de CFMoto). **Cierra la app oficial de CFMoto** en el iPhone, porque ocupa los mismos puertos.
-2. En RoadTrip: **Escanear** → apunta al QR del tablero. Debe aparecer tu moto en el Garaje.
-3. Pulsa **Conectar con <tu moto>**. Lo esperado, en orden:
+2. En RoadTrip: **Escanear el código** (o el nombre de la moto arriba ▸ **Añadir moto**) → apunta al QR del
+   tablero. Debe aparecer tu moto en el Garaje.
+3. Si no se conecta sola, pulsa **Conectar**. En Inicio, un hilo sube paso a paso (Wi-Fi, tablero, mapa). Lo esperado, en orden:
 
    | Paso | Qué verás en el iPhone | Tiempo típico |
    |---|---|---|
@@ -57,19 +58,19 @@ permiso de red local, el codificador de video del teléfono y el comportamiento 
    | Unirse al Wi-Fi (versión sideload, o Xcode con `OCM_FLAVOR = free`) | La hoja **«Conéctate al Wi-Fi de la moto»**: copia la contraseña con su botón (la copia dura 2 minutos), ve a Ajustes ▸ Wi-Fi, elige la red de la moto, pégala y vuelve a RoadTrip; sigue sola o toca **«Ya me he conectado»**. Si el iPhone ya estaba en la red de la moto, la hoja no aparece | a tu ritmo |
    | Red local | La primera vez, iOS pide **permiso de red local** → **Permitir** (imprescindible) | — |
    | Vinculando | «Vinculando al panel…» | 1–5 s |
-   | En vivo | «Conectado: proyectando al tablero» (verde) y **el mapa aparece en el tablero** | < 1 s |
+   | En vivo | «Conectada» (verde), arriba la imagen en vivo del tablero, y **el mapa aparece en el tablero** | < 1 s |
 
 4. Toca el tablero (si es táctil): botones **+ / −**, el **menú ⋮**, la **barra de búsqueda**.
-   Prueba también **Vista de tablero** en el iPhone, que muestra lo mismo que ve el tablero.
-5. Navega a un destino desde el iPhone (**Mapa** → busca → **Ir**) y comprueba en el tablero el cartel
+   Toca también la **imagen del tablero** en Inicio: la abre en grande, con lo mismo que ve la moto.
+5. Navega a un destino desde el iPhone (**¿A dónde vamos?** → elige → **Salir**) y comprueba en el tablero el cartel
    de giro, las distancias, la hora de llegada y la voz en el iPhone o el casco.
 6. Para rodar: guarda el teléfono en **Modo bolsillo**. La app lo ofrece sola: 5 s después de
    **Conectar** o de **Ir** aparece la cuenta regresiva «Modo bolsillo en 5 s · Guarda el teléfono: el
    tablero sigue en vivo» y entra, salvo que toques **Quedarme aquí** o cualquier parte de la pantalla
-   (también está el botón **Modo bolsillo** en la pantalla de inicio). La pantalla queda negra, el teléfono no se bloquea y el
+   (también está el botón **Bolsillo** en Inicio). La pantalla queda negra, el teléfono no se bloquea y el
    tablero sigue recibiendo el mapa. Para salir, mantén presionado 1,5 s.
 7. En una parada, apaga la moto un minuto y vuelve a encenderla: el iPhone no debe mostrar ninguna
-   alarma. El estado dice «Moto apagada · se reconecta sola» y el mapa vuelve al tablero solo.
+   alarma. El estado dice «Moto apagada» y el mapa vuelve al tablero solo.
 
 ## Telemetría local (experimental)
 
@@ -324,6 +325,18 @@ Con la moto parada y navegando hacia un destino, con el mando multimedia del tel
     toca en el deck. ★, las flechas y la rueda no hacen nada sobre el mapa; HOME sigue abriendo el
     menú (para terminar la ruta sin el teléfono). Dinos si echas algo de menos.
 
+## Inicio: el deck, puesto de pie
+
+1. **Lista**: tu autonomía, el clima de ahora y tres lugares a un toque. El ámbar es siempre el paso siguiente.
+2. **Un destino**: toca un lugar. Mira la llegada «si sales ahora» y «Antes de salir» (lluvia, frío, gasolina); luego
+   **Conectar y salir**.
+3. **En ruta**: la imagen de la moto, llegada, lo que falta y si te alcanza. **Gira el teléfono**: se abre el deck.
+   Mantén «Mantén para salir» para volver; no debe abrirse otra vez solo.
+4. **En una parada** con la moto apagada: cuánto falta y qué ponerte antes de seguir. Al encender, sigue sola.
+5. **Al llegar**: el resumen (camino, tiempo en marcha, lo más alto). Compáralo con el trip de la moto.
+6. **Con poca gasolina**: la zona punteada es lo que alcanzas, más o menos, sin entrar en reserva. Dinos si es realista.
+7. **¿Qué ve la moto?** (arriba a la derecha sin conexión, o la etiqueta sobre la imagen): mapa o espejo.
+
 ## Deck: el iPhone en horizontal con botones grandes
 
 Con el iPhone en el soporte, en horizontal, y la moto parada:
@@ -353,10 +366,8 @@ moto y los km que mide el GPS desde tu última carga, mientras está conectada a
 vaciar el tanque. **El indicador de la moto manda.** Todo se escribe en el iPhone y solo con la moto
 parada: en marcha la app no deja escribir y dice «Detente para…».
 
-1. **Elige tu moto** después de la primera conexión. En la pantalla de inicio aparece la tarjeta
-   **«¿Cuál es tu moto?»** (nunca una ventana que se abra sola). Si la ves con la moto andando, dice
-   «Detente para elegir tu moto» y **Elegir** no responde: no la toques en marcha. Ya detenido, toca
-   **Elegir**: con una 450MT la lista empieza por **CFMOTO 450MT** (tanque 17,5 L, ~20,5 km/L). Revisa
+1. **Elige tu moto** después de la primera conexión. En Inicio, bajo «Autonomía», aparece
+   **«¿Cuál es tu moto?»** (nunca una ventana que se abra sola; con la moto andando no sale). Detenido, tócalo: con una 450MT la lista empieza por **CFMOTO 450MT** (tanque 17,5 L, ~20,5 km/L). Revisa
    el tanque, el rendimiento y la reserva y toca **Guardar**. Anota si tu modelo estaba en la lista y en
    qué lugar. (Si tocaste **Luego**, está en Garaje ▸ tu moto ▸ Combustible ▸
    **Elegir moto**.)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Home (docs/spec/app-features.md §18, design «Home»): the deck stood upright. One moment at a time (HomeModel):
+// Home (docs/spec/app-features.md §16, design «Home»): the deck stood upright. One moment at a time (HomeModel):
 // the bike on top, the rider below, one amber button at the thumb — connect, set off, resume, open the deck — and
 // the map behind it all. Turned sideways while the dash is live or a route runs, the phone becomes the deck.
 //

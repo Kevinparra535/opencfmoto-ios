@@ -51,7 +51,7 @@ enum RootLaunchScreen: Equatable {
     case deckPlaces
     /// The same ride with the favourite «Parque Simón Bolívar» picked: a stop on the way, or the destination.
     case deckStop
-    /// One of Home's moments, with a pretended link (docs/spec/app-features.md §18).
+    /// One of Home's moments, with a pretended link (docs/spec/app-features.md §16).
     case homeMoment(HomeMoment)
     /// Home with one of its sheets open.
     case homeSheet(HomeSheet)

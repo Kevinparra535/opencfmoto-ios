@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What Home shows (docs/spec/app-features.md §18): one moment at a time, with one amber action. Pure rules, so the
+// What Home shows (docs/spec/app-features.md §16): one moment at a time, with one amber action. Pure rules, so the
 // whole table is tested on Linux; HomeModel feeds them.
 
 import Foundation

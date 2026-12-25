@@ -2679,8 +2679,8 @@ Spanish is neutral Latin-American («carga gasolina», «hasta la reserva»; nev
 
 ### 15.9 Phone screens and the moving lock
 
-Home: `FuelHomeCard` after Connect / Pocket mode (setup card, or the state of §15.5, the footer «El indicador de
-la moto manda», «Cargué gasolina», the undo bar). Garage bike detail: the «Combustible» section ("Fuel & range")
+Home: the «Autonomía» figure (`HomeRangeMetric`, §16: the state of §15.5, «Cargué gasolina» / «Corregir nivel» /
+«¿Cuál es tu moto?» under it, the undo bar). Garage bike detail: the «Combustible» section ("Fuel & range")
 with model, tank, seed km/L and its source («Dato oficial · {host}», «Dato publicado · {host}», «Estimado: se
 ajusta con tus cargas», «Ingresado a mano», «Editado por ti», «Copiado de otra moto»), measured km/L, «Usar el
 rendimiento medido», reserve stepper, cost per km, «Editar», «Cambiar moto», «Cargué gasolina», «Corregir nivel»
@@ -2794,8 +2794,7 @@ navigation. `RefuelFlow` (Core, pure, Linux-tested) turns them into a stage and 
   session only) → `FuelModel.noteBikeFuel(percent:)`; the link leaving `.live` clears the level.
 - **The estimate.** A live reading (≤ 120 s old, ≤ 5 s ahead, 0…100 %) replaces steps 2–4 of §15.5:
   fuel = percent × T, nothing ridden since; never aged, never «¿Cargaste?»; km/L as before. Without a refuel
-  logged the range still shows. `FuelEstimate.bikePercent` marks it; the Home card says «Nivel de la moto · 62 %»
-  instead of «El indicador de la moto manda». Logs: «bike level: 60s %» on a change of tens only.
+  logged the range still shows. `FuelEstimate.bikePercent` marks it; Home says «nivel de la moto 62 %» under it. Logs: «bike level: 60s %» on a change of tens only.
 - **Ignition.** The link stands in for it (an ignition cycle at a stop, §15 trip continuity); a confirmed
   `ignition` field sets `ConnectionModel.bikeIgnition` (logged on change, nil when the link drops).
 
@@ -2817,3 +2816,54 @@ navigation. `RefuelFlow` (Core, pure, Linux-tested) turns them into a stage and 
   the learned km/L is capped at seed × 1.15 until a second interval; gallons by default for CO / EC / PE.
 - Known Core limitation outside the fuel path: a navigation toast (`NavEffect.toast`) can still draw over the
   confirm card; the fuel toast always waits for it.
+
+---
+
+## 16. Home — iOS design, replaces §7.1
+
+Home is the deck stood upright: the bike on top, the rider below, the map behind both. Rules of the design:
+**la moto arriba, tú abajo** · **un solo botón ámbar** (always the next step, always in the same place) · **una
+pregunta a la vez** (one moment, never two) · **el mismo hilo** (the line at the top edge: amber while linked, dashed
+without a bike, broken when it does not answer) · **gira y es el deck**.
+
+### 16.1 Moments (`HomeMoment.resolve`, pure and tested on Linux)
+
+First match wins:
+
+| Moment | When | Upper half | Lower half | Amber button |
+|---|---|---|---|---|
+| `destination` | a place is previewed | name, arrival if leaving now, road | «Rápida · Divertida», «Antes de salir» | Conectar y salir / Salir / Añadir parada |
+| `paused` | navigating, bike off at a stop | distance left | «Antes de seguir», «Cargué» | Retomar ruta |
+| `riding` | navigating, map on the dash | live dash, arrival · left · range | altitude strip, the one thing ahead, change / end | Abrir el deck |
+| `mirroring` | the iPhone's screen is on the dash | the frame says so, range · sky | search, places | Volver al mapa |
+| `joining` / `failed` | on the way to the dash for the first time in the session | empty frame, thread with Wi-Fi · dash · map | — | outline «Uniéndose… Cancelar» / Reintentar ahora + Ayuda |
+| `guided` | navigating with no dash (or it dropped on the way) | where to, next turn, trip figures | the one thing ahead, change / end | Conectar / Abrir el deck |
+| `arrived` | the trip just ended (3 h at most) | «Llegaste», name | figures, save the place, «Cargué» | Volver a casa / Hecho |
+| `linked` | map on the dash, no route | live dash, range · sky | search, places | Abrir el deck |
+| `waiting` | the dash was reached and is away | empty frame, range · sky | search, places | outline «Esperando la moto… Detener» |
+| `ready` | nothing linked | range · sky | search, places (or the reach and the station) | Conectar |
+| `firstTime` | no bike | — | — | Escanear el código |
+
+The header's right button is «En la moto: Mapa ▾» without a session, **Detener** with one, ✕ over a destination or a
+summary, **Terminar** on a trip without the dash; Stop is also in the bike's menu then. «Explorar sin moto» shows `ready` without a bike.
+
+### 16.2 What it reads (`HomeModel`)
+
+- **Position**: only while Home is on screen and location is already allowed; GPS runs until one good fix (≤ 100 m,
+  20 s at most) and again when that one is 5 min old. Home never asks for the permission.
+- **The sky here**: Open-Meteo, one point rounded to 2 decimals, again after 30 min or 5 km. No data: the column hides.
+- **The road to a picked place**: the altitude and forecast the trip pack would ask at Go (navigation-dash.md, «Trip pack»), asked at the
+  preview and handed to it (`TripPackModel.seedSky`): never twice.
+- **Range low**: a circle of range ÷ 1.3 around the rider (roads bend; shown as approximate), places outside it go
+  dim, and the nearest station from one Overpass search (again after 3 km or 30 min).
+- **Places**: home (unless ≤ 2 km away), favourites, recent destinations; filled up with nearby searches; 3 at most.
+- **Summary**: distance ridden, riding time without the stops, highest point, coldest, the track for the map. In memory only.
+- Straight-line distances carry «~»; distances along a route do not. Logs: counts and states only.
+
+### 16.3 Shell
+
+`MainRouter.homeSheet` (search, «¿Qué ve la moto?», help, a bike by hand) is presented by RootView, so alerts, the
+«type on the phone» rule and the pocket countdown know about it. The dash's «type on phone» opens the search sheet
+(edits feed the dash, Search leaves the list there). Trips, Garage and Settings carry the bottom bar while they are the
+first page over Home. Turning to landscape opens the deck only with a live link or a trip, no sheet, and not within 4 s of
+leaving the deck. The dash picture on Home renders at 4 fps, and only while Home is on screen.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Home's look (docs/spec/app-features.md §18, design «Home»): the deck stood upright. Black, one amber button, large
+// Home's look (docs/spec/app-features.md §16, design «Home»): the deck stood upright. Black, one amber button, large
 // figures, the same thread as the deck and the dash. Sizes are the design's for a 430-pt wide phone; text follows
 // the rider's text size up to a limit, and what no longer fits side by side stacks.
 

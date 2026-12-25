@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Home (docs/spec/app-features.md §18): one moment at a time for every link and trip state; the steps to the dash
+// Home (docs/spec/app-features.md §16): one moment at a time for every link and trip state; the steps to the dash
 // and the one that failed; the places worth a tap; the sky here (asked once, rounded, only while on screen) and on
 // the road to a picked place (handed to the trip pack, so setting off asks nothing twice); the fuel's reach and the
 // nearest station while the range is low; the summary of the trip that ended; nothing private in the log.

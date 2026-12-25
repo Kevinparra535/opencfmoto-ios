@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Home's model (docs/spec/app-features.md §18): which moment it is (HomeMoment), the places worth one tap, the sky
+// Home's model (docs/spec/app-features.md §16): which moment it is (HomeMoment), the places worth one tap, the sky
 // here and on the way to the picked place, how far the fuel reaches when it is low, and the trip that just ended.
 //
 // - Position: while Home is on screen and location is already allowed, GPS runs only until one good fix arrives
