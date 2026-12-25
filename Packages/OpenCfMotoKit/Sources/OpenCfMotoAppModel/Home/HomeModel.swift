@@ -536,6 +536,13 @@ public final class HomeModel {
         tracking = t
     }
 
+    /// The launch screen `-uiScreen homearrived`: the summary of a made-up trip along `track`.
+    public func showSummaryForScreenshot(_ place: Place, distanceM: Double, movingSec: TimeInterval, track: [GeoPoint]) {
+        tracking = nil
+        summary = HomeTripSummary(place: place, arrivedAt: core.services.now(), distanceM: distanceM, movingSec: movingSec,
+                                  stops: 1, highestM: 3_120, coldestC: 7, isRecorded: true, track: track)
+    }
+
     private func finishTrip(arrived: Bool) {
         guard let t = tracking else { return }
         tracking = nil

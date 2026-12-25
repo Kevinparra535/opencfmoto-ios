@@ -100,6 +100,22 @@ shoot es_settings 5 "${DEMO[@]}" -uiScreen settings -AppleLanguages "(es)" -Appl
 shoot es_settings_music 5 "${DEMO[@]}" -uiScreen settings -uiSettingsAnchor music -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_dash 9 "${DEMO[@]}" -uiScreen dash -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_dash_music 7 "${DEMO[@]}" -uiScreen dash -uiDashSheet music -AppleLanguages "(es)" -AppleLocale es_ES
+# Home's moments (docs/spec/app-features.md §18), in the design's order, then a few in English.
+ES=(-AppleLanguages "(es)" -AppleLocale es_ES)
+for m in linked mirroring joining failed waiting firsttime search mode help; do
+  shoot "es_home_$m" 7 "${DEMO[@]}" -uiScreen "home$m" "${ES[@]}"
+done
+for m in destination riding paused arrived guided; do
+  shoot "es_home_$m" 14 "${DEMO[@]}" -uiScreen "home$m" "${ES[@]}"
+done
+shoot es_home_low 9 "${DEMO[@]}" -demoFuel low "${ES[@]}"
+shoot home_destination 14 "${DEMO[@]}" -uiScreen homedestination
+shoot home_linked 7 "${DEMO[@]}" -uiScreen homelinked
+shoot home_riding 14 "${DEMO[@]}" -uiScreen homeriding
+# The largest text sizes: nothing cut, nothing on top of something else.
+for m in ready linked; do shoot "es_home_${m}_ax" 7 "${DEMO[@]}" -uiScreen "home$m" "${AX[@]}" "${ES[@]}"; done
+for m in destination riding; do shoot "es_home_${m}_ax" 14 "${DEMO[@]}" -uiScreen "home$m" "${AX[@]}" "${ES[@]}"; done
+shoot es_home_landscape_raw 7 "${DEMO[@]}" -uiScreen homeready -uiOrientation landscape "${ES[@]}"
 # The landscape deck (docs/spec/deck.md): «Mapa», «Ruta» without a route, and a route preview to answer.
 # The deck turns the interface to landscape right itself; -uiOrientation does it first (same side).
 shoot deck_raw 7 "${DEMO[@]}" -uiScreen deck -uiOrientation landscape

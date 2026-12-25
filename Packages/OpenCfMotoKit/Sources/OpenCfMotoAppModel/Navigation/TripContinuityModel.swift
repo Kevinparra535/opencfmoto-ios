@@ -159,6 +159,13 @@ public final class TripContinuityModel {
         stopTicking()
     }
 
+    /// The launch screen `-uiScreen homepaused`: the running trip, twelve minutes into a stop.
+    public func showPauseForScreenshot() {
+        guard navigation.snapshot.mode.isNavigating, pausedSince == nil else { return }
+        core.navigation.pauseGuidance()
+        pausedSince = core.services.now().addingTimeInterval(-12 * 60)
+    }
+
     // MARK: Inputs
 
     /// Every navigation snapshot (AppModel chains it after the refuel plan).

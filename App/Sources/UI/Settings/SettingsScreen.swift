@@ -74,6 +74,7 @@ struct SettingsScreen: View {
             }
         }
         .navigationTitle("Setup & settings")
+        .homeTabBar(.settings)
         .featureScreenChrome()
         .fileImporter(isPresented: $showImporter,
                       allowedContentTypes: FeatureFileTypes.backupImport,

@@ -27,6 +27,10 @@
 // `routeverdict` (the Map hub's route preview with the fuel verdict line) keeps the player (the preview needs
 // a position), and `fuelmoving` keeps it and turns the location preview on (Home's moving lock).
 //
+// Home's moments: `-uiScreen home` + a `HomeMoment` in lower case (`homefirsttime`, `homedestination`, `homejoining`,
+// `homefailed`, `homewaiting`, `homelinked`, `homemirroring`, `homeriding`, `homeguided`, `homepaused`, `homearrived`)
+// shows it over a pretended link, and `homesearch`, `homemode`, `homehelp` open its sheets.
+//
 // An invalid `-e2eBackgroundCycle` / `-e2eBackgroundEncoder` value is ignored with a warning in the log.
 // `-e2eFakeDash` and `-uiScreen` turn the automatic «Modo bolsillo» countdown after Connect / Go off,
 // so the launched screen stays on screen (`-uiScreen ride` still shows the pocket screen itself).

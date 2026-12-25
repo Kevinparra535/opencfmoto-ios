@@ -9,6 +9,7 @@
 //   confirmation of a pack opened from another app, the manual Wi-Fi join sheet, the root QR
 //   scanner sheet and the pocket-mode («Modo bolsillo») full-screen cover,
 // - the dash's "type on phone" request when the top screen has no search field (back to Home),
+// - Home's own sheets (`MainRouter.homeSheet`: search, what the bike shows, help, a bike by hand — HomeSheets.swift),
 // - the fuel sheets (`FuelModel.sheet`: «¿Cuál es tu moto?», «Cargué gasolina», «Corregir nivel», the
 //   profile editor), presented only after a rider tap (`FuelModel.present`), never by themselves,
 // - UI/UX P0: the «Modo bolsillo» countdown card after Connect / Go (PocketCountdownCard.swift) and
@@ -83,6 +84,12 @@ struct RootView: View {
             .connectionIssueAlert(isActive: true)
             .pendingImportAlert(isActive: true)
         }
+        .sheet(item: $router.homeSheet, onDismiss: runScanFollowUp) { sheet in
+            HomeSheetView(sheet: sheet)
+                .environment(\.mainRouter, router)
+                .connectionIssueAlert(isActive: true)
+                .pendingImportAlert(isActive: true)
+        }
         .sheet(item: manualJoinBinding) { prompt in
             ManualJoinPromptSheet(prompt: prompt)
                 .connectionIssueAlert(isActive: true)
@@ -126,7 +133,7 @@ struct RootView: View {
     }
 
     /// The dash's "type on phone" request can be shown now, but the top screen (Settings, Trips,
-    /// Controls, Garage, Logs, About, Mirror) has no search field: go back to Home, whose field takes
+    /// Controls, Garage, Logs, About, Mirror) has no search field: go back to Home, whose search sheet takes
     /// it (MainTypeOnPhone.swift). The Map hub and the Dash view — or the one of them they pushed —
     /// take it themselves.
     private var typeOnPhoneNeedsHome: Bool {
@@ -215,7 +222,58 @@ struct RootView: View {
             model.deck.select(.music)
         case .deckRide, .deckPlaces, .deckStop:
             await openDeckRide(places: screen == .deckPlaces, stop: screen == .deckStop)
+        case let .homeMoment(moment):
+            await openHome(moment)
+        case let .homeSheet(sheet):
+            Log.i("UI", "-uiScreen home + \(sheet.rawValue)")
+            router.homeSheet = sheet
         }
+    }
+
+    /// `-uiScreen homedestination`, `homeriding`…: Home in one of its moments. The link is only pretended; the trip
+    /// to the demo favourite «Monserrate» is a real route over the made-up sky (DemoSky).
+    private func openHome(_ moment: HomeMoment) async {
+        let navigation = model.navigation, connection = model.connection
+        switch moment {
+        case .ready: break
+        case .firstTime: model.garage.bikes.map(\.id).forEach { model.garage.remove($0) }
+        case .joining: connection.showForScreenshot(.linking)
+        case .failed: connection.showForScreenshot(.error)
+        case .waiting: connection.showForScreenshot(.waitingForBike, reachedDash: true)
+        case .linked: connection.showForScreenshot(.streaming)
+        case .mirroring: connection.showForScreenshot(.mirroring)
+        case .destination, .riding, .guided, .paused, .arrived:
+            guard let place = navigation.favorites.first(where: { $0.name == "Monserrate" }) ?? navigation.favorites.first else {
+                Log.w("UI", "-uiScreen home\(moment.rawValue): no favourite")
+                return
+            }
+            model.ride.startLocationPreview()
+            // The route needs a position: wait for the demo GPS (≤ 5 s), then for the routes (≤ 10 s).
+            for _ in 0 ..< 50 where model.ride.lastFix == nil {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            navigation.preview(place)
+            for _ in 0 ..< 100 where navigation.snapshot.preview?.selectedRoute == nil {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            let route = navigation.snapshot.preview?.selectedRoute
+            if moment == .arrived {
+                navigation.cancelPreview()
+                model.home.showSummaryForScreenshot(place, distanceM: 128_000, movingSec: 9_480,
+                                                    track: (route?.points ?? []).map(\.point))
+            } else if moment != .destination {
+                navigation.go()
+                if moment == .riding { connection.showForScreenshot(.streaming) }
+                if moment == .paused {
+                    connection.showForScreenshot(.waitingForBike, reachedDash: true)
+                    for _ in 0 ..< 50 where !navigation.snapshot.mode.isNavigating {
+                        try? await Task.sleep(for: .milliseconds(100))
+                    }
+                    model.continuity.showPauseForScreenshot()
+                }
+            }
+        }
+        Log.i("UI", "-uiScreen home\(moment.rawValue) (now \(model.home.moment.rawValue))")
     }
 
     /// `-uiScreen deckride` / `deckplaces`: the deck riding to the demo favourite «Monserrate» on «Ruta» (the
@@ -356,8 +414,8 @@ struct RootView: View {
 
     /// Something is presented from the root (the root itself cannot show an alert then).
     private var isRootPresenting: Bool {
-        router.scanRequest != nil || model.connection.manualJoin != nil || model.ride.isRideModeActive
-            || model.ride.isDeckActive || model.fuel.sheet != nil
+        router.scanRequest != nil || router.homeSheet != nil || model.connection.manualJoin != nil
+            || model.ride.isRideModeActive || model.ride.isDeckActive || model.fuel.sheet != nil
     }
 
     /// The fuel sheet: shown while the model has one (set only by a rider tap); a swipe-down closes it.
@@ -434,8 +492,6 @@ private struct RootP0Hooks: ViewModifier {
     @Environment(AppModel.self) private var model
     let router: MainRouter
     let showPendingGpx: () -> Void
-    /// The software keyboard is on screen (the rider is typing).
-    @State private var keyboardVisible = false
 
     func body(content: Content) -> some View {
         content
@@ -445,10 +501,10 @@ private struct RootP0Hooks: ViewModifier {
                 if id != nil { showPendingGpx() }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-                keyboardVisible = true
+                router.isKeyboardUp = true
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                keyboardVisible = false
+                router.isKeyboardUp = false
             }
             .onChange(of: isPhoneInUse, initial: true) { _, inUse in
                 model.ride.isPhoneInUse = inUse
@@ -470,9 +526,9 @@ private struct RootP0Hooks: ViewModifier {
             }
     }
 
-    /// Typing, the root scanner sheet or a fuel sheet (the model knows its own dialogs and the manual join).
+    /// Typing, the scanner, one of Home's sheets or a fuel sheet (the model knows its own dialogs and the manual join).
     private var isPhoneInUse: Bool {
-        keyboardVisible || router.scanRequest != nil || model.fuel.sheet != nil
+        router.isKeyboardUp || router.scanRequest != nil || router.homeSheet != nil || model.fuel.sheet != nil
     }
 }
 

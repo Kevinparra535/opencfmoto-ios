@@ -51,9 +51,16 @@ enum RootLaunchScreen: Equatable {
     case deckPlaces
     /// The same ride with the favourite «Parque Simón Bolívar» picked: a stop on the way, or the destination.
     case deckStop
+    /// One of Home's moments, with a pretended link (docs/spec/app-features.md §18).
+    case homeMoment(HomeMoment)
+    /// Home with one of its sheets open.
+    case homeSheet(HomeSheet)
+
+    /// `home` + the moment: `homedestination`, `homejoining`, `homefailed`, `homelinked`, `homeriding`, `homepaused`…
+    static let homeMoments = Dictionary(uniqueKeysWithValues: HomeMoment.allCases.map { ("home" + $0.rawValue.lowercased(), $0) })
 
     /// The names accepted by `-uiScreen` (lower-case).
-    static let names = ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "about",
+    static let names = homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "about",
                         "mirror", "onboarding", "scan", "ride", "gpx", "pocketoffer", "fuel", "refuel", "fuelpicker",
                         "routeverdict", "fueledit", "fuellevel", "fuelmoving", "deck", "deckroute", "deckpreview",
                         "deckmusic", "deckride", "deckplaces", "deckstop"]
@@ -94,7 +101,12 @@ enum RootLaunchScreen: Equatable {
         case "deckride", "deck_ride": self = .deckRide
         case "deckplaces", "deck_places": self = .deckPlaces
         case "deckstop", "deck_stop": self = .deckStop
-        default: return nil
+        case "homesearch": self = .homeSheet(.search)
+        case "homemode": self = .homeSheet(.onBike)
+        case "homehelp": self = .homeSheet(.help)
+        default:
+            guard let moment = Self.homeMoments[name.lowercased()] else { return nil }
+            self = .homeMoment(moment)
         }
     }
 }

@@ -70,6 +70,7 @@ struct TripsScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Trips")
+        .homeTabBar(.trips)
         .featureScreenChrome()
         .confirmationDialog("Delete trip?",
                             isPresented: Binding(get: { pendingDelete != nil },

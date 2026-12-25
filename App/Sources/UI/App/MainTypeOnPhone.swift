@@ -4,13 +4,13 @@
 //
 // The dash's request to type the search on the phone (`NavigationModel.typeOnPhoneRequested`: the
 // dash search pill, the ASSISTANT key or the search sheet's "Type on phone") is taken by the screen
-// the rider can SEE — Home's search field, the Map hub or the Dash view — and only while the scene
-// is active and nothing covers that screen (pocket mode, the scanner or manual-join sheet). Otherwise
+// the rider can SEE — Home (its search sheet), the Map hub or the Dash view — and only while the scene
+// is active and nothing covers that screen (pocket mode, the scanner, a Home or the manual-join sheet). Otherwise
 // it stays pending and is picked up as soon as that holds: the rider unlocks the phone or comes
 // back to the app (iOS cannot bring an app to the front; "when the rider opens the app, focus the
 // search field"), leaves pocket mode (its overlay shows a hint meanwhile), closes the sheet, or the
 // screen appears. RootView sends other screens (Settings, Trips, Controls…) back to Home, whose
-// field then takes it. Review findings UI-1, UI-2, UI-4, CL-3.
+// search sheet then takes it; with that sheet already open, the sheet takes it itself (HomeSheets.swift). Review findings UI-1, UI-2, UI-4, CL-3.
 
 import SwiftUI
 import OpenCfMotoAppModel
@@ -29,6 +29,7 @@ enum MainTypeOnPhone {
             && !model.ride.isRideModeActive
             && model.connection.manualJoin == nil
             && router?.scanRequest == nil
+            && router?.homeSheet == nil
     }
 }
 

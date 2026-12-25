@@ -37,11 +37,33 @@ struct MainScanRequest: Identifiable, Equatable {
     var followUp: MainScanFollowUp
 }
 
+/// What Home opens over itself (RootView presents them, so the alerts and the «type on phone» rules know).
+enum HomeSheet: String, Identifiable {
+    /// «¿A dónde vamos?»
+    case search
+    /// The same, typing for the dash's own search.
+    case searchForDash
+    /// «¿Qué ve la moto?»: the map or the iPhone's screen.
+    case onBike
+    /// It does not connect: what to check.
+    case help
+    /// A bike without a QR.
+    case manualPairing
+
+    var id: String { rawValue }
+}
+
 @MainActor
 @Observable
 final class MainRouter {
     /// The root NavigationStack path.
     var path: [MainRoute] = []
+    /// Non-nil while one of Home's sheets is shown.
+    var homeSheet: HomeSheet?
+    /// «Explorar sin moto»: Home without a bike, until the app closes or one is paired.
+    var exploresWithoutBike = false
+    /// The software keyboard is up (the bottom bar hides under it).
+    var isKeyboardUp = false
     /// Non-nil while the root scanner sheet is shown.
     var scanRequest: MainScanRequest?
     /// Set by the scanner sheet when it paired a bike; performed in the sheet's `onDismiss`.
@@ -49,6 +71,13 @@ final class MainRouter {
 
     func open(_ route: MainRoute) {
         path.append(route)
+    }
+
+    /// The bottom bar: Home (nil) or one of its pages, with no push animation.
+    func switchTab(to route: MainRoute?) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { path = route.map { [$0] } ?? [] }
     }
 
     func scan(then followUp: MainScanFollowUp) {
@@ -67,5 +96,34 @@ extension EnvironmentValues {
     var mainRouter: MainRouter? {
         get { self[MainRouterKey.self] }
         set { self[MainRouterKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// The bottom bar on the pages it opens (`route`), while they are the first one over Home; deeper, or opened from
+    /// another page, they keep the usual back button.
+    func homeTabBar(_ route: MainRoute) -> some View { modifier(HomeTabBarHost(route: route)) }
+}
+
+private struct HomeTabBarHost: ViewModifier {
+    @Environment(\.mainRouter) private var router
+    let route: MainRoute
+
+    func body(content: Content) -> some View {
+        let isTab = router?.path == [route]
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if isTab, router?.isKeyboardUp != true {
+                    HomeTabBar(current: route)
+                        .padding(.horizontal, HomeStyle.side)
+                        .padding(.top, 10)
+                        .padding(.bottom, 6)
+                        .background {
+                            LinearGradient(colors: [Theme.background.opacity(0), Theme.background], startPoint: .top, endPoint: .center)
+                                .ignoresSafeArea()
+                        }
+                }
+            }
+            .navigationBarBackButtonHidden(isTab)
     }
 }

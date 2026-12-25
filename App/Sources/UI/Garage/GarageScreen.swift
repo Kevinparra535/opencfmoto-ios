@@ -103,6 +103,7 @@ struct GarageScreen: View {
         .scrollContentBackground(.hidden)
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle("Garage")
+        .homeTabBar(.garage)
         .onAppear {
             // Android refreshes the garage on resume.
             model.garage.reload()

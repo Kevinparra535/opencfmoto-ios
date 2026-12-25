@@ -314,11 +314,14 @@ private struct DeckRoutePressStyle: ButtonStyle {
 
 // MARK: - The chart
 
-private struct DeckRouteChart: View {
+/// The road's altitude and weather. The deck draws it large with its labels; Home's strip leaves them out (`.dash`).
+struct DeckRouteChart: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let profile: DashEco.Profile
     let u: CGFloat
+    var style: RouteProfileChart.Style = .deck
+    var showTimes = true
     /// The line drawn so far (0 → 1 on entry).
     @State private var drawn: CGFloat = 0
 
@@ -359,7 +362,8 @@ private struct DeckRouteChart: View {
         let imperial = model.fuel.units == .imperial
         let you = String(localized: "You")
         return RouteProfileChart.layout(
-            profile, in: DashRect(x: 0, y: 0, width: size.width, height: size.height), unit: u, showTimes: true,
+            profile, in: DashRect(x: 0, y: 0, width: size.width, height: size.height), unit: u, style: style,
+            showTimes: showTimes,
             imperial: imperial, you: you,
             clock: { DashEcoFormat.clock($0, timeZone: .current) },
             temperature: { DashEcoFormat.temperature($0, imperial: imperial) },

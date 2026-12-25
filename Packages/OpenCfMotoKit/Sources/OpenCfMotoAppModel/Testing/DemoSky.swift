@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// `-demoSeed`: a made-up sky for the route the demo rides, so the deck's «Ruta» and the dash's profile show
+// `-demoSeed`: a made-up sky for the route the demo rides, so the deck's «Ruta», the dash's profile and Home show
 // every part of the design in the E2E screenshots without asking Open-Meteo: a climb of about 520 m to the
 // middle of the route and down again, rain over the first part ahead, the coldest air at the top and the
 // warmest at the end. Demo data only; nothing here is a real forecast.
@@ -56,5 +56,6 @@ public extension AppModel {
         tripPack.elevationQuery = { samples in DemoSky.elevation(samples) }
         tripPack.forecastQuery = { samples in DemoSky.forecast(samples, now: now().timeIntervalSince1970) }
         home.forecastQuery = { samples in DemoSky.here(samples, now: now().timeIntervalSince1970) }
+        home.stationQuery = { [Place(name: "Estación Norte", lat: 4.7012, lon: -74.0415, category: "fuel")] }
     }
 }

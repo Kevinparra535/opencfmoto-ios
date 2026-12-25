@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@ up at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a %@ de altura"
+          }
+        }
+      }
+    },
     "%@ values": {
       "localizations": {
         "es": {
@@ -97,6 +107,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · %@ desde aquí"
+          }
+        }
+      }
+    },
+    "%@ · climbs to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · sube a %@"
+          }
+        }
+      }
+    },
+    "%@ · you need to refuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · tendrás que cargar"
+          }
+        }
+      }
+    },
+    "%@ · your fuel is enough": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · te alcanza"
+          }
+        }
+      }
+    },
+    "%@. Keep the rain suit at hand": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Lleva el impermeable a mano"
           }
         }
       }
@@ -271,6 +321,16 @@
         }
       }
     },
+    "%lld stops": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld paradas"
+          }
+        }
+      }
+    },
     "%lld with a body · %lld inspected · %lld with possible readings": {
       "localizations": {
         "es": {
@@ -411,16 +471,6 @@
         }
       }
     },
-    "A full tank calculates it again.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al llenar el tanque se calcula de nuevo."
-          }
-        }
-      }
-    },
     "A gesture navigates to a saved place that is not set yet — add its address below.": {
       "localizations": {
         "es": {
@@ -481,6 +531,16 @@
         }
       }
     },
+    "About %@ more": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unos %@ más"
+          }
+        }
+      }
+    },
     "About %@ to reserve": {
       "localizations": {
         "es": {
@@ -507,16 +567,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unos %@ hasta la reserva"
-          }
-        }
-      }
-    },
-    "About & credits": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acerca de y créditos"
           }
         }
       }
@@ -611,6 +661,16 @@
         }
       }
     },
+    "Add a bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir moto"
+          }
+        }
+      }
+    },
     "Add bike": {
       "localizations": {
         "es": {
@@ -637,6 +697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añadir parada"
+          }
+        }
+      }
+    },
+    "Add your bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "añade tu moto"
           }
         }
       }
@@ -727,6 +797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todos los mensajes recibidos llegaron sin contenido."
+          }
+        }
+      }
+    },
+    "Allow Local Network": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite la red local"
           }
         }
       }
@@ -841,6 +921,16 @@
         }
       }
     },
+    "And open MotoPlay on the dash: it must be showing it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y abre MotoPlay en el tablero: tiene que estar a la vista"
+          }
+        }
+      }
+    },
     "Android app only, not in this app: BojanJ (Android Auto integration), Martin Escudero (Android Auto 17.4+), Glifaus (Wi-Fi Direct keep-alive), sashop2001 (AA DPI, Bluetooth trigger), headunit by Michael Reid and Open Headunit (headunit-revived) by Andre Rinas.": {
       "localizations": {
         "es": {
@@ -937,6 +1027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llegada"
+          }
+        }
+      }
+    },
+    "Arrival %@ if you leave now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegada %@ si sales ahora"
           }
         }
       }
@@ -1161,6 +1261,16 @@
         }
       }
     },
+    "Back to the map": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver al mapa"
+          }
+        }
+      }
+    },
     "Backward  ◀ / ▲": {
       "localizations": {
         "es": {
@@ -1271,12 +1381,42 @@
         }
       }
     },
+    "Before going on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de seguir"
+          }
+        }
+      }
+    },
+    "Before setting off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de salir"
+          }
+        }
+      }
+    },
     "Behind you": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Detrás de ti"
+          }
+        }
+      }
+    },
+    "Better refuel before you set off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejor carga antes de salir"
           }
         }
       }
@@ -1307,6 +1447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bluetooth de la moto"
+          }
+        }
+      }
+    },
+    "Bike Wi-Fi": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi de la moto"
           }
         }
       }
@@ -1367,6 +1517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombre de la moto (opcional)"
+          }
+        }
+      }
+    },
+    "Bike off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moto apagada"
           }
         }
       }
@@ -1991,12 +2151,12 @@
         }
       }
     },
-    "Choose": {
+    "Checking the weather on the way…": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elegir"
+            "value": "Mirando el clima del camino…"
           }
         }
       }
@@ -2097,6 +2257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elige qué hace cada gesto del manillar en el tablero. Los cambios se aplican en la siguiente pulsación; no hace falta volver a conectar. ▲/▼ solo funcionan con los botones de volumen activados."
+          }
+        }
+      }
+    },
+    "Chooses what the bike shows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige qué muestra la moto"
           }
         }
       }
@@ -2221,6 +2391,16 @@
         }
       }
     },
+    "Close the bike maker's app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cierra la app del fabricante"
+          }
+        }
+      }
+    },
     "Cloudy": {
       "localizations": {
         "es": {
@@ -2311,6 +2491,16 @@
         }
       }
     },
+    "Connect and set off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar y salir"
+          }
+        }
+      }
+    },
     "Connect for mirroring": {
       "localizations": {
         "es": {
@@ -2321,12 +2511,12 @@
         }
       }
     },
-    "Connect to %@": {
+    "Connected": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectar con %@"
+            "value": "Conectada"
           }
         }
       }
@@ -2681,6 +2871,16 @@
         }
       }
     },
+    "Dash found": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablero encontrado"
+          }
+        }
+      }
+    },
     "Dash map tiles": {
       "localizations": {
         "es": {
@@ -2901,6 +3101,16 @@
         }
       }
     },
+    "Did you use the stop?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Aprovechaste la parada?"
+          }
+        }
+      }
+    },
     "Didn't refuel": {
       "localizations": {
         "es": {
@@ -3071,6 +3281,16 @@
         }
       }
     },
+    "Down to %@ on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta %@ en el camino"
+          }
+        }
+      }
+    },
     "Drizzle": {
       "localizations": {
         "es": {
@@ -3087,6 +3307,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seco"
+          }
+        }
+      }
+    },
+    "Dry for hours": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seco por horas"
+          }
+        }
+      }
+    },
+    "Dry until %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seco hasta las %@"
           }
         }
       }
@@ -3171,6 +3411,16 @@
         }
       }
     },
+    "End": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar"
+          }
+        }
+      }
+    },
     "End navigation": {
       "localizations": {
         "es": {
@@ -3197,6 +3447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Terminar la ruta?"
+          }
+        }
+      }
+    },
+    "Ends the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina la ruta"
           }
         }
       }
@@ -3381,6 +3641,16 @@
         }
       }
     },
+    "Explore without a bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explorar sin moto"
+          }
+        }
+      }
+    },
     "Export GPX": {
       "localizations": {
         "es": {
@@ -3517,6 +3787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscando la más cercana…"
+          }
+        }
+      }
+    },
+    "Finding the way…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando el camino…"
           }
         }
       }
@@ -3687,6 +3967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Software libre bajo la GNU AGPL v3 o posterior, adaptado de OpenCfMoto para Android de Alexandru (zanderp)."
+          }
+        }
+      }
+    },
+    "From %@, about %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde las %@, unos %@"
           }
         }
       }
@@ -3901,12 +4191,42 @@
         }
       }
     },
+    "Go on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir"
+          }
+        }
+      }
+    },
+    "Go on to %@?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Seguimos a %@?"
+          }
+        }
+      }
+    },
     "Go refuel": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Ir a cargar"
+          }
+        }
+      }
+    },
+    "Go there": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir allí"
           }
         }
       }
@@ -3967,6 +4287,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rumbo arriba"
+          }
+        }
+      }
+    },
+    "Heavy rain at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia fuerte a las %@"
+          }
+        }
+      }
+    },
+    "Heavy rain in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia fuerte en %@"
+          }
+        }
+      }
+    },
+    "Help": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda"
           }
         }
       }
@@ -4221,6 +4571,16 @@
         }
       }
     },
+    "If it does not connect": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si no conecta"
+          }
+        }
+      }
+    },
     "If the dash drops or projection stalls, reconnect automatically — no Stop/Start.": {
       "localizations": {
         "es": {
@@ -4357,6 +4717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En %@"
+          }
+        }
+      }
+    },
+    "In the iPhone's settings for RoadTrip": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En los ajustes del iPhone para RoadTrip"
           }
         }
       }
@@ -4501,6 +4871,36 @@
         }
       }
     },
+    "It could not be fetched. The route works the same.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo consultar. La ruta funciona igual."
+          }
+        }
+      }
+    },
+    "It does not connect": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No conecta"
+          }
+        }
+      }
+    },
+    "It is raining here": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí está lloviendo"
+          }
+        }
+      }
+    },
     "It isn't a refuel: it doesn't count toward the measured economy.": {
       "localizations": {
         "es": {
@@ -4527,6 +4927,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conéctate al Wi-Fi de la moto"
+          }
+        }
+      }
+    },
+    "Joining the bike's Wi-Fi": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrando al Wi-Fi de la moto"
+          }
+        }
+      }
+    },
+    "Joining…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uniéndose…"
           }
         }
       }
@@ -4791,6 +5211,16 @@
         }
       }
     },
+    "Let's start with your bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empecemos por tu moto"
+          }
+        }
+      }
+    },
     "Level": {
       "localizations": {
         "es": {
@@ -4831,22 +5261,32 @@
         }
       }
     },
-    "Level from the bike · %@": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nivel de la moto · %@"
-          }
-        }
-      }
-    },
     "License": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Licencia"
+          }
+        }
+      }
+    },
+    "Light rain at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia ligera a las %@"
+          }
+        }
+      }
+    },
+    "Light rain in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia ligera en %@"
           }
         }
       }
@@ -5131,6 +5571,16 @@
         }
       }
     },
+    "Looking for a station…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando una estación…"
+          }
+        }
+      }
+    },
     "Looking for fuel stations on the route…": {
       "localizations": {
         "es": {
@@ -5147,6 +5597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscando estaciones en la ruta"
+          }
+        }
+      }
+    },
+    "Looking for the dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando el tablero"
           }
         }
       }
@@ -5317,6 +5777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mapa de la ruta propuesta"
+          }
+        }
+      }
+    },
+    "Map on the bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa en la moto"
           }
         }
       }
@@ -5537,6 +6007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Duplicar toda la pantalla del iPhone"
+          }
+        }
+      }
+    },
+    "Mirroring": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En espejo"
           }
         }
       }
@@ -5851,6 +6331,16 @@
         }
       }
     },
+    "No answer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin respuesta"
+          }
+        }
+      }
+    },
     "No bike paired yet — tap Connect to scan the dash QR": {
       "localizations": {
         "es": {
@@ -5867,6 +6357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay ninguna moto emparejada: estos ajustes se aplican a todas las motos que añadas."
+          }
+        }
+      }
+    },
+    "No bike yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin moto todavía"
           }
         }
       }
@@ -6041,6 +6541,16 @@
         }
       }
     },
+    "No rain on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin lluvia en el camino"
+          }
+        }
+      }
+    },
     "No range yet": {
       "localizations": {
         "es": {
@@ -6091,6 +6601,16 @@
         }
       }
     },
+    "No route found to this place": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay una ruta a este lugar"
+          }
+        }
+      }
+    },
     "No setup messages seen. Start the next capture before connecting.": {
       "localizations": {
         "es": {
@@ -6117,6 +6637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay estaciones en la ruta"
+          }
+        }
+      }
+    },
+    "No station found on this road yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no aparece una estación en este camino"
           }
         }
       }
@@ -6171,6 +6701,26 @@
         }
       }
     },
+    "No weather for this road": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin clima para este camino"
+          }
+        }
+      }
+    },
+    "No, thanks": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No, gracias"
+          }
+        }
+      }
+    },
     "None — the dash UI uses the whole screen": {
       "localizations": {
         "es": {
@@ -6217,6 +6767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No disponible en este dispositivo."
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conectar"
           }
         }
       }
@@ -6531,6 +7091,16 @@
         }
       }
     },
+    "On the way to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ruta a %@"
+          }
+        }
+      }
+    },
     "On — focus/knob UI so handlebar buttons work": {
       "localizations": {
         "es": {
@@ -6661,6 +7231,26 @@
         }
       }
     },
+    "Open": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir"
+          }
+        }
+      }
+    },
+    "Open MotoPlay on the bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre MotoPlay en la moto"
+          }
+        }
+      }
+    },
     "Open Settings": {
       "localizations": {
         "es": {
@@ -6677,6 +7267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Red abierta: no hace falta contraseña"
+          }
+        }
+      }
+    },
+    "Open the deck": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir el deck"
           }
         }
       }
@@ -6737,6 +7337,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre Lugares para cambiar el destino"
+          }
+        }
+      }
+    },
+    "Opens it full size": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La abre a pantalla completa"
+          }
+        }
+      }
+    },
+    "Opens the deck on the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el deck en la ruta"
+          }
+        }
+      }
+    },
+    "Opens the mirror": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el espejo"
           }
         }
       }
@@ -7131,16 +7761,6 @@
         }
       }
     },
-    "Pick the model of %@ to estimate its fuel range.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige el modelo de %@ para estimar su autonomía."
-          }
-        }
-      }
-    },
     "Place actions": {
       "localizations": {
         "es": {
@@ -7481,6 +8101,16 @@
         }
       }
     },
+    "Put the rain suit on before you go": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponte el impermeable antes de arrancar"
+          }
+        }
+      }
+    },
     "QR photo failed": {
       "localizations": {
         "es": {
@@ -7521,6 +8151,36 @@
         }
       }
     },
+    "Rain at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia a las %@"
+          }
+        }
+      }
+    },
+    "Rain for hours": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia por horas"
+          }
+        }
+      }
+    },
+    "Rain in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia en %@"
+          }
+        }
+      }
+    },
     "Rain in %@ · %@ · %lld min": {
       "localizations": {
         "es": {
@@ -7541,6 +8201,16 @@
         }
       }
     },
+    "Rain until %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia hasta las %@"
+          }
+        }
+      }
+    },
     "Raining here · until %@": {
       "localizations": {
         "es": {
@@ -7557,6 +8227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llueve en la ruta ahora, hasta las %@"
+          }
+        }
+      }
+    },
+    "Range %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autonomía %@"
           }
         }
       }
@@ -7711,6 +8391,16 @@
         }
       }
     },
+    "Reconnecting…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconectando…"
+          }
+        }
+      }
+    },
     "Record each ride's route and stats from GPS while the dash shows the map. View them under Trips.": {
       "localizations": {
         "es": {
@@ -7801,6 +8491,16 @@
         }
       }
     },
+    "Refuel before you go": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga antes de salir"
+          }
+        }
+      }
+    },
     "Refuel early at %@": {
       "localizations": {
         "es": {
@@ -7861,22 +8561,22 @@
         }
       }
     },
-    "Refuel soon": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carga gasolina pronto"
-          }
-        }
-      }
-    },
     "Refuel stop": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Parada"
+          }
+        }
+      }
+    },
+    "Refueled": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargué"
           }
         }
       }
@@ -8151,12 +8851,12 @@
         }
       }
     },
-    "Rider tips": {
+    "Ride home": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Consejos para moteros"
+            "value": "Volver a casa"
           }
         }
       }
@@ -8181,12 +8881,32 @@
         }
       }
     },
+    "Riding": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En marcha"
+          }
+        }
+      }
+    },
     "Right": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Derecha"
+          }
+        }
+      }
+    },
+    "Road": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camino"
           }
         }
       }
@@ -8291,6 +9011,16 @@
         }
       }
     },
+    "RoadTrip map": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa de RoadTrip"
+          }
+        }
+      }
+    },
     "RoadTrip map data": {
       "localizations": {
         "es": {
@@ -8357,16 +9087,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "RoadTrip reproducirá audio silencioso para ser la app que suena en el iPhone (Now Playing); así los botones ◀ ▶ ★ de la moto llegan al tablero. La música de otras apps se pausa mientras esté activado. Experimental: no todos los tableros envían estos botones."
-          }
-        }
-      }
-    },
-    "RoadTrip, version %@": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RoadTrip, versión %@"
           }
         }
       }
@@ -8501,6 +9221,16 @@
         }
       }
     },
+    "Save this place": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar este lugar"
+          }
+        }
+      }
+    },
     "Saved as %@ per gallon": {
       "localizations": {
         "es": {
@@ -8581,16 +9311,6 @@
         }
       }
     },
-    "Scan": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escanear"
-          }
-        }
-      }
-    },
     "Scan another bike": {
       "localizations": {
         "es": {
@@ -8611,22 +9331,22 @@
         }
       }
     },
+    "Scan the code": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear el código"
+          }
+        }
+      }
+    },
     "Scan the dash QR": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Escanear el QR del tablero"
-          }
-        }
-      }
-    },
-    "Scan the pairing QR on the dash, then connect": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escanea el QR de emparejamiento del tablero y conecta"
           }
         }
       }
@@ -8771,16 +9491,6 @@
         }
       }
     },
-    "Searches the map for this place": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Busca este lugar en el mapa"
-          }
-        }
-      }
-    },
     "Searching \"%@\" on the dash": {
       "localizations": {
         "es": {
@@ -8807,6 +9517,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seguridad"
+          }
+        }
+      }
+    },
+    "See the dash large": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver el tablero en grande"
+          }
+        }
+      }
+    },
+    "See the log": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver el registro"
           }
         }
       }
@@ -8921,6 +9651,16 @@
         }
       }
     },
+    "Set off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir"
+          }
+        }
+      }
+    },
     "Set up your bike's tank in Fuel, on the phone.": {
       "localizations": {
         "es": {
@@ -8941,7 +9681,7 @@
         }
       }
     },
-    "Setup": {
+    "Settings": {
       "localizations": {
         "es": {
           "stringUnit": {
@@ -9131,26 +9871,6 @@
         }
       }
     },
-    "Show the whole iPhone screen on the dash": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muestra toda la pantalla del iPhone en el tablero"
-          }
-        }
-      }
-    },
-    "Shows About & credits": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muestra Acerca de y créditos"
-          }
-        }
-      }
-    },
     "Shows the dash. Tap or drag it like the dash touchscreen; the keypad works with VoiceOver.": {
       "localizations": {
         "es": {
@@ -9167,6 +9887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Muestra la vista previa de la ruta"
+          }
+        }
+      }
+    },
+    "Shows your bikes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra tus motos"
           }
         }
       }
@@ -9367,6 +10097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stadia Maps · Outdoors"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio"
           }
         }
       }
@@ -9821,16 +10561,6 @@
         }
       }
     },
-    "Tap to update": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca para actualizar"
-          }
-        }
-      }
-    },
     "Tap, drag and long-press the picture like the dash touchscreen. The keypad works like the handlebar buttons.": {
       "localizations": {
         "es": {
@@ -9911,6 +10641,26 @@
         }
       }
     },
+    "The bike shows nothing yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La moto todavía no muestra nada"
+          }
+        }
+      }
+    },
+    "The bike's Wi-Fi did not answer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Wi-Fi de la moto no respondió"
+          }
+        }
+      }
+    },
     "The canvas is the picture size this dash asked for on the last connection.": {
       "localizations": {
         "es": {
@@ -9937,6 +10687,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "El tablero no puede controlar el iPhone: los toques y los botones del manillar no llegan a las apps duplicadas."
+          }
+        }
+      }
+    },
+    "The dash does not answer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tablero no responde"
+          }
+        }
+      }
+    },
+    "The dash listens to one app at a time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tablero solo escucha una app a la vez"
           }
         }
       }
@@ -10071,6 +10841,16 @@
         }
       }
     },
+    "The fuel is enough": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La gasolina alcanza"
+          }
+        }
+      }
+    },
     "The inspected messages contained no recognized readings.": {
       "localizations": {
         "es": {
@@ -10091,12 +10871,52 @@
         }
       }
     },
+    "The live picture, full screen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La imagen en vivo, a pantalla completa"
+          }
+        }
+      }
+    },
+    "The map comes back when you turn the bike on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El mapa vuelve cuando enciendas la moto"
+          }
+        }
+      }
+    },
+    "The map did not get to the dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El mapa no llegó al tablero"
+          }
+        }
+      }
+    },
     "The map shows up with the first position.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "El mapa aparece con la primera posición."
+          }
+        }
+      }
+    },
+    "The marked area is about how far you get before the reserve.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La zona marcada es, más o menos, lo que alcanzas sin entrar en reserva."
           }
         }
       }
@@ -10207,6 +11027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Después inicia la transmisión de pantalla en el paso 2."
+          }
+        }
+      }
+    },
+    "There is a station on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay una estación en el camino"
           }
         }
       }
@@ -10381,12 +11211,52 @@
         }
       }
     },
+    "To %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para %@"
+          }
+        }
+      }
+    },
+    "To come back with one tap": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para volver con un toque"
+          }
+        }
+      }
+    },
     "To end the screen broadcast, tap the red indicator in the status bar or use Control Center.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Para terminar la transmisión de pantalla, toca el indicador rojo de la barra de estado o usa el Centro de control."
+          }
+        }
+      }
+    },
+    "To go": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan"
+          }
+        }
+      }
+    },
+    "To the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta la reserva"
           }
         }
       }
@@ -10631,6 +11501,16 @@
         }
       }
     },
+    "Turn it on, open MotoPlay on the dash and point the phone at the QR code. Only once.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enciéndela, abre MotoPlay en el tablero y apunta el teléfono al código QR. Solo se hace una vez."
+          }
+        }
+      }
+    },
     "Turn on": {
       "localizations": {
         "es": {
@@ -10681,6 +11561,26 @@
         }
       }
     },
+    "Turn the bike on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enciende la moto"
+          }
+        }
+      }
+    },
+    "Turn the bike on and get closer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enciende la moto y acércate"
+          }
+        }
+      }
+    },
     "Turn the bike on and open MotoPlay / EasyConnect on the dash so it shows the pairing QR, then scan it. Bikes without a QR (e.g. Benelli TRK): enter the Wi-Fi name and password instead.": {
       "localizations": {
         "es": {
@@ -10701,6 +11601,16 @@
         }
       }
     },
+    "Turns, rain and fuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giros, lluvia y gasolina"
+          }
+        }
+      }
+    },
     "Type a place name": {
       "localizations": {
         "es": {
@@ -10717,6 +11627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escribe un lugar para buscar en el mapa."
+          }
+        }
+      }
+    },
+    "Type the details by hand": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir los datos a mano"
           }
         }
       }
@@ -11061,6 +11981,26 @@
         }
       }
     },
+    "Waiting for the bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando la moto"
+          }
+        }
+      }
+    },
+    "Waiting for the dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando el tablero"
+          }
+        }
+      }
+    },
     "Waiting for the dash · reconnects by itself": {
       "localizations": {
         "es": {
@@ -11131,12 +12071,42 @@
         }
       }
     },
+    "What does the bike see?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué ve la moto?"
+          }
+        }
+      }
+    },
     "What does the gauge show?": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "¿Cuánto marca el indicador?"
+          }
+        }
+      }
+    },
+    "What each button of the bike does": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué hace cada botón de la moto"
+          }
+        }
+      }
+    },
+    "What happened, step by step, to ask for help": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué pasó, paso a paso, para pedir ayuda"
           }
         }
       }
@@ -11187,6 +12157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al abrir la app, conecta automáticamente con la moto activa. iOS no puede buscar redes Wi-Fi, así que simplemente lo intenta una vez."
+          }
+        }
+      }
+    },
+    "Where are we going?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿A dónde vamos?"
           }
         }
       }
@@ -11311,6 +12291,16 @@
         }
       }
     },
+    "Winter gloves and neck warmer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guantes de invierno y cuello"
+          }
+        }
+      }
+    },
     "With the bike parked, start here and connect to MotoPlay. The lab only listens to messages the dash sends to this app.": {
       "localizations": {
         "es": {
@@ -11401,6 +12391,16 @@
         }
       }
     },
+    "You arrive close to the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegas cerca de la reserva"
+          }
+        }
+      }
+    },
     "You arrive with %@ to spare": {
       "localizations": {
         "es": {
@@ -11411,12 +12411,32 @@
         }
       }
     },
+    "You arrive with about %@ to spare": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegas con unos %@ de sobra"
+          }
+        }
+      }
+    },
     "You arrive without stopping": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Llegas sin parar"
+          }
+        }
+      }
+    },
+    "You arrived · %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegaste · %@"
           }
         }
       }
@@ -11477,6 +12497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Puedes usar, estudiar, compartir y modificar esta aplicación según la AGPL. Si redistribuyes una versión modificada (incluso como servicio de red), debes ofrecer el código fuente correspondiente completo bajo la misma licencia."
+          }
+        }
+      }
+    },
+    "You need to refuel on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendrás que cargar en el camino"
           }
         }
       }
@@ -11581,6 +12611,36 @@
         }
       }
     },
+    "Your iPhone's screen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pantalla de tu iPhone"
+          }
+        }
+      }
+    },
+    "Your iPhone's screen is on the dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pantalla de tu iPhone está en el tablero"
+          }
+        }
+      }
+    },
+    "Your iPhone's screen leaves the dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pantalla de tu iPhone sale del tablero"
+          }
+        }
+      }
+    },
     "Your last refuel was %lld days ago. Check your bike's gauge.": {
       "localizations": {
         "es": {
@@ -11611,6 +12671,16 @@
         }
       }
     },
+    "Your map will show up here": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí aparecerá tu mapa"
+          }
+        }
+      }
+    },
     "Your own map and turn-by-turn guidance on Carbit / EasyConnect dashes (CFMoto MotoPlay and siblings).": {
       "localizations": {
         "es": {
@@ -11637,6 +12707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu posición"
+          }
+        }
+      }
+    },
+    "Your route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu ruta"
           }
         }
       }
@@ -11701,6 +12781,26 @@
         }
       }
     },
+    "about": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unos"
+          }
+        }
+      }
+    },
+    "about %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a unos %@"
+          }
+        }
+      }
+    },
     "arrive ": {
       "localizations": {
         "es": {
@@ -11731,12 +12831,42 @@
         }
       }
     },
+    "bike level %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nivel de la moto %@"
+          }
+        }
+      }
+    },
+    "check your bike's gauge": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "revisa el medidor de la moto"
+          }
+        }
+      }
+    },
     "climbs to %@": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "sube a %@"
+          }
+        }
+      }
+    },
+    "done": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "listo"
           }
         }
       }
@@ -11771,6 +12901,16 @@
         }
       }
     },
+    "down to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hasta %@"
+          }
+        }
+      }
+    },
     "drops %@": {
       "localizations": {
         "es": {
@@ -11797,6 +12937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "seco"
+          }
+        }
+      }
+    },
+    "failed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "falló"
           }
         }
       }
@@ -11871,12 +13021,42 @@
         }
       }
     },
+    "if you leave now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "si sales ahora"
+          }
+        }
+      }
+    },
     "in %@": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "en %@"
+          }
+        }
+      }
+    },
+    "in progress": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en curso"
+          }
+        }
+      }
+    },
+    "less than": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "menos de"
           }
         }
       }
@@ -11897,6 +13077,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "moderada"
+          }
+        }
+      }
+    },
+    "no estimate yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin cálculo todavía"
+          }
+        }
+      }
+    },
+    "not enough": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no te alcanza"
+          }
+        }
+      }
+    },
+    "of %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %@"
+          }
+        }
+      }
+    },
+    "one stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "una parada"
+          }
+        }
+      }
+    },
+    "or turn the bike on: it goes on by itself": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o enciende la moto: sigue sola"
+          }
+        }
+      }
+    },
+    "or turn the phone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o gira el teléfono"
+          }
+        }
+      }
+    },
+    "out of reach": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no alcanza"
+          }
+        }
+      }
+    },
+    "pending": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pendiente"
           }
         }
       }
@@ -11941,12 +13201,32 @@
         }
       }
     },
+    "saved in Trips": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "guardado en Viajes"
+          }
+        }
+      }
+    },
     "then on to %@": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "luego sigue a %@"
+          }
+        }
+      }
+    },
+    "to the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hasta la reserva"
           }
         }
       }
@@ -11967,6 +13247,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "mojado"
+          }
+        }
+      }
+    },
+    "without a stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin paradas"
+          }
+        }
+      }
+    },
+    "you make it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "te alcanza"
+          }
+        }
+      }
+    },
+    "your last refuel has no liters": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tu última carga no tiene litros"
           }
         }
       }
@@ -12007,26 +13317,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "© 2026 los colaboradores de RoadTrip · OpenCfMoto © 2026 Alexandru"
-          }
-        }
-      }
-    },
-    "• Connect — joins the bike Wi-Fi and shows the RoadTrip map on the dash (becomes Stop while linked).\n• Map — search places, plan routes and load GPX tracks, even while connecting; the dash follows.\n• Mirror — shows the whole iPhone screen on the dash (no touch back).\n• Dash view & Controls — the live dash picture on the phone and the handlebar pad.\n• Pocket mode — a black screen that keeps the dash live with the iPhone unlocked. It starts by itself 5 s after Connect or Go; tap Stay here to keep using the phone.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Conectar: se une al Wi-Fi de la moto y muestra el mapa de RoadTrip en el tablero (se convierte en Detener mientras está vinculado).\n• Mapa: busca lugares, planifica rutas y carga tracks GPX, también mientras se conecta; el tablero lo sigue.\n• Espejo: muestra toda la pantalla del iPhone en el tablero (sin control táctil).\n• Vista de tablero y Controles: la imagen del tablero en vivo en el teléfono y el mando del manillar.\n• Modo bolsillo: una pantalla negra que mantiene el tablero en vivo con el iPhone desbloqueado. Se activa solo 5 s después de Conectar o Ir; toca Quedarme aquí para seguir usando el teléfono."
-          }
-        }
-      }
-    },
-    "• Connect — shows the bike Wi-Fi name and password to join in Settings ▸ Wi-Fi, then the RoadTrip map on the dash (becomes Stop while linked).\n• Map — search places, plan routes and load GPX tracks, even while connecting; the dash follows.\n• Mirror — shows the whole iPhone screen on the dash (no touch back).\n• Dash view & Controls — the live dash picture on the phone and the handlebar pad.\n• Pocket mode — a black screen that keeps the dash live with the iPhone unlocked. It starts by itself 5 s after Connect or Go; tap Stay here to keep using the phone.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Conectar: te muestra el nombre y la contraseña del Wi-Fi de la moto para unirte en Ajustes ▸ Wi-Fi y luego el mapa de RoadTrip en el tablero (se convierte en Detener mientras está vinculado).\n• Mapa: busca lugares, planifica rutas y carga tracks GPX, también mientras se conecta; el tablero lo sigue.\n• Espejo: muestra toda la pantalla del iPhone en el tablero (sin control táctil).\n• Vista de tablero y Controles: la imagen del tablero en vivo en el teléfono y el mando del manillar.\n• Modo bolsillo: una pantalla negra que mantiene el tablero en vivo con el iPhone desbloqueado. Se activa solo 5 s después de Conectar o Ir; toca Quedarme aquí para seguir usando el teléfono."
           }
         }
       }

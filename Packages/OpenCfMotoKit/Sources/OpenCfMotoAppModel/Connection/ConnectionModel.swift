@@ -686,6 +686,17 @@ public final class ConnectionModel {
         }
     }
 
+    /// The Home launch screens (`-uiScreen homelinked`, `homefailed`…): the look of a link state, with no session
+    /// behind it. Only the launch modes call it, on the demo services.
+    public func showForScreenshot(_ phase: ConnectionPhase, failedPhase failed: ConnectionPhase? = nil, reachedDash: Bool = false) {
+        guard session == nil else { return }
+        mode = phase == .mirroring ? .mirror : .dashUI
+        sessionEverStreamed = reachedDash || phase.isLive
+        isSessionActive = true
+        setPhase(phase, detail: "")
+        if phase == .error { failedPhase = failed ?? .linking }
+    }
+
     private func cancelAutoConnect(unlatch: Bool) {
         guard let t = autoConnectTask else { return }
         t.cancel()
