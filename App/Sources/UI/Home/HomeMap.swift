@@ -211,7 +211,10 @@ struct HomeMap: View {
     }
 
     /// Steps of 8 pt: a card that grows by a hair does not move the map.
-    private static func step(_ v: CGFloat?) -> Double { v.map { ($0 / 8).rounded() * 8 } ?? 0 }
+    private static func step(_ v: CGFloat?) -> Double {
+        let points = Double(v ?? 0)
+        return (points / 8).rounded() * 8
+    }
 
     private static func box(_ c: GeoPoint, radiusM r: Double) -> [GeoPoint] {
         let dLat = r / GeoMath.metresPerDegree
