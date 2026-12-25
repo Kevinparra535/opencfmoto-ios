@@ -54,6 +54,23 @@ struct HomeMap: View {
             let animated = !reduceMotion && old != new && old.points.isEmpty == false
             withAnimation(animated ? .easeInOut(duration: 0.8) : nil) { camera = new.position }
         }
+        .task(id: Settling(look: look, area: area)) { @MainActor in await follow() }
+    }
+
+    private struct Settling: Equatable {
+        var look: HomeFraming
+        var area: CGRect?
+    }
+
+    /// The map gets where it was sent a moment after SwiftUI asked, and it does not always say so (a new size, a
+    /// camera moved from here): the marks look again until it is at rest.
+    private func follow() async {
+        let steps = Array(repeating: 33, count: 40) + [500, 1_000, 2_000, 4_000]
+        for ms in steps {
+            try? await Task.sleep(for: .milliseconds(ms))
+            guard !Task.isCancelled else { return }
+            moves &+= 1
+        }
     }
 
     /// The words of a picked place and of a stop are at the left, the road beside them.
@@ -207,7 +224,9 @@ struct HomeMap: View {
         }
         return HomeFraming(points: points.map(HomeFraming.rounded), minimumSideM: side,
                            width: Self.step(window?.width), height: Self.step(window.map { $0.height - Self.nameInset }),
-                           top: moment == .paused ? 56 : 36, side: isBesideWords ? 32 : 36)
+                           top: moment == .paused ? 56 : 36, side: isBesideWords ? 32 : 36,
+                           // Beside the words the rider stands over Apple's name.
+                           bottom: isBesideWords ? 36 : 14)
     }
 
     /// Steps of 8 pt: a card that grows by a hair does not move the map.
@@ -338,7 +357,7 @@ private struct HomeFraming: Equatable {
     var height: Double
     var top: Double
     var side: Double
-    private static let bottom = 14.0
+    var bottom: Double
 
     /// About 100 m: the rider's own jitter does not move the map.
     static func rounded(_ p: GeoPoint) -> GeoPoint {
@@ -352,7 +371,7 @@ private struct HomeFraming: Equatable {
               let south = at.map(\.y).max(), width > 0, height > 0 else { return .automatic }
         let middle = MKMapPoint(x: (west + east) / 2, y: (north + south) / 2)
         let least = minimumSideM * MKMapPointsPerMeterAtLatitude(middle.coordinate.latitude)
-        let freeWidth = max(40, width - 2 * side), freeHeight = max(40, height - top - Self.bottom)
+        let freeWidth = max(40, width - 2 * side), freeHeight = max(40, height - top - bottom)
         // Map points per point of the screen; the rectangle has the window's own shape, so nothing is cut or added.
         let scale = max(max(east - west, least) / freeWidth, max(south - north, least) / freeHeight)
         return .rect(MKMapRect(x: middle.x - (side + freeWidth / 2) * scale, y: middle.y - (top + freeHeight / 2) * scale,
