@@ -294,6 +294,18 @@ public final class NavigationModel {
         showToast(str.phrase(.homeSet))
     }
 
+    /// Places gone to lately that are not home or a favourite already — destinations only (no «Free ride» or GPX
+    /// track rows), newest first (the deck's «Lugares», Home).
+    public var recentDestinations: [Place] {
+        let saved = [home].compactMap { $0 } + favorites
+        var out: [Place] = []
+        for p in history where p.category != "mode" && p.category != "gpx" && !(p.lat == 0 && p.lon == 0) {
+            if saved.contains(where: { $0.isSameLocation(as: p) }) || out.contains(where: { $0.isSameLocation(as: p) }) { continue }
+            out.append(p)
+        }
+        return out
+    }
+
     // MARK: Model-to-model (internal)
 
     /// RideModel forwards dash intents that need the phone keyboard.

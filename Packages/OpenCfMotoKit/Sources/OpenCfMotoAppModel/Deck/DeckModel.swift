@@ -568,17 +568,7 @@ public final class DeckModel {
         return DeckPlaces(trip: trip, list: list, rows: rows, recents: recents, nearbyChips: Self.nearbyChips)
     }
 
-    /// Places gone to lately that are not home or a favourite already — destinations only (no «Free ride» or GPX
-    /// track rows), newest first.
-    func recentPlaces() -> [Place] {
-        let saved = [navigation.home].compactMap { $0 } + navigation.favorites
-        var out: [Place] = []
-        for p in navigation.history where p.category != "mode" && p.category != "gpx" && !(p.lat == 0 && p.lon == 0) {
-            if saved.contains(where: { $0.isSameLocation(as: p) }) || out.contains(where: { $0.isSameLocation(as: p) }) { continue }
-            out.append(p)
-        }
-        return out
-    }
+    func recentPlaces() -> [Place] { navigation.recentDestinations }
 
     private func closePlacesState() {
         placesOpen = false

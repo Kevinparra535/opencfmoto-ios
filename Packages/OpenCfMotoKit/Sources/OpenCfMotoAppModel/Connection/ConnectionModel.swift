@@ -176,6 +176,11 @@ public final class ConnectionModel {
                                           bikeWifiLost: wifiLostAt != nil || isParked, stopped: isBikeStopped)
     }
 
+    /// ADDITION (Home): this session already showed something on the dash (it changes with `phase`). Read-only.
+    public var hasReachedDash: Bool { isSessionActive && sessionEverStreamed }
+    /// ADDITION (Home): the phase that ended in `.error` (nil in any other phase): which step of the way failed.
+    public private(set) var failedPhase: ConnectionPhase?
+
     /// The bike is stopped as far as the phone can tell (LinkLossAlarmPolicy.isStopped).
     var isBikeStopped: Bool {
         LinkLossAlarmPolicy.isStopped(lastFix: ride.lastFix, now: core.services.now())
@@ -670,6 +675,7 @@ public final class ConnectionModel {
         let d = newDetail ?? detail
         guard newPhase != phase || d != detail else { return }
         let phaseChanged = newPhase != phase
+        if phaseChanged { failedPhase = newPhase == .error ? phase : nil }
         phase = newPhase
         detail = d
         Log.i("STATE", "[state] \(SessionText.phaseLogLabel(newPhase))" + (d.isEmpty ? "" : " \u{2014} \(d)"))

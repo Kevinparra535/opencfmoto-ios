@@ -55,6 +55,8 @@ public final class AppModel {
     public let connection: ConnectionModel
     /// The landscape companion deck (docs/spec/deck.md): big buttons that choose what the dash shows.
     public let deck: DeckModel
+    /// Home (docs/spec/app-features.md §18): the moment, the places, the sky and the trip that just ended.
+    public let home: HomeModel
 
     /// One-line transient message for the whole app (imports, errors); auto-cleared.
     public private(set) var banner: String?
@@ -107,6 +109,8 @@ public final class AppModel {
                            continuity: continuity, refuel: refuel)
         deck = DeckModel(ride: ride, navigation: navigation, music: music, settings: settings, trips: trips,
                          continuity: continuity, eco: eco)
+        home = HomeModel(core: core, garage: garage, navigation: navigation, connection: connection, ride: ride, fuel: fuel,
+                         refuel: refuel, continuity: continuity, tripPack: tripPack, trips: trips, eco: eco)
         wire()
     }
 
@@ -314,22 +318,27 @@ public final class AppModel {
     private func wireFuel() {
         let fuel = self.fuel
         let continuity = self.continuity
-        ride.onLocationFix = { [weak fuel, weak continuity, weak refuelFlow] fix in
+        let home = self.home
+        ride.onLocationFix = { [weak fuel, weak continuity, weak refuelFlow, weak home] fix in
             fuel?.ingest(fix)
             continuity?.ingest(fix)
             refuelFlow?.update()
+            home?.ingest(fix)
         }
-        fuel.onCurrentChange = { [weak refuel, weak refuelFlow] in
+        fuel.onCurrentChange = { [weak refuel, weak refuelFlow, weak home] in
             refuel?.refresh()
             refuelFlow?.update()
+            home?.fuelChanged()
         }
         let eco = deck.eco
-        navigation.onSnapshotChange = { [weak refuel, weak refuelFlow, weak continuity, weak tripPack, weak eco] in
+        navigation.onSnapshotChange = { [weak refuel, weak refuelFlow, weak continuity, weak tripPack, weak eco,
+                                         weak home] in
             refuel?.refresh()
             refuelFlow?.update()
             continuity?.snapshotChanged()
             tripPack?.snapshotChanged()
             eco?.snapshotChanged()
+            home?.snapshotChanged()
         }
         tripPack.onSkyChange = { [weak eco] in eco?.snapshotChanged() }
         ride.ecoProvider = { [weak eco] in eco?.dashEco() }

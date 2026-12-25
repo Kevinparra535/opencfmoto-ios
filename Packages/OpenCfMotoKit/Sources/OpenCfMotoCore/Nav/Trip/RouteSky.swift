@@ -68,6 +68,7 @@ public struct RouteSkySample: Sendable, Equatable {
     public var alongM: Double
     public var lat: Double
     public var lon: Double
+    public init(alongM: Double, lat: Double, lon: Double) { self.alongM = alongM; self.lat = lat; self.lon = lon }
 }
 
 public enum RouteSkyPlanner {

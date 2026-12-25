@@ -101,6 +101,10 @@ public final class TripPackModel {
     @ObservationIgnored private var job: Job?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var started = false
+    /// The sky Home already fetched for a route the rider was looking at (`seedSky`).
+    @ObservationIgnored private var seeded: (key: String, sky: RouteSky)?
+    /// A forecast older than this is asked again at the start of the trip.
+    @ObservationIgnored var seedMaxAge: TimeInterval = 3600
 
     init(core: AppCore, navigation: NavigationModel) {
         self.core = core
@@ -116,6 +120,21 @@ public final class TripPackModel {
         let garage = core.garage
         tileTemplate = { settings.settings(forBike: garage.selected?.id).tileURLTemplate }
         tileKey = { core.tileAPIKey }
+    }
+
+    /// The tile source lets the map along a route be stored when the trip starts.
+    public var canStoreMap: Bool { !Self.refusesMap(template: tileTemplate(), key: tileKey()) }
+
+    /// OSMF servers and providers whose terms forbid it refuse; so does Stadia without a key (every tile 401).
+    private static func refusesMap(template: String, key: String) -> Bool {
+        !MapTileSource.allowsCorridorPrefetch(template: template)
+            || (MapTileSource.needsAPIKey(template: template) && key.isEmpty)
+    }
+
+    /// The altitude and the weather of a route being looked at (HomeModel): if the rider sets off on that route
+    /// (`RefuelPlanModel.key`), the pack takes them instead of asking again.
+    func seedSky(_ sky: RouteSky, key: String) {
+        seeded = (key, sky)
     }
 
     /// AppModel calls it on every navigation snapshot.
@@ -159,7 +178,10 @@ public final class TripPackModel {
             saved = old // a resumed trip: what was stored is still good
         } else {
             store.clear()
+            if let s = seeded, s.key == key,
+               core.services.now().timeIntervalSince1970 - s.sky.fetchedAt < seedMaxAge { saved.sky = s.sky }
         }
+        seeded = nil
         job = Job(key: key, route: route, saved: saved, limitRanges: limits, stationRanges: stations)
         if !saved.speedCells.isEmpty { core.navigation.speedLimits.pack(saved.speedCells) }
         if !saved.stations.isEmpty { refuel?.seed(route: route, places: saved.stations, searched: saved.stationRanges) }
@@ -169,9 +191,7 @@ public final class TripPackModel {
         limitsDone = limits.filter { r in saved.limitRanges.contains(r) }.count
         stationsDone = stations.filter { r in saved.stationRanges.contains(r) }.count
         let template = tileTemplate()
-        // OSMF servers and providers whose terms forbid it refuse; so does Stadia without a key (every tile 401).
-        mapRefused = !MapTileSource.allowsCorridorPrefetch(template: template)
-            || (MapTileSource.needsAPIKey(template: template) && tileKey().isEmpty)
+        mapRefused = Self.refusesMap(template: template, key: tileKey())
         packPolicy = tilePolicy
         if let cap = MapTileSource.packMaxTiles(template: template) { packPolicy.maxTiles = min(packPolicy.maxTiles, cap) }
         mapFraction = mapRefused ? nil : 0

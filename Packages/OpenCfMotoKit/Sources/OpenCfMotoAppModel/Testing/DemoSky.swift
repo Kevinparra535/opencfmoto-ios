@@ -36,6 +36,17 @@ public enum DemoSky {
             return RouteSkyPoint(alongM: s.alongM, hours: hours)
         }
     }
+
+    /// Home's sky: 14 °C under clouds, rain in three hours.
+    public static func here(_ samples: [RouteSkySample], now: TimeInterval) -> [RouteSkyPoint] {
+        let hour0: TimeInterval = (now / 3600).rounded(.down) * 3600
+        var hours: [RouteSkyHour] = []
+        for h in 0 ..< 12 {
+            let wet = h == 3 || h == 4
+            hours.append(RouteSkyHour(time: hour0 + Double(h) * 3600, tempC: 14, precipMm: wet ? 1.5 : 0, code: wet ? 61 : 3))
+        }
+        return samples.map { RouteSkyPoint(alongM: $0.alongM, hours: hours) }
+    }
 }
 
 public extension AppModel {
@@ -44,5 +55,6 @@ public extension AppModel {
         let now = core.services.now
         tripPack.elevationQuery = { samples in DemoSky.elevation(samples) }
         tripPack.forecastQuery = { samples in DemoSky.forecast(samples, now: now().timeIntervalSince1970) }
+        home.forecastQuery = { samples in DemoSky.here(samples, now: now().timeIntervalSince1970) }
     }
 }
