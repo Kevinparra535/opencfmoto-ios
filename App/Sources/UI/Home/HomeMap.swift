@@ -28,8 +28,8 @@ struct HomeMap: View {
     let size: CGSize
 
     @State private var camera: MapCameraPosition = .automatic
-    /// Where the map puts each place now: the marks are drawn over it and follow it.
-    @State private var projection: HomeProjection?
+    /// What the map shows now, as it says itself: the marks are drawn over it and follow it.
+    @State private var seen: HomeMapView?
 
     var body: some View {
         let road = HomeRoad(moment: moment, model: model)
@@ -37,7 +37,7 @@ struct HomeMap: View {
         let look = framing(road, area)
         ZStack(alignment: .topLeading) {
             if let area {
-                map(road, area, Settling(look: look, area: area))
+                map(road, area)
                     .frame(width: area.width, height: area.height)
                     .clipped()
                     .offset(x: area.minX, y: area.minY)
@@ -56,34 +56,10 @@ struct HomeMap: View {
         }
     }
 
-    private struct Settling: Equatable {
-        var look: HomeFraming
-        var area: CGRect?
-    }
-
-    /// The map gets where it was sent a moment after SwiftUI asked, and it does not always say so (a new size, a
-    /// camera moved from here): the marks look again until it is at rest.
-    private func follow(_ proxy: MapProxy, _ size: CGSize) async {
-        let steps = Array(repeating: 33, count: 40) + [500, 1_000, 2_000, 4_000]
-        for ms in steps {
-            try? await Task.sleep(for: .milliseconds(ms))
-            guard !Task.isCancelled else { return }
-            read(proxy, size)
-        }
-    }
-
-    /// Never while drawing: the map's place on the screen depends on what is drawn over it, and SwiftUI answers such a
-    /// circle with old values (a road or a house left where they were).
-    private func read(_ proxy: MapProxy, _ size: CGSize) {
-        guard let now = HomeProjection(proxy, size, in: .named(Self.space)), now != projection else { return }
-        projection = now
-    }
-
     /// The words of a picked place and of a stop are at the left, the road beside them.
     private var isBesideWords: Bool { moment == .destination || moment == .paused }
 
-    /// The map is only as large as what one sees of it. Safe-area padding would do the same to the camera, but
-    /// `MapProxy` leaves that padding out of its points: the marks would land beside their places.
+    /// The map is only as large as what one sees of it.
     private var window: CGRect? {
         guard let gap, gap.height > 60, size.width > 240 else { return nil }
         let x: CGFloat = isBesideWords ? (typeSize.isAccessibilitySize ? 230 : 170) : 0
@@ -95,26 +71,28 @@ struct HomeMap: View {
 
     /// Almost black and without colour, so that the road and the places are what one sees. They are drawn over it:
     /// the map's own marks would lose their colour with it.
-    private func map(_ road: HomeRoad?, _ window: CGRect, _ settling: Settling) -> some View {
-        MapReader { proxy in
-            ZStack {
-                Map(position: $camera, interactionModes: []) {}
-                    .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
-                    .mapControlVisibility(.hidden)
-                    .safeAreaPadding(.bottom, Self.nameInset)
-                    .onMapCameraChange(frequency: .continuous) { _ in read(proxy, window.size) }
-                    .saturation(0.05)
-                    .contrast(1.25)
-                Color.black.opacity(0.25)
-                fades
-                if let projection { marks(projection, road, width: window.width) }
-            }
-            .coordinateSpace(.named(Self.space))
-            .task(id: settling) { @MainActor in await follow(proxy, window.size) }
+    ///
+    /// Where a place falls on the screen comes from the camera the map reports. `MapProxy.convert` is for a tap: asked
+    /// while SwiftUI draws it closes a circle, and asked from a task it makes SwiftUI update there and then, which
+    /// closed the app when a card was on its way out.
+    private func map(_ road: HomeRoad?, _ window: CGRect) -> some View {
+        let free = CGSize(width: window.width, height: window.height - Self.nameInset)
+        return ZStack {
+            Map(position: $camera, interactionModes: []) {}
+                .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+                .mapControlVisibility(.hidden)
+                .safeAreaPadding(.bottom, Self.nameInset)
+                .onMapCameraChange(frequency: .continuous) { context in
+                    let now = HomeMapView(context.rect, width: free.width)
+                    if let now, now != seen { seen = now }
+                }
+                .saturation(0.05)
+                .contrast(1.25)
+            Color.black.opacity(0.25)
+            fades
+            if let seen { marks(HomeProjection(seen, over: free), road, width: window.width) }
         }
     }
-
-    private static let space = "homeMap"
 
     // MARK: What is drawn
 
@@ -402,26 +380,32 @@ struct HomeFraming: Equatable {
     }
 }
 
-/// Where the map puts a place, in points of the screen. It looks north and straight down, so two of its points say it all.
-struct HomeProjection: Equatable {
-    /// Points of the screen: `x = x0 + mapX · scaleX`.
-    private var x0, scaleX, y0, scaleY: Double
+/// The part of the world the map shows over Apple's name: its middle, and points of the screen per map point. Of a new
+/// size without a new camera the map says nothing: it keeps both.
+struct HomeMapView: Equatable {
+    var middleX, middleY, scale: Double
 
-    @MainActor
-    init?(_ proxy: MapProxy, _ size: CGSize, in space: NamedCoordinateSpace) {
-        let a = CGPoint(x: size.width * 0.25, y: size.height * 0.25), b = CGPoint(x: size.width * 0.75, y: size.height * 0.75)
-        guard let ca = proxy.convert(a, from: space), let cb = proxy.convert(b, from: space) else { return nil }
-        let ma = MKMapPoint(ca), mb = MKMapPoint(cb)
-        guard mb.x > ma.x, mb.y > ma.y else { return nil }
-        scaleX = Double(b.x - a.x) / (mb.x - ma.x)
-        scaleY = Double(b.y - a.y) / (mb.y - ma.y)
-        x0 = Double(a.x) - ma.x * scaleX
-        y0 = Double(a.y) - ma.y * scaleY
+    init?(_ rect: MKMapRect, width: Double) {
+        guard !rect.isNull, rect.width > 0, width > 0 else { return nil }
+        middleX = rect.midX
+        middleY = rect.midY
+        scale = width / rect.width
+    }
+}
+
+/// Where the map puts a place, in points of the screen. It looks north and straight down.
+struct HomeProjection {
+    private let view: HomeMapView
+    private let middle: CGPoint
+
+    init(_ view: HomeMapView, over free: CGSize) {
+        self.view = view
+        middle = CGPoint(x: free.width / 2, y: free.height / 2)
     }
 
     func callAsFunction(_ c: CLLocationCoordinate2D) -> CGPoint {
         let m = MKMapPoint(c)
-        return CGPoint(x: x0 + m.x * scaleX, y: y0 + m.y * scaleY)
+        return CGPoint(x: middle.x + (m.x - view.middleX) * view.scale, y: middle.y + (m.y - view.middleY) * view.scale)
     }
 }
 
