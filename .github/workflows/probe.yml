@@ -1,11 +1,25 @@
 name: probe
-on: { push: { branches: ["wip/probe-search"] } }
-permissions: { contents: read }
+on:
+  push:
+    branches: [wip/probe-search]
+permissions:
+  contents: read
 jobs:
-  probe:
-    runs-on: macos-15
-    timeout-minutes: 12
+  osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with: { persist-credentials: false }
-      - run: swiftc probe.swift -o probe && (./probe & P=$!; for i in $(seq 1 200); do kill -0 $P 2>/dev/null || exit 0; sleep 1; done; kill $P)
+      - name: Fuel stations in OpenStreetMap (public towns)
+        run: |
+          q() { curl -sS -m 60 -A "opencfmoto-ios probe" --data-urlencode "data=$1" https://overpass-api.de/api/interpreter; }
+          echo "Colombia:"; q '[out:json][timeout:50];area["ISO3166-1"="CO"][admin_level=2]->.a;nwr["amenity"="fuel"](area.a);out count;' | python3 -c 'import sys,json; print(json.load(sys.stdin)["elements"][0]["tags"])'
+          for t in "Guaduas 5.069 -74.598 6500" "Villeta 5.013 -74.473 6500" "LaDorada 5.454 -74.664 6500" "Honda 5.204 -74.742 5500" "Monserrate 4.606 -74.056 3300"; do
+            set -- $t; echo "$1:"
+            q "[out:json][timeout:25];nwr[\"amenity\"=\"fuel\"](around:$4,$2,$3);out tags 40;" | python3 -c 'import sys,json; e=json.load(sys.stdin)["elements"]; print(len(e), [x["tags"].get("name") or x["tags"].get("brand") or "-" for x in e][:14])'
+            sleep 1
+          done
+      - name: Open data of the energy ministry
+        run: |
+          curl -sS -m 30 "https://www.datos.gov.co/api/catalog/v1?q=estaciones%20de%20servicio%20combustible&limit=12&domains=www.datos.gov.co" | python3 -c 'import sys,json
+          for r in json.load(sys.stdin)["results"]:
+              x=r["resource"]; print(x["id"], "|", x["name"], "|", x["updatedAt"][:10], "|", (r.get("metadata") or {}).get("license"), "|", x["columns_field_name"][:24])'
