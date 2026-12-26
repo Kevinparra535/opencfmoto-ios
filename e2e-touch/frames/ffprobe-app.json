@@ -1,0 +1,12 @@
+{
+    "streams": [
+        {
+            "codec_name": "h264",
+            "profile": "Constrained Baseline",
+            "level": 31,
+            "width": 1280,
+            "height": 576,
+            "nb_read_frames": "146"
+        }
+    ]
+}

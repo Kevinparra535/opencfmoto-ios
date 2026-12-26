@@ -1,0 +1,170 @@
+fakedash transcript digest: 1057 entries; ctrl1 dash->phone HEARTBEAT=22, ctrl1 dash->phone HEARTBEAT_ACK=22, ctrl1 phone->dash HEARTBEAT=22, ctrl1 phone->dash HEARTBEAT_ACK=22, ctrl2 dash->phone HEARTBEAT=22, ctrl2 dash->phone HEARTBEAT_ACK=22, ctrl2 phone->dash HEARTBEAT=22, ctrl2 phone->dash HEARTBEAT_ACK=22, frames=385, keyframes=44, mctrl dash->phone REQ_HEARTBEAT=15, mctrl phone->dash RLY_HEARTBEAT=15, pulls(114)=385
+    8.136 probe  P>D MDNS_RESPOND(probe) (0x70000010) len=70 {"phoneType":"Android","packageName":"com.cfmoto.cfmotointernational"}  # probe from 127.0.0.1:64012
+    8.137 probe  D>P MDNS_RESPOND_ACK (0x70000011) len=15 {"status":true}  # probe accepted
+    8.142 -      EVENT: session 1 start: phone 127.0.0.1
+    8.405 ctrl1  EVENT: dash connected to 127.0.0.1:10922
+    8.406 ctrl1  D>P CHANNEL_CAR_CTRL (0x10000) len=0
+    8.407 ctrl1  P>D CAR_CTRL_ACK (0x10001) len=0  # reply to CAR_CTRL select 0x10000 in 1.7 ms
+    8.483 ctrl1  D>P CLIENT_INFO (0x10010) len=281 {"HUID":"6GUVA2C00100055","HUName":"CFDL16-6GUV","channel":"37416","flavor":65540,"sdkVersion":"0.9.29.1","pxcVersion":"1.0.2","screenType":1,"productType":3,"mirrorMode":1,"supportScreenMirroring":true,"socketTimeoutPer…
+    8.484 ctrl1  P>D CLIENT_INFO_RLY (0x10011) len=804 {"pxcVersion":"1.0.2","phoneUUID":"33de37d1-e273-4b2e-b4b1-7c8b736aa662","phoneBrand":"Apple","phoneModel":"iPhone17,3","phoneOsVersion":"35","phoneOs":"Android","package":"com.cfmoto.cfmotointernational","versionCode":1…  # reply to CLIENT_INFO 0x10010 in 24.3 ms
+    8.539 ctrl1  D>P QUERY_SPEED (0x10690) len=28 {"usbSpeed":0,"wifiSpeed":0}
+    8.540 ctrl1  P>D QUERY_SPEED_RLY (0x10691) len=0  # reply to QUERY_SPEED 0x10690 in 1.2 ms
+    8.596 ctrl2  EVENT: dash connected to 127.0.0.1:10922
+    8.596 ctrl2  D>P CHANNEL_CAR_DATA (0x20000) len=0
+    8.597 ctrl2  P>D CAR_DATA_ACK (0x20001) len=0  # reply to CAR_DATA select 0x20000 in 0.5 ms
+    8.650 ctrl2  D>P CHECK_SN (0x103e0) len=55 {"client_set":"easy_conn","sn":"DSXXZMHNFV3DEXEBB3PZ2"}
+    8.668 ctrl2  P>D CHECK_SN_ACK (0x103e1) len=0  # reply to CHECK_SN 0x103e0 in 17.8 ms
+    8.672 ctrl2  P>D CHECK_SN_RESULT (0x201c0) len=91 {"isOk":true,"errCode":0,"errMsg":"","id":"DSXXZMHNFV3DEXEBB3PZ2","client_set":"easy_conn"}  # reply to CHECK_SN_RESULT 0x201c0 in 21.9 ms
+    8.672 ctrl2  D>P CHECK_SN_RESULT_ACK (0x201c1) len=0  # dash ack of CHECK_SN_RESULT
+    8.673 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000100000000000000323032362d31322d32362030333a33333a30382e303139303030303030
+    8.673 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000100000000000000323032362d31322d32362030333a33333a30382e303139303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 0.6 ms
+    8.673 ctrl2  D>P HU_QUERY_TIME (0x10450) len=0
+    8.674 ctrl2  P>D HU_QUERY_TIME_ACK (0x10451) len=0  # reply to HU_QUERY_TIME 0x10450 in 0.5 ms
+    8.734 mctrl  EVENT: dash connected to 127.0.0.1:10921
+    8.735 mctrl  D>P REQ_RV_CONFIG_CAPTURE (0x10) len=204 token=1 hex=200382011e000000020000000000000000000000000000000000000000010000582f517a7239426136587535455a5a43
+    8.745 mctrl  P>D RLY_RV_CONFIG_CAPTURE (0x11) len=9 token=0 hex=020000002003800101  # reply to REQ_RV_CONFIG_CAPTURE 800x386 in 10.4 ms
+    8.746 mctrl  D>P REQ_GET_VERSION (0x30) len=0 token=2
+    8.747 mctrl  P>D RLY_GET_VERSION (0x31) len=8 token=0 hex=0300000001000000  # reply to 48 REQ_GET_VERSION in 1.4 ms
+    8.752 mctrl  D>P REQ_HEARTBEAT (0x40) len=0 token=3
+    8.753 mctrl  P>D RLY_HEARTBEAT (0x41) len=0 token=0  # reply to 64 REQ_HEARTBEAT in 1.4 ms
+    8.754 mctrl  D>P REQ_CONFIGCAPTUREREXTEND (0x60) len=29 token=4 {"version":1,"fakedash":true}
+    8.755 mctrl  P>D RLY_CONFIGCAPTUREREXTEND (0x61) len=11 token=0 {"state":0}  # reply to 96 REQ_CONFIGCAPTUREREXTEND in 2.1 ms
+    8.756 mctrl  D>P REQ_RV_DATA_START (0x70) len=0 token=5
+    8.759 mctrl  P>D RLY_RV_DATA_START (0x71) len=0 token=0  # reply to 112 REQ_RV_DATA_START in 4.0 ms
+    8.897 mdata  EVENT: dash connected to 127.0.0.1:10920
+    8.898 mdata  D>P REQ_RV_DATA_NEXT (0x72) len=0 token=1
+    9.025 mdata  P>D frame len=30559  # frame #1 IDR 30559 B nal=[7,8,5,5,5,5,5] latency=126.5 ms
+    9.026 mdata  D>P REQ_RV_DATA_NEXT (0x72) len=0 token=2
+    9.031 mdata  P>D frame len=164  # frame #2 P 164 B nal=[1,1,1,1,1] latency=4.6 ms
+    9.095 mdata  D>P REQ_RV_DATA_NEXT (0x72) len=0 token=3
+    9.192 mdata  P>D frame len=1259  # frame #3 P 1259 B nal=[1,1,1,1,1] latency=97.0 ms
+    9.193 mdata  D>P REQ_RV_DATA_NEXT (0x72) len=0 token=4
+    9.220 mdata  P>D frame len=24122  # frame #4 P 24122 B nal=[1,1,1,1,1] latency=25.9 ms
+    9.307 mdata  P>D frame len=35465  # frame #5 P 35465 B nal=[1,1,1,1,1] latency=2.4 ms
+    9.332 mdata  P>D frame len=28038  # frame #6 P 28038 B nal=[1,1,1,1,1] latency=24.2 ms
+    9.402 mdata  P>D frame len=26444  # frame #7 P 26444 B nal=[1,1,1,1,1] latency=7.7 ms
+    9.411 mdata  P>D frame len=26082  # frame #8 P 26082 B nal=[1,1,1,1,1] latency=0.4 ms
+   10.239 mdata  P>D frame len=75049  # frame #12 IDR 75049 B nal=[7,8,5,5,5,5,5] latency=625.7 ms
+   10.414 ctrl1  D>P HEARTBEAT (0x70000000) len=0  # dash heartbeat
+   10.414 ctrl1  P>D HEARTBEAT (0x70000000) len=0  # phone heartbeat
+   10.414 ctrl1  D>P HEARTBEAT_ACK (0x70000001) len=0  # ack of the phone heartbeat
+   10.414 ctrl1  P>D HEARTBEAT_ACK (0x70000001) len=0  # reply to dash heartbeat 0x70000000 in 0.6 ms
+   10.604 ctrl2  D>P HEARTBEAT (0x70000000) len=0  # dash heartbeat
+   10.610 ctrl2  P>D HEARTBEAT (0x70000000) len=0  # phone heartbeat
+   10.610 ctrl2  D>P HEARTBEAT_ACK (0x70000001) len=0  # ack of the phone heartbeat
+   10.610 ctrl2  P>D HEARTBEAT_ACK (0x70000001) len=0  # reply to dash heartbeat 0x70000000 in 8.6 ms
+   10.700 ctrl2  D>P HU_TIME_SYNC (0x10600) len=39 hex=feffffff289200000200000000000000323032362d31322d32362030333a33333a31302e303330  # dash clock (short) seq=2
+   10.701 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000200000000000000323032362d31322d32362030333a33333a31302e303330000000000000  # reply to HU_TIME_SYNC 0x10600 (short) in 17.1 ms
+   11.247 mdata  P>D frame len=74730  # frame #20 IDR 74730 B nal=[7,8,5,5,5,5,5] latency=642.2 ms
+   11.769 mctrl  D>P REQ_HEARTBEAT (0x40) len=0 token=6
+   11.776 mctrl  P>D RLY_HEARTBEAT (0x41) len=0 token=0  # reply to media heartbeat 64 in 8.0 ms
+   12.283 mdata  P>D frame len=75288  # frame #29 IDR 75288 B nal=[7,8,5,5,5,5,5] latency=623.8 ms
+   12.418 ctrl1  D>P HEARTBEAT (0x70000000) len=0  # dash heartbeat
+   12.421 ctrl1  P>D HEARTBEAT (0x70000000) len=0  # phone heartbeat
+   12.422 ctrl1  D>P HEARTBEAT_ACK (0x70000001) len=0  # ack of the phone heartbeat
+   12.422 ctrl1  P>D HEARTBEAT_ACK (0x70000001) len=0  # reply to dash heartbeat 0x70000000 in 4.1 ms
+   12.606 ctrl2  P>D HEARTBEAT (0x70000000) len=0  # phone heartbeat
+   12.606 ctrl2  D>P HEARTBEAT_ACK (0x70000001) len=0  # ack of the phone heartbeat
+   12.607 ctrl2  D>P HEARTBEAT (0x70000000) len=0  # dash heartbeat
+   12.607 ctrl2  P>D HEARTBEAT_ACK (0x70000001) len=0  # reply to dash heartbeat 0x70000000 in 0.5 ms
+   12.701 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000300000000000000323032362d31322d32365430333a33333a31322e303437303030303030  # dash clock (tsep) seq=3
+   12.701 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000300000000000000323032362d31322d32365430333a33333a31322e303437303030303030  # reply to HU_TIME_SYNC 0x10600 (tsep) in 0.8 ms
+   13.299 mdata  P>D frame len=74593  # frame #38 IDR 74593 B nal=[7,8,5,5,5,5,5] latency=30.9 ms
+   14.299 mdata  P>D frame len=74172  # frame #46 IDR 74172 B nal=[7,8,5,5,5,5,5] latency=538.3 ms
+   14.413 ctrl1  P>D HEARTBEAT (0x70000000) len=0  # phone heartbeat
+   14.413 ctrl1  D>P HEARTBEAT_ACK (0x70000001) len=0  # ack of the phone heartbeat
+   14.444 ctrl1  D>P HEARTBEAT (0x70000000) len=0  # dash heartbeat
+   14.444 ctrl1  P>D HEARTBEAT_ACK (0x70000001) len=0  # reply to dash heartbeat 0x70000000 in 0.7 ms
+   14.608 ctrl2  D>P HEARTBEAT (0x70000000) len=0  # dash heartbeat
+   14.609 ctrl2  P>D HEARTBEAT_ACK (0x70000001) len=0  # reply to dash heartbeat 0x70000000 in 1.3 ms
+   14.629 ctrl2  P>D HEARTBEAT (0x70000000) len=0  # phone heartbeat
+   14.630 ctrl2  D>P HEARTBEAT_ACK (0x70000001) len=0  # ack of the phone heartbeat
+   14.726 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000400000000000000313937302d30312d30312030303a30303a30342e303030303030303030  # dash clock (epoch) seq=4
+   14.728 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000400000000000000323032362d31322d32362030333a33333a31342e303731303030303030  # reply to HU_TIME_SYNC 0x10600 (epoch) in 3.1 ms
+   14.805 mctrl  D>P REQ_HEARTBEAT (0x40) len=0 token=7
+   14.806 mctrl  P>D RLY_HEARTBEAT (0x41) len=0 token=0  # reply to media heartbeat 64 in 0.9 ms
+   15.320 mdata  P>D frame len=73574  # frame #56 IDR 73574 B nal=[7,8,5,5,5,5,5] latency=0.4 ms
+   16.340 mdata  P>D frame len=72708  # frame #66 IDR 72708 B nal=[7,8,5,5,5,5,5] latency=23.5 ms
+   16.729 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000500000000000000323032362d31322d32362030333a33333a31362e303735303030303030  # dash clock (normal) seq=5
+   16.730 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000500000000000000323032362d31322d32362030333a33333a31362e303735303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 0.6 ms
+   17.349 mdata  P>D frame len=72877  # frame #74 IDR 72877 B nal=[7,8,5,5,5,5,5] latency=632.4 ms
+   18.434 mdata  P>D frame len=72812  # frame #84 IDR 72812 B nal=[7,8,5,5,5,5,5] latency=628.5 ms
+   18.733 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000600000000000000323032362d31322d32362030333a33333a31382e303739303030303030  # dash clock (normal) seq=6
+   18.758 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000600000000000000323032362d31322d32362030333a33333a31382e303739303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 24.7 ms
+   19.429 mdata  P>D frame len=72277  # frame #92 IDR 72277 B nal=[7,8,5,5,5,5,5] latency=598.7 ms
+   20.431 mdata  P>D frame len=70164  # frame #102 IDR 70164 B nal=[7,8,5,5,5,5,5] latency=545.1 ms
+   20.737 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000700000000000000323032362d31322d32362030333a33333a32302e303833303030303030  # dash clock (normal) seq=7
+   20.740 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000700000000000000323032362d31322d32362030333a33333a32302e303833303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 3.3 ms
+   21.469 mdata  P>D frame len=70140  # frame #112 IDR 70140 B nal=[7,8,5,5,5,5,5] latency=569.7 ms
+   22.516 mdata  P>D frame len=70060  # frame #122 IDR 70060 B nal=[7,8,5,5,5,5,5] latency=592.7 ms
+   22.743 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000800000000000000323032362d31322d32362030333a33333a32322e303839303030303030  # dash clock (normal) seq=8
+   22.750 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000800000000000000323032362d31322d32362030333a33333a32322e303839303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 7.1 ms
+   23.528 mdata  P>D frame len=69424  # frame #133 IDR 69424 B nal=[7,8,5,5,5,5,5] latency=16.2 ms
+   24.560 mdata  P>D frame len=69852  # frame #143 IDR 69852 B nal=[7,8,5,5,5,5,5] latency=27.4 ms
+   24.784 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000900000000000000323032362d31322d32362030333a33333a32342e313235303030303030  # dash clock (normal) seq=9
+   24.811 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000900000000000000323032362d31322d32362030333a33333a32342e313235303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 27.8 ms
+   25.609 mdata  P>D frame len=69767  # frame #149 IDR 69767 B nal=[7,8,5,5,5,5,5] latency=677.6 ms
+   26.607 mdata  P>D frame len=69933  # frame #157 IDR 69933 B nal=[7,8,5,5,5,5,5] latency=628.0 ms
+   26.800 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000a00000000000000323032362d31322d32362030333a33333a32362e313436303030303030  # dash clock (normal) seq=10
+   26.801 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000a00000000000000323032362d31322d32362030333a33333a32362e313436303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 1.4 ms
+   27.631 mdata  P>D frame len=69820  # frame #165 IDR 69820 B nal=[7,8,5,5,5,5,5] latency=624.4 ms
+   28.689 mdata  P>D frame len=69903  # frame #174 IDR 69903 B nal=[7,8,5,5,5,5,5] latency=606.0 ms
+   28.807 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000b00000000000000323032362d31322d32362030333a33333a32382e313533303030303030  # dash clock (normal) seq=11
+   28.808 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000b00000000000000323032362d31322d32362030333a33333a32382e313533303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 0.8 ms
+   29.640 mdata  P>D frame len=69344  # frame #182 IDR 69344 B nal=[7,8,5,5,5,5,5] latency=332.6 ms
+   30.668 mdata  P>D frame len=69709  # frame #191 IDR 69709 B nal=[7,8,5,5,5,5,5] latency=18.8 ms
+   30.841 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000c00000000000000323032362d31322d32362030333a33333a33302e313837303030303030  # dash clock (normal) seq=12
+   30.843 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000c00000000000000323032362d31322d32362030333a33333a33302e313837303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 2.4 ms
+   31.712 mdata  P>D frame len=69390  # frame #199 IDR 69390 B nal=[7,8,5,5,5,5,5] latency=619.5 ms
+   32.713 mdata  P>D frame len=68775  # frame #207 IDR 68775 B nal=[7,8,5,5,5,5,5] latency=517.6 ms
+   32.904 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000d00000000000000323032362d31322d32362030333a33333a33322e323530303030303030  # dash clock (normal) seq=13
+   32.907 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000d00000000000000323032362d31322d32362030333a33333a33322e323530303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 3.5 ms
+   33.745 mdata  P>D frame len=68520  # frame #215 IDR 68520 B nal=[7,8,5,5,5,5,5] latency=4.4 ms
+   34.814 mdata  P>D frame len=68330  # frame #223 IDR 68330 B nal=[7,8,5,5,5,5,5] latency=20.0 ms
+   34.930 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000e00000000000000323032362d31322d32362030333a33333a33342e323736303030303030  # dash clock (normal) seq=14
+   34.973 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000e00000000000000323032362d31322d32362030333a33333a33342e323736303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 42.7 ms
+   35.773 mdata  P>D frame len=69032  # frame #230 IDR 69032 B nal=[7,8,5,5,5,5,5] latency=1.1 ms
+   36.838 mdata  P>D frame len=69705  # frame #238 IDR 69705 B nal=[7,8,5,5,5,5,5] latency=1.6 ms
+   36.934 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200000f00000000000000323032362d31322d32362030333a33333a33362e323830303030303030  # dash clock (normal) seq=15
+   36.943 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200000f00000000000000323032362d31322d32362030333a33333a33362e323830303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 8.9 ms
+   37.863 mdata  P>D frame len=70372  # frame #246 IDR 70372 B nal=[7,8,5,5,5,5,5] latency=4.1 ms
+   38.915 mdata  P>D frame len=71246  # frame #256 IDR 71246 B nal=[7,8,5,5,5,5,5] latency=0.9 ms
+   38.943 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200001000000000000000323032362d31322d32362030333a33333a33382e323838303030303030  # dash clock (normal) seq=16
+   38.997 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200001000000000000000323032362d31322d32362030333a33333a33382e323838303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 55.6 ms
+   39.990 mdata  P>D frame len=71398  # frame #264 IDR 71398 B nal=[7,8,5,5,5,5,5] latency=0.8 ms
+   40.929 mdata  P>D frame len=71881  # frame #271 IDR 71881 B nal=[7,8,5,5,5,5,5] latency=0.9 ms
+   40.947 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200001100000000000000323032362d31322d32362030333a33333a34302e323932303030303030  # dash clock (normal) seq=17
+   40.948 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200001100000000000000323032362d31322d32362030333a33333a34302e323932303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 2.3 ms
+   41.966 mdata  P>D frame len=72336  # frame #280 IDR 72336 B nal=[7,8,5,5,5,5,5] latency=20.3 ms
+   42.978 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200001200000000000000323032362d31322d32362030333a33333a34322e333234303030303030  # dash clock (normal) seq=18
+   42.985 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200001200000000000000323032362d31322d32362030333a33333a34322e333234303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 6.5 ms
+   43.063 mdata  P>D frame len=72665  # frame #290 IDR 72665 B nal=[7,8,5,5,5,5,5] latency=0.9 ms
+   44.017 mdata  P>D frame len=73318  # frame #298 IDR 73318 B nal=[7,8,5,5,5,5,5] latency=1.5 ms
+   44.986 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200001300000000000000323032362d31322d32362030333a33333a34342e333332303030303030  # dash clock (normal) seq=19
+   44.987 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200001300000000000000323032362d31322d32362030333a33333a34342e333332303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 2.1 ms
+   45.071 mdata  P>D frame len=73501  # frame #308 IDR 73501 B nal=[7,8,5,5,5,5,5] latency=1.5 ms
+   46.062 mdata  P>D frame len=73721  # frame #318 IDR 73721 B nal=[7,8,5,5,5,5,5] latency=15.7 ms
+   46.998 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200001400000000000000323032362d31322d32362030333a33333a34362e333433303030303030  # dash clock (normal) seq=20
+   46.999 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200001400000000000000323032362d31322d32362030333a33333a34362e333433303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 2.7 ms
+   47.111 mdata  P>D frame len=73529  # frame #328 IDR 73529 B nal=[7,8,5,5,5,5,5] latency=0.1 ms
+   48.109 mdata  P>D frame len=73956  # frame #335 IDR 73956 B nal=[7,8,5,5,5,5,5] latency=4.1 ms
+   49.002 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200001500000000000000323032362d31322d32362030333a33333a34382e333437303030303030  # dash clock (normal) seq=21
+   49.005 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200001500000000000000323032362d31322d32362030333a33333a34382e333437303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 4.0 ms
+   49.137 mdata  P>D frame len=73858  # frame #346 IDR 73858 B nal=[7,8,5,5,5,5,5] latency=0.4 ms
+   50.150 mdata  P>D frame len=72547  # frame #356 IDR 72547 B nal=[7,8,5,5,5,5,5] latency=1.3 ms
+   51.008 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200001600000000000000323032362d31322d32362030333a33333a35302e333531303030303030  # dash clock (normal) seq=22
+   51.009 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200001600000000000000323032362d31322d32362030333a33333a35302e333531303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 3.4 ms
+   51.185 mdata  P>D frame len=72523  # frame #365 IDR 72523 B nal=[7,8,5,5,5,5,5] latency=0.4 ms
+   52.194 mdata  P>D frame len=72783  # frame #374 IDR 72783 B nal=[7,8,5,5,5,5,5] latency=10.1 ms
+   53.013 ctrl2  D>P HU_TIME_SYNC (0x10600) len=45 hex=feffffff289200001700000000000000323032362d31322d32362030333a33333a35322e333539303030303030  # dash clock (normal) seq=23
+   53.050 ctrl2  P>D HU_TIME_SYNC_ACK (0x10601) len=45 hex=feffffff289200001700000000000000323032362d31322d32362030333a33333a35322e333539303030303030  # reply to HU_TIME_SYNC 0x10600 (normal) in 36.9 ms
+   53.345 mdata  P>D frame len=72813  # frame #383 IDR 72813 B nal=[7,8,5,5,5,5,5] latency=71.4 ms
+   53.977 ctrl1  EVENT: dash closed the connection
+   53.978 ctrl2  EVENT: dash closed the connection
+   53.978 mctrl  EVENT: dash closed the connection
+   53.978 mdata  EVENT: dash closed the connection
+   53.985 -      EVENT: session 1 end: completed
+          … last frames:
+   53.236 mdata  P>D frame len=14862  # frame #382 P 14862 B nal=[1,1,1,1,1] latency=77.4 ms
+   53.347 mdata  P>D frame len=1022  # frame #384 P 1022 B nal=[1,1,1,1,1] latency=0.5 ms
+   53.977 mdata  P>D frame len=742  # frame #385 P 742 B nal=[1,1,1,1,1] latency=571.7 ms
