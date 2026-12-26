@@ -244,7 +244,7 @@ struct PlanArrivalFigure: View {
             if plan.plan.roundTrip {
                 plan.plan.start == .home ? Text("back home") : Text("back at the start")
             } else if let last = plan.plan.stops.last {
-                Text("at \(last.place.name)").lineLimit(1)
+                Text(verbatim: last.place.name).lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
