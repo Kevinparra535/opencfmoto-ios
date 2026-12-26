@@ -174,6 +174,8 @@ for f in "$DIR"/*.png; do
   case "$f" in */bike_* | */es_bike_*) continue ;; esac # the dash's own 800 × 384 stays as it is
   [ -f "$f" ] && sips -Z 1400 "$f" > /dev/null 2>&1
 done
+# SwiftUI's own warning that a view reads what depends on it: such a view can stay with old values on screen.
+grep -c "AttributeGraph: cycle" "$DIR"/logs/*.err 2>/dev/null | sed 's|.*/||; s|\.err:|\t|' > "$DIR/cycles.tsv" || true
 # Launch logs: keep only the tails.
 for f in "$DIR"/logs/*; do
   [ -f "$f" ] || continue

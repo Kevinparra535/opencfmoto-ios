@@ -28,8 +28,8 @@ struct HomeMap: View {
     let size: CGSize
 
     @State private var camera: MapCameraPosition = .automatic
-    /// Counts the camera's moves: the marks are drawn over the map and follow it.
-    @State private var moves = 0
+    /// Where the map puts each place now: the marks are drawn over it and follow it.
+    @State private var projection: HomeProjection?
 
     var body: some View {
         let road = HomeRoad(moment: moment, model: model)
@@ -37,7 +37,7 @@ struct HomeMap: View {
         let look = framing(road, area)
         ZStack(alignment: .topLeading) {
             if let area {
-                map(road, area)
+                map(road, area, Settling(look: look, area: area))
                     .frame(width: area.width, height: area.height)
                     .clipped()
                     .offset(x: area.minX, y: area.minY)
@@ -54,7 +54,6 @@ struct HomeMap: View {
             let animated = !reduceMotion && old != new && old.points.isEmpty == false
             withAnimation(animated ? .easeInOut(duration: 0.8) : nil) { camera = new.position }
         }
-        .task(id: Settling(look: look, area: area)) { @MainActor in await follow() }
     }
 
     private struct Settling: Equatable {
@@ -64,13 +63,20 @@ struct HomeMap: View {
 
     /// The map gets where it was sent a moment after SwiftUI asked, and it does not always say so (a new size, a
     /// camera moved from here): the marks look again until it is at rest.
-    private func follow() async {
+    private func follow(_ proxy: MapProxy, _ size: CGSize) async {
         let steps = Array(repeating: 33, count: 40) + [500, 1_000, 2_000, 4_000]
         for ms in steps {
             try? await Task.sleep(for: .milliseconds(ms))
             guard !Task.isCancelled else { return }
-            moves &+= 1
+            read(proxy, size)
         }
+    }
+
+    /// Never while drawing: the map's place on the screen depends on what is drawn over it, and SwiftUI answers such a
+    /// circle with old values (a road or a house left where they were).
+    private func read(_ proxy: MapProxy, _ size: CGSize) {
+        guard let now = HomeProjection(proxy, size, in: .named(Self.space)), now != projection else { return }
+        projection = now
     }
 
     /// The words of a picked place and of a stop are at the left, the road beside them.
@@ -89,21 +95,22 @@ struct HomeMap: View {
 
     /// Almost black and without colour, so that the road and the places are what one sees. They are drawn over it:
     /// the map's own marks would lose their colour with it.
-    private func map(_ road: HomeRoad?, _ window: CGRect) -> some View {
+    private func map(_ road: HomeRoad?, _ window: CGRect, _ settling: Settling) -> some View {
         MapReader { proxy in
             ZStack {
                 Map(position: $camera, interactionModes: []) {}
                     .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
                     .mapControlVisibility(.hidden)
                     .safeAreaPadding(.bottom, Self.nameInset)
-                    .onMapCameraChange(frequency: .continuous) { _ in moves &+= 1 }
+                    .onMapCameraChange(frequency: .continuous) { _ in read(proxy, window.size) }
                     .saturation(0.05)
                     .contrast(1.25)
                 Color.black.opacity(0.25)
                 fades
-                marks(proxy, road, moves, width: window.width)
+                if let projection { marks(projection, road, width: window.width) }
             }
             .coordinateSpace(.named(Self.space))
+            .task(id: settling) { @MainActor in await follow(proxy, window.size) }
         }
     }
 
@@ -111,31 +118,29 @@ struct HomeMap: View {
 
     // MARK: What is drawn
 
-    /// `moves` is only there to draw again when the camera moved.
-    @ViewBuilder
-    private func marks(_ proxy: MapProxy, _ road: HomeRoad?, _ moves: Int, width: CGFloat) -> some View {
-        let at: (CLLocationCoordinate2D) -> CGPoint? = { proxy.convert($0, to: .named(Self.space)) }
+    private func marks(_ at: HomeProjection, _ road: HomeRoad?, width: CGFloat) -> some View {
         ZStack {
             if let road {
-                HomeRoadLines(road: road, moves: moves, at: at)
+                HomeRoadLines(road: road, at: at)
                 HomeRoadMarks(road: road, at: at)
             } else if showsPlaces {
                 reachZone(at)
                 places(at, width: width)
             }
-            if let here = riderPoint, moment != .today, moment != .arrived || road == nil, let p = at(NavigateGeometry.coordinate(here)) {
+            if let here = riderPoint, moment != .today, moment != .arrived || road == nil {
                 HomePuck(bearing: model.navigation.snapshot.mode.isNavigating ? model.navigation.snapshot.puckBearingDeg : nil)
-                    .position(p)
+                    .position(at(NavigateGeometry.coordinate(here)))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder
-    private func reachZone(_ at: (CLLocationCoordinate2D) -> CGPoint?) -> some View {
-        if let reach = model.home.fuelReach, let c = at(NavigateGeometry.coordinate(reach.center)),
-           let edge = at(NavigateGeometry.coordinate(GeoPoint(lat: reach.center.lat + reach.radiusM / GeoMath.metresPerDegree,
-                                                              lon: reach.center.lon))) {
+    private func reachZone(_ at: HomeProjection) -> some View {
+        if let reach = model.home.fuelReach {
+            let c = at(NavigateGeometry.coordinate(reach.center))
+            let edge = at(NavigateGeometry.coordinate(GeoPoint(lat: reach.center.lat + reach.radiusM / GeoMath.metresPerDegree,
+                                                               lon: reach.center.lon)))
             let r = hypot(edge.x - c.x, edge.y - c.y)
             Circle()
                 .fill(HomeStyle.coral.opacity(0.1))
@@ -157,20 +162,20 @@ struct HomeMap: View {
     }
 
     /// The station first, then the places in the cards' order: when two names do not fit, the first one stays.
-    private func placed(_ at: (CLLocationCoordinate2D) -> CGPoint?, width: CGFloat) -> [Pin] {
+    private func placed(_ at: HomeProjection, width: CGFloat) -> [Pin] {
         let units = model.fuel.units
         var out: [Pin] = []
-        if let station = model.home.station, let place = station.place, let p = at(NavigateGeometry.coordinate(place)) {
-            out.append(Pin(id: "station", at: p, detail: station.distanceM.map { HomeText.away($0, units) }, isStation: true))
+        if let station = model.home.station, let place = station.place {
+            out.append(Pin(id: "station", at: at(NavigateGeometry.coordinate(place)), detail: station.distanceM.map { HomeText.away($0, units) }, isStation: true))
         }
         for pin in pins {
-            guard let place = pin.place, let p = at(NavigateGeometry.coordinate(place)) else { continue }
-            out.append(Pin(id: pin.id, at: p, name: place.name,
+            guard let place = pin.place else { continue }
+            out.append(Pin(id: pin.id, at: at(NavigateGeometry.coordinate(place)), name: place.name,
                            detail: pin.isReachable ? pin.distanceM.map { HomeText.away($0, units) } : String(localized: "out of reach"),
                            isReachable: pin.isReachable))
         }
         for i in out.indices { out[i].width = HomePinLabel.width(out[i].name, out[i].detail) }
-        let rider = riderPoint.flatMap { at(NavigateGeometry.coordinate($0)) }
+        let rider = riderPoint.map { at(NavigateGeometry.coordinate($0)) }
         let sides = HomeLabels.sides(out.map { .init(x: $0.at.x, y: $0.at.y, width: $0.width) }, screenWidth: width,
                                      keepClear: rider.map { [DashRect(x: $0.x - 14, y: $0.y - 14, width: 28, height: 28)] } ?? [])
         for i in out.indices { out[i].side = sides[i] }
@@ -178,7 +183,7 @@ struct HomeMap: View {
     }
 
     @ViewBuilder
-    private func places(_ at: (CLLocationCoordinate2D) -> CGPoint?, width: CGFloat) -> some View {
+    private func places(_ at: HomeProjection, width: CGFloat) -> some View {
         // The most important on top.
         ForEach(placed(at, width: width).reversed()) { p in
             if p.isStation {
@@ -397,16 +402,35 @@ struct HomeFraming: Equatable {
     }
 }
 
+/// Where the map puts a place, in points of the screen. It looks north and straight down, so two of its points say it all.
+struct HomeProjection: Equatable {
+    /// Points of the screen: `x = x0 + mapX · scaleX`.
+    private var x0, scaleX, y0, scaleY: Double
+
+    @MainActor
+    init?(_ proxy: MapProxy, _ size: CGSize, in space: NamedCoordinateSpace) {
+        let a = CGPoint(x: size.width * 0.25, y: size.height * 0.25), b = CGPoint(x: size.width * 0.75, y: size.height * 0.75)
+        guard let ca = proxy.convert(a, from: space), let cb = proxy.convert(b, from: space) else { return nil }
+        let ma = MKMapPoint(ca), mb = MKMapPoint(cb)
+        guard mb.x > ma.x, mb.y > ma.y else { return nil }
+        scaleX = Double(b.x - a.x) / (mb.x - ma.x)
+        scaleY = Double(b.y - a.y) / (mb.y - ma.y)
+        x0 = Double(a.x) - ma.x * scaleX
+        y0 = Double(a.y) - ma.y * scaleY
+    }
+
+    func callAsFunction(_ c: CLLocationCoordinate2D) -> CGPoint {
+        let m = MKMapPoint(c)
+        return CGPoint(x: x0 + m.x * scaleX, y: y0 + m.y * scaleY)
+    }
+}
+
 // MARK: - Marks
 
 private struct HomeRoadLines: View {
     let road: HomeRoad
-    /// The camera moved: the same road is somewhere else.
-    let moves: Int
-    let at: (CLLocationCoordinate2D) -> CGPoint?
+    let at: HomeProjection
 
-    /// Drawn at once, never moved from one road to the next: shapes kept the straight lines of a plan on screen, as they
-    /// were before its road came.
     var body: some View {
         let others = road.others.map(path), done = path(road.done), line = path(road.line), wet = path(road.wet)
         let isRough = road.isRough
@@ -432,25 +456,26 @@ private struct HomeRoadLines: View {
     private func path(_ c: [CLLocationCoordinate2D]) -> Path {
         var p = Path()
         guard c.count > 1 else { return p }
-        p.addLines(c.compactMap(at))
+        p.addLines(c.map { at($0) })
         return p
     }
 }
 
 private struct HomeRoadMarks: View {
     let road: HomeRoad
-    let at: (CLLocationCoordinate2D) -> CGPoint?
+    let at: HomeProjection
 
     var body: some View {
         ZStack {
-            if let p = road.start.flatMap(at) {
+            if let p = road.start.map({ at($0) }) {
                 if let symbol = road.startSymbol { PlanStartMark(symbol: symbol).position(p) } else { HomeRing(tint: HomeStyle.muted).position(p) }
             }
             ForEach(road.stops.indices, id: \.self) { i in
-                if let p = at(road.stops[i]) { PlanNumber(number: i + 1).position(p) }
+                PlanNumber(number: i + 1).position(at(road.stops[i]))
             }
-            if let p = road.fuel.flatMap(at) { HomeFuelDot().position(p) }
-            if let cold = road.cold, let p = at(cold.at) {
+            if let p = road.fuel.map({ at($0) }) { HomeFuelDot().position(p) }
+            if let cold = road.cold {
+                let p = at(cold.at)
                 Text(verbatim: cold.text)
                     .font(.system(size: 15, weight: .heavy))
                     .foregroundStyle(Color(hex: 0x04121F))
@@ -461,7 +486,7 @@ private struct HomeRoadMarks: View {
                     // Clear of the number of a stop at the top.
                     .position(x: p.x, y: p.y - (road.stops.isEmpty ? 26 : 32))
             }
-            if let p = road.end.flatMap(at) {
+            if let p = road.end.map({ at($0) }) {
                 Image(systemName: "flag.fill")
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(road.isFinished ? HomeStyle.mint : Theme.text)

@@ -455,6 +455,8 @@ def main():
         for p in pngs:
             copy(os.path.join(sdir, p), os.path.join(art, "screens", p))
         copy(os.path.join(sdir, "status.tsv"), os.path.join(art, "screens", "status.tsv"))
+        if os.path.exists(os.path.join(sdir, "cycles.tsv")):
+            copy(os.path.join(sdir, "cycles.tsv"), os.path.join(art, "screens", "cycles.tsv"))
         for log in glob.glob(os.path.join(sdir, "logs", "*")):
             if os.path.getsize(log) > 0:
                 copy(log, os.path.join(art, "screens", "logs", os.path.basename(log)))
