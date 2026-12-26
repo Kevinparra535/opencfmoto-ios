@@ -5,15 +5,10 @@ on:
 permissions:
   contents: read
 jobs:
-  live:
+  measure:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-        with: {ref: wip/probe-search, path: probe}
-      - uses: actions/checkout@v4
-        with: {ref: wip/busqueda, path: app}
-      - name: The app's search against the real services (public places)
-        run: |
-          cp probe/LiveSearchTests.swift app/Packages/OpenCfMotoKit/Tests/OpenCfMotoAppleTests/
-          cd app/Packages/OpenCfMotoKit && swift test --filter LiveSearchTests 2>&1 | grep -E "LIVE|error|Executed" | cut -c1-1500
+      - name: How the name and place services answer (public places)
+        run: python3 -I measure.py

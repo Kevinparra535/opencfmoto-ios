@@ -39,20 +39,24 @@ def boxes(km):
         s,n=min(x[0] for x in p)-.02,max(x[0] for x in p)+.02; w,e=min(x[1] for x in p)-.02,max(x[1] for x in p)+.02
         q+=f'  nwr["amenity"="fuel"]({s:.2f},{w:.2f},{n:.2f},{e:.2f});\n'
     return q+");\nout center 500;",len(parts)
-import sys
-def status(): print("ST",call("https://overpass-api.de/api/status")[1].decode()[:400].replace("\n"," | "),flush=True)
-S=sample(300)
-def boxed(km):
-    q,n=boxes(km); b=ov(f"{n} boxes of {km} km",q); time.sleep(3)
-    try:
-        el=json.loads(b)["elements"]; P=[(e.get("lat") or e["center"]["lat"],e.get("lon") or e["center"]["lon"]) for e in el]
-        print("   beside the road:",sum(1 for p in P if min(d(p,q) for q in S)<=2000),flush=True)
-    except Exception as e: print("   ",e)
-def lined(): ov("around 1.5 km step",around(sample(1500))); time.sleep(3)
-status()
-steps=[lambda:boxed(10),lined,lambda:boxed(25),lined] if sys.argv[1]=="a" else [lined,lambda:boxed(10),lined,lambda:boxed(25)]
-for f in steps: f()
-status()
-for i in range(5): ov(f"burst {i+1}",f'[out:json][timeout:25];(node["amenity"="fuel"](around:8000,5.0{i},-74.47);way["amenity"="fuel"](around:8000,5.0{i},-74.47););out center 60;')
-status(); time.sleep(8)
-boxed(10)
+from concurrent.futures import ThreadPoolExecutor
+Q=urllib.parse.quote_plus
+def photon(t,settle):
+    u=f"https://photon.komoot.io/api/?q={Q(t)}&lat=4.61&lon=-74.06&limit={10 if settle else 12}&location_bias_scale={0.12 if settle else 0.2}&lang=default"+("&osm_tag=place:city&osm_tag=place:town&osm_tag=place:municipality" if settle else "")
+    c,b,s,h=call(u,timeout=20)
+    try: r=" | ".join(f"{x['properties'].get('name')} <{x['properties'].get('osm_value')}>" for x in json.loads(b)["features"][:3])
+    except Exception: r=b[:120].decode(errors="replace").replace("\n"," ")
+    return f"{'towns' if settle else 'all'} {c} {s:.1f}s {r}"
+def nomi(t,extra=""):
+    c,b,s,_=call(f"https://nominatim.openstreetmap.org/search?q={Q(t)}&format=jsonv2&addressdetails=1&limit=20&viewbox=-75.66,6.21,-72.46,3.01&bounded=0"+extra)
+    try: r=[(x['name'],(x.get('namedetails') or {}).get('name'),x['type']) for x in json.loads(b)][:6]
+    except Exception: r=b[:120]
+    print("NO",t,extra,c,f"{s:.1f}s",r,flush=True); time.sleep(1.2)
+with ThreadPoolExecutor(2) as ex:
+    for t in ("Villeta","Terpel","Villa de Leyva","Embalse del Neusa","Parque Simón Bolívar","Embalse del Neusa","La Dorada"):
+        a,b=ex.submit(photon,t,False),ex.submit(photon,t,True); print("PH",t,"::",a.result(),"::",b.result(),flush=True); time.sleep(1.5)
+nomi("Embalse del Neusa"); nomi("Embalse Neusa"); nomi("Parque Simón Bolívar","&namedetails=1"); nomi("Catedral de Sal","&namedetails=1")
+def tag(k,v,out=1000):
+    return around(sample(1500),out=out).replace('"amenity"="fuel"',f'"{k}"="{v}"')
+for k,v in (("tourism","hotel"),("amenity","restaurant"),("tourism","viewpoint"),("tourism","hotel"),("amenity","cafe"),("amenity","fuel")):
+    b=ov(f"road {v}",tag(k,v)); print("    bytes",len(b),flush=True); time.sleep(4)
