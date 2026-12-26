@@ -75,6 +75,13 @@ public struct RouteStep: Sendable, Equatable, Codable {
     }
 }
 
+/// One stretch of a route through several points: from one to the next.
+public struct RouteLeg: Sendable, Equatable, Codable {
+    public var distanceM: Double
+    public var durationSec: Double
+    public init(distanceM: Double, durationSec: Double) { self.distanceM = distanceM; self.durationSec = durationSec }
+}
+
 public struct Route: Sendable, Equatable, Codable {
     public var points: [TrackPoint]
     public var distanceM: Double
@@ -82,8 +89,12 @@ public struct Route: Sendable, Equatable, Codable {
     public var steps: [RouteStep]
     /// Fast / Fun / Alt / Circuit / Direct / No highway / No toll / No hwy/toll …
     public var label: String
-    public init(points: [TrackPoint], distanceM: Double, durationSec: Double, steps: [RouteStep] = [], label: String = "") {
+    /// The router's own figures for each stretch of a route with points on the way (nil: a single stretch, or not given).
+    public var legs: [RouteLeg]?
+    public init(points: [TrackPoint], distanceM: Double, durationSec: Double, steps: [RouteStep] = [], label: String = "",
+                legs: [RouteLeg]? = nil) {
         self.points = points; self.distanceM = distanceM; self.durationSec = durationSec; self.steps = steps; self.label = label
+        self.legs = legs
     }
     /// Straight-line fallback ("Direct").
     public var isStraightLine: Bool { label == "Direct" }

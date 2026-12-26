@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Several stops on one trip (docs/spec/deck.md «Lugares», app-features 15.10.1): each new stop goes where it lengthens
 // the trip least, the route passes them all in order, each is announced and dropped when reached, the refuel flow's
-// station replaces only an earlier station, «Quitar» drops one, at most five, and the saved trip keeps them all.
+// station replaces only an earlier station, «Quitar» drops one, at most eight (the refuel stop on top), and the saved trip keeps them all.
 // The fake OSRM draws straight roads through whatever points it is asked for; the places are made up.
 
 import XCTest
@@ -165,22 +165,26 @@ final class NavMultiStopTests: XCTestCase {
         _ = env
     }
 
-    func testAtMostFiveStops() async throws {
+    func testAtMostEightStopsAndTheRefuelOnTop() async throws {
         let (env, _) = await navigating()
         let s = env.session
         for k in 0 ..< NavigationSession.maxStops {
-            await add(Place(name: "Parada \(k)", lat: 44.432 + 0.006 * Double(k), lon: 26.1008), s)
+            await add(Place(name: "Parada \(k)", lat: 44.432 + 0.004 * Double(k), lon: 26.1008), s)
         }
-        XCTAssertEqual(s.snapshot.stops.count, 5)
+        XCTAssertEqual(s.snapshot.stops.count, 8)
+        let own = s.snapshot.stops
         s.previewStop(Self.station)
         await s.waitUntilIdle()
         XCTAssertNil(s.snapshot.preview?.stop, "full: the place can only be the new destination")
         s.cancelPreview()
-        // The refuel station still fits: it takes the last place.
+        // The refuel station still fits, and drops none of the rider's.
         s.setStop(Self.station)
         await s.waitUntilIdle()
-        XCTAssertEqual(s.snapshot.stops.count, 5)
-        XCTAssertTrue(s.snapshot.stops.contains(Self.station))
+        XCTAssertEqual(s.snapshot.stops.count, 9)
+        XCTAssertEqual(s.snapshot.stops.filter { $0 != Self.station }, own)
+        s.setStop(nil)
+        await s.waitUntilIdle()
+        XCTAssertEqual(s.snapshot.stops, own)
         _ = env
     }
 

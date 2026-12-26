@@ -45,16 +45,19 @@ public struct ActiveTrip: Sendable, Equatable, Codable {
     public var stop: Place?
     /// Every stop on the way in riding order (nil in a file saved before several stops existed: `stop` then).
     public var stops: [Place]?
+    /// The plan's own avoids, for a reroute after resuming (nil: the rider's usual ones).
+    public var options: RouteOptions?
 
     public init(target: Target, route: Route?, doneM: Double = 0, startedAtMs: Int64, savedAtMs: Int64,
                 lastPoint: GeoPoint? = nil, refuelStop: Place? = nil, pausedAtMs: Int64? = nil, stop: Place? = nil,
-                stops: [Place]? = nil) {
+                stops: [Place]? = nil, options: RouteOptions? = nil) {
         schema = Self.schemaVersion
         self.target = target; self.route = route; self.doneM = doneM; self.startedAtMs = startedAtMs
         self.savedAtMs = savedAtMs; self.lastPoint = lastPoint; self.refuelStop = refuelStop; self.pausedAtMs = pausedAtMs
         let all = stops ?? stop.map { [$0] }
         self.stops = all
         self.stop = all?.first ?? stop
+        self.options = options
     }
 
     /// The trip's stops in riding order, from either field.
@@ -83,7 +86,7 @@ public struct ActiveTrip: Sendable, Equatable, Codable {
         return []
     }
 
-    /// Metres left along the polyline from `doneM` (straight line from the last point when there is none).
+    /// Metres left along the polyline from `doneM` (straight lines from the last point through the stops when there is none).
     public var remainingM: Double? {
         let line = polyline
         if line.count >= 2 {
@@ -91,7 +94,8 @@ public struct ActiveTrip: Sendable, Equatable, Codable {
             return max(0, total - max(0, doneM))
         }
         guard let a = lastPoint, let b = endPoint else { return nil }
-        return GeoMath.haversineM(a, b)
+        let chain = [a] + allStops.map(\.point) + [b]
+        return zip(chain, chain.dropFirst()).reduce(0) { $0 + GeoMath.haversineM($1.0, $1.1) }
     }
 }
 
@@ -169,7 +173,10 @@ public struct TripResumePolicy: Sendable, Equatable {
         let age = Double(nowMs - trip.savedAtMs) / 1000
         guard age.isFinite, age <= askMaxAge else { return .discard(.stale) }
         if let left = trip.remainingM, left < arrivedM { return .discard(.arrived) }
-        if let p = position, let end = trip.endPoint, GeoMath.haversineM(p, end) < arrivedM { return .discard(.arrived) }
+        // With stops left the rider may well be at the end: a round trip that has just started.
+        if trip.allStops.isEmpty, let p = position, let end = trip.endPoint, GeoMath.haversineM(p, end) < arrivedM {
+            return .discard(.arrived)
+        }
         guard age <= autoMaxAge else { return .ask }
         guard let p = position else { return .resume }
         return isNear(p, trip) ? .resume : .ask

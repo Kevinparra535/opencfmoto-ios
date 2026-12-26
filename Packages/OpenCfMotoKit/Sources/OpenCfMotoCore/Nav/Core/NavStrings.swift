@@ -17,6 +17,7 @@ public enum NavPhrase: Sendable, Equatable {
     case resumingTo(String)
     /// A trip with a stop on the way: "Navigating to <destination> via <stop>".
     case navigatingVia(String, stop: String)
+    case startingPlan(String, first: String)
     /// The stop reached: "<stop> reached. On to <destination>".
     case stopReached(String, then: String)
     case saved, homeSet, markerAdded, parkingMarked, parkingUpdated, parkingCleared
@@ -432,6 +433,7 @@ public struct NavStrings: Sendable, Equatable {
         case .typeSearchOnPhone: return es ? "Escribe tu búsqueda en el teléfono" : "Type your search on the phone"
         case let .navigatingTo(n): return es ? "Navegando a \(n)" : "Navigating to \(n)"
         case let .resumingTo(n): return es ? "Seguimos a \(n)" : "Resuming to \(n)"
+        case let .startingPlan(n, first): return es ? "Arrancamos: \(n). Primera parada, \(first)" : "Starting \(n). First stop, \(first)"
         case let .navigatingVia(n, stop): return es ? "Navegando a \(n) pasando por \(stop)" : "Navigating to \(n) via \(stop)"
         case let .stopReached(stop, then): return es ? "Llegaste a \(stop). Seguimos a \(then)" : "\(stop) reached. On to \(then)"
         case .saved: return es ? "Guardado" : "Saved"

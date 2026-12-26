@@ -284,7 +284,7 @@ public final class RouteOrchestrator: @unchecked Sendable {
         let finalized = Self.finalize(merged, mode: opts.mode, forceLabel: forceLabel, wantAlts: wantAlts, approxKm: approxKm)
         if !finalized.isEmpty { return finalized }
         Log.i("NAV", "[route] online failed — beeline fallback (~\(Int(approxKm))km) (enable mobile data while projecting — bike Wi‑Fi has no internet)")
-        return [Self.beeline(from: from, to: to).withLabel(forceLabel ?? "Direct")]
+        return [Self.beeline(through: [from] + forcedVias + [to]).withLabel(forceLabel ?? "Direct")]
     }
 
     static func finalize(_ routes: [Route], mode: RouteMode, forceLabel: String?, wantAlts: Bool, approxKm: Double) -> [Route] {

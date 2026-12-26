@@ -146,7 +146,7 @@ public struct OrsRouter: Sendable {
         return Route(points: pts,
                      distanceM: summary.object != nil ? summary["distance"].double(0) : 0,
                      durationSec: summary.object != nil ? summary["duration"].double(0) : 0,
-                     steps: parseSteps(props, pts), label: label)
+                     steps: parseSteps(props, pts), label: label, legs: OsrmRouter.parseLegs(props["segments"]))
     }
 
     static func parseSteps(_ props: NavJSON, _ pts: [TrackPoint]) -> [RouteStep] {

@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The hours of a plan: when the rider gets to each stop and leaves it, and when the trip ends; and whether the
+// tank lasts between the stations of the plan. Pure: from the plan, its road (or straight lines without internet)
+// and the time it leaves.
+
+import Foundation
+
+public struct PlanTimeline: Sendable, Equatable {
+    public struct Leg: Sendable, Equatable {
+        public var distanceM: Double
+        public var durationSec: Double
+        public init(distanceM: Double, durationSec: Double) { self.distanceM = distanceM; self.durationSec = durationSec }
+    }
+
+    public struct Stop: Sendable, Equatable, Identifiable {
+        public var id: UUID
+        /// The road from the previous point.
+        public var leg: Leg
+        /// Metres from the start.
+        public var alongM: Double
+        public var arriveAt: TimeInterval
+        public var leaveAt: TimeInterval
+    }
+
+    public var departAt: TimeInterval
+    public var stops: [Stop]
+    /// The way back to the start (round trip only).
+    public var returnLeg: Leg?
+    public var arriveAt: TimeInterval
+    public var distanceM: Double
+    /// On the move, without the stops.
+    public var ridingSec: Double
+    public var stayMin: Int
+    /// Measured with straight lines (no internet): roughly.
+    public var isEstimate: Bool
+
+    /// Roads are longer than the straight line, and slower than a motorway.
+    public static let roadFactor = 1.3
+    public static let estimateSpeedMps = 50 / 3.6
+
+    public static func estimate(_ a: GeoPoint, _ b: GeoPoint) -> Leg {
+        let d = GeoMath.haversineM(a, b) * roadFactor
+        return Leg(distanceM: d, durationSec: d / estimateSpeedMps)
+    }
+
+    /// nil: no stops yet. One way, the last stop is the end: its stay does not count.
+    public static func build(_ plan: PlannedRoute, from start: GeoPoint, route: Route?, departAt: TimeInterval) -> PlanTimeline? {
+        guard !plan.stops.isEmpty else { return nil }
+        let chain = plan.chain(from: start)
+        let (legs, estimated) = self.legs(chain, route: route)
+        var at = departAt, along = 0.0, stay = 0
+        var out: [Stop] = []
+        for (i, s) in plan.stops.enumerated() {
+            at += legs[i].durationSec
+            along += legs[i].distanceM
+            let ends = !plan.roundTrip && i == plan.stops.count - 1
+            let minutes = ends ? 0 : PlannedStop.clampStay(s.stayMin)
+            stay += minutes
+            out.append(Stop(id: s.id, leg: legs[i], alongM: along, arriveAt: at, leaveAt: at + Double(minutes) * 60))
+            at += Double(minutes) * 60
+        }
+        let back = plan.roundTrip ? legs.last : nil
+        if let back { at += back.durationSec; along += back.distanceM }
+        return PlanTimeline(departAt: departAt, stops: out, returnLeg: back, arriveAt: at, distanceM: along,
+                            ridingSec: legs.reduce(0) { $0 + $1.durationSec }, stayMin: stay, isEstimate: estimated)
+    }
+
+    /// One leg per stretch of `chain`: the router's own, else the road measured between the points and its time
+    /// shared by length, else straight lines (true).
+    static func legs(_ chain: [GeoPoint], route: Route?) -> ([Leg], estimated: Bool) {
+        let n = chain.count - 1
+        func straight() -> [Leg] { (0 ..< n).map { estimate(chain[$0], chain[$0 + 1]) } }
+        guard let route, route.points.count >= 2, route.distanceM.isFinite, route.distanceM > 0,
+              route.durationSec.isFinite, route.durationSec > 0, !route.isDirectFallback else { return (straight(), true) }
+        if let own = route.legs, own.count == n, own.allSatisfy({ $0.distanceM.isFinite && $0.durationSec.isFinite }) {
+            return (own.map { Leg(distanceM: max(0, $0.distanceM), durationSec: max(0, $0.durationSec)) }, false)
+        }
+        if n == 1 { return ([Leg(distanceM: route.distanceM, durationSec: route.durationSec)], false) }
+        let along = NavigationSession.stopsAlongM(route, stops: Array(chain[1 ..< n]))
+        let total = GeoMath.pathLength(route.points)
+        guard total > 0, along.allSatisfy({ $0 != nil }) else { return (straight(), true) }
+        let marks = [0] + along.map { $0! } + [total]
+        return ((0 ..< n).map { i in
+            let share = max(0, marks[i + 1] - marks[i]) / total
+            return Leg(distanceM: route.distanceM * share, durationSec: route.durationSec * share)
+        }, false)
+    }
+}
+
+// MARK: - Fuel
+
+/// Whether the tank lasts between the stations of the plan, leaving with it full (a plan is for another day: today's
+/// real level is the Home's and the refuel flow's business).
+public enum PlanFuelCheck: Sendable, Equatable {
+    /// No bike set up, or nothing to measure.
+    case unknown
+    /// It lasts: kilometres left at the tightest point, before the reserve; `refuels` stations in the plan.
+    case enough(spareKm: Double, refuels: Int)
+    /// It does not reach the plan's next station (`stop`: its index).
+    case shortOfStation(stop: Int, missingKm: Double)
+    /// It does not reach the end and no station is left in the plan; `afterKm`: where the reserve begins.
+    case shortOfEnd(afterKm: Double, missingKm: Double)
+
+    /// - Parameter fullRangeKm: kilometres of a full tank down to the reserve (`FuelEstimate.fullRangeToReserveKm`).
+    public static func check(_ plan: PlannedRoute, timeline: PlanTimeline, fullRangeKm: Double?) -> PlanFuelCheck {
+        guard let range = fullRangeKm, range.isFinite, range > 0, !timeline.stops.isEmpty,
+              timeline.stops.count == plan.stops.count else { return .unknown }
+        var sinceFull = 0.0, done = 0.0, spare = Double.infinity, refuels = 0
+        for (i, t) in timeline.stops.enumerated() {
+            sinceFull += t.leg.distanceM / 1000
+            done += t.leg.distanceM / 1000
+            guard plan.stops[i].kind == .fuel else { continue }
+            if sinceFull > range { return .shortOfStation(stop: i, missingKm: sinceFull - range) }
+            spare = min(spare, range - sinceFull)
+            sinceFull = 0
+            refuels += 1
+        }
+        if let back = timeline.returnLeg {
+            sinceFull += back.distanceM / 1000
+            done += back.distanceM / 1000
+        }
+        if sinceFull > range { return .shortOfEnd(afterKm: done - sinceFull + range, missingKm: sinceFull - range) }
+        return .enough(spareKm: min(spare, range - sinceFull), refuels: refuels)
+    }
+}

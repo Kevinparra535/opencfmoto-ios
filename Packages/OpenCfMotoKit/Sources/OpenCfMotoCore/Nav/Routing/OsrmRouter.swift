@@ -110,7 +110,13 @@ public struct OsrmRouter: Sendable {
         }
         if pts.count < 2 { return nil }
         return Route(points: pts, distanceM: r0["distance"].double(0), durationSec: r0["duration"].double(0),
-                     steps: parseSteps(r0), label: label)
+                     steps: parseSteps(r0), label: label, legs: parseLegs(r0["legs"]))
+    }
+
+    /// `{distance, duration}` of each stretch (OSRM legs, ORS segments); nil for a single one.
+    static func parseLegs(_ legs: NavJSON) -> [RouteLeg]? {
+        guard legs.count > 1 else { return nil }
+        return legs.elements.map { RouteLeg(distanceM: $0["distance"].double(0), durationSec: $0["duration"].double(0)) }
     }
 
     static func parseSteps(_ route: NavJSON) -> [RouteStep] {

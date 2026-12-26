@@ -117,6 +117,7 @@ public struct ValhallaRouter: Sendable {
         var timeSec = 0.0
         var motorwayKm = 0.0
         var tollKm = 0.0
+        var routeLegs: [RouteLeg] = []
         for leg in legs.elements {
             let pts = PolylineCodec.decodeTrackPoints(leg["shape"].string(""), precision: 6)
             if pts.count < 2 { continue }
@@ -126,6 +127,7 @@ public struct ValhallaRouter: Sendable {
             let summary = leg["summary"]
             distKm += summary.object != nil ? summary["length"].double(0) : 0
             timeSec += summary.object != nil ? summary["time"].double(0) : 0
+            routeLegs.append(RouteLeg(distanceM: summary["length"].double(0) * 1000, durationSec: summary["time"].double(0)))
             let maneuvers = leg["maneuvers"]
             guard maneuvers.array != nil else { continue }
             for m in maneuvers.elements {
@@ -151,7 +153,8 @@ public struct ValhallaRouter: Sendable {
         if distKm <= 0 { distKm = summary.object != nil ? summary["length"].double(0) : 0 }
         if timeSec <= 0 { timeSec = summary.object != nil ? summary["time"].double(0) : 0 }
         return ParsedTrip(route: Route(points: allPts, distanceM: distKm * 1000.0, durationSec: timeSec,
-                                       steps: allSteps, label: label),
+                                       steps: allSteps, label: label,
+                                       legs: legs.count > 1 && routeLegs.count == legs.count ? routeLegs : nil),
                           motorwayKm: motorwayKm, tollKm: tollKm)
     }
 

@@ -156,15 +156,19 @@ public struct RouteFollower: Sendable {
     /// - Parameters:
     ///   - speedMps: GPS speed (unknown → 0); drives the ETA (50 km/h floor below 1.5 m/s).
     ///   - gpsAltitudeM: GPS altitude; falls back to the track elevation at the snapped vertex.
+    ///   - untilM: track metres the rider cannot be past yet (a stop not reached): the road beyond is looked at only
+    ///     when the rider is off the stretch before it and at least twice as near to the rest.
     public mutating func progress(lat: Double, lon: Double, speedMps: Double = 0, gpsAltitudeM: Double? = nil,
-                                  units: MapUnits = .metric) -> RouteProgress? {
+                                  units: MapUnits = .metric, untilM: Double? = nil) -> RouteProgress? {
         let pts = track.points
         guard !pts.isEmpty else { return nil }
         let n = pts.count
         let searchFrom = max(cursor - 8, 0)
+        // One past the last vertex to look at: the first one beyond `untilM`, and never before the cursor.
+        let searchTo = untilM.map { m in max(cumDistM.firstIndex { $0 > m }.map { $0 + 1 } ?? n, min(cursor + 1, n)) } ?? n
         var bestI = min(max(cursor, 0), n - 1)
         var bestD = Double.greatestFiniteMagnitude
-        for i in searchFrom ..< n {
+        for i in searchFrom ..< searchTo {
             let d = GeoMath.haversineM(lat, lon, pts[i].lat, pts[i].lon)
             if d < bestD { bestD = d; bestI = i }
         }
@@ -173,16 +177,24 @@ public struct RouteFollower: Sendable {
             // (within 3 m) at or after the cursor wins over the earlier leg, otherwise the cursor
             // stays pinned at the turnaround forever (Android).
             var i = max(cursor, searchFrom)
-            while i < n {
+            while i < searchTo {
                 let d = GeoMath.haversineM(lat, lon, pts[i].lat, pts[i].lon)
                 if d <= bestD + Self.coincidentTieM { bestD = d; bestI = i; break }
                 i += 1
             }
         }
         if bestD > 80.0 {
-            for i in 0 ..< n {
+            for i in 0 ..< searchTo {
                 let d = GeoMath.haversineM(lat, lon, pts[i].lat, pts[i].lon)
                 if d < bestD { bestD = d; bestI = i }
+            }
+            if searchTo < n {
+                var beyondI = searchTo, beyondD = Double.greatestFiniteMagnitude
+                for i in searchTo ..< n {
+                    let d = GeoMath.haversineM(lat, lon, pts[i].lat, pts[i].lon)
+                    if d < beyondD { beyondD = d; beyondI = i }
+                }
+                if bestD > 80.0, beyondD < bestD / 2 { bestD = beyondD; bestI = beyondI }
             }
         } else if bestI < cursor {
             let backM = cumDistM[cursor] - cumDistM[bestI]

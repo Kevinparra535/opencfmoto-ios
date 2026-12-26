@@ -100,6 +100,8 @@ public final class NavigationSession: @unchecked Sendable {
         var stopsAlongM: [Double?] = []
         /// The stop that is the refuel flow's station (`setStop`), so a new station replaces it.
         var fuelStop: Place?
+        /// The avoids of the plan being ridden («Mis rutas»), over the rider's own while the trip lasts.
+        var tripOptions: RouteOptions?
         var overlays: [Place] = []
         var gpxTrack: GpxTrack?
         var gpxOriented = true
@@ -384,7 +386,7 @@ public final class NavigationSession: @unchecked Sendable {
                            showStraightLineToDestination: isNavTo && s.follower == nil && s.lastFix != nil,
                            puck: s.puck, puckBearingDeg: s.puckBearing, speedLimit: limit, pins: s.pins,
                            revision: s.revision, guidancePaused: s.pausedSince != nil && navigating,
-                           stops: isNavTo ? s.stops : [])
+                           stops: isNavTo ? s.stops : [], tripOptions: isNavTo ? s.tripOptions : nil)
     }
 
     /// Seeded maneuver row while navigating without content yet: arrive icon, "GPS", "To <name>".
@@ -449,7 +451,7 @@ public final class NavigationSession: @unchecked Sendable {
                 var prog: RouteProgress?
                 if s.follower != nil {
                     prog = s.follower!.progress(lat: fix.lat, lon: fix.lon, speedMps: fix.speedMps ?? 0,
-                                                gpsAltitudeM: fix.altitudeM, units: units)
+                                                gpsAltitudeM: fix.altitudeM, units: units, untilM: untilNextStopLocked)
                 }
                 let needGuide = (prog.map { $0.offTrackM > RouteFollower.offRouteGuideM } ?? false)
                     || (prog == nil && s.destination != nil && isNavTo)
@@ -492,6 +494,8 @@ public final class NavigationSession: @unchecked Sendable {
             s.dirty = true
             let routingChanged = old.routeMode != prefs.routeMode || old.avoidTolls != prefs.avoidTolls
                 || old.avoidHighways != prefs.avoidHighways
+            // The rider's latest word wins over the plan's.
+            if routingChanged { s.tripOptions = nil }
             if routingChanged, let p = s.preview, !p.pinMode {
                 if p.isCircuit { startCircuitLocked() } else { previewPlaceLocked(p.place) }
             }
@@ -610,7 +614,8 @@ public final class NavigationSession: @unchecked Sendable {
         let speedKmh = NavFormat.speedKmh(fromMps: fix.speedMps)
         var prog: RouteProgress?
         if s.follower != nil {
-            prog = s.follower!.progress(lat: fix.lat, lon: fix.lon, speedMps: speed, gpsAltitudeM: fix.altitudeM, units: units)
+            prog = s.follower!.progress(lat: fix.lat, lon: fix.lon, speedMps: speed, gpsAltitudeM: fix.altitudeM, units: units,
+                                        untilM: untilNextStopLocked)
         }
         s.progress = prog
         let str = strings
@@ -691,8 +696,8 @@ public final class NavigationSession: @unchecked Sendable {
             // anything is shown or spoken.
             if let p = prog, s.follower != nil {
                 noteNavProgressLocked(p.remainM)
-            } else if let dest = s.destination {
-                noteNavProgressLocked(GeoMath.haversineM(fix.lat, fix.lon, dest.lat, dest.lon))
+            } else if s.destination != nil {
+                noteNavProgressLocked(straightLeftLocked(fix))
             }
             if !isNavTo {
                 s.metrics.alt = altitudeTextLocked(nil, fix)
@@ -729,19 +734,21 @@ public final class NavigationSession: @unchecked Sendable {
                 if s.prefs.voiceOn { speakPhrasesLocked(s.voice.onProgress(p, units: units, speedMps: speed)) }
             }
             if isNavTo {
-                if p.remainM < 40 && !s.destArrivedSpoken && canDeclareArrivalLocked(p.remainM) {
+                // A stop the road never comes near cannot hold the arrival back.
+                if s.stopsAlongM.allSatisfy({ $0 == nil }) && p.remainM < 40 && !s.destArrivedSpoken && canDeclareArrivalLocked(p.remainM) {
                     declareArrivalLocked(spoken: .destinationReached, delay: 2.0)
                 }
             }
         } else if let dest = s.destination, isNavTo {
-            let dM = GeoMath.haversineM(fix.lat, fix.lon, dest.lat, dest.lon)
+            let dM = straightLeftLocked(fix)
+            let next = s.stops.first ?? dest
             let eta = NavFormat.etaSeconds(remainM: dM, speedMps: speed)
             s.metrics.time = NavFormat.formatEta(eta)
             s.metrics.arrive = NavFormat.formatArrival(eta, now: now, timeZone: timeZone)
             s.metrics.left = str.distance(dM, units)
             s.metrics.alt = altitudeTextLocked(nil, fix)
             s.metrics.statusWarning = false
-            let toDest = GeoMath.bearingDegF(fix.lat, fix.lon, dest.lat, dest.lon)
+            let toDest = GeoMath.bearingDegF(fix.lat, fix.lon, next.lat, next.lon)
             let dir = RouteFollower.dirToFace(headingDeg: bestBearingLocked(), targetBearingDeg: Double(toDest))
             let text = (dir == .straight || dir == .continue) ? str.goAhead : str.joinRouteWord(dir)
             s.cue = HudCue(dir: dir, distanceText: str.distance(dM, units), text: text)
@@ -749,7 +756,7 @@ public final class NavigationSession: @unchecked Sendable {
                let phrase = s.voice.onJoinRoute(dir: dir, offTrackM: dM, units: units, nowMs: nowMs) {
                 speakLocked(phrase)
             }
-            if dM < 80 && !s.destArrivedSpoken && canDeclareArrivalLocked(dM) {
+            if s.stops.isEmpty && dM < 80 && !s.destArrivedSpoken && canDeclareArrivalLocked(dM) {
                 declareArrivalLocked(spoken: .arrivingAt(dest.name), delay: 2.5)
             }
         } else {
@@ -780,11 +787,27 @@ public final class NavigationSession: @unchecked Sendable {
     func noteNavProgressLocked(_ distM: Double) {
         guard s.navStartDist == nil else { return }
         s.navStartDist = distM
-        if distM < 200 {
+        // With stops ahead the trip is just starting, even when it ends right here (a round trip).
+        if distM < 200, s.stops.isEmpty {
             s.destArrivedSpoken = true
             Log.i("NAV", "[GPX] near dest at nav start (\(Int(distM))m) — no Arrived sheet")
             finishToFreeRideLocked(spoken: .alreadyNearby, offerParking: false)
         }
+    }
+
+    /// Straight lines from the rider through the stops left to the destination. A round trip ends where it began: the
+    /// line to the destination alone would say it is already there.
+    func straightLeftLocked(_ fix: LocationFix) -> Double {
+        guard let dest = s.destination else { return 0 }
+        let chain = [fix.point] + s.stops.map(\.point) + [dest.point]
+        return zip(chain, chain.dropFirst()).reduce(0) { $0 + GeoMath.haversineM($1.0, $1.1) }
+    }
+
+    /// How far along the route the rider can be: not much past the next stop. On a road ridden both ways the way back
+    /// runs beside the way out; without this the position could jump there.
+    var untilNextStopLocked: Double? {
+        guard !parityMode, isNavTo, !s.stops.isEmpty else { return nil }
+        return s.stopsAlongM.first { $0 != nil }?.map { $0 + 300 }
     }
 
     /// `canDeclareArrival`: NAV_TO only; start ≥ 200 m and (≥ 15 s since Go or ≥ 80 m progressed).
@@ -873,7 +896,7 @@ public final class NavigationSession: @unchecked Sendable {
         s.routeToken &+= 1
         let token = s.routeToken
         let gen = s.navGeneration
-        let options = s.prefs.routeOptions
+        let options = s.tripOptions ?? s.prefs.routeOptions
         let router = self.router
         let vias = s.stops.map(\.point)
         _ = spawn { [weak self] in
@@ -896,7 +919,7 @@ public final class NavigationSession: @unchecked Sendable {
     func applyRoadRouteLocked(_ route: Route, name: String) {
         s.follower = RouteFollower(route: route, name: name, parityMode: parityMode, strings: strings)
         s.route = route
-        s.stopsAlongM = Self.alongM(route.points, stops: s.stops.map(\.point))
+        s.stopsAlongM = Self.stopsAlongM(route, stops: s.stops.map(\.point))
         s.voice.reset()
         s.offRouteSince = nil
         s.dirty = true
@@ -916,8 +939,12 @@ extension NavigationSession {
     static let stopReachedM = 50.0
     /// Horizonte (iOS): the cue's «luego …» shows the next maneuver when it comes within this distance after the turn.
     public static let thenWithinM = 1_000.0
-    /// At most this many stops on one trip (the router takes them as via points).
-    public static let maxStops = 5
+    /// At most this many stops on one trip (the router takes them as via points): as many as a plan holds. The refuel
+    /// flow's station comes on top, so filling the tank never drops a place of the rider's.
+    public static let maxStops = PlannedRoute.maxStops
+
+    /// Two passes by the same stop (out and back) differ by the width of the road, not more.
+    static let samePassM = 25.0
 
     /// Metres along `points` from the start to the point nearest `target` (nil when the route never comes within
     /// 300 m of it).
@@ -925,9 +952,10 @@ extension NavigationSession {
         alongM(points, stops: [target]).first ?? nil
     }
 
-    /// Metres along `points` to each stop in order: the nearest vertex at or after the previous stop's, so a road
-    /// that passes a later stop early (or comes back by an earlier one) still counts them in riding order. nil for a
-    /// stop the route never comes within 300 m of (the next stops are then searched from the last one found).
+    /// Metres along `points` to each stop in order: the first pass by it at or after the previous stop's, so a road
+    /// that passes a later stop early still counts them in riding order, and one that comes back by an earlier one
+    /// counts it on the way out. A pass is as near as the nearest vertex, give or take `samePassM`. nil for a stop the
+    /// route never comes within 300 m of (the next stops are then searched from the last one found).
     static func alongM(_ points: [TrackPoint], stops: [GeoPoint]) -> [Double?] {
         guard points.count >= 2 else { return stops.map { _ in nil } }
         var walked = [0.0]
@@ -937,15 +965,28 @@ extension NavigationSession {
         }
         var from = 0
         return stops.map { target in
-            var best: (d: Double, k: Int)?
-            for k in from ..< points.count {
-                let d = GeoMath.haversineM(points[k].lat, points[k].lon, target.lat, target.lon)
-                if best == nil || d < best!.d { best = (d, k) }
-            }
-            guard let b = best, b.d <= 300 else { return nil }
-            from = b.k
-            return walked[b.k]
+            let d = (from ..< points.count).map { GeoMath.haversineM(points[$0].lat, points[$0].lon, target.lat, target.lon) }
+            guard let least = d.min(), least <= 300, var k = d.firstIndex(where: { $0 <= least + samePassM }) else { return nil }
+            while k + 1 < d.count, d[k + 1] < d[k] { k += 1 }
+            from += k
+            return walked[from]
         }
+    }
+
+    /// `alongM` for a route's stops; one far from any road (a viewpoint up a path) is where the router's own stretches
+    /// end: that is where the rider leaves the bike.
+    static func stopsAlongM(_ route: Route, stops: [GeoPoint]) -> [Double?] {
+        var out = alongM(route.points, stops: stops)
+        guard out.contains(where: { $0 == nil }), let legs = route.legs, legs.count == stops.count + 1 else { return out }
+        let routed = legs.reduce(0) { $0 + $1.distanceM }
+        guard routed.isFinite, routed > 0 else { return out }
+        let scale = GeoMath.pathLength(route.points) / routed
+        var along = 0.0
+        for k in out.indices {
+            along += legs[k].distanceM * scale
+            out[k] = out[k] ?? along
+        }
+        return out
     }
 
     /// Where a new stop goes among `stops` (riding order) between `origin` and `destination`: the leg it lengthens
@@ -969,6 +1010,7 @@ extension NavigationSession {
         s.stops = []
         s.stopsAlongM = []
         s.fuelStop = nil
+        s.tripOptions = nil
     }
 
     /// The next stop is reached within 50 m, or passed once the route behind the rider runs 40 m beyond it: it is
