@@ -92,6 +92,49 @@ final class PlaceSearchFlowTests: XCTestCase {
         XCTAssertEqual(got.map(\.name), ["Laguna Verde"])
     }
 
+    /// Around the rider only banks with one of the words: the bridge 280 km away is asked for without a position.
+    func testAFamousPlaceFarAway() async throws {
+        let c = NavFakeHTTPClient { r in
+            let url = r.url.absoluteString
+            if url.contains("osm_tag=") { return Self.photon([]) }
+            return url.contains("&lat=") ? Self.photon([("Banco del Lago", "bank", 4.61, -74.06, "Capital", "País")])
+                : Self.photon([("Puente del Lago", "attraction", 6.6, -75.8, "Provincia Norte", "País"), ("Puente del Lago", "attraction", 45, 9, "Norte", "Otro País")])
+        }
+        let search = PlaceSearch(http: c), got = try await search.search("Puente del Lago", near: rider)
+        XCTAssertEqual(got.map(\.name), ["Puente del Lago", "Banco del Lago"])
+        XCTAssertEqual(got.first?.lat, 6.6)
+        XCTAssertEqual(c.requests.count, 3)
+        _ = try await search.search("Banco del Lago", near: rider)
+        XCTAssertEqual(c.requests.count, 5, "found here: nothing else is asked")
+    }
+
+    /// Photon down: Nominatim gets the names of the signs, and the words that tell when it wants every one of them.
+    func testNominatimWithoutTheSmallWords() async throws {
+        let c = NavFakeHTTPClient { r in
+            guard r.url.host == "nominatim.openstreetmap.org" else { throw HTTPClientError.noNetwork }
+            XCTAssertEqual(r.headers["Accept-Language"], "und")
+            guard r.url.absoluteString.contains("q=Laguna+Alto&") else { return .navOK(Data("[]".utf8)) }
+            return .navOK(Data(#"[{"lat":"4.9","lon":"-74.1","name":"Laguna de Alto","type":"reservoir","display_name":"Laguna de Alto, País","importance":0.2}]"#.utf8))
+        }
+        let got = try await PlaceSearch(http: c).search("Laguna del Alto", near: rider)
+        XCTAssertEqual(got.map(\.name), ["Laguna de Alto"])
+    }
+
+    /// Hung once: asked again. Hung twice: that is enough waiting.
+    func testAHungServiceIsAskedOnceMore() async throws {
+        let turns = NavCounter()
+        let c = NavFakeHTTPClient { r in
+            XCTAssertLessThanOrEqual(r.timeout, 12)
+            if turns.next() == 1 { throw HTTPClientError.timeout }
+            return Self.overpass([("Estación Norte", 4.61, -74.05)])
+        }
+        let got = try await PlaceSearch(http: c, busyRetryS: [0, 0]).search("gasolinera", near: rider)
+        XCTAssertEqual(got.count, 1)
+        let dead = NavFakeHTTPClient { _ in throw HTTPClientError.timeout }
+        _ = try? await PlaceSearch(http: dead, busyRetryS: [0, 0]).search("gasolinera", near: rider)
+        XCTAssertEqual(dead.requests.count, 2)
+    }
+
     func testABusyServiceIsAskedAgain() async throws {
         let turns = NavCounter()
         let c = NavFakeHTTPClient { r in

@@ -133,6 +133,8 @@ public struct NavHTTPPolicy: Sendable, Equatable {
     public static let getText = NavHTTPPolicy(connectTimeout: 10, readTimeout: 10, maxBytes: defaultMaxBytes)
     /// Names while the rider waits (Photon answers in under a second): 4 s + 4 s (iOS deviation; Android waits 20 s).
     public static let names = NavHTTPPolicy(connectTimeout: 4, readTimeout: 4, maxBytes: defaultMaxBytes)
+    /// Kinds of place while the rider waits (Overpass answers a whole day's road in under a second): 6 s + 6 s.
+    public static let places = NavHTTPPolicy(connectTimeout: 6, readTimeout: 6, maxBytes: defaultMaxBytes)
     /// `postForm` defaults (Overpass): 20 s + 25 s, 8 MiB.
     public static let postForm = NavHTTPPolicy(connectTimeout: 20, readTimeout: 25, maxBytes: defaultMaxBytes)
     /// `postJson` defaults: 15 s + 20 s, 8 MiB.

@@ -12,8 +12,9 @@ public struct OverpassClient: Sendable {
     public static let endpoint = URL(string: "https://overpass-api.de/api/interpreter")!
 
     public let http: HTTPClient
+    let policy: NavHTTPPolicy
 
-    public init(http: HTTPClient) { self.http = http }
+    public init(http: HTTPClient, policy: NavHTTPPolicy = .postForm) { self.http = http; self.policy = policy }
 
     // MARK: Queries
 
@@ -75,8 +76,8 @@ public struct OverpassClient: Sendable {
     public static func formBody(_ query: String) -> String { "data=" + FormURLEncoding.encode(query) }
 
     func post(_ query: String) async throws -> NavJSON {
-        let req = NavHTTP.postFormRequest(Self.endpoint, formBody: Self.formBody(query))
-        let data = try await NavHTTP.fetch(http, req, maxBytes: NavHTTPPolicy.postForm.maxBytes)
+        let req = NavHTTP.postFormRequest(Self.endpoint, formBody: Self.formBody(query), policy: policy)
+        let data = try await NavHTTP.fetch(http, req, maxBytes: policy.maxBytes)
         return try NavJSON.parse(data)
     }
 

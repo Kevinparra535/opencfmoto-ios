@@ -913,7 +913,10 @@ request URLs equal to Android's and states the new order.
 
 **A busy service.** Overpass answers 429 «at capacity» or drops the connection for a few seconds and asks to be tried
 again with growing waits: 2 s, then 4 s, then the error is shown. It is never shown as «nothing found». The two questions
-to Photon are independent (one that hangs does not lose the other's answer) and wait 8 s at most, not 20.
+to Photon are independent (one that hangs does not lose the other's answer) and wait 8 s at most, not 20; Overpass, 12 s
+and not 45. When nothing within 1,500 km has all the words, Photon is asked once more without a position («Puente de
+Occidente» from Bogotá). Nominatim is asked for the local names (`Accept-Language: und`; iOS adds the phone's language by
+itself) and, if it finds nothing, again without the articles and prepositions: it wants every word.
 
 **Kinds near the rider.** The radii of §7.4, but `out center 500` instead of 60: Overpass answers in no order, and in a
 city any 60 stations are not the nearest. 30 are shown. With a brand, the next radius is asked until that brand appears.

@@ -42,9 +42,9 @@ final class SearchPlaceTests: XCTestCase {
     }
 
     /// The two Photon requests go out together, so in either order.
-    private func compareURLs(_ c: NavFakeHTTPClient, _ g: NavGJ, _ tag: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func compareURLs(_ c: NavFakeHTTPClient, _ g: NavGJ, _ tag: String, alsoAsked: [String] = [], file: StaticString = #filePath, line: UInt = #line) {
         let exp = g["requests"].array.map { Self.iosRoundedBias($0["url"].string ?? "") }
-        XCTAssertEqual(c.requests.map(\.navURLText).sorted(), exp.sorted(), tag, file: file, line: line)
+        XCTAssertEqual(c.requests.map(\.navURLText).sorted(), (exp + alsoAsked).sorted(), tag, file: file, line: line)
         for (r, e) in zip(c.requests, g["requests"].array) where !e["body"].isNull {
             XCTAssertEqual(r.navBodyText, e["body"].string, tag, file: file, line: line)
         }
@@ -97,7 +97,8 @@ final class SearchPlaceTests: XCTestCase {
         } catch {
             XCTAssertEqual(NavServiceError.message(for: error, fallback: ""), "Map service temporarily unavailable (HTTP 503)")
         }
-        compareURLs(c, golden["allDown"], "allDown")
+        // iOS deviation (§7.7): nothing here has the word, so Photon is asked once more, without a position.
+        compareURLs(c, golden["allDown"], "allDown", alsoAsked: ["https://photon.komoot.io/api/?q=Nowhere&limit=12&lang=default"])
     }
 
     func testEmptyQueryAndCacheEviction() async throws {

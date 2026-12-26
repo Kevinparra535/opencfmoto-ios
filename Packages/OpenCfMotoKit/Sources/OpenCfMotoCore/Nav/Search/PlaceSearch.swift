@@ -48,7 +48,7 @@ public final class PlaceSearch: @unchecked Sendable {
     public init(http: HTTPClient, cacheCapacity: Int = 64, busyRetryS: [TimeInterval] = [2, 4]) {
         self.http = http
         self.busyRetryS = busyRetryS
-        overpass = OverpassClient(http: http)
+        overpass = OverpassClient(http: http, policy: .places)
         self.cacheCapacity = cacheCapacity
     }
 
@@ -120,20 +120,30 @@ public final class PlaceSearch: @unchecked Sendable {
     private func names(_ q: String, near: GeoPoint?) async throws -> [Place] {
         if let near {
             do {
-                let found = Self.rank(try await fetchPhotonBiased(q, near: near), query: q, near: near)
+                var items = try await fetchPhotonBiased(q, near: near)
+                // Only some of the words here («Banco de Occidente» for «Puente de Occidente»): the place may be too far
+                // for a search that leans to where the rider is.
+                if !Self.hasWholeMatch(items, query: q, near: near), case let .success(anywhere) = await answer({
+                    try await self.fetchPhoton(Self.photonURL(query: q, limit: 12))
+                }) { items += anywhere }
+                let found = Self.rank(items, query: q, near: near)
                 if !found.isEmpty { return found }
             } catch {
                 try Task.checkCancellation()
                 Log.i("NAV", "[search] Photon failed: \(NavServiceError.message(for: error, fallback: "error"))")
             }
         }
-        return Self.rank(try await fetchNominatim(q, near: near), query: q, near: near)
+        let found = Self.rank(try await fetchNominatim(q, near: near), query: q, near: near)
+        // Nominatim wants every word: «Embalse del Neusa» is not «Embalse de Neusa».
+        let telling = PlaceText.split(q).filter { !PlaceText.fillers.contains(PlaceText.fold($0)) }.joined(separator: " ")
+        guard found.isEmpty, !telling.isEmpty, telling.count < q.count else { return found }
+        return Self.rank(try await fetchNominatim(telling, near: near), query: q, near: near)
     }
 
     /// Everything, and the settlements apart: a town is not lost behind a street with its name.
     private func fetchPhotonBiased(_ q: String, near: GeoPoint) async throws -> [ScoredPlace] {
-        async let general = answer { try await self.fetchPhoton(q, near: near, limit: 12, settlementsOnly: false) }
-        async let settlements = answer { try await self.fetchPhoton(q, near: near, limit: 10, settlementsOnly: true) }
+        async let general = answer { try await self.fetchPhoton(Self.photonURL(query: q, near: near, limit: 12, settlementsOnly: false)) }
+        async let settlements = answer { try await self.fetchPhoton(Self.photonURL(query: q, near: near, limit: 10, settlementsOnly: true)) }
         // One that hangs does not take the other's answer with it.
         switch await (general, settlements) {
         case let (.success(a), .success(b)): return a + b
@@ -217,10 +227,13 @@ public final class PlaceSearch: @unchecked Sendable {
 
     /// Asks Overpass again after a pause when it is busy or drops the connection.
     private func whenFree(_ ask: () async throws -> [Place]) async throws -> [Place] {
+        var hasHung = false
         for pause in busyRetryS {
             do { return try await ask() } catch {
                 try Task.checkCancellation()
-                guard Self.isBusy(error) else { throw error }
+                let hung = error as? HTTPClientError == .timeout
+                guard Self.isBusy(error) || hung, !(hung && hasHung) else { throw error }
+                hasHung = hasHung || hung
                 Log.i("NAV", "[search] Overpass busy, again in \(Int(pause)) s")
                 await sleepSeconds(pause)
                 try Task.checkCancellation()
@@ -289,15 +302,23 @@ public final class PlaceSearch: @unchecked Sendable {
         return URL(string: s)!
     }
 
-    private func fetchPhoton(_ q: String, near: GeoPoint, limit: Int, settlementsOnly: Bool) async throws -> [ScoredPlace] {
-        let url = Self.photonURL(query: q, near: near, limit: limit, settlementsOnly: settlementsOnly)
+    /// The same without a position: the best known place with that name, anywhere.
+    static func photonURL(query: String, limit: Int) -> URL {
+        URL(string: "https://photon.komoot.io/api/?q=\(FormURLEncoding.encode(query))&limit=\(limit)&lang=default")!
+    }
+
+    private func fetchPhoton(_ url: URL) async throws -> [ScoredPlace] {
         let data = try await NavHTTP.fetch(http, NavHTTP.getRequest(url, policy: .names), maxBytes: NavHTTPPolicy.names.maxBytes)
         return try Self.parsePhoton(data)
     }
 
     private func fetchNominatim(_ q: String, near: GeoPoint?) async throws -> [ScoredPlace] {
         let url = Self.nominatimURL(query: q, near: near)
-        let data = try await NavHTTP.fetch(http, NavHTTP.getRequest(url), maxBytes: NavHTTPPolicy.getText.maxBytes)
+        var request = NavHTTP.getRequest(url)
+        // The names on the signs, as Photon's `lang=default`: iOS adds the phone's language by itself, and a phone in
+        // English got «Simón Bolívar Park», which is not what was typed.
+        request.headers["Accept-Language"] = "und"
+        let data = try await NavHTTP.fetch(http, request, maxBytes: NavHTTPPolicy.getText.maxBytes)
         return try Self.parseNominatim(data)
     }
 
@@ -381,10 +402,19 @@ public final class PlaceSearch: @unchecked Sendable {
     /// iOS deviation: Android adds up the kind of place, its size and the distance, so a municipality 480 km away came
     /// before the station asked for. Here the typed words decide; size and distance only order what matches.
     public static func rank(_ items: [ScoredPlace], query: String, near: GeoPoint?) -> [Place] {
+        ranked(items, query: query, near: near).places
+    }
+
+    /// Whether something in this part of the world has all the typed words.
+    static func hasWholeMatch(_ items: [ScoredPlace], query: String, near: GeoPoint) -> Bool {
+        ranked(items, query: query, near: near).hasWhole
+    }
+
+    private static func ranked(_ items: [ScoredPlace], query: String, near: GeoPoint?) -> (places: [Place], hasWhole: Bool) {
         let all = PlaceText.words(query)
         let telling = all.filter { !PlaceText.fillers.contains($0) }
         let words = telling.isEmpty ? all : telling
-        guard !words.isEmpty else { return [] }
+        guard !words.isEmpty else { return ([], false) }
         let whole = words.joined(separator: " ")
         struct Scored { var place: Place; var score: Double; var km: Double?; var isWhole: Bool }
         var scored: [Scored] = []
@@ -431,7 +461,7 @@ public final class PlaceSearch: @unchecked Sendable {
             }
             if !isRepeated { out.append(p) }
         }
-        return out
+        return (out, scored.contains { $0.isWhole && ($0.km ?? 0) <= otherCountryKm })
     }
 
     /// «Villa del Alto, Provincia, País» → without the last part: near the rider it is their own country.
