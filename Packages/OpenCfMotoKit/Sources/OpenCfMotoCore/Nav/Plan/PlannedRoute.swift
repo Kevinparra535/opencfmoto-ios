@@ -264,15 +264,18 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
 
     // MARK: Changes
 
-    /// Adds `place` at the end (one way: it becomes where the trip ends). False when full or already the last one.
+    /// Adds `place` before the stop at `index`, or at the end (one way: it becomes where the trip ends). False when full
+    /// or already there.
     @discardableResult
-    public mutating func add(_ place: Place, kind: PlanStopKind? = nil) -> Bool {
+    public mutating func add(_ place: Place, kind: PlanStopKind? = nil, at index: Int? = nil) -> Bool {
         guard !isFull, GeoMath.isValidCoordinate(lat: place.lat, lon: place.lon) else { return false }
-        if let last = stops.last, last.place.isSameLocation(as: place) { return false }
+        let at = min(max(index ?? stops.count, 0), stops.count)
+        let beside = [at - 1, at].filter(stops.indices.contains)
+        if beside.contains(where: { stops[$0].place.isSameLocation(as: place) }) { return false }
         let k = kind ?? PlannedStop.kind(forCategory: place.category) ?? .other
         // The idea's usual time is for places to visit, not for filling the tank or sleeping.
         let stay = k == .fuel || k == .sleep ? k.usualStayMin : usualStayMin ?? k.usualStayMin
-        stops.append(PlannedStop(place: place, kind: k, stayMin: stay))
+        stops.insert(PlannedStop(place: place, kind: k, stayMin: stay), at: at)
         return true
     }
 

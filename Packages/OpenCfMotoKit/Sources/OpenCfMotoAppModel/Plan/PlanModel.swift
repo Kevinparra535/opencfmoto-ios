@@ -178,12 +178,31 @@ public final class PlanModel: Identifiable {
 
     // MARK: - Changes
 
-    /// Adds a place at the end. False: the plan is full, or it is already the last stop.
+    /// Adds a place: where the road passes it when it is on the way, at the end when not. False: the plan is full, or it
+    /// is already the stop before or after.
     @discardableResult
     public func add(_ place: Place, kind: PlanStopKind? = nil) -> Bool {
+        let slot = slotOnTheWay(place.point)
         var ok = false
-        edit { ok = $0.add(place, kind: kind) }
+        edit { ok = $0.add(place, kind: kind, at: slot) }
         return ok
+    }
+
+    /// Where the searches for this plan look: near its last place and along its road.
+    public var searchArea: SearchArea {
+        SearchArea(near: plan.stops.last?.place.point ?? start?.point, road: drawnRoad)
+    }
+
+    private var drawnRoad: RefuelRoute? {
+        guard isMeasured, let road, !road.isDirectFallback else { return nil }
+        return RefuelRoute(road)
+    }
+
+    /// The first stop the road reaches after passing by `point`. nil: it is not on the way, or it is past them all.
+    private func slotOnTheWay(_ point: GeoPoint) -> Int? {
+        guard let drawnRoad, let stops = timeline?.stops, stops.count == plan.stops.count,
+              let at = SearchArea(road: drawnRoad).alongM(point) else { return nil }
+        return stops.firstIndex { $0.alongM > at + SearchArea.samePlaceM }
     }
 
     public func move(from: Int, to: Int) { edit { $0.move(from: from, to: to) } }

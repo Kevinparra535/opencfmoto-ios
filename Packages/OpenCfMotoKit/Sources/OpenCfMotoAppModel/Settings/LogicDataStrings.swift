@@ -124,6 +124,7 @@ extension LogicData {
         // MARK: - Navigation / search
 
         /// `main_type_place` (Android shows it when Go is tapped with an empty field).
+        var unnamedStation: String { t("Fuel station", "Gasolinera") }
         var typePlace: String { t("Type a place to search on the map", "Escribe un lugar para buscar en el mapa") }
         /// "Type on phone" from the dash search (`MainActivity.kt:612`, spec §9.13).
         var bikeSearchOpen: String {

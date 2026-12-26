@@ -270,6 +270,18 @@ struct RootView: View {
         case .stop: router.path = [.trips, .planEditor(plan.id), .planStop(plan.id, stop)]
         case .start: router.path = [.trips, .planEditor(plan.id), .planStart(plan.id)]
         case .touch: router.path = [.trips, .planEditor(plan.id), .planTouch(plan.id)]
+        case .search, .town, .nothing:
+            router.path = [.trips, .planEditor(plan.id)]
+            Task { @MainActor in
+                for _ in 0 ..< 60 where !plan.isMeasured { try? await Task.sleep(for: .milliseconds(100)) }
+                model.navigation.searchArea = plan.searchArea
+                if page == .search {
+                    model.navigation.searchNearby(PlaceSearch.poiChips[0])
+                } else {
+                    model.navigation.query = page == .town ? "EDS Valle Dorado" : "Altos de Quebrada Honda"
+                }
+                router.show(.planPlace, of: plan.id)
+            }
         case .road, .date, .place:
             router.path = [.trips, .planEditor(plan.id)]
             router.show(page == .road ? .planRoad : page == .date ? .planDate : .planPlace, of: plan.id)

@@ -75,6 +75,29 @@ public enum DemoPlans {
 
     private static func outline(_ p: PlannedRoute) -> PlanOutline { PlanOutline(road(p.chain(from: DemoPlaces.home().point))) }
 
+    /// What the search answers in the demo: stations along the plan's road, the ones of a town, and nothing for a name
+    /// nobody knows. nil: ask as usual.
+    static func found(_ asked: String, in area: SearchArea?) -> [Place]? {
+        func station(_ name: String, _ lat: Double, _ lon: Double, _ about: String = "") -> Place {
+            Place(name: name, lat: lat, lon: lon, category: "fuel", subtitle: about)
+        }
+        switch asked {
+        case "amenity=fuel":
+            guard let road = area?.road else { return nil }
+            return zip([0.06, 0.21, 0.38, 0.55, 0.83], [("Estación Norte", "Brío · Vía al Páramo"), ("Fuel", ""), ("Estación del Alto", ""),
+                                                      ("Estación La Curva", "Carrera 5 12"), ("Estación Valle Dorado", "")]).map { t, s in
+                let p = RefuelPlanner.point(road, at: road.lengthM * t)
+                return station(s.0, p.lat, p.lon + 0.001, s.1)
+            }
+        case "EDS Valle Dorado":
+            return [station("EDS Valle Dorado", 5.061, -73.931, "Calle 3 4"), station("Estación Norte", 5.066, -73.936, "Vía al Páramo"), station("Fuel", 5.052, -73.925)]
+        case "Altos de Quebrada Honda":
+            return []
+        default:
+            return nil
+        }
+    }
+
     /// The plans of the list: the Sunday loop (next Sunday at 7:00), an errand done nine times and a draft.
     static func all(now: Date, calendar: Calendar, language l: NavLanguage) -> [PlannedRoute] {
         let t = now.timeIntervalSince1970
@@ -101,6 +124,7 @@ public extension AppModel {
         // Two days: the Sunday plan leaves tomorrow.
         plans.forecastQuery = { samples, _ in DemoSky.forecast(samples, now: now().timeIntervalSince1970, hours: 48) }
         plans.roadDebounce = 0
+        navigation.demoAnswer = { asked, area in DemoPlans.found(asked, in: area) }
         for p in DemoPlans.all(now: now(), calendar: plans.calendar, language: core.language) { plans.write(p) }
     }
 

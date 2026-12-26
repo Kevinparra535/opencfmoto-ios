@@ -85,6 +85,22 @@ public struct OverpassClient: Sendable {
     /// Real "what's near me" search for an OSM tag (`amenity=fuel`), nearest first. Radii tried in
     /// order `radiusM`, ×3, ×8 (6 / 18 / 48 km by default) until something is found.
     public func nearbyByTag(_ tag: String, lat: Double, lon: Double, radiusM: Int = 6_000, maxResults: Int = 30) async throws -> [Place] {
+        try await nearbyByTag(tag, lat: lat, lon: lon, radii: [radiusM, radiusM * 3, radiusM * 8], maxResults: maxResults)
+    }
+
+    /// The same with the radii given, tried in order until something is found.
+    public func nearbyByTag(_ tag: String, lat: Double, lon: Double, radii: [Int], maxResults: Int = 30) async throws -> [Place] {
+        guard let (key, value) = Self.split(tag) else { return [] }
+        for r in radii {
+            let root = try await post(Self.nearbyQuery(key: key, value: value, radiusM: r, lat: lat, lon: lon, maxResults: maxResults))
+            let found = Self.parseNearby(root, value: value, lat: lat, lon: lon, maxResults: maxResults)
+            if !found.isEmpty { return found }
+        }
+        return []
+    }
+
+    /// `amenity=fuel` → (amenity, fuel).
+    static func split(_ tag: String) -> (key: String, value: String)? {
         let key = tag.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).first.map {
             String($0).trimmingCharacters(in: .whitespaces)
         } ?? ""
@@ -92,13 +108,7 @@ public struct OverpassClient: Sendable {
             guard let eq = tag.firstIndex(of: "=") else { return "" }
             return String(tag[tag.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
         }()
-        if key.isEmpty || value.isEmpty { return [] }
-        for r in [radiusM, radiusM * 3, radiusM * 8] {
-            let root = try await post(Self.nearbyQuery(key: key, value: value, radiusM: r, lat: lat, lon: lon, maxResults: maxResults))
-            let found = Self.parseNearby(root, value: value, lat: lat, lon: lon, maxResults: maxResults)
-            if !found.isEmpty { return found }
-        }
-        return []
+        return key.isEmpty || value.isEmpty ? nil : (key, value)
     }
 
     /// Parses Overpass `elements[]` for the nearby search: position = lat/lon or center; name =
@@ -147,6 +157,10 @@ public struct OverpassClient: Sendable {
     /// the line through them): `node`/`way["amenity"="fuel"](around:1500,lat1,lon1,lat2,lon2,…)`. Vertices
     /// are rounded to 3 decimals (~110 m, against a 1.5 km corridor) and repeats after rounding dropped.
     public static func fuelAlongQuery(polyline: [TrackPoint], radiusM: Int, maxResults: Int) -> String? {
+        alongQuery(key: "amenity", value: "fuel", polyline: polyline, radiusM: radiusM, maxResults: maxResults)
+    }
+
+    static func alongQuery(key: String, value: String, polyline: [TrackPoint], radiusM: Int, maxResults: Int) -> String? {
         var coords: [String] = []
         for p in polyline where GeoMath.isValidCoordinate(lat: p.lat, lon: p.lon) {
             let c = NavNumberFormat.javaString(PlaceSearch.roundedCoordinate(p.lat, decimals: 3)) + ","
@@ -158,8 +172,8 @@ public struct OverpassClient: Sendable {
         return """
         [out:json][timeout:25];
         (
-          node["amenity"="fuel"](around:\(radiusM),\(line));
-          way["amenity"="fuel"](around:\(radiusM),\(line));
+          node["\(key)"="\(value)"](around:\(radiusM),\(line));
+          way["\(key)"="\(value)"](around:\(radiusM),\(line));
         );
         out center \(maxResults);
         """
@@ -167,10 +181,15 @@ public struct OverpassClient: Sendable {
 
     /// The stations along `polyline` (name = name → brand → operator → «Fuel»; subtitle brand · street).
     public func fuelAlong(polyline: [TrackPoint], radiusM: Int = 1_500, maxResults: Int = 150) async throws -> [Place] {
-        guard let q = Self.fuelAlongQuery(polyline: polyline, radiusM: radiusM, maxResults: maxResults),
-              let first = polyline.first else { return [] }
+        try await along("amenity=fuel", polyline: polyline, radiusM: radiusM, maxResults: maxResults)
+    }
+
+    /// Places of a kind along a road, nearest its start first.
+    public func along(_ tag: String, polyline: [TrackPoint], radiusM: Int = 1_500, maxResults: Int = 150) async throws -> [Place] {
+        guard let (key, value) = Self.split(tag), let first = polyline.first,
+              let q = Self.alongQuery(key: key, value: value, polyline: polyline, radiusM: radiusM, maxResults: maxResults) else { return [] }
         let root = try await post(q)
-        return Self.parseNearby(root, value: "fuel", lat: first.lat, lon: first.lon, maxResults: maxResults)
+        return Self.parseNearby(root, value: value, lat: first.lat, lon: first.lon, maxResults: maxResults)
     }
 
     // MARK: Speed limit

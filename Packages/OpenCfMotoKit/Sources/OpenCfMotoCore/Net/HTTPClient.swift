@@ -27,11 +27,14 @@ public struct HTTPResponse: Sendable, Equatable {
     /// Header names lower-cased.
     public var headers: [String: String]
     public var body: Data
+    /// Where the answer came from, when the client follows redirects by itself.
+    public var url: URL?
 
-    public init(status: Int, headers: [String: String] = [:], body: Data = Data()) {
+    public init(status: Int, headers: [String: String] = [:], body: Data = Data(), url: URL? = nil) {
         self.status = status
         self.headers = headers
         self.body = body
+        self.url = url
     }
 
     public var isSuccess: Bool { (200 ..< 300).contains(status) }

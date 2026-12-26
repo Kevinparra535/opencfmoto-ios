@@ -58,6 +58,10 @@ public final class NavigationModel {
     }
     public private(set) var results: [Place] = []
     public private(set) var isSearching = false
+    /// The search is for a plan: near its last place and along its road (the plan's search sheet sets it).
+    public var searchArea: SearchArea?
+    /// Metres along the plan's road to the results beside it.
+    public private(set) var resultsAlongM: [Place: Double] = [:]
     /// POI quick searches (Fuel, Cafe, Food, Parking, …).
     public let poiChips: [PlaceSearch.PoiChip] = PlaceSearch.poiChips
     public private(set) var favorites: [Place] = []
@@ -86,6 +90,8 @@ public final class NavigationModel {
     @ObservationIgnored var toastDuration: TimeInterval = 2.5
     /// GPX files above this size are parsed off the main actor.
     @ObservationIgnored var synchronousGpxLimit = 1 << 20
+    /// `-demoSeed`: made-up answers (what was typed, or the chip's tag) instead of asking the services.
+    @ObservationIgnored var demoAnswer: (@Sendable (String, SearchArea?) -> [Place]?)?
 
     @ObservationIgnored private let lifetime = LogicData.Lifetime()
     @ObservationIgnored private let placesLatch = LogicData.Latch()
@@ -110,7 +116,7 @@ public final class NavigationModel {
             showToast(strings.typePlace)
             return
         }
-        startSearch(debounce: 0) { session in try await session.searchPlaces(q) } completion: { [weak self] found in
+        startSearch(q, debounce: 0) { session, area in try await session.searchPlaces(q, in: area) } completion: { [weak self] found in
             guard let self else { return }
             if found.isEmpty { self.showToast(self.navStrings.phrase(.noResults)) }
         }
@@ -118,7 +124,7 @@ public final class NavigationModel {
 
     public func searchNearby(_ chip: PlaceSearch.PoiChip) {
         let label = navStrings.poiChipLabel(chip.label)
-        startSearch(debounce: 0) { session in try await session.searchNearby(chip) } completion: { [weak self] found in
+        startSearch(chip.query, debounce: 0) { session, area in try await session.searchNearby(chip, in: area) } completion: { [weak self] found in
             guard let self else { return }
             self.showToast(found.isEmpty ? self.navStrings.phrase(.noneFoundNearby(label))
                                          : self.navStrings.phrase(.foundNearby(found.count, label)))
@@ -326,7 +332,7 @@ public final class NavigationModel {
             if q.isEmpty { lastError = nil }
             return
         }
-        startSearch(debounce: searchDebounce) { session in try await session.searchPlaces(q) } completion: { _ in }
+        startSearch(q, debounce: searchDebounce) { session, area in try await session.searchPlaces(q, in: area) } completion: { _ in }
     }
 
     // MARK: Private — search
@@ -341,12 +347,12 @@ public final class NavigationModel {
     }
 
     /// Runs one search after `debounce` seconds, replacing any pending / running one.
-    private func startSearch(debounce: TimeInterval,
-                             _ request: @escaping @Sendable (NavigationSession) async throws -> [Place],
+    private func startSearch(_ asked: String, debounce: TimeInterval,
+                             _ request: @escaping @Sendable (NavigationSession, SearchArea?) async throws -> [Place],
                              completion: @escaping @MainActor @Sendable ([Place]) -> Void) {
         cancelSearch()
         let generation = searchGeneration
-        let session = core.navigation
+        let session = core.navigation, area = searchArea, unnamed = strings.unnamedStation, demo = demoAnswer
         // An immediate search (a tap) is searching from the tap: a list waiting on it never reads «nothing found».
         if debounce <= 0 {
             isSearching = true
@@ -360,8 +366,13 @@ public final class NavigationModel {
             self.isSearching = true
             self.lastError = nil
             do {
-                let found = try await request(session)
+                let answer = { @Sendable (s: NavigationSession, a: SearchArea?) in
+                    if let made = demo?(asked, a) { return made }
+                    return try await request(s, a)
+                }
+                let (found, along) = try await Self.placed(answer, session, area, unnamed: unnamed)
                 guard !Task.isCancelled, self.searchGeneration == generation else { return }
+                if self.resultsAlongM != along { self.resultsAlongM = along }
                 self.results = found
                 self.isSearching = false
                 completion(found)
@@ -373,6 +384,21 @@ public final class NavigationModel {
                 Log.w("NAV", "[search] failed: \(NavServiceError.message(for: error, fallback: "error"))")
             }
         }
+    }
+
+    /// The answer with where each place falls on the plan's road (off the main actor: a day's road is long). A station
+    /// nobody has named in OpenStreetMap gets the word for what it is.
+    private nonisolated static func placed(_ request: @Sendable (NavigationSession, SearchArea?) async throws -> [Place],
+                                           _ session: NavigationSession, _ area: SearchArea?,
+                                           unnamed: String) async throws -> ([Place], [Place: Double]) {
+        let found = try await request(session, area).map { p -> Place in
+            guard p.name == "Fuel" else { return p }
+            var q = p
+            q.name = unnamed
+            return q
+        }
+        guard let area, area.road != nil else { return (found, [:]) }
+        return (found, Dictionary(found.compactMap { p in area.alongM(p.point).map { (p, $0) } }, uniquingKeysWith: { a, _ in a }))
     }
 
     // MARK: Private — snapshots, effects, places

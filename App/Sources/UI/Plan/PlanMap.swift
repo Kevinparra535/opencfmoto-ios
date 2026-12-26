@@ -29,7 +29,7 @@ struct PlanMap: View {
                     road
                     marks
                 }
-                .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+                .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: onTouch == nil ? .excludingAll : Self.worthAStop))
                 .mapControlVisibility(.hidden)
                 .onTapGesture(coordinateSpace: .local) { point in
                     guard let onTouch, let c = reader.convert(point, from: .local) else { return }
@@ -44,6 +44,12 @@ struct PlanMap: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Map of the route"))
     }
+
+    /// To touch a place the rider has to see it: what one stops for on a ride.
+    private static let worthAStop = PointOfInterestCategories.including([
+        .gasStation, .restaurant, .cafe, .bakery, .hotel, .campground, .parking, .hospital, .pharmacy, .atm, .park, .nationalPark,
+        .museum, .beach, .store, .foodMarket,
+    ])
 
     /// Straight lines until the road is drawn.
     private var isDrawn: Bool { plan.isMeasured && plan.road != nil }

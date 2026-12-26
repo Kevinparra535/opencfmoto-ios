@@ -423,5 +423,9 @@
   "Horizonte applies to wide dashes such as the CFDL16; portrait dashes keep the classic layout.": "Horizonte aplica en tableros anchos como el CFDL16; los tableros verticales mantienen el diseño clásico.",
   "Map buttons on the dash": "Botones del mapa en el tablero",
   "On — the search bar, zoom, menu and the song tile on the dash's map": "Activado: la barra de búsqueda, el zoom, el menú y el recuadro de la canción en el mapa del tablero",
-  "Off — the dash only shows; search, zoom, the menu and music are on the deck": "Desactivado: el tablero solo muestra; la búsqueda, el zoom, el menú y la música están en el deck"
+  "Off — the dash only shows; search, zoom, the menu and music are on the deck": "Desactivado: el tablero solo muestra; la búsqueda, el zoom, el menú y la música están en el deck",
+  "1 place": "1 lugar",
+  "Along your route": "En tu ruta",
+  "On your route at %@": "En tu ruta, en %@",
+  "Try the name of the town, or paste a Google Maps link or coordinates.": "Prueba con el nombre del pueblo, o pega un enlace de Google Maps o unas coordenadas."
 }

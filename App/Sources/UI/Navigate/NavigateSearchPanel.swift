@@ -28,14 +28,22 @@ struct NavigateSearchPanel: View {
     var body: some View {
         let navigation = model.navigation
         let query = navigation.query.trimmingCharacters(in: .whitespacesAndNewlines)
-        List {
-            Section {
-                NavigatePoiChips(chips: navigation.poiChips, onTap: onChip)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
+        VStack(spacing: 0) {
+            NavigatePoiChips(chips: navigation.poiChips, onTap: onChip)
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+                .padding(.bottom, 4)
+            list(query: query)
+        }
+        .frame(maxHeight: maxHeight)
+        .background(Theme.surface.opacity(0.98), in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+            .strokeBorder(Theme.outline, lineWidth: 1))
+    }
 
+    private func list(query: String) -> some View {
+        let navigation = model.navigation
+        return List {
             if let error = navigation.lastError, !error.isEmpty, !navigation.isSearching {
                 Section {
                     Label {
@@ -60,10 +68,6 @@ struct NavigateSearchPanel: View {
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .environment(\.defaultMinListRowHeight, 44)
-        .frame(maxHeight: maxHeight)
-        .background(Theme.surface.opacity(0.98), in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-            .strokeBorder(Theme.outline, lineWidth: 1))
     }
 
     @ViewBuilder
@@ -79,9 +83,19 @@ struct NavigateSearchPanel: View {
                     }
                     .listRowBackground(Color.clear)
                 } else if showingNearby || query.count >= 2 {
-                    Text("No results")
-                        .foregroundStyle(Theme.textSecondary)
-                        .listRowBackground(Color.clear)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("No results")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Theme.text)
+                        if !showingNearby {
+                            Text("Try the name of the town, or paste a Google Maps link or coordinates.")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textSecondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    .listRowBackground(Color.clear)
                 } else {
                     Text("Type a place name")
                         .foregroundStyle(Theme.textSecondary)
@@ -94,10 +108,24 @@ struct NavigateSearchPanel: View {
                     NavigatePlaceRow(place: place, onPick: onPick, onChosen: onChosen)
                 }
             } header: {
-                Text("\(String(navigation.results.count)) places")
-                    .foregroundStyle(Theme.textSecondary)
+                Group {
+                    if isAlongRoad {
+                        Text("Along your route")
+                    } else if navigation.results.count == 1 {
+                        Text("1 place")
+                    } else {
+                        Text("\(String(navigation.results.count)) places")
+                    }
+                }
+                .foregroundStyle(Theme.textSecondary)
             }
         }
+    }
+
+    /// Every result is beside the plan's road.
+    private var isAlongRoad: Bool {
+        let navigation = model.navigation
+        return navigation.searchArea?.road != nil && navigation.results.allSatisfy { navigation.resultsAlongM[$0] != nil }
     }
 
     @ViewBuilder
@@ -178,11 +206,22 @@ struct NavigatePlaceRow: View {
                             Text(verbatim: place.subtitle)
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
+                                .multilineTextAlignment(.leading)
                                 .lineLimit(2)
                         }
                     }
-                    Spacer(minLength: 4)
-                    if let distance = distanceText {
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let km = alongText {
+                        Label {
+                            Text(verbatim: km)
+                        } icon: {
+                            Image(systemName: "road.lanes")
+                        }
+                        .labelStyle(.titleAndIcon)
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Theme.brand)
+                        .accessibilityLabel(Text("On your route at \(km)"))
+                    } else if let distance = distanceText {
                         Text(verbatim: distance)
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(Theme.textSecondary)
@@ -263,6 +302,12 @@ struct NavigatePlaceRow: View {
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(Text("Place actions"))
+    }
+
+    /// Where a plan's road passes it, from the start.
+    private var alongText: String? {
+        guard onPick != nil, let m = model.navigation.resultsAlongM[place] else { return nil }
+        return NavigateGeometry.distanceText(m, units: model.settings.current.map.units)
     }
 
     /// Straight-line distance from the rider, except for POI results whose subtitle already has it.

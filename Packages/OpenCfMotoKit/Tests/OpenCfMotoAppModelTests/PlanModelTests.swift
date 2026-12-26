@@ -149,6 +149,54 @@ final class PlanModelTests: XCTestCase {
         XCTAssertEqual(m.plan.stops[0].place.name, "Mirador viejo")
     }
 
+    // MARK: Finding places for it
+
+    func testAStationOnTheWayGoesWhereTheRoadPassesIt() async throws {
+        let env = env()
+        let m = env.model.plans.new()
+        XCTAssertNil(m.searchArea.road, "nothing drawn yet")
+        XCTAssertEqual(m.searchArea.near, Self.home.point)
+        m.add(DemoPlans.cafe(.es))
+        m.add(DemoPlans.lookout(.es))
+        await settled(m)
+        let road = try XCTUnwrap(m.searchArea.road)
+        XCTAssertEqual(m.searchArea.near, DemoPlans.lookout(.es).point, "names near where the plan got to")
+        func beside(_ t: Double, _ name: String) -> Place {
+            let p = RefuelPlanner.point(road, at: road.lengthM * t)
+            return Place(name: name, lat: p.lat, lon: p.lon + 0.002, category: "fuel")
+        }
+        XCTAssertTrue(m.add(beside(0.75, "Estación del Alto")))
+        XCTAssertEqual(m.plan.stops.map(\.place.name), ["Café La Curva", "Estación del Alto", "Mirador del Alto"])
+        XCTAssertEqual(m.plan.stops[1].kind, .fuel)
+        // Its road is not drawn yet: at the end, as a place off the road.
+        XCTAssertTrue(m.add(DemoPlans.lake(.es)))
+        XCTAssertEqual(m.plan.stops.last?.place.name, "Laguna Verde")
+        await settled(m)
+        XCTAssertFalse(m.add(DemoPlans.lake(.es)), "already the last one")
+        XCTAssertTrue(m.add(DemoPlans.workshop(.es)))
+        XCTAssertEqual(m.plan.stops.last?.place.name, "Taller Moto Sur", "off the road")
+    }
+
+    func testAKindIsLookedForAlongThePlansRoad() async throws {
+        let env = env()
+        let m = env.model.plans.new(), nav = env.model.navigation
+        m.add(DemoPlans.lookout(.es))
+        await settled(m)
+        let area = m.searchArea
+        nav.demoAnswer = { asked, area in asked == "amenity=fuel" ? DemoPlans.found(asked, in: area) : nil }
+        nav.searchArea = area
+        nav.searchNearby(PlaceSearch.poiChips[0])
+        await LDTest.expect { !nav.results.isEmpty }
+        XCTAssertEqual(nav.results.count, 5)
+        XCTAssertFalse(nav.results.contains { $0.name == "Fuel" }, "a station without a name says what it is")
+        let along = nav.results.compactMap { nav.resultsAlongM[$0] }
+        XCTAssertEqual(along.count, 5)
+        XCTAssertEqual(along, along.sorted())
+        nav.searchArea = nil
+        nav.clearSearch()
+        XCTAssertTrue(nav.results.isEmpty)
+    }
+
     // MARK: The road
 
     func testTheRoadIsAskedOncePerSetOfPlaces() async {

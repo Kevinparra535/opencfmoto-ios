@@ -32,7 +32,7 @@
 // shows it over a pretended link, and `homesearch`, `homemode`, `homehelp` open its sheets.
 //
 // «Mis rutas» (docs/spec/rutas.md): `-uiScreen plans` + `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`,
-// `touch`, `road`, `date` or `place`, with the demo's plans; `hometoday` is Home on the day of one.
+// `touch`, `road`, `date`, `place`, `search`, `town` or `nothing`, with the demo's plans; `hometoday` is Home on the day of one.
 //
 // An invalid `-e2eBackgroundCycle` / `-e2eBackgroundEncoder` value is ignored with a warning in the log.
 // `-e2eFakeDash` and `-uiScreen` turn the automatic «Modo bolsillo» countdown after Connect / Go off,

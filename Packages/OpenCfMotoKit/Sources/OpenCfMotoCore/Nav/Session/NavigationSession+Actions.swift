@@ -762,17 +762,16 @@ extension NavigationSession {
 
     // MARK: - Search helpers
 
-    /// Text search near the last fix (Photon / Nominatim).
-    public func searchPlaces(_ query: String) async throws -> [Place] {
-        let near = currentFix?.point
-        return try await search.search(query, near: near)
+    /// What the rider typed, near the last fix or for a plan (`area`).
+    public func searchPlaces(_ query: String, in area: SearchArea? = nil) async throws -> [Place] {
+        try await search.search(query, near: currentFix?.point, in: area)
     }
 
-    /// POI chip near the last fix; throws "Need GPS for nearby POI" without a fix.
-    public func searchNearby(_ chip: PlaceSearch.PoiChip) async throws -> [Place] {
+    /// POI chip near the last fix or for a plan (`area`); throws "Need GPS for nearby POI" without either.
+    public func searchNearby(_ chip: PlaceSearch.PoiChip, in area: SearchArea? = nil) async throws -> [Place] {
         let (fix, units, sep, str) = withState { ($0.lastFix, $0.prefs.units, $0.decimalSeparator, self.strings) }
-        guard let fix else { throw NavServiceError.service(str.phrase(.needGpsForPoi)) }
-        return try await search.nearby(chip, near: fix.point, units: units, decimalSeparator: sep)
+        guard let near = area?.near ?? fix?.point else { throw NavServiceError.service(str.phrase(.needGpsForPoi)) }
+        return try await search.nearby(chip, near: near, units: units, decimalSeparator: sep, in: area)
     }
 
     /// Search-sheet idle list (home, parked, favorites, markers, history; 12 max).

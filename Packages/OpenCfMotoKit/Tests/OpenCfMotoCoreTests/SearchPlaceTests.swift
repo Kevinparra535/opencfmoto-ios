@@ -35,9 +35,16 @@ final class SearchPlaceTests: XCTestCase {
             .replacingOccurrences(of: "viewbox=24.502499999999998,46.0268,27.7025,42.8268", with: "viewbox=24.5,46.03,27.7,42.83")
     }
 
+    /// iOS deviation (§7.7): the typed words decide the order, and the subtitle is only the address.
+    private func expect(_ got: [Place], _ names: [String], _ subtitles: [String], file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(got.map(\.name), names, file: file, line: line)
+        XCTAssertEqual(got.map(\.subtitle), subtitles, file: file, line: line)
+    }
+
+    /// The two Photon requests go out together, so in either order.
     private func compareURLs(_ c: NavFakeHTTPClient, _ g: NavGJ, _ tag: String, file: StaticString = #filePath, line: UInt = #line) {
         let exp = g["requests"].array.map { Self.iosRoundedBias($0["url"].string ?? "") }
-        XCTAssertEqual(c.requests.map(\.navURLText), exp, tag, file: file, line: line)
+        XCTAssertEqual(c.requests.map(\.navURLText).sorted(), exp.sorted(), tag, file: file, line: line)
         for (r, e) in zip(c.requests, g["requests"].array) where !e["body"].isNull {
             XCTAssertEqual(r.navBodyText, e["body"].string, tag, file: file, line: line)
         }
@@ -47,11 +54,12 @@ final class SearchPlaceTests: XCTestCase {
         let c = NavFakeHTTPClient(Self.photonHandler)
         let search = PlaceSearch(http: c)
         let got = try await search.search(" Câmpina ", near: near)
-        comparePlaces(got, golden["photon"], "photon")
+        expect(got, ["Câmpina", "Strada Câmpina", "Cafe Campina Express"], ["Prahova", "București", "București"])
+        XCTAssertEqual(got.map(\.category), ["city", "residential", "cafe"])
         compareURLs(c, golden["photon"], "photon")
         // Cached by lower-cased query + %.2f position: no new request.
         let again = try await search.search("câmpina", near: GeoPoint(lat: 44.4301, lon: 26.0999))
-        comparePlaces(again, golden["photonCached"], "photonCached")
+        XCTAssertEqual(again, got)
         XCTAssertEqual(c.requests.count, 2)
         XCTAssertEqual(search.cachedQueryCount, 1)
     }
@@ -59,7 +67,8 @@ final class SearchPlaceTests: XCTestCase {
     func testNominatimWithoutPositionEncodesLikeJava() async throws {
         let c = NavFakeHTTPClient(Self.photonHandler)
         let got = try await PlaceSearch(http: c).search("Campina ~ & co", near: nil)
-        comparePlaces(got, golden["nominatimNoPos"], "nominatimNoPos")
+        XCTAssertEqual(got.map(\.name), ["Câmpina", "Câmpina", "Strada Câmpina"])
+        XCTAssertEqual(got.first?.subtitle, "Câmpina, Prahova, România")
         compareURLs(c, golden["nominatimNoPos"], "nominatimNoPos")
     }
 
@@ -69,8 +78,12 @@ final class SearchPlaceTests: XCTestCase {
             return .navOK(fixture: "nominatim_search.json")
         }
         let got = try await PlaceSearch(http: c).search("Campina", near: near)
-        comparePlaces(got, golden["photonDown"], "photonDown")
-        compareURLs(c, golden["photonDown"], "photonDown")
+        XCTAssertEqual(got.map(\.name).sorted(), ["Câmpina", "Câmpina", "Strada Câmpina"])
+        XCTAssertEqual(got.first?.subtitle, "Câmpina, Prahova")
+        // Both Photon requests may be out when the first one fails; Nominatim is asked once, after them.
+        let urls = c.requests.map(\.navURLText), asked = golden["photonDown"]["requests"].array.last?["url"].string ?? ""
+        XCTAssertEqual(urls.last, Self.iosRoundedBias(asked))
+        XCTAssertTrue(urls.dropLast().allSatisfy { $0.hasPrefix("https://photon.komoot.io/") }, "\(urls)")
     }
 
     func testAllDownPropagatesNominatimError() async {
@@ -93,14 +106,14 @@ final class SearchPlaceTests: XCTestCase {
         let none = try await search.search("   ", near: near)
         XCTAssertEqual(none, [])
         XCTAssertEqual(c.requests.count, 0)
-        _ = try await search.search("a1", near: nil)
-        _ = try await search.search("a2", near: nil)
-        _ = try await search.search("a1", near: nil) // hit, refreshes a1
-        _ = try await search.search("a3", near: nil) // evicts a2
+        _ = try await search.search("campina", near: nil)
+        _ = try await search.search("câmpina", near: nil)
+        _ = try await search.search("campina", near: nil) // hit, refreshed
+        _ = try await search.search("campina ~", near: nil) // evicts the accented one
         XCTAssertEqual(c.requests.count, 3)
-        _ = try await search.search("a1", near: nil)
+        _ = try await search.search("campina", near: nil)
         XCTAssertEqual(c.requests.count, 3)
-        _ = try await search.search("a2", near: nil)
+        _ = try await search.search("câmpina", near: nil)
         XCTAssertEqual(c.requests.count, 4)
     }
 
@@ -116,24 +129,23 @@ final class SearchPlaceTests: XCTestCase {
     }
 
     func testRankingFormula() {
-        XCTAssertEqual(PlaceSearch.distancePenalty(10), 1.2, accuracy: 1e-12)
-        XCTAssertEqual(PlaceSearch.distancePenalty(100), 23.5, accuracy: 1e-12)
-        XCTAssertEqual(PlaceSearch.distancePenalty(200), 68.5, accuracy: 1e-12)
-        XCTAssertEqual(PlaceSearch.distancePenalty(1000), 408, accuracy: 1e-12)
-        XCTAssertEqual(PlaceSearch.distancePenalty(3000), 1208, accuracy: 1e-12)
+        XCTAssertEqual(PlaceSearch.distancePenalty(0), 0, accuracy: 1e-12)
+        XCTAssertEqual(PlaceSearch.distancePenalty(10), 12, accuracy: 1e-12)
+        XCTAssertEqual(PlaceSearch.distancePenalty(70), 36, accuracy: 1e-12)
+        XCTAssertLessThan(PlaceSearch.distancePenalty(20_000), 135)
         XCTAssertEqual(PlaceSearch.typeWeight("City"), 100)
-        XCTAssertEqual(PlaceSearch.typeWeight("hamlet"), 8)
+        XCTAssertEqual(PlaceSearch.typeWeight("farm"), 8)
         XCTAssertEqual(PlaceSearch.typeWeight("bus_stop"), 12)
         XCTAssertEqual(PlaceSearch.typeWeight("cafe"), 20)
-        // Exact name beats prefix beats contains; top 12, distinct by name + %.3f position.
+        // Exact name beats prefix; another word that only holds the letters is no match; top 12, one row per place.
         func sp(_ n: String, _ lat: Double) -> PlaceSearch.ScoredPlace {
             PlaceSearch.ScoredPlace(place: Place(name: n, lat: lat, lon: 26), type: "village", importance: 0, nameMatch: n)
         }
-        let ranked = PlaceSearch.rank([sp("Big Foo", 44), sp("Foo", 44), sp("Foobar", 44), sp("foo", 44.0001)], query: "foo",
+        let ranked = PlaceSearch.rank([sp("Big Foo", 44), sp("Foo", 44), sp("Foobar", 44), sp("foo", 44.0001), sp("Snafoo", 44)], query: "foo",
                                       near: GeoPoint(lat: 44, lon: 26))
-        XCTAssertEqual(ranked.map(\.name), ["Foo", "Foobar", "Big Foo"])
-        let many = (0 ..< 20).map { sp("P\($0)", 44 + Double($0) * 0.01) }
-        XCTAssertEqual(PlaceSearch.rank(many, query: "x", near: nil).count, 12)
+        XCTAssertEqual(ranked.map(\.name), ["Foo", "Big Foo", "Foobar"])
+        let many = (0 ..< 20).map { sp("Alto \($0)", 44 + Double($0) * 0.01) }
+        XCTAssertEqual(PlaceSearch.rank(many, query: "alto", near: nil).count, 12)
     }
 
     func testPoiChipsAndDistanceRewrite() async throws {

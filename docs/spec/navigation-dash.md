@@ -881,6 +881,45 @@ text search uses online first and offline only when online returns nothing or fa
 * **On the bike** (projected) the dash has no keyboard: input not focusable, hint `"Type on your PHONE keyboard…"`, status `"⌨ Type on PHONE — results show here"` in `#E65100` 16 sp; the phone app is brought forward with its destination field focused and the keyboard shown (`MainActivity.kt:572-610`); if no phone UI is registered: `"Open OpenCfMoto on the phone, then type"`. Phone keystrokes are debounced 350 ms and forwarded when ≥ 2 chars (`MainActivity.kt:612-625`); the dash sets its input text and runs `runDashSearch` (`GpxDashUi.kt:1335-1347`). Voice: `"Type your search on the phone"`.
 * Result row tap → route preview (§11.7).
 
+### 7.7 What the rider means (iOS deviation)
+
+Android sends everything typed to Photon as a name and adds up the kind of place, its size and the distance (§7.3), so
+«EDS + town» found nothing and a municipality 480 km away came before the station asked for. iOS reads the text first
+(`PlaceQuery`):
+
+| Typed | Asked |
+|---|---|
+| Coordinates (decimal with point or comma, degrees-minutes-seconds), a link of Google Maps, Apple Maps, Waze or OpenStreetMap, `geo:`, a whole plus code | Nothing: the point is in the text (category `point`) |
+| A short link (`maps.app.goo.gl`…) | The link itself, following its redirects (https only, 5 at most); one that only carries a name is searched by name |
+| The end of a plus code, with or without a town | The town by name (§7.1), or the rider's position |
+| A kind of place («gasolinera», «EDS», «hotel», «mirador», in Spanish or English) or a fuel brand, alone | Overpass by tag around the rider (§7.4), or along the road of the plan |
+| A kind or a brand with a town | The town by name; then Overpass by tag 8 km around it, 25 km if there is none. The places of that kind with those words in their own name come first. A town more than 800 km from the rider is not the one meant |
+| Anything else | A name: Photon (both queries at once), Nominatim if it fails or nothing matches |
+
+**Order of the names** (`PlaceSearch.rank`), instead of the §7.3 formula. Words are compared without case or accents;
+articles and prepositions do not count; a word matches whole (1), by its beginning (0.9) or with one slip in 5 letters
+or two in 8 (0.75), in the name or, ×0.8, in the address.
+```
+score = 100·(mean match of the typed words) + (name is exactly that: 25, a settlement 50; begins with it: 10)
+        + typeWeight·0.15 + 10·importance − 12·log2(1 + km/10)
+```
+Dropped: a place whose name has none of the words; one that holds only part of them (< 0.7) when it is under 0.4 or
+over 300 km away; and anything over 1,500 km away when a full match is within 300 km. Same name within 250 m: one row.
+`typeWeight`: village 60, highway/road/residential 30, locality/hamlet 25, the rest as in §7.3. The subtitle is the address without
+OSM's own type word (the row's icon says it) and without the country within 300 km. `SearchPlaceTests` keeps the
+request URLs equal to Android's and states the new order.
+
+**For a plan** (`SearchArea`, set by the plan's search sheet): names near its last place; kinds along its whole drawn
+road, `around:2000` of a line of at most 250 points rounded to 3 decimals, in riding order, up to 60, each row with the
+kilometre where the road passes it. A place added within 2 km of the drawn road goes between the stops where the road
+passes it (`PlanModel.add`); any other goes at the end.
+
+**Data.** OpenStreetMap only. Measured in December 2026 for fuel in Colombia: 4,334 stations in OpenStreetMap against
+about 2,200 in Overture Maps' places for a larger area; the energy ministry's price list has no coordinates. Apple's `MKLocalSearch` knows more small-town stations, but
+its terms (Developer Program License Agreement, Attachment 6, 2.4 and 2.5) allow showing its results only on an Apple
+map and not storing them: they could not go on the dash map nor in a saved plan. Its map with its own points of interest
+is what «Tocar el mapa» shows; the plan keeps the point the rider touches.
+
 ---
 
 ## 8. Speed limits via Overpass [V] (`OverpassClient.kt:154-176, 227-247`; `GpxDashUi.kt:2319-2336`)

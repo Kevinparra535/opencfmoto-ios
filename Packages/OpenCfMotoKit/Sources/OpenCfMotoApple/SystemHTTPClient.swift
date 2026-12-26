@@ -80,7 +80,7 @@ public final class SystemHTTPClient: HTTPClient, @unchecked Sendable {
                 if data.count > cap { throw HTTPClientError.invalidResponse("Response too large (> \(cap) bytes)") }
                 return HTTPResponse(status: http.statusCode,
                                     headers: SystemHTTPErrorMapping.lowercasedHeaders(http.allHeaderFields),
-                                    body: data)
+                                    body: data, url: http.url)
             }
         } catch is TimeoutError {
             throw HTTPClientError.timeout

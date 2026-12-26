@@ -401,6 +401,16 @@
         }
       }
     },
+    "1 place": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 lugar"
+          }
+        }
+      }
+    },
     "1 stop": {
       "localizations": {
         "es": {
@@ -967,6 +977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permitido"
+          }
+        }
+      }
+    },
+    "Along your route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tu ruta"
           }
         }
       }
@@ -7891,6 +7911,16 @@
         }
       }
     },
+    "On your route at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tu ruta, en %@"
+          }
+        }
+      }
+    },
     "On — focus/knob UI so handlebar buttons work": {
       "localizations": {
         "es": {
@@ -12847,6 +12877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reintentar"
+          }
+        }
+      }
+    },
+    "Try the name of the town, or paste a Google Maps link or coordinates.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba con el nombre del pueblo, o pega un enlace de Google Maps o unas coordenadas."
           }
         }
       }

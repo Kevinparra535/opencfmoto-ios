@@ -82,6 +82,7 @@ private struct HomeSearchSheet: View {
         .background(Color.black.ignoresSafeArea())
         .presentationDragIndicator(.visible)
         .onAppear {
+            model.navigation.searchArea = plan?.searchArea
             // A nearby tile of Home already asked: show its places, without the keyboard over them.
             showsNearby = model.navigation.query.isEmpty && (model.navigation.isSearching || !model.navigation.results.isEmpty)
             if !showsNearby { isFocused = true }
@@ -90,6 +91,7 @@ private struct HomeSearchSheet: View {
             if asked { typeForDash() }
         }
         .onDisappear {
+            model.navigation.searchArea = nil
             // The dash keeps the list it asked for.
             if !typesForDash { model.navigation.clearSearch() }
         }

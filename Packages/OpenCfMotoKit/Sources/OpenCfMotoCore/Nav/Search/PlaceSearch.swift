@@ -51,44 +51,154 @@ public final class PlaceSearch: @unchecked Sendable {
 
     // MARK: Text search
 
-    /// Searches `query` near `near` (Photon first when a position is known, Nominatim otherwise or
-    /// when Photon fails / finds nothing). Results ranked, distinct, at most 12. Non-empty results
-    /// are cached by `"<lower q>|%.2f,%.2f"` (or `"|-"`). Nominatim errors are thrown.
-    public func search(_ query: String, near: GeoPoint?) async throws -> [Place] {
+    /// What the rider typed, found near `near` (`PlaceQuery`): a point needs no service; a kind of place is looked for by
+    /// what it is, around the town named with it or along the road of `area`; anything else is a name. Best first, at most 12.
+    /// Found places are kept by query and rounded position.
+    public func search(_ query: String, near rider: GeoPoint?, in area: SearchArea? = nil) async throws -> [Place] {
+        let near = area?.near ?? rider, road = area?.road.map { _ in area } ?? nil
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if q.isEmpty { return [] }
-        let key = Self.cacheKey(query: q, near: near)
+        let asked = PlaceQuery(q)
+        if case let .point(p, name) = asked { return [Self.place(at: p, name: name)] }
+        let key = Self.cacheKey(query: q, near: near) + (road?.road.map { "|\($0.points.count)|\(Int($0.lengthM))" } ?? "")
         if let hit = cacheGet(key) { return hit }
-        var result: [Place] = []
+        let result = try await find(asked, typed: q, near: near, road: road)
+        if !result.isEmpty { cachePut(key, result) }
+        return result
+    }
+
+    private func find(_ asked: PlaceQuery, typed: String, near: GeoPoint?, road: SearchArea?) async throws -> [Place] {
+        switch asked {
+        case let .point(p, name):
+            return [Self.place(at: p, name: name)]
+        case let .link(url, name):
+            switch try await follow(url) {
+            case let .point(p, found): return [Self.place(at: p, name: name ?? found)]
+            case let .text(t): return try await names(t, near: near)
+            default: return name == nil ? [] : try await names(name ?? "", near: near)
+            }
+        case let .plusCode(code, town):
+            var from = near
+            if let town { from = try await settlement(town, near: near)?.point }
+            guard let from, let p = PlusCode.complete(code, near: from) else { return [] }
+            return [Self.place(at: p, name: typed)]
+        case let .kind(kind, brand, town):
+            return try await places(of: kind, brand: brand, town: town, typed: typed, near: near, road: road)
+        case let .text(t):
+            return try await names(t, near: near)
+        }
+    }
+
+    /// The category of a point the rider gave: it has no kind.
+    public static let pointCategory = "point"
+
+    private static func place(at p: GeoPoint, name: String?) -> Place {
+        let written = NavNumberFormat.fixed(p.lat, decimals: 5) + ", " + NavNumberFormat.fixed(p.lon, decimals: 5)
+        return Place(name: name ?? written, lat: p.lat, lon: p.lon, category: pointCategory, subtitle: name == nil ? "" : written)
+    }
+
+    /// Where a short map link goes. The phone's client follows it by itself (`url`); the one used on the bike's Wi-Fi
+    /// hands back each step.
+    private func follow(_ link: URL) async throws -> PlaceQuery? {
+        var at = link
+        for _ in 0 ..< 5 {
+            let r = try await http.send(NavHTTP.getRequest(at, accept: "text/html"))
+            if let landed = r.url, landed != at, let found = MapLink.read(landed), !found.isLink { return found }
+            guard (300 ..< 400).contains(r.status), let to = r.headers["location"], let next = URL(string: to, relativeTo: at)?.absoluteURL,
+                  next.scheme == "https" else { return nil }
+            if let found = MapLink.read(next), !found.isLink { return found }
+            at = next
+        }
+        return nil
+    }
+
+    // MARK: Names
+
+    private func names(_ q: String, near: GeoPoint?) async throws -> [Place] {
         if let near {
-            var photon: [Place] = []
             do {
-                photon = try await searchPhotonBiased(q, near: near)
+                let found = Self.rank(try await fetchPhotonBiased(q, near: near), query: q, near: near)
+                if !found.isEmpty { return found }
             } catch {
                 try Task.checkCancellation()
                 Log.i("NAV", "[search] Photon failed: \(NavServiceError.message(for: error, fallback: "error"))")
             }
-            if !photon.isEmpty {
-                result = photon
-            } else {
-                result = Self.rank(try await fetchNominatim(q, near: near), query: q, near: near)
-            }
-        } else {
-            result = Self.rank(try await fetchNominatim(q, near: nil), query: q, near: nil)
         }
-        if !result.isEmpty { cachePut(key, result) }
-        return result
+        return Self.rank(try await fetchNominatim(q, near: near), query: q, near: near)
+    }
+
+    /// Everything, and the settlements apart: a town is not lost behind a street with its name.
+    private func fetchPhotonBiased(_ q: String, near: GeoPoint) async throws -> [ScoredPlace] {
+        async let general = fetchPhoton(q, near: near, limit: 12, settlementsOnly: false)
+        async let settlements = fetchPhoton(q, near: near, limit: 10, settlementsOnly: true)
+        return try await general + settlements
+    }
+
+    private static let settlements: Set<String> = ["city", "town", "municipality", "village", "administrative", "suburb", "hamlet",
+                                                   "borough", "quarter", "neighbourhood", "locality", "city_district"]
+
+    /// The town written next to a kind of place.
+    private func settlement(_ name: String, near: GeoPoint?) async throws -> Place? {
+        try await names(name, near: near).first { Self.settlements.contains($0.category) }
+    }
+
+    // MARK: Kinds
+
+    /// Around a town the rider named: what counts as being there, then the outskirts.
+    static let townRadiiM = [8_000, 25_000]
+    /// Farther than this from the rider, a «town» is a word that also names a town somewhere («Mirador de la Laguna»).
+    static let townReachKm = 800.0
+
+    private func places(of kind: PlaceKind, brand: String?, town: String?, typed: String, near: GeoPoint?,
+                        road: SearchArea?) async throws -> [Place] {
+        var found: [Place]
+        if let town {
+            // «Hotel Villa del Alto»: a hotel in that town, or one with that name. Both are looked for.
+            async let named = called(typed, kind: kind, town: town, near: near)
+            let centre = try await settlement(town, near: near)
+            var there: [Place] = []
+            if let centre, near.map({ GeoMath.haversineKm($0.lat, $0.lon, centre.lat, centre.lon) < Self.townReachKm }) ?? true {
+                there = try await overpass.nearbyByTag(kind.osmTag, lat: centre.lat, lon: centre.lon, radii: Self.townRadiiM)
+            }
+            found = await named
+            for p in there where !found.contains(where: { GeoMath.approxMetres($0.lat, $0.lon, p.lat, p.lon) < 60 }) { found.append(p) }
+            if found.isEmpty { return try await names(typed, near: near) }
+        } else if let road {
+            found = try await along(road, tag: kind.osmTag)
+        } else if let near {
+            found = try await overpass.nearbyByTag(kind.osmTag, lat: near.lat, lon: near.lon)
+        } else {
+            return try await names(typed, near: nil)
+        }
+        if let brand {
+            let b = PlaceText.fold(brand)
+            found = found.filter { PlaceText.words($0.name + " " + $0.subtitle).contains(b) }
+        }
+        return Array(found.prefix(town == nil && road != nil ? Self.alongLimit : 12))
+    }
+
+    static let alongLimit = 60
+
+    /// The places with an OSM tag beside a plan's road, in riding order.
+    private func along(_ area: SearchArea, tag: String) async throws -> [Place] {
+        area.beside(try await overpass.along(tag, polyline: area.queryLine, radiusM: Int(SearchArea.besideRoadM), maxResults: 300))
+    }
+
+    /// The places of this kind that carry the words of `town` in their own name. Nothing when the service fails: the
+    /// ones in the town still count.
+    private func called(_ typed: String, kind: PlaceKind, town: String, near: GeoPoint?) async -> [Place] {
+        let wanted = PlaceText.words(town).filter { !PlaceText.fillers.contains($0) }
+        let found = (try? await names(typed, near: near)) ?? []
+        return found.filter { p in
+            let words = Set(PlaceText.words(p.name))
+            return p.category == kind.rawValue && !wanted.isEmpty && wanted.allSatisfy(words.contains)
+                && (near.map { GeoMath.haversineKm($0.lat, $0.lon, p.lat, p.lon) < Self.partialMatchKm } ?? true)
+        }
     }
 
     public static func cacheKey(query: String, near: GeoPoint?) -> String {
         let n = near.map { NavNumberFormat.fixed($0.lat, decimals: 2) + "," + NavNumberFormat.fixed($0.lon, decimals: 2) } ?? "-"
         return query.lowercased() + "|" + n
-    }
-
-    private func searchPhotonBiased(_ q: String, near: GeoPoint) async throws -> [Place] {
-        let general = try await fetchPhoton(q, near: near, limit: 12, settlementsOnly: false)
-        let settlements = try await fetchPhoton(q, near: near, limit: 10, settlementsOnly: true)
-        return Self.rank(general + settlements, query: q, near: near)
     }
 
     /// The position sent to Photon / Nominatim: rounded to 2 decimals (~1 km), plenty for a location
@@ -200,58 +310,80 @@ public final class PlaceSearch: @unchecked Sendable {
         return min(0.9, w * h * 80.0)
     }
 
-    /// `"<osm_value> · <distinct non-blank of city, county, state, country joined by ", ">"`,
-    /// falling back to `country`.
+    /// The distinct non-blank of city, county, state and country, without the place's own name. What it is goes in
+    /// `category` (iOS deviation: Android writes OSM's own word first, «residential · …»).
     static func photonSubtitle(_ p: NavJSON) -> String {
         var parts: [String] = []
         for k in ["city", "county", "state", "country"] {
             let v = p[k].string("")
-            if !v.isNavBlank && !parts.contains(v) { parts.append(v) }
+            if !v.isNavBlank && !parts.contains(v) && (k == "country" || v != p["name"].string("")) { parts.append(v) }
         }
-        let type = p["osm_value"].string("")
-        var s = ""
-        if !type.isNavBlank { s += type }
-        if !parts.isEmpty {
-            if !s.isEmpty { s += " · " }
-            s += parts.joined(separator: ", ")
-        }
-        return s.isNavBlank ? p["country"].string("") : s
+        return parts.joined(separator: ", ")
     }
 
     // MARK: Ranking
 
-    /// `score = typeWeight·12 + importance·90 + nameBonus − distPenalty`, sorted descending,
-    /// distinct by "<lower name>|%.3f|%.3f", first 12. Without a position the distance is 500 km.
+    /// Farther than this, a place that only holds some of the typed words is another place.
+    static let partialMatchKm = 300.0
+    /// Farther than this, a place gives way to a nearer one with the same words.
+    static let otherCountryKm = 1_500.0
+
+    /// iOS deviation: Android adds up the kind of place, its size and the distance, so a municipality 480 km away came
+    /// before the station asked for. Here the typed words decide; size and distance only order what matches.
     public static func rank(_ items: [ScoredPlace], query: String, near: GeoPoint?) -> [Place] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let scored: [(Place, Double)] = items.map { s in
-            let distKm = near.map { GeoMath.haversineKm($0.lat, $0.lon, s.place.lat, s.place.lon) } ?? 500.0
-            let name = s.nameMatch.lowercased()
-            let nameBonus: Double = name == q ? 40 : (name.hasPrefix(q) ? 28 : (name.contains(q) ? 10 : 0))
-            return (s.place, typeWeight(s.type) * 12.0 + s.importance * 90.0 + nameBonus - distancePenalty(distKm))
+        let all = PlaceText.words(query)
+        let telling = all.filter { !PlaceText.fillers.contains($0) }
+        let words = telling.isEmpty ? all : telling
+        guard !words.isEmpty else { return [] }
+        let whole = words.joined(separator: " ")
+        struct Scored { var place: Place; var score: Double; var km: Double?; var isWhole: Bool }
+        var scored: [Scored] = []
+        for item in items {
+            let name = PlaceText.words(item.nameMatch), address = PlaceText.words(item.place.subtitle)
+            var sum = 0.0, inName = 0
+            for w in words {
+                let n = name.map { PlaceText.likeness(w, $0) }.max() ?? 0
+                if n > 0 { inName += 1 }
+                sum += max(n, 0.8 * (address.map { PlaceText.likeness(w, $0) }.max() ?? 0))
+            }
+            // Only the address matches: something else in that town.
+            guard inName > 0 else { continue }
+            let coverage = sum / Double(words.count), isWhole = coverage >= 0.7
+            let km = near.map { GeoMath.haversineKm($0.lat, $0.lon, item.place.lat, item.place.lon) }
+            if !isWhole, coverage < 0.4 || (km ?? 0) > partialMatchKm { continue }
+            let bare = name.filter { !PlaceText.fillers.contains($0) }.joined(separator: " ")
+            // The name of a town alone means the town, also when a street here is called like it.
+            let likeName = bare == whole ? (settlements.contains(item.type.lowercased()) ? 50.0 : 25) : bare.hasPrefix(whole) ? 10 : 0
+            var place = item.place
+            if let km, km < partialMatchKm { place.subtitle = withoutCountry(place.subtitle) }
+            scored.append(Scored(place: place, score: coverage * 100 + likeName + typeWeight(item.type) * 0.15 + min(1, item.importance) * 10
+                - distancePenalty(km ?? 0), km: km, isWhole: isWhole))
+        }
+        if scored.contains(where: { $0.isWhole && ($0.km ?? .infinity) < partialMatchKm }) {
+            scored.removeAll { ($0.km ?? 0) > otherCountryKm }
         }
         let sorted = scored.enumerated().sorted { a, b in
-            a.element.1 != b.element.1 ? a.element.1 > b.element.1 : a.offset < b.offset
-        }.map { $0.element.0 }
-        var seen = Set<String>()
+            a.element.score != b.element.score ? a.element.score > b.element.score : a.offset < b.offset
+        }.map(\.element.place)
         var out: [Place] = []
-        for p in sorted {
-            let key = p.name.lowercased() + "|" + NavNumberFormat.fixed(p.lat, decimals: 3) + "|" + NavNumberFormat.fixed(p.lon, decimals: 3)
-            if seen.insert(key).inserted { out.append(p) }
-            if out.count == 12 { break }
+        for p in sorted where out.count < 12 {
+            // One place mapped twice (a node and its outline, two services).
+            let isRepeated = out.contains {
+                PlaceText.fold($0.name) == PlaceText.fold(p.name) && GeoMath.approxMetres($0.lat, $0.lon, p.lat, p.lon) < 250
+            }
+            if !isRepeated { out.append(p) }
         }
         return out
     }
 
-    /// Soft distance penalty: < 50 km ·0.12; < 150 6+(d−50)·0.35; < 500 41+(d−150)·0.55;
-    /// < 2000 233+(d−500)·0.35; else 758+d·0.15.
-    public static func distancePenalty(_ d: Double) -> Double {
-        if d < 50 { return d * 0.12 }
-        if d < 150 { return 6.0 + (d - 50) * 0.35 }
-        if d < 500 { return 41.0 + (d - 150) * 0.55 }
-        if d < 2000 { return 233.0 + (d - 500) * 0.35 }
-        return 758.0 + d * 0.15
+    /// «Villa del Alto, Provincia, País» → without the last part: near the rider it is their own country.
+    private static func withoutCountry(_ address: String) -> String {
+        let parts = address.components(separatedBy: ", ")
+        return parts.count > 1 ? parts.dropLast().joined(separator: ", ") : address
     }
+
+    /// 5 km: 7 · 50 km: 31 · 500 km: 68 · 5 000 km: 108. Never enough to beat a word more in common.
+    public static func distancePenalty(_ km: Double) -> Double { 12 * log2(1 + max(0, km) / 10) }
 
     /// Place-type weight (city/municipality 100 … else 20).
     public static func typeWeight(_ type: String) -> Double {
@@ -259,11 +391,11 @@ public final class PlaceSearch: @unchecked Sendable {
         case "city", "municipality": return 100
         case "town": return 88
         case "administrative", "county", "state", "region": return 70
+        case "village": return 60
         case "suburb", "borough", "quarter", "neighbourhood", "neighborhood": return 45
-        case "village": return 28
-        case "hamlet", "isolated_dwelling", "farm", "allotments": return 8
-        case "locality": return 22
-        case "highway", "road", "residential": return 35
+        case "highway", "road", "residential": return 30
+        case "locality", "hamlet": return 25
+        case "isolated_dwelling", "farm", "allotments": return 8
         case "station", "bus_stop", "tram_stop", "subway_entrance": return 12
         default: return 20
         }
@@ -274,7 +406,11 @@ public final class PlaceSearch: @unchecked Sendable {
     /// Overpass tag search for a chip, results rewritten for display like the dash
     /// (`withDistance`): category = chip label, subtitle = "<distance> · <old subtitle>", nearest first.
     public func nearby(_ chip: PoiChip, near: GeoPoint, units: MapUnits = .metric,
-                       decimalSeparator: Character = ".") async throws -> [Place] {
+                       decimalSeparator: Character = ".", in area: SearchArea? = nil) async throws -> [Place] {
+        // Along a plan's road: in riding order, and the row says at which kilometre.
+        if let area, area.road != nil {
+            return Array(try await along(area, tag: chip.query).prefix(Self.alongLimit))
+        }
         let list = try await overpass.nearbyByTag(chip.query, lat: near.lat, lon: near.lon)
         return Self.withDistance(list, from: near, label: chip.label, units: units, decimalSeparator: decimalSeparator)
     }
