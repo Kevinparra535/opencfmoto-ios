@@ -1,0 +1,29 @@
+# The app plus its gesture tests (App/UITests), for the CI job «Gestures» only:
+#   xcodegen generate --spec project-uitests.yml
+# A project of its own, so the app's project, its schemes and the release builds know nothing about them.
+include:
+  - project.yml
+name: OpenCfMotoGestures
+targets:
+  OpenCfMotoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: App/UITests
+    dependencies:
+      - target: OpenCfMoto
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).opencfmoto.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: OpenCfMoto
+schemes:
+  Gestures:
+    build:
+      targets:
+        OpenCfMoto: all
+        OpenCfMotoUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - OpenCfMotoUITests

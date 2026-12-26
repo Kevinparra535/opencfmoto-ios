@@ -492,6 +492,41 @@ jobs:
   # renderer, VideoToolbox encoder). Evidence is force-pushed to the orphan branch `ci-artifacts`
   # (RUN.md, PNGs, fakedash summaries, app logs) because job logs / artifacts are not always
   # reachable. Scripts: tools/ci/e2e/.
+  # «Mis rutas» with the finger (App/UITests): dragging a stop, the stay menu, the swipe back, undoing a delete.
+  # With the E2E run, or on a wip/gestures* branch by itself. Its own Xcode project (project-uitests.yml).
+  gestures:
+    name: Gestures (iOS Simulator, «Mis rutas»)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/wip/gestures'))
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Project and simulator
+        id: sim
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec project-uitests.yml
+          python3 tools/ci/e2e/simctl_pick.py | tee -a "$GITHUB_OUTPUT"
+      - name: Run the gestures
+        run: |
+          set -o pipefail
+          xcodebuild test -project OpenCfMotoGestures.xcodeproj -scheme Gestures \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -parallel-testing-enabled NO \
+            -derivedDataPath build/gestures CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            > "$RUNNER_TEMP/gestures.log" 2>&1 || st=$?
+          grep -E "error:|Test Case|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/gestures.log" || true
+          sed -n '/SCREEN AT THE END/,/Path to element/p' "$RUNNER_TEMP/gestures.log" | cut -c1-220 | head -600
+          exit "${st:-0}"
+      - name: Annotate
+        if: failure()
+        run: python3 tools/ci/annotate.py "$RUNNER_TEMP/gestures.log" "gestures"
+
   e2e:
     name: E2E (iOS Simulator app <-> fake dash) + screenshots
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/wip/e2e'))
