@@ -898,7 +898,7 @@ Android sends everything typed to Photon as a name and adds up the kind of place
 
 **Order of the names** (`PlaceSearch.rank`), instead of the §7.3 formula. Words are compared without case or accents;
 articles and prepositions do not count; a word matches whole (1), by its beginning (0.9) or with one slip in 5 letters
-or two in 8 (0.75), in the name or, ×0.8, in the address.
+or two in 8 (0.75), in the name or, ×0.6, in the address.
 ```
 score = 100·(mean match of the typed words) + (name is exactly that: 25, a settlement 50; has all the words: 10;
         a bus or tram stop: −10)
@@ -914,9 +914,14 @@ request URLs equal to Android's and states the new order.
 **A busy service.** Overpass answers 429 «at capacity» or drops the connection for a few seconds and asks to be tried
 again with growing waits: 2 s, then 4 s, then the error is shown. It is never shown as «nothing found». The two questions
 to Photon are independent (one that hangs does not lose the other's answer) and wait 8 s at most, not 20; Overpass, 12 s
-and not 45. When nothing within 1,500 km has all the words, Photon is asked once more without a position («Puente de
+and not 45. A 503
+of Photon is asked again after 0.6 s. When nothing within 1,500 km has all the words in its name, Photon is asked once more without a position («Puente de
 Occidente» from Bogotá). Nominatim is asked for the local names (`Accept-Language: und`; iOS adds the phone's language by
 itself) and, if it finds nothing, again without the articles and prepositions: it wants every word.
+
+**Few questions.** Overpass counts them per address and turns away the ones that are too many. A kind of place is asked
+0.9 s after the last key (names, 0.35 s), so that «EDS Vi» is not a question; with a town it takes four: the town by name
+(two), the places of that kind called like it (one) and the ones there (one).
 
 **Kinds near the rider.** The radii of §7.4, but `out center 500` instead of 60: Overpass answers in no order, and in a
 city any 60 stations are not the nearest. 30 are shown. With a brand, the next radius is asked until that brand appears.

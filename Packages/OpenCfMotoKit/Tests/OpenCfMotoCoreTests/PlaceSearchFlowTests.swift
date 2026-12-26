@@ -97,15 +97,33 @@ final class PlaceSearchFlowTests: XCTestCase {
         let c = NavFakeHTTPClient { r in
             let url = r.url.absoluteString
             if url.contains("osm_tag=") { return Self.photon([]) }
-            return url.contains("&lat=") ? Self.photon([("Banco del Lago", "bank", 4.61, -74.06, "Capital", "País")])
+            return url.contains("&lat=") ? Self.photon([("Puente Viejo", "yes", 4.70, -74.20, "Sabana del Lago", "País"), ("Banco del Lago", "bank", 4.61, -74.06, "Capital", "País")])
                 : Self.photon([("Puente del Lago", "attraction", 6.6, -75.8, "Provincia Norte", "País"), ("Puente del Lago", "attraction", 45, 9, "Norte", "Otro País")])
         }
         let search = PlaceSearch(http: c), got = try await search.search("Puente del Lago", near: rider)
-        XCTAssertEqual(got.map(\.name), ["Puente del Lago", "Banco del Lago"])
+        XCTAssertEqual(got.map(\.name).first, "Puente del Lago")
+        XCTAssertEqual(Set(got.map(\.name)), ["Puente del Lago", "Puente Viejo", "Banco del Lago"], "a word of the address is not one of the name")
         XCTAssertEqual(got.first?.lat, 6.6)
         XCTAssertEqual(c.requests.count, 3)
         _ = try await search.search("Banco del Lago", near: rider)
         XCTAssertEqual(c.requests.count, 5, "found here: nothing else is asked")
+    }
+
+    /// Photon turns one question away for a moment (503). And a kind in a town takes few questions: the town by name
+    /// (two), the kind called like it (one) and the places themselves (one).
+    func testFewQuestionsAndPhotonAskedAgain() async throws {
+        let turns = NavCounter()
+        let c = NavFakeHTTPClient { r in
+            if r.url.host == "overpass-api.de" { return Self.overpass([("Estación Norte", 5.101, -74.601)]) }
+            return Self.photon([Self.town])
+        }
+        let got = try await PlaceSearch(http: c, busyRetryS: [0]).search("EDS Valle Dorado", near: rider)
+        XCTAssertEqual(got.map(\.name), ["Estación Norte"])
+        XCTAssertEqual(c.requests.count, 4)
+        let busy = NavFakeHTTPClient { _ in turns.next() <= 2 ? HTTPResponse(status: 503) : Self.photon([Self.town]) }
+        let town = try await PlaceSearch(http: busy, busyRetryS: [0]).search("Valle Dorado", near: rider)
+        XCTAssertEqual(town.map(\.name), ["Valle Dorado"])
+        XCTAssertTrue(busy.requests.allSatisfy { $0.url.host == "photon.komoot.io" })
     }
 
     /// Photon down: Nominatim gets the names of the signs, and the words that tell when it wants every one of them.

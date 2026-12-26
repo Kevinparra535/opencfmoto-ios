@@ -86,6 +86,9 @@ public final class NavigationModel {
     // Tunables (tests shorten them).
     /// Live-suggestion debounce (Android 350 ms).
     @ObservationIgnored var searchDebounce: TimeInterval = 0.35
+    /// «EDS Vi…»: a kind of place is asked once the rider stops typing. Overpass serves few questions in a row, and the
+    /// ones of half a word would use them up.
+    @ObservationIgnored var kindDebounce: TimeInterval = 0.9
     /// How long a toast stays (Android ~2.5 s).
     @ObservationIgnored var toastDuration: TimeInterval = 2.5
     /// GPX files above this size are parsed off the main actor.
@@ -332,7 +335,7 @@ public final class NavigationModel {
             if q.isEmpty { lastError = nil }
             return
         }
-        startSearch(q, debounce: searchDebounce) { session, area in try await session.searchPlaces(q, in: area) } completion: { _ in }
+        startSearch(q, debounce: PlaceQuery(q).isKind ? max(searchDebounce, kindDebounce) : searchDebounce) { session, area in try await session.searchPlaces(q, in: area) } completion: { _ in }
     }
 
     // MARK: Private — search

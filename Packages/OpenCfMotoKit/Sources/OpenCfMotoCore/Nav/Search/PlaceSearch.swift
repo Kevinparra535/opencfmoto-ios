@@ -152,7 +152,12 @@ public final class PlaceSearch: @unchecked Sendable {
         }
     }
 
+    /// Photon says 503 at times, for a moment: asked once more.
     private func answer(_ ask: @Sendable () async throws -> [ScoredPlace]) async -> Result<[ScoredPlace], Error> {
+        do { return .success(try await ask()) } catch {
+            guard case let .http(_, _, busy)? = error as? NavServiceError, busy, let pause = busyRetryS.first else { return .failure(error) }
+            await sleepSeconds(min(pause, 0.6))
+        }
         do { return .success(try await ask()) } catch { return .failure(error) }
     }
 
@@ -247,15 +252,17 @@ public final class PlaceSearch: @unchecked Sendable {
         return error as? HTTPClientError == .noNetwork
     }
 
-    /// The places of this kind that carry the words of `town` in their own name. Nothing when the service fails: the
-    /// ones in the town still count.
+    /// The places of this kind that carry the words of `town` in their own name. One question, and nothing when the
+    /// service fails: the ones in the town still count.
     private func called(_ typed: String, kind: PlaceKind, town: String, near: GeoPoint?) async -> [Place] {
         let wanted = PlaceText.words(town).filter { !PlaceText.fillers.contains($0) }
-        let found = (try? await names(typed, near: near)) ?? []
-        return found.filter { p in
+        guard let near, !wanted.isEmpty,
+              case let .success(items) = await answer({ try await self.fetchPhoton(Self.photonURL(query: typed, near: near, limit: 12, settlementsOnly: false)) })
+        else { return [] }
+        return Self.rank(items, query: typed, near: near).filter { p in
             let words = Set(PlaceText.words(p.name))
-            return p.category == kind.rawValue && !wanted.isEmpty && wanted.allSatisfy(words.contains)
-                && (near.map { GeoMath.haversineKm($0.lat, $0.lon, p.lat, p.lon) < Self.partialMatchKm } ?? true)
+            return p.category == kind.rawValue && wanted.allSatisfy(words.contains)
+                && GeoMath.haversineKm(near.lat, near.lon, p.lat, p.lon) < Self.partialMatchKm
         }
     }
 
@@ -394,6 +401,8 @@ public final class PlaceSearch: @unchecked Sendable {
 
     // MARK: Ranking
 
+    /// A word found in the address and not in the name: «Puente Balsillas», in Sabana de Occidente, is not «Puente de Occidente».
+    static let addressWorth = 0.6
     /// Farther than this, a place that only holds some of the typed words is another place.
     static let partialMatchKm = 300.0
     /// Farther than this, a place gives way to a nearer one with the same words.
@@ -405,7 +414,7 @@ public final class PlaceSearch: @unchecked Sendable {
         ranked(items, query: query, near: near).places
     }
 
-    /// Whether something in this part of the world has all the typed words.
+    /// Whether something in this part of the world has all the typed words in its name.
     static func hasWholeMatch(_ items: [ScoredPlace], query: String, near: GeoPoint) -> Bool {
         ranked(items, query: query, near: near).hasWhole
     }
@@ -416,7 +425,7 @@ public final class PlaceSearch: @unchecked Sendable {
         let words = telling.isEmpty ? all : telling
         guard !words.isEmpty else { return ([], false) }
         let whole = words.joined(separator: " ")
-        struct Scored { var place: Place; var score: Double; var km: Double?; var isWhole: Bool }
+        struct Scored { var place: Place; var score: Double; var km: Double?; var isWhole: Bool; var isNamed: Bool }
         var scored: [Scored] = []
         for item in items {
             let name = PlaceText.words(item.nameMatch), address = PlaceText.words(item.place.subtitle)
@@ -424,7 +433,7 @@ public final class PlaceSearch: @unchecked Sendable {
             for w in words {
                 let n = name.map { PlaceText.likeness(w, $0) }.max() ?? 0
                 if n > 0 { inName += 1 }
-                sum += max(n, 0.8 * (address.map { PlaceText.likeness(w, $0) }.max() ?? 0))
+                sum += max(n, addressWorth * (address.map { PlaceText.likeness(w, $0) }.max() ?? 0))
             }
             // Only the address matches: something else in that town.
             guard inName > 0 else { continue }
@@ -440,7 +449,7 @@ public final class PlaceSearch: @unchecked Sendable {
             var place = item.place
             if let km, km < partialMatchKm { place.subtitle = withoutCountry(place.subtitle) }
             scored.append(Scored(place: place, score: coverage * 100 + likeName + typeWeight(item.type) * 0.15 + min(1, item.importance) * 10
-                - distancePenalty(km ?? 0), km: km, isWhole: isWhole))
+                - distancePenalty(km ?? 0), km: km, isWhole: isWhole, isNamed: inName == words.count))
         }
         if scored.contains(where: { $0.isWhole && ($0.km ?? .infinity) < partialMatchKm }) {
             scored.removeAll { ($0.km ?? 0) > otherCountryKm }
@@ -461,7 +470,7 @@ public final class PlaceSearch: @unchecked Sendable {
             }
             if !isRepeated { out.append(p) }
         }
-        return (out, scored.contains { $0.isWhole && ($0.km ?? 0) <= otherCountryKm })
+        return (out, scored.contains { $0.isNamed && ($0.km ?? 0) <= otherCountryKm })
     }
 
     /// «Villa del Alto, Provincia, País» → without the last part: near the rider it is their own country.

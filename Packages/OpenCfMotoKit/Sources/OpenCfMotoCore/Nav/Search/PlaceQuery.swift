@@ -63,6 +63,8 @@ public enum PlaceQuery: Sendable, Equatable {
     }
 
     var isLink: Bool { if case .link = self { return true } else { return false } }
+    /// A kind of place, with or without a town.
+    public var isKind: Bool { if case .kind = self { return true } else { return false } }
 
     /// Fuel brands a rider names instead of the station.
     static let fuelBrands: Set<String> = [
