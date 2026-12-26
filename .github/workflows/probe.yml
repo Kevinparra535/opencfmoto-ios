@@ -5,25 +5,15 @@ on:
 permissions:
   contents: read
 jobs:
-  home:
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [before, after, measure]
+  package:
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with: {ref: wip/probe-search, path: probe}
-      - uses: actions/checkout@v4
-        with: {ref: "${{ matrix.kind == 'before' && 'main' || 'wip/busqueda' }}", path: app}
-      - name: Home in the simulator
+        with: {ref: wip/busqueda, path: app}
+      - name: The package's tests on a Mac
         run: |
-          cd app
-          brew install xcodegen > /dev/null 2>&1
-          U=$(python3 tools/ci/e2e/simctl_pick.py | grep '^udid=' | cut -d= -f2); export U
-          xcrun simctl boot "$U" || true
-          [ "${{ matrix.kind }}" = measure ] && python3 ../probe/patch.py
-          xcodegen generate > /dev/null
-          bash ../probe/run.sh build
-          if [ "${{ matrix.kind }}" = measure ]; then bash ../probe/run.sh measure; else bash ../probe/run.sh storm "${{ matrix.kind }}"; fi
+          cd app && git log -1 --format='MAP commit %h' && cd Packages/OpenCfMotoKit
+          set +e
+          swift test > t.log 2>&1; echo "MAP swift test exit $?"
+          grep -E "error:|Executed [0-9]{4} tests" t.log | cut -c1-300 | sed 's/^/MAP /' | sort -u
