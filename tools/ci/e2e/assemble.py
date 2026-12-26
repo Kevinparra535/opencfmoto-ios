@@ -13,7 +13,8 @@ Input (<out>, written by the CI steps):
 Output (<artifacts>): RUN.md, screens/*.png (+ status, launch log tails), e2e-<scenario>/ with
 summary.json, transcript-digest.txt, fakedash.log, app-log.txt (trimmed), app-status.json,
 screenshots and decoded frames. Annotations go to stdout (GitHub workflow commands).
-Exit code: 0 (the workflow decides what fails), 3 when a scenario did not pass and --strict.
+Exit code: 0 (the workflow decides what fails); with --strict, 3 when a required scenario did not pass or the app closed
+by itself (a crash report, or a screen whose app was gone when it was photographed).
 
 usage: assemble.py <out dir> <artifacts dir> [--strict]
 """
@@ -417,6 +418,7 @@ def main():
     md.append("- app: `%s` built Debug for the simulator with `CODE_SIGNING_ALLOWED=NO`" % env.get("bundle", "?"))
     md.append("")
     annotations = []
+    closed = False  # the app went away by itself
 
     timings = []
     try:
@@ -467,6 +469,7 @@ def main():
         md.append("")
         if crashed:
             annotations.append(("error", "Screenshots", "app not running when shot: " + ", ".join(crashed)))
+            closed = True
         else:
             annotations.append(("notice", "Screenshots", "%d screens captured" % len(pngs)))
 
@@ -498,6 +501,7 @@ def main():
             write_trimmed(c, os.path.join(art, "crash", os.path.basename(c) + ".txt"), 400, head=250)
             md.append("- [%s](crash/%s.txt)" % (os.path.basename(c), os.path.basename(c)))
         md.append("")
+        closed = True
         annotations.append(("error", "Crash reports", "%d app crash report(s): %s" % (len(crashes), ", ".join(os.path.basename(c) for c in crashes[:5]))))
 
     # Size budget: quantize PNGs (pngquant, lossy palette, still PNG) when available, then drop
@@ -539,7 +543,7 @@ def main():
         f.write("\n".join(md) + "\n")
     for level, title, message in annotations[:20]:
         annotate(level, title, message)
-    return 3 if (strict and not all_ok) else 0
+    return 3 if (strict and (closed or not all_ok)) else 0
 
 
 if __name__ == "__main__":

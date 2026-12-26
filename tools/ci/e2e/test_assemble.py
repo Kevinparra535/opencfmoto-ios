@@ -196,6 +196,21 @@ class LockedReportTests(unittest.TestCase):
         self.assertNotIn("SPS/PPS variants on the wire", md)
         self.assertNotIn("strict:", md)
 
+    def test_the_app_closing_by_itself_fails_the_strict_run(self):
+        self.scenario("cfdl16", VARIANTS[:1], ["18:00:00.000 I/APP: Ready."])
+        rows = "screen\tlaunch\talive\tseconds\n_warmup\tok\tno\t9\nhome\tok\t%s\t6\n"
+
+        def code():
+            return subprocess.run([sys.executable, os.path.join(HERE, "assemble.py"), self.out, self.art, "--strict",
+                                   "--require=cfdl16"], capture_output=True, text=True, timeout=60).returncode
+        write(os.path.join(self.out, "screens", "status.tsv"), rows % "yes")
+        self.assertEqual(code(), 0)
+        write(os.path.join(self.out, "screens", "status.tsv"), rows % "no")
+        self.assertEqual(code(), 3)
+        write(os.path.join(self.out, "screens", "status.tsv"), rows % "yes")
+        write(os.path.join(self.out, "crash", "OpenCfMoto-1.ips"), "{}\n{}\n")
+        self.assertEqual(code(), 3)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
