@@ -13,7 +13,9 @@ private final class Metrics: NSObject, URLSessionTaskDelegate, @unchecked Sendab
 /// What `SystemHTTPClient` does, telling the raw error.
 private final class Traced: HTTPClient, @unchecked Sendable {
     let session = URLSession(configuration: .default)
+    var isPhotonDown = false
     func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        if isPhotonDown, request.url.host == "photon.komoot.io" { throw HTTPClientError.noNetwork }
         var r = URLRequest(url: request.url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: request.timeout)
         r.httpMethod = request.method
         for (k, v) in request.headers { r.setValue(v, forHTTPHeaderField: k) }
@@ -48,11 +50,11 @@ final class LiveSearchTests: XCTestCase {
             } catch { print("LIVE \(q): ERROR \(error)") }
             try await Task.sleep(nanoseconds: UInt64(pause * 1e9))
         }
-        for q in ["Embalse del Neusa", "Villa de Leyva", "Parque Simón Bolívar", "EDS Villeta", "Catedral de Sal"] { try await ask(q) }
-        for q in ["hotel", "gasolinera", "mirador"] { try await ask(q, area) }
-        try await ask("Alto de Letras", pause: 12) // an idle connection
-        for q in ["Laguna de Guatavita", "Embalse del Sisga", "Hotel Villa de Leyva", "Terpel"] { try await ask(q, pause: 7) }
-        for q in ["restaurante", "Biomax"] { try await ask(q, area, pause: 3) }
-        for q in ["Zipaquirá", "Puente de Occidente", "Salto del Tequendama", "Honda"] { try await ask(q, pause: 0.6) }
+        for q in ["Puente de Occidente", "Embalse del Neusa", "Parque Simón Bolívar", "Salto del Tequendama", "Piedra del Peñol", "Desierto de la Tatacoa",
+                  "EDS Villeta", "gasolineras en La Dorada", "Hotel Villa de Leyva", "Brio Villeta"] { try await ask(q, pause: 1) }
+        for q in ["hotel", "gasolinera", "Terpel", "mirador"] { try await ask(q, area, pause: 1) }
+        print("LIVE == Photon down")
+        http.isPhotonDown = true
+        for q in ["Embalse del Neusa ", "Parque Simón Bolívar ", "Laguna de Guatavita"] { try await ask(q.trimmingCharacters(in: .whitespaces) + ",", pause: 1) }
     }
 }
