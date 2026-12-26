@@ -1,0 +1,70 @@
+# «Mis rutas» — trips prepared before riding
+
+iOS design (no Android counterpart). A plan is where a trip starts, when, up to eight stops in order — each with what it
+is for, how long and a note — and whether it comes back. It is prepared with time, at home; on its day Home shows it and
+one tap rides it.
+
+Phase 1, this document: the list, the planner, the hours, the fuel check, the best order, ideas, GPX in, Home's «Hoy»
+and riding a plan. Not here yet: sharing, trips of several days, curves and climbs ahead, the stop's note on the deck,
+groups, photos, iCloud.
+
+## 1. The plan (`Core/Nav/Plan`)
+
+- `PlannedRoute`: name, start (`here`, `home` as it is on the day, or a place), departure (nil: no date), stops
+  (`maxStops = 8`), `roundTrip`, `avoidHighways`, `avoidTolls`, times ridden, and an outline of the last road drawn.
+- `PlannedStop`: place, kind (`food, fuel, photo, rest, sleep, other` — told apart by the icon, never by colour), stay in
+  minutes, note (280 characters). A new stop takes its kind from the place's category and its stay from the kind.
+- **The drawn road is not stored.** It is asked again when the plan opens, and stored whole by the trip pack before
+  leaving (navigation-dash.md, «Trip pack»). `PlanOutline` is ≤ 60 points for the picture in the list.
+- `PlannedRouteStore`: one JSON file in the app's support folder, replaced atomically; 200 plans at most. Places and
+  notes are never logged and are not in the settings export.
+- One way, the last stop is the destination and stays last. A round trip ends where it starts.
+
+## 2. What it works out
+
+| | How |
+|---|---|
+| Hours (`PlanTimeline`) | the legs of the road drawn, plus the stays. Without internet, straight lines × a road factor; the figures carry «~» |
+| Fuel (`PlanFuelCheck`) | from one station of the plan to the next and to the end. Today: what is in the tank, when that is trustworthy; another day: a full tank |
+| Best order (`StopOrder`) | every order of the stops over the OSRM table (straight lines without it). The real road of the winner is then drawn, and it is offered only when it saves 2 min or more. Without internet it is offered with no figures |
+| Sky | altitude and forecast at the hours of the plan, up to 7 days ahead; further away the app says there is no forecast yet |
+
+Avoiding is a wish: when no road avoids them the plan says so (`avoidsIgnored`).
+
+«Divertida» is not offered in a plan: the routers do not honour it with stops in between.
+
+## 3. Saving
+
+- A plan never saved keeps itself as a draft at every change; an empty one is forgotten. The list shows it first
+  («Sin terminar»).
+- A saved plan changes only with «Guardar ruta»; leaving with changes asks (save, leave it as it was, keep editing), and
+  the swipe back is off meanwhile.
+- Applying the best order and removing a stop can be undone for 7 s. Deleting a plan too.
+- **Ideas** (`PlanIdea`: Dominical, Fin de semana, Viaje largo, Expedición) only set date, avoids, round trip and stays.
+- **GPX** (`PlanImport`): its named points become the stops, in the order the track passes them (the plan says how many did
+  not fit); a track that names none keeps four of its own points. The exact line is not kept. To ride the line as recorded, open the file in the Map instead.
+
+## 4. Riding it (`PlansModel.ride`)
+
+The navigation takes the stops in the plan's order, its avoids (kept for reroutes and for a resumed trip) and the road
+already drawn when the rider is where it starts. With a bike in the garage it also connects; without one the phone
+guides alone. Another trip on its way is replaced only after asking. The station of the refuel flow goes on top of the
+eight stops. A plan counts as done, and loses its date, only when the trip arrives where the plan ends.
+
+## 5. Screens (`App/Sources/UI/Plan`, `Trips`, `Home/HomeToday`)
+
+| Screen | Route |
+|---|---|
+| Viajes · Por hacer / Hechos | `MainRoute.trips`, `MainRouter.tripsPane` |
+| The plan: map, hours, altitude, sky, stops, Conectar y salir | `.plan(id)` |
+| The planner: stops moved by their handle, stay menu, order, fuel | `.planEditor(id)` |
+| A stop: what for, how long, note | `.planStop(id, stop)` |
+| Where it starts and when | `.planStart(id)` |
+| Stops by touching the map | `.planTouch(id)` |
+| New plan, place, «Cómo ir», day and hour | `HomeSheet.newPlan`, `.planPlace`, `.planRoad`, `.planDate` |
+
+Pages carry the id and take the model from `PlansModel.open`; RootView closes a plan when no page of it is left.
+Home's «Hoy» (`HomeMoment.today`, app-features.md §16.1) shows the plan of the day until it is ridden or put away with ✕.
+
+Demo and pictures: `-demo -demoSeed -uiScreen plans` + `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`,
+`touch`, `road`, `date`, `place`; `hometoday` for Home. Their roads and sky are made up (`DemoPlans`).

@@ -882,6 +882,7 @@ initial layout text `Waiting for GPS…`; provider off → `GPS is off` (+ toast
 unless silent); start failure → `Couldn't start GPS`; permission denied → `Location permission is required for the
 trip HUD`. Distance `%.2f km`, duration of moving time, max/avg `<n> km/h`.
 
+<!-- iOS: this list is «Viajes · Hechos»; «Por hacer» is rutas.md. -->
 ### 5.7 Saved trips list (`TripsListActivity.kt`, `activity_trips.xml`) [V-CODE]
 
 * Day pager: `‹` / `›` shift by one calendar day (`Calendar.DAY_OF_YEAR ± 1`), label `EEE d MMM yyyy` (device
@@ -2840,13 +2841,14 @@ First match wins:
 | `joining` / `failed` | on the way to the dash for the first time in the session | empty frame, thread with Wi-Fi · dash · map | — | outline «Uniéndose… Cancelar» / Reintentar ahora + Ayuda |
 | `guided` | navigating with no dash (or it dropped on the way) | where to, next turn, trip figures | the one thing ahead, change / end | Conectar / Abrir el deck |
 | `arrived` | the trip just ended (3 h at most) | «Llegaste», name | figures, save the place, «Cargué» | Volver a casa / Listo |
+| `today` | one of «Mis rutas» leaves today and was not put away (rutas.md); takes the place of `ready` and of `linked` | when it leaves, name, arrival · road · first stop | «Antes de salir», the whole route | Conectar y salir / Salir |
 | `linked` | map on the dash, no route | live dash, range · sky | search, places | Abrir el deck |
 | `waiting` | the dash was reached and is away | empty frame, range · sky | search, places | outline «Esperando… Detener» |
 | `ready` | nothing linked | range · sky | search, places (or the reach and the station) | Conectar |
 | `firstTime` | no bike | — | — | Escanear el código |
 
-The header's right button is «En la moto: Mapa ▾» without a session, **Detener** with one, ✕ over a destination or a
-summary, **Terminar** on a trip without the dash; Stop is also in the bike's menu then. «Explorar sin moto» shows `ready` without a bike.
+The header's right button is «En la moto: Mapa ▾» without a session, **Detener** with one, ✕ over a destination, today's
+route or a summary, **Terminar** on a trip without the dash; Stop is also in the bike's menu then. «Explorar sin moto» shows `ready` without a bike.
 
 ### 16.2 What it reads (`HomeModel`)
 

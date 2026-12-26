@@ -101,9 +101,9 @@ draw-in, still drops, no pulse, no rise.
   destination pin beyond it). Añadir parada keeps the destination, so the dash's Go takes it without the
   change card; Cambiar destino asks on the dash first, like any change of route. The dash's own Go adds the
   stop or changes the destination, whichever it shows.
-- **Up to five stops** (`NavigationSession.maxStops`): a new one goes where it lengthens the trip least
+- **Up to eight stops** (`NavigationSession.maxStops`): a new one goes where it lengthens the trip least
   (`NavigationSession.insertStop`, straight lines between the rider, the stops in order and the destination);
-  the preview already routes through all of them in that order (`StopChoice.stops`). With five, a place can
+  the preview already routes through all of them in that order (`StopChoice.stops`). With eight, a place can
   only be the new destination. Every reroute passes through the stops left (`RouteOrchestrator.route(…,
   vias:)`; offline, the straight line bends through them). Within 50 m the next one is reached — «Llegaste a
   Café La Curva. Seguimos a Laguna Verde» (the next stop, else the destination) — and dropped; ridden past

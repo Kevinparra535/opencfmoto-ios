@@ -31,6 +31,9 @@
 // `homefailed`, `homewaiting`, `homelinked`, `homemirroring`, `homeriding`, `homeguided`, `homepaused`, `homearrived`)
 // shows it over a pretended link, and `homesearch`, `homemode`, `homehelp` open its sheets.
 //
+// «Mis rutas» (docs/spec/rutas.md): `-uiScreen plans` + `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`,
+// `touch`, `road`, `date` or `place`, with the demo's plans; `hometoday` is Home on the day of one.
+//
 // An invalid `-e2eBackgroundCycle` / `-e2eBackgroundEncoder` value is ignored with a warning in the log.
 // `-e2eFakeDash` and `-uiScreen` turn the automatic «Modo bolsillo» countdown after Connect / Go off,
 // so the launched screen stays on screen (`-uiScreen ride` still shows the pocket screen itself).

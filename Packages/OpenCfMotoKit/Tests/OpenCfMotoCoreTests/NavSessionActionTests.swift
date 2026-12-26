@@ -115,7 +115,10 @@ final class NavSessionActionTests: XCTestCase {
     }
 
     func testRecalcInGpxAndNavTo() async {
-        let env = NavSessionEnv(http: NavFakeHTTPClient(NavSessionFlowTests.routing))
+        // The recalc's request waits at the gate until «Routing…» is read (see testCircuitFlowAndGuards).
+        let gate = NavGatedHTTPClient(NavSessionFlowTests.routing)
+        gate.openGate()
+        let env = NavSessionEnv(http: gate)
         let s = env.session
         s.loadGpx(GpxParser.parse(NavFixtures.data("sample_track.gpx")))
         s.updateLocation(env.fix(45.005, 25.0, speed: 0))
@@ -129,8 +132,10 @@ final class NavSessionActionTests: XCTestCase {
         s.navigate(to: dest)
         await s.waitUntilIdle()
         env.rec.clear()
+        gate.closeGate()
         s.recalc()
-        XCTAssertEqual(env.rec.toasts.first, "Routing…")
+        XCTAssertEqual(env.rec.toasts, ["Routing…"])
+        gate.openGate()
         await s.waitUntilIdle()
         XCTAssertTrue(env.rec.spoken.contains("Route updated"))
     }
@@ -217,7 +222,10 @@ final class NavSessionActionTests: XCTestCase {
     }
 
     func testRoutingPreferenceChangeRerunsPreviewAndWarnings() async {
-        let env = NavSessionEnv(http: NavFakeHTTPClient(NavSessionFlowTests.osrmOnly))
+        // The new preview's request waits at the gate until `loading` is read (see testCircuitFlowAndGuards).
+        let gate = NavGatedHTTPClient(NavSessionFlowTests.osrmOnly)
+        gate.openGate()
+        let env = NavSessionEnv(http: gate)
         let s = env.session
         s.updateLocation(env.fix(44.43, 26.10, speed: 0))
         s.previewPlace(dest)
@@ -225,8 +233,10 @@ final class NavSessionActionTests: XCTestCase {
         env.rec.clear()
         var p = s.preferences
         p.avoidTolls = true
+        gate.closeGate()
         s.updatePreferences(p)
         XCTAssertEqual(s.snapshot.preview?.loading, true)
+        gate.openGate()
         await s.waitUntilIdle()
         let pv = s.snapshot.preview!
         XCTAssertEqual(pv.routes.map(\.label), ["Fast"])
