@@ -18,6 +18,9 @@ public enum PlaceKind: String, Sendable, CaseIterable, Equatable {
         }
     }
 
+    /// What a place without a name is called in the answers (`OverpassClient.parseNearby`): «Fuel».
+    public var unnamed: String { rawValue.navCapitalizedFirst }
+
     public init?(osmTag: String) {
         guard let k = Self.allCases.first(where: { $0.osmTag == osmTag }) else { return nil }
         self = k

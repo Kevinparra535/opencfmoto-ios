@@ -80,6 +80,60 @@ final class PlaceSearchFlowTests: XCTestCase {
         XCTAssertEqual(c.requests.count, 2)
     }
 
+    /// One of the two questions to Photon hangs: the other's answer counts, and Nominatim is not asked.
+    func testOneHangingQuestionDoesNotLoseTheOther() async throws {
+        let c = NavFakeHTTPClient { r in
+            if r.url.host == "nominatim.openstreetmap.org" { XCTFail("not needed"); return HTTPResponse(status: 500) }
+            XCTAssertLessThanOrEqual(r.timeout, 8)
+            if r.url.absoluteString.contains("osm_tag=place:town") { throw HTTPClientError.timeout }
+            return Self.photon([("Laguna Verde", "reservoir", 5.0, -73.9, "Provincia Sur", "País")])
+        }
+        let got = try await PlaceSearch(http: c).search("Laguna Verde", near: rider)
+        XCTAssertEqual(got.map(\.name), ["Laguna Verde"])
+    }
+
+    func testABusyServiceIsAskedAgain() async throws {
+        let turns = NavCounter()
+        let c = NavFakeHTTPClient { r in
+            guard r.url.host == "overpass-api.de" else { return Self.photon([Self.town]) }
+            switch turns.next() {
+            case 1: return HTTPResponse(status: 429)
+            case 2: throw HTTPClientError.noNetwork
+            default: return Self.overpass([("Estación Norte", 4.61, -74.05)])
+            }
+        }
+        let got = try await PlaceSearch(http: c, busyRetryS: [0, 0]).search("gasolinera", near: rider)
+        XCTAssertEqual(got.map(\.name), ["Estación Norte"])
+        XCTAssertEqual(c.requests.count, 3)
+        // Busy to the end: an error, never «nothing there»; a hotel found by its name is still shown.
+        let busy = NavFakeHTTPClient { r in
+            guard r.url.host == "overpass-api.de" else { return Self.photon([Self.town, ("Hotel Valle Dorado", "hotel", 5.1, -74.6, "Provincia Sur", "País")]) }
+            return HTTPResponse(status: 429)
+        }
+        let search = PlaceSearch(http: busy, busyRetryS: [0])
+        do {
+            _ = try await search.search("gasolinera en Valle Dorado", near: rider)
+            XCTFail("said nothing about being busy")
+        } catch { XCTAssertTrue(PlaceSearch.isBusy(error)) }
+        let hotel = try await search.search("Hotel Valle Dorado", near: rider)
+        XCTAssertEqual(hotel.map(\.name), ["Hotel Valle Dorado"])
+        // Not a matter of waiting.
+        let refused = NavFakeHTTPClient { _ in HTTPResponse(status: 400) }
+        _ = try? await PlaceSearch(http: refused, busyRetryS: [0, 0]).search("gasolinera", near: rider)
+        XCTAssertEqual(refused.requests.count, 1)
+    }
+
+    /// The town, not the middle of its municipality; the park, not the bus stop called like it.
+    func testTheTownAndThePark() {
+        func sp(_ n: String, _ type: String, _ lat: Double) -> PlaceSearch.ScoredPlace {
+            .init(place: Place(name: n, lat: lat, lon: -74.05, category: type, subtitle: "Provincia Sur"), type: type, importance: 0.1, nameMatch: n)
+        }
+        XCTAssertEqual(PlaceSearch.rank([sp("Valle Dorado", "administrative", 4.70), sp("Valle Dorado", "town", 4.73), sp("Valle Dorado", "administrative", 6.4)],
+                                        query: "valle dorado", near: rider).map(\.lat), [4.73, 6.4])
+        XCTAssertEqual(PlaceSearch.rank([sp("Parque del Alto", "bus_station", 4.61), sp("Parque Metropolitano del Alto", "park", 4.62)],
+                                        query: "parque del alto", near: rider).map(\.category), ["park", "bus_station"])
+    }
+
     /// A neighbourhood nobody has mapped: nothing, instead of towns abroad that share one word.
     func testPartialMatchesAbroadAreDropped() async throws {
         let c = NavFakeHTTPClient { r in
@@ -134,6 +188,13 @@ final class PlaceSearchFlowTests: XCTestCase {
     }
 }
 
+/// Counts the calls of a fake answer.
+private final class NavCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func next() -> Int { lock.withLock { n += 1; return n } }
+}
+
 final class SearchAreaTests: XCTestCase {
     private let out = [TrackPoint(lat: 4.6, lon: -74.0), TrackPoint(lat: 4.8, lon: -74.0), TrackPoint(lat: 5.0, lon: -74.0)]
 
@@ -155,5 +216,18 @@ final class SearchAreaTests: XCTestCase {
         let places = [Place(name: "C", lat: 4.95, lon: -74.001), Place(name: "Lejos", lat: 4.7, lon: -74.1), Place(name: "A", lat: 4.62, lon: -74.0),
                       Place(name: "B", lat: 4.8, lon: -73.999)]
         XCTAssertEqual(area(out).beside(places).map(\.name), ["A", "B", "C"])
+    }
+
+    /// A city with 100 stations at the start: the ten of the rest of the road are all there.
+    func testACityAtTheStartDoesNotUseUpTheList() {
+        let city = (0 ..< 100).map { Place(name: "Ciudad \($0)", lat: 4.6 + Double($0) * 0.0002, lon: -74.0) }
+        let rest = (1 ... 10).map { Place(name: "Vía \($0)", lat: 4.64 + Double($0) * 0.035, lon: -74.0) }
+        let a = area(out), got = a.beside(city + rest, limit: 40)
+        XCTAssertEqual(got.count, 40)
+        XCTAssertEqual(got.filter { $0.name.hasPrefix("Vía") }.map(\.name), rest.map(\.name))
+        let at = got.compactMap { a.alongM($0.point) }
+        XCTAssertEqual(at, at.sorted(), "riding order")
+        XCTAssertEqual(a.beside(city, limit: 100).count, 100, "all of them when they fit")
+        XCTAssertEqual(a.beside(city + rest, limit: 1).count, 1)
     }
 }

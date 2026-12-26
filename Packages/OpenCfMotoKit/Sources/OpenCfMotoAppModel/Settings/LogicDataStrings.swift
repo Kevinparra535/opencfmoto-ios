@@ -123,8 +123,20 @@ extension LogicData {
 
         // MARK: - Navigation / search
 
+        /// A place nobody has named in OpenStreetMap: the word for what it is.
+        func unnamed(_ kind: PlaceKind) -> String {
+            switch kind {
+            case .fuel: return t("Fuel station", "Gasolinera")
+            case .cafe: return t("Cafe", "Café")
+            case .restaurant: return t("Restaurant", "Restaurante")
+            case .parking: return t("Parking", "Parqueadero")
+            case .hotel: return t("Hotel", "Hotel")
+            case .atm: return t("ATM", "Cajero")
+            case .hospital: return t("Hospital", "Hospital")
+            case .viewpoint: return t("Viewpoint", "Mirador")
+            }
+        }
         /// `main_type_place` (Android shows it when Go is tapped with an empty field).
-        var unnamedStation: String { t("Fuel station", "Gasolinera") }
         var typePlace: String { t("Type a place to search on the map", "Escribe un lugar para buscar en el mapa") }
         /// "Type on phone" from the dash search (`MainActivity.kt:612`, spec §9.13).
         var bikeSearchOpen: String {

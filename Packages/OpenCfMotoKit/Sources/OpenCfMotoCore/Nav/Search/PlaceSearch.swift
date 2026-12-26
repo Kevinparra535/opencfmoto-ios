@@ -38,13 +38,16 @@ public final class PlaceSearch: @unchecked Sendable {
 
     public let http: HTTPClient
     public let overpass: OverpassClient
+    /// Overpass turns requests away while it is busy: how long to wait before asking again, in seconds.
+    let busyRetryS: [TimeInterval]
     private let cacheCapacity: Int
     private let lock = NSLock()
     private var cache: [String: [Place]] = [:]
     private var cacheOrder: [String] = []
 
-    public init(http: HTTPClient, cacheCapacity: Int = 64) {
+    public init(http: HTTPClient, cacheCapacity: Int = 64, busyRetryS: [TimeInterval] = [2, 4]) {
         self.http = http
+        self.busyRetryS = busyRetryS
         overpass = OverpassClient(http: http)
         self.cacheCapacity = cacheCapacity
     }
@@ -129,13 +132,24 @@ public final class PlaceSearch: @unchecked Sendable {
 
     /// Everything, and the settlements apart: a town is not lost behind a street with its name.
     private func fetchPhotonBiased(_ q: String, near: GeoPoint) async throws -> [ScoredPlace] {
-        async let general = fetchPhoton(q, near: near, limit: 12, settlementsOnly: false)
-        async let settlements = fetchPhoton(q, near: near, limit: 10, settlementsOnly: true)
-        return try await general + settlements
+        async let general = answer { try await self.fetchPhoton(q, near: near, limit: 12, settlementsOnly: false) }
+        async let settlements = answer { try await self.fetchPhoton(q, near: near, limit: 10, settlementsOnly: true) }
+        // One that hangs does not take the other's answer with it.
+        switch await (general, settlements) {
+        case let (.success(a), .success(b)): return a + b
+        case let (.success(a), .failure), let (.failure, .success(a)): return a
+        case let (.failure(e), .failure): throw e
+        }
+    }
+
+    private func answer(_ ask: @Sendable () async throws -> [ScoredPlace]) async -> Result<[ScoredPlace], Error> {
+        do { return .success(try await ask()) } catch { return .failure(error) }
     }
 
     private static let settlements: Set<String> = ["city", "town", "municipality", "village", "administrative", "suburb", "hamlet",
                                                    "borough", "quarter", "neighbourhood", "locality", "city_district"]
+
+    private static let transitStops: Set<String> = ["bus_station", "bus_stop", "tram_stop", "subway_entrance", "platform", "stop_position"]
 
     /// The town written next to a kind of place.
     private func settlement(_ name: String, near: GeoPoint?) async throws -> Place? {
@@ -161,35 +175,63 @@ public final class PlaceSearch: @unchecked Sendable {
         let wanted = brand.map(PlaceText.fold)
         let keep = { (p: Place) in wanted.map { PlaceText.words(p.name + " " + p.subtitle).contains($0) } ?? true }
         func around(_ p: GeoPoint, _ radii: [Int]) async throws -> [Place] {
-            try await overpass.nearbyByTag(kind.osmTag, lat: p.lat, lon: p.lon, radii: radii, maxResults: Self.nearbyAsked, keep: keep)
+            try await whenFree {
+                try await self.overpass.nearbyByTag(kind.osmTag, lat: p.lat, lon: p.lon, radii: radii, maxResults: Self.nearbyAsked, keep: keep)
+            }
         }
         var found: [Place]
         if let town {
             // «Hotel Villa del Alto»: a hotel in that town, or one with that name. Both are looked for.
             async let named = called(typed, kind: kind, town: town, near: near)
             let centre = try await settlement(town, near: near)
-            var there: [Place] = []
+            var there: [Place] = [], busy: Error?
             if let centre, near.map({ GeoMath.haversineKm($0.lat, $0.lon, centre.lat, centre.lon) < Self.townReachKm }) ?? true {
-                there = try await around(centre.point, Self.townRadiiM)
+                do { there = try await around(centre.point, Self.townRadiiM) } catch { busy = error }
             }
+            try Task.checkCancellation()
             found = await named.filter(keep)
+            // Busy, and none carries that name: say so, never «nothing there».
+            if found.isEmpty, let busy { throw busy }
             for p in there where !found.contains(where: { GeoMath.approxMetres($0.lat, $0.lon, p.lat, p.lon) < 60 }) { found.append(p) }
             if found.isEmpty { return try await names(typed, near: near) }
         } else if let road {
-            found = try await along(road, tag: kind.osmTag).filter(keep)
+            return try await along(road, tag: kind.osmTag, keep: keep)
         } else if let near {
             found = try await around(near, Self.nearRadiiM)
         } else {
             return try await names(typed, near: nil)
         }
-        return Array(found.prefix(town == nil && road != nil ? Self.alongLimit : Self.nearbyShown))
+        return Array(found.prefix(Self.nearbyShown))
     }
 
     static let alongLimit = 60
+    /// Bogotá to Honda, 160 km, has 137 stations: a whole day is asked for complete, and thinned out here.
+    static let alongAsked = 1_000
 
-    /// The places with an OSM tag beside a plan's road, in riding order.
-    private func along(_ area: SearchArea, tag: String) async throws -> [Place] {
-        area.beside(try await overpass.along(tag, polyline: area.queryLine, radiusM: Int(SearchArea.besideRoadM), maxResults: 300))
+    /// The places with an OSM tag beside a plan's road, in riding order, from its start to its end.
+    private func along(_ area: SearchArea, tag: String, keep: (Place) -> Bool = { _ in true }) async throws -> [Place] {
+        area.beside(try await whenFree {
+            try await self.overpass.along(tag, polyline: area.queryLine, radiusM: Int(SearchArea.besideRoadM), maxResults: Self.alongAsked)
+        }.filter(keep), limit: Self.alongLimit)
+    }
+
+    /// Asks Overpass again after a pause when it is busy or drops the connection.
+    private func whenFree(_ ask: () async throws -> [Place]) async throws -> [Place] {
+        for pause in busyRetryS {
+            do { return try await ask() } catch {
+                try Task.checkCancellation()
+                guard Self.isBusy(error) else { throw error }
+                Log.i("NAV", "[search] Overpass busy, again in \(Int(pause)) s")
+                await sleepSeconds(pause)
+                try Task.checkCancellation()
+            }
+        }
+        return try await ask()
+    }
+
+    static func isBusy(_ error: Error) -> Bool {
+        if case let .http(_, _, busy)? = error as? NavServiceError { return busy }
+        return error as? HTTPClientError == .noNetwork
     }
 
     /// The places of this kind that carry the words of `town` in their own name. Nothing when the service fails: the
@@ -249,7 +291,7 @@ public final class PlaceSearch: @unchecked Sendable {
 
     private func fetchPhoton(_ q: String, near: GeoPoint, limit: Int, settlementsOnly: Bool) async throws -> [ScoredPlace] {
         let url = Self.photonURL(query: q, near: near, limit: limit, settlementsOnly: settlementsOnly)
-        let data = try await NavHTTP.fetch(http, NavHTTP.getRequest(url), maxBytes: NavHTTPPolicy.getText.maxBytes)
+        let data = try await NavHTTP.fetch(http, NavHTTP.getRequest(url, policy: .names), maxBytes: NavHTTPPolicy.names.maxBytes)
         return try Self.parsePhoton(data)
     }
 
@@ -361,7 +403,10 @@ public final class PlaceSearch: @unchecked Sendable {
             if !isWhole, coverage < 0.4 || (km ?? 0) > partialMatchKm { continue }
             let bare = name.filter { !PlaceText.fillers.contains($0) }.joined(separator: " ")
             // The name of a town alone means the town, also when a street here is called like it.
-            let likeName = bare == whole ? (settlements.contains(item.type.lowercased()) ? 50.0 : 25) : bare.hasPrefix(whole) ? 10 : 0
+            let type = item.type.lowercased()
+            // A bus stop carries the name of what is beside it.
+            let likeName = transitStops.contains(type) ? -10.0 : bare == whole ? (settlements.contains(type) ? 50 : 25)
+                : words.allSatisfy(name.contains) ? 10 : 0
             var place = item.place
             if let km, km < partialMatchKm { place.subtitle = withoutCountry(place.subtitle) }
             scored.append(Scored(place: place, score: coverage * 100 + likeName + typeWeight(item.type) * 0.15 + min(1, item.importance) * 10
@@ -373,8 +418,13 @@ public final class PlaceSearch: @unchecked Sendable {
         let sorted = scored.enumerated().sorted { a, b in
             a.element.score != b.element.score ? a.element.score > b.element.score : a.offset < b.offset
         }.map(\.element.place)
+        let towns = sorted.filter { ["city", "town", "village"].contains($0.category) }
         var out: [Place] = []
         for p in sorted where out.count < 12 {
+            // A municipality is drawn around its town: its middle is a field, the town is where one goes.
+            if p.category == "administrative", towns.contains(where: {
+                PlaceText.fold($0.name) == PlaceText.fold(p.name) && GeoMath.approxMetres($0.lat, $0.lon, p.lat, p.lon) < 20_000
+            }) { continue }
             // One place mapped twice (a node and its outline, two services).
             let isRepeated = out.contains {
                 PlaceText.fold($0.name) == PlaceText.fold(p.name) && GeoMath.approxMetres($0.lat, $0.lon, p.lat, p.lon) < 250
@@ -417,10 +467,11 @@ public final class PlaceSearch: @unchecked Sendable {
                        decimalSeparator: Character = ".", in area: SearchArea? = nil) async throws -> [Place] {
         // Along a plan's road: in riding order, and the row says at which kilometre.
         if let area, area.road != nil {
-            return Array(try await along(area, tag: chip.query).prefix(Self.alongLimit))
+            return try await along(area, tag: chip.query)
         }
-        let list = Array(try await overpass.nearbyByTag(chip.query, lat: near.lat, lon: near.lon, radii: Self.nearRadiiM,
-                                                        maxResults: Self.nearbyAsked).prefix(Self.nearbyShown))
+        let list = Array(try await whenFree {
+            try await self.overpass.nearbyByTag(chip.query, lat: near.lat, lon: near.lon, radii: Self.nearRadiiM, maxResults: Self.nearbyAsked)
+        }.prefix(Self.nearbyShown))
         return Self.withDistance(list, from: near, label: chip.label, units: units, decimalSeparator: decimalSeparator)
     }
 

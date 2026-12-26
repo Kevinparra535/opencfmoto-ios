@@ -352,7 +352,7 @@ public final class NavigationModel {
                              completion: @escaping @MainActor @Sendable ([Place]) -> Void) {
         cancelSearch()
         let generation = searchGeneration
-        let session = core.navigation, area = searchArea, unnamed = strings.unnamedStation, demo = demoAnswer
+        let session = core.navigation, area = searchArea, strings = strings, demo = demoAnswer
         // An immediate search (a tap) is searching from the tap: a list waiting on it never reads «nothing found».
         if debounce <= 0 {
             isSearching = true
@@ -370,7 +370,7 @@ public final class NavigationModel {
                     if let made = demo?(asked, a) { return made }
                     return try await request(s, a)
                 }
-                let (found, along) = try await Self.placed(answer, session, area, unnamed: unnamed)
+                let (found, along) = try await Self.placed(answer, session, area, strings)
                 guard !Task.isCancelled, self.searchGeneration == generation else { return }
                 if self.resultsAlongM != along { self.resultsAlongM = along }
                 self.results = found
@@ -386,15 +386,16 @@ public final class NavigationModel {
         }
     }
 
-    /// The answer with where each place falls on the plan's road (off the main actor: a day's road is long). A station
+    /// The answer with where each place falls on the plan's road (off the main actor: a day's road is long). A place
     /// nobody has named in OpenStreetMap gets the word for what it is.
     private nonisolated static func placed(_ request: @Sendable (NavigationSession, SearchArea?) async throws -> [Place],
                                            _ session: NavigationSession, _ area: SearchArea?,
-                                           unnamed: String) async throws -> ([Place], [Place: Double]) {
+                                           _ strings: LogicData.Strings) async throws -> ([Place], [Place: Double]) {
+        let words = Dictionary(uniqueKeysWithValues: PlaceKind.allCases.map { ($0.unnamed, strings.unnamed($0)) })
         let found = try await request(session, area).map { p -> Place in
-            guard p.name == "Fuel" else { return p }
+            guard let word = words[p.name] else { return p }
             var q = p
-            q.name = unnamed
+            q.name = word
             return q
         }
         guard let area, area.road != nil else { return (found, [:]) }

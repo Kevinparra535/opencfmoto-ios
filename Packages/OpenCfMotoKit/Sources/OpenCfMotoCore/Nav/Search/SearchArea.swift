@@ -36,9 +36,32 @@ public struct SearchArea: Sendable, Equatable {
         return passes.first { $0.off <= least + Self.samePassM }?.along
     }
 
-    /// The places beside the road, in riding order.
-    func beside(_ places: [Place]) -> [Place] {
-        places.compactMap { p in alongM(p.point).map { (p, $0) } }.sorted { $0.1 < $1.1 }.map(\.0)
+    /// The places beside the road, in riding order. More than `limit`: some of each stretch, so that a city at the
+    /// start does not use up the list and the far end is there too.
+    func beside(_ places: [Place], limit: Int = .max) -> [Place] {
+        let all = places.compactMap { p in alongM(p.point).map { (place: p, at: $0) } }.sorted { $0.at < $1.at }
+        guard all.count > limit, limit > 0, let lengthM = road?.lengthM, lengthM > 0 else { return all.map(\.place) }
+        var stretches = [[Int]](repeating: [], count: max(1, limit / 4))
+        for (i, p) in all.enumerated() {
+            stretches[min(stretches.count - 1, max(0, Int(p.at / lengthM * Double(stretches.count))))].append(i)
+        }
+        // In turns, one of each stretch, while there is room; inside a stretch, spaced out.
+        stretches = stretches.map(Self.spacedOut)
+        var taken: [Int] = []
+        for turn in 0 ..< all.count where taken.count < limit {
+            for s in stretches where turn < s.count && taken.count < limit { taken.append(s[turn]) }
+        }
+        return taken.sorted().map { all[$0].place }
+    }
+
+    /// The same items, so that any first few of them are spread over the list: the first, the middle, the quarters…
+    private static func spacedOut(_ s: [Int]) -> [Int] {
+        var out: [Int] = [], left = Set(s), step = s.count
+        while step > 0, !left.isEmpty {
+            for i in Swift.stride(from: 0, to: s.count, by: step) where left.remove(s[i]) != nil { out.append(s[i]) }
+            step /= 2
+        }
+        return out
     }
 
     /// The road as a station query takes it: a whole day fits, and curves are not cut.

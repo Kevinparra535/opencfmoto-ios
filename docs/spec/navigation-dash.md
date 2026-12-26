@@ -900,21 +900,28 @@ Android sends everything typed to Photon as a name and adds up the kind of place
 articles and prepositions do not count; a word matches whole (1), by its beginning (0.9) or with one slip in 5 letters
 or two in 8 (0.75), in the name or, ×0.8, in the address.
 ```
-score = 100·(mean match of the typed words) + (name is exactly that: 25, a settlement 50; begins with it: 10)
+score = 100·(mean match of the typed words) + (name is exactly that: 25, a settlement 50; has all the words: 10;
+        a bus or tram stop: −10)
         + typeWeight·0.15 + 10·importance − 12·log2(1 + km/10)
 ```
 Dropped: a place whose name has none of the words; one that holds only part of them (< 0.7) when it is under 0.4 or
-over 300 km away; and anything over 1,500 km away when a full match is within 300 km. Same name within 250 m: one row.
+over 300 km away; and anything over 1,500 km away when a full match is within 300 km. Same name within 250 m: one row; a
+municipality within 20 km of the town with its name gives way to the town.
 `typeWeight`: village 60, highway/road/residential 30, locality/hamlet 25, the rest as in §7.3. The subtitle is the address without
 OSM's own type word (the row's icon says it) and without the country within 300 km. `SearchPlaceTests` keeps the
 request URLs equal to Android's and states the new order.
+
+**A busy service.** Overpass answers 429 «at capacity» or drops the connection for a few seconds and asks to be tried
+again with growing waits: 2 s, then 4 s, then the error is shown. It is never shown as «nothing found». The two questions
+to Photon are independent (one that hangs does not lose the other's answer) and wait 8 s at most, not 20.
 
 **Kinds near the rider.** The radii of §7.4, but `out center 500` instead of 60: Overpass answers in no order, and in a
 city any 60 stations are not the nearest. 30 are shown. With a brand, the next radius is asked until that brand appears.
 
 **For a plan** (`SearchArea`, set by the plan's search sheet): names near its last place; kinds along its whole drawn
-road, `around:2000` of a line of at most 250 points rounded to 3 decimals, in riding order, up to 60, each row with the
-kilometre where the road passes it. A place added within 2 km of the drawn road goes between the stops where the road
+road, `around:2000` of a line of at most 250 points rounded to 3 decimals, in riding order, each row with the
+kilometre where the road passes it. Up to 60 are shown; when there are more (Bogotá to Honda, 160 km, has 137 stations),
+some of each stretch, so that the city at the start does not use up the list. A place added within 2 km of the drawn road goes between the stops where the road
 passes it (`PlanModel.add`); any other goes at the end.
 
 **Data.** OpenStreetMap only. Measured in December 2026 for fuel in Colombia: 4,334 stations in OpenStreetMap against
