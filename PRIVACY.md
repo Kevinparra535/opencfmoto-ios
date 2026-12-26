@@ -36,7 +36,9 @@ borrar la app; lo demás se borra con la app.
 - **Tus viajes**: los que se registran solos con «Registrar viajes automáticamente» (activado de
   fábrica, mientras el tablero muestra el mapa) y los que grabas tú con «Empezar a grabar» (o con
   «Grabar la ruta» en el tablero): el recorrido GPS, la distancia, las velocidades y las horas de cada
-  uno.
+  uno. El análisis de viajes calcula los totales y los eventos estimados en memoria con esos puntos
+  GPS. Solo si eliges compartir el resumen se genera un JSON con distancias, duraciones, velocidades,
+  eventos y cobertura del análisis. Omite fechas, horas de inicio, coordenadas e identificadores.
 - **Tus lugares**: casa, favoritos, marcadores, los últimos destinos y dónde aparcaste.
 - **Combustible** (la autonomía estimada), solo de las motos en las que lo configuras (eliges el modelo
   o registras una carga): el perfil de combustible de la moto (modelo, tanque, rendimiento y reserva);
@@ -261,7 +263,9 @@ everything else is deleted with the app.
   iPhone only (it does not sync to iCloud Keychain). The bike photo, if you choose one.
 - **Your trips**: those logged by themselves with "Log trips automatically" (on by default, while the
   dash shows the map) and those you record with "Start recording" (or with "Record ride" on the dash):
-  the GPS track, distance, speeds and times of each.
+  the GPS track, distance, speeds and times of each. Ride analysis computes totals and estimated
+  events in memory from those points. Only when you share the summary does it produce JSON with
+  distance, durations, speeds, events and coverage. It omits dates, start times, coordinates and IDs.
 - **Your places**: home, favorites, markers, recent destinations and where you parked.
 - **Fuel** (the estimated fuel range), only for the bikes where you set it up (you pick the model or log
   a refuel): the bike's fuel profile (model, tank, fuel economy and reserve); the refuels you log, with

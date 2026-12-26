@@ -58,6 +58,13 @@ struct TripsDetailScreen: View {
                 }
                 .cardStyle()
 
+                NavigationLink {
+                    RideAnalyticsScreen(tripID: trip.id)
+                } label: {
+                    Label("Ride analysis", systemImage: "chart.bar.fill")
+                }
+                .buttonStyle(TonalButtonStyle())
+
                 if trip.points.isEmpty {
                     FeatureNote("Trip has no GPS points")
                 } else {
