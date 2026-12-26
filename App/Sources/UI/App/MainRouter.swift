@@ -22,7 +22,25 @@ enum MainRoute: Hashable {
     case mirror
     /// A Garage bike's detail by bike id, scrolled to «Combustible» (`-uiScreen fuel`).
     case garageBike(String)
+    /// «Mis rutas» (docs/spec/rutas.md): a saved plan, the planner, one of its stops, where and when it starts, and
+    /// adding stops by touching the map.
+    case plan(UUID)
+    case planEditor(UUID)
+    case planStop(UUID, UUID)
+    case planStart(UUID)
+    case planTouch(UUID)
+
+    /// The plan this page is about.
+    var planID: UUID? {
+        switch self {
+        case let .plan(id), let .planEditor(id), let .planStop(id, _), let .planStart(id), let .planTouch(id): return id
+        default: return nil
+        }
+    }
 }
+
+/// «Viajes»: the plans, or what was ridden.
+enum TripsPane: Hashable { case todo, done }
 
 /// What to start once a scanner sheet paired a bike (Android: Connect, or the mirror link if the
 /// scan was for Mirror — app-features §7.5.5).
@@ -49,6 +67,12 @@ enum HomeSheet: String, Identifiable {
     case help
     /// A bike without a QR.
     case manualPairing
+    /// «¿Cómo empezamos?»
+    case newPlan
+    /// A place for the plan open (`MainRouter.sheetPlan`), how it goes, and its day and hour.
+    case planPlace
+    case planRoad
+    case planDate
 
     var id: String { rawValue }
 }
@@ -60,6 +84,12 @@ final class MainRouter {
     var path: [MainRoute] = []
     /// Non-nil while one of Home's sheets is shown.
     var homeSheet: HomeSheet?
+    /// The plan its sheets are about.
+    @ObservationIgnored private(set) var sheetPlan: UUID?
+    /// What opens once the sheet is gone.
+    @ObservationIgnored var afterSheet: (() -> Void)?
+    /// What «Viajes» shows.
+    var tripsPane: TripsPane = .todo
     /// «Explorar sin moto»: Home without a bike, until the app closes or one is paired.
     var exploresWithoutBike = false
     /// The software keyboard is up (the bottom bar hides under it).
@@ -71,6 +101,11 @@ final class MainRouter {
 
     func open(_ route: MainRoute) {
         path.append(route)
+    }
+
+    func show(_ sheet: HomeSheet, of plan: UUID) {
+        sheetPlan = plan
+        homeSheet = sheet
     }
 
     /// The bottom bar: Home (nil) or one of its pages, with no push animation.

@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A saved plan (design «RutaDetalle»): the whole way, its altitude and its sky at the hours of the plan, the stops
+// with their notes, and setting off.
+
+import SwiftUI
+import OpenCfMotoCore
+import OpenCfMotoAppModel
+
+struct PlanDetailScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.mainRouter) private var router
+    @Environment(\.dismiss) private var dismiss
+    let plan: PlanModel
+
+    var body: some View {
+        PlanPage(share: 0.31) {
+            PlanMap(plan: plan)
+        } header: {
+            PlanHeader(title: plan.plan.title.map { Text(verbatim: $0) } ?? Text("New route"),
+                       subtitle: Text("\(PlanText.leaving(plan)) · \(PlanText.from(plan.plan))"), back: { dismiss() }) { more }
+        } content: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    figures
+                    PlanAltitudeStrip(plan: plan)
+                    PlanNotices(plan: plan)
+                    stops
+                    HStack(spacing: 8) {
+                        PlanTileButton(symbol: "pencil", title: Text("Edit")) { router?.open(.planEditor(plan.id)) }
+                        PlanTileButton(symbol: "plus.square.on.square", title: Text("Duplicate")) { duplicate() }
+                    }
+                }
+                .padding(.horizontal, HomeStyle.side)
+                .padding(.bottom, 12)
+            }
+            .scrollIndicators(.hidden)
+        } dock: {
+            HStack(alignment: .bottom, spacing: 8) {
+                PlanRideButton(plan: plan)
+                HomeSideButton(symbol: "square.grid.3x2.fill", title: Text("Deck")) { MainDeck.enter(model.ride) }
+                    .accessibilityHint(Text("Landscape screen with big buttons to control the dash."))
+            }
+        }
+        .planSwipeBack()
+        .planOnScreen(plan, sky: true)
+    }
+
+    private var more: some View {
+        Menu {
+            Button { duplicate() } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+            Button(role: .destructive) {
+                let id = plan.id
+                dismiss()
+                model.plans.delete(id) // it can come back from the list
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(HomeStyle.soft)
+                .frame(width: 48, height: 48)
+                .homeTile(16, fill: HomeStyle.tile.opacity(0.92), lineWidth: 1.5)
+        }
+        .accessibilityLabel(Text("More"))
+    }
+
+    private func duplicate() {
+        model.plans.duplicate(plan.id)
+        dismiss()
+    }
+
+    private var figures: some View {
+        PlanFigures {
+            PlanArrivalFigure(plan: plan)
+            PlanRoadFigure(plan: plan)
+            let top = plan.highestM.map { HomeText.altitude($0, model.fuel.units) }
+            HomeMetric(label: Text("Highest"), value: top?.value ?? "—", unit: top?.unit ?? "", tint: top == nil ? HomeStyle.dim : Theme.text, size: 38) {
+                PlanText.stops(plan.plan.stops.count)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var stops: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(plan.plan.stops.enumerated()), id: \.element.id) { i, stop in
+                if i > 0 { Rectangle().fill(HomeStyle.line).frame(height: 1) }
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(systemName: PlanText.symbol(stop.kind)).font(.system(size: 15, weight: .bold)).foregroundStyle(HomeStyle.soft).frame(width: 22)
+                        .accessibilityLabel(PlanText.kind(stop.kind))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: stop.place.name).homeFont(16, .bold).foregroundStyle(Theme.text)
+                        if !stop.note.isEmpty {
+                            Text(verbatim: stop.note).homeFont(13.5).foregroundStyle(HomeStyle.muted).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    if let t = plan.timeline?.stops, t.indices.contains(i) {
+                        let isEnd = !plan.plan.roundTrip && i == plan.plan.stops.count - 1
+                        Text(verbatim: PlanText.clock(t[i].arriveAt) + (isEnd ? "" : " · " + PlanText.stay(stop.stayMin)))
+                            .homeFont(14, .semibold, limit: 1.4).foregroundStyle(HomeStyle.muted).lineLimit(1)
+                    }
+                }
+                .padding(.vertical, 12)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+}
+
+/// The way's altitude, with its rain and cold at the hours of the plan.
+struct PlanAltitudeStrip: View {
+    let plan: PlanModel
+
+    var body: some View {
+        if let profile = plan.chartProfile {
+            DeckRouteChart(profile: profile, u: 0.6, style: .dash, showTimes: false)
+                .id(plan.plan.stops.map(\.id)) // another road: drawn again
+                .frame(height: 74)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 5)
+                .homeTile(22)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Altitude profile of the route, coloured by the expected temperature"))
+        }
+    }
+}
+
+/// «Antes de salir»: where to refuel, and what the sky brings.
+struct PlanNotices: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.mainRouter) private var router
+    let plan: PlanModel
+
+    var body: some View {
+        let sky = plan.skyNotices, fuel = fuelRow
+        if fuel != nil || !sky.isEmpty || plan.isBeyondForecast {
+            VStack(alignment: .leading, spacing: 8) {
+                HomeCaption(Text("Before setting off"))
+                fuel
+                if plan.isBeyondForecast { PlanSkyRow(plan: plan) } else {
+                    ForEach(Array(sky.enumerated()), id: \.offset) { _, n in HomeNoticeRow(notice: n) }
+                    if plan.insights?.hasWeather == true { HomeSkyCredit() }
+                }
+            }
+        }
+    }
+
+    private var stations: [PlannedStop] { plan.plan.stops.filter { $0.kind == .fuel } }
+
+    /// Its own type for each case: a row that asks for something carries its button.
+    private var fuelRow: AnyView? {
+        let units = model.fuel.units
+        switch plan.fuel {
+        case .shortOfStation, .shortOfEnd:
+            guard let line = PlanFuelLine(plan, units: units) else { return nil }
+            return AnyView(HomeRow(tone: .coral, symbol: "fuelpump.fill", title: Text("The fuel is not enough"), detail: line.text) {
+                HomeRowButton(title: Text("Edit")) { router?.open(.planEditor(plan.id)) }
+            })
+        case .enough, .unknown:
+            if let first = stations.first {
+                return AnyView(HomeRow(tone: .amber, symbol: "fuelpump.fill", title: Text("Refuel at \(first.place.name)"),
+                                       detail: stations.count > 1 ? Text("and \(stations.count - 1) more on the way") : PlanFuelLine(plan, units: units)?.text))
+            }
+            guard let line = PlanFuelLine(plan, units: units) else { return nil }
+            return AnyView(HomeRow(tone: .mint, symbol: "fuelpump.fill", title: Text("The fuel is enough"), detail: line.text))
+        }
+    }
+}

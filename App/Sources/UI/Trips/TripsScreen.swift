@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ported from OpenCfMoto (Android) TripActivity.kt (trip computer), TripsListActivity.kt (saved trips)
 //
-// Trips (docs/spec/app-features.md §5.4, §5.6, §5.7): the live trip computer (speed, distance,
+// «Viajes»: «Por hacer», the rider's plans (PlansPane, docs/spec/rutas.md), and «Hechos», what was ridden.
+//
+// Hechos (docs/spec/app-features.md §5.4, §5.6, §5.7): the live trip computer (speed, distance,
 // moving time, max / avg speed, GPS state) with a manual recording (Start recording / Stop & save —
 // the auto-log never stops a manual recording), Discard (Android "Reset", confirmed; throws the
 // current recording away unsaved), the auto-log note, and the saved trips grouped by
@@ -14,6 +16,99 @@ import OpenCfMotoAppModel
 
 @MainActor
 struct TripsScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.mainRouter) private var router
+    @Environment(\.dismiss) private var dismiss
+    /// Without a router (previews).
+    @State private var ownPane = TripsPane.done
+    @State private var picksFile = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            segments
+            switch pane {
+            case .todo: PlansPane()
+            case .done: TripsDonePane()
+            }
+        }
+        .background(Color.black.ignoresSafeArea())
+        .overlay(alignment: .top) { HomeThread(mode: model.connection.phase.isLive ? .on : .off) }
+        .navigationTitle("Trips")
+        .toolbar(.hidden, for: .navigationBar)
+        .homeTabBar(.trips)
+        .tint(Theme.brand)
+        .planFile(isPresented: $picksFile) { router?.open(.planEditor($0.id)) }
+        .onChange(of: model.plans.importError) { _, error in
+            // The sheet of a new route says it itself.
+            guard let error, router?.homeSheet == nil else { return }
+            model.showBanner(error)
+            model.plans.dismissImportError()
+        }
+    }
+
+    private var pane: TripsPane { router?.tripsPane ?? ownPane }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            if router?.path != [.trips] {
+                HomeHeaderButton { dismiss() } content: { Image(systemName: "chevron.left").accessibilityLabel(Text("Back")) }
+            }
+            Text("Trips")
+                .homeFont(34, .heavy, limit: 1.3)
+                .tracking(-1.2)
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if pane == .todo {
+                HomeHeaderButton(tint: Theme.text) { picksFile = true } content: {
+                    Label { Text("Bring") } icon: { Image(systemName: "square.and.arrow.down") }
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityHint(Text("Opens a GPX file as a route to change"))
+            }
+        }
+        .frame(minHeight: 48)
+        .padding(.horizontal, HomeStyle.side)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+    }
+
+    private var segments: some View {
+        HStack(spacing: 4) {
+            segment(.todo, Text("To do"), model.plans.routes.count)
+            segment(.done, Text("Ridden"), model.trips.sections.reduce(0) { $0 + $1.trips.count })
+        }
+        .padding(4)
+        .homeTile(18)
+        .padding(.horizontal, HomeStyle.side)
+        .padding(.bottom, 6)
+    }
+
+    private func segment(_ p: TripsPane, _ title: Text, _ count: Int) -> some View {
+        let isOn = p == pane
+        return Button {
+            if let router { router.tripsPane = p } else { ownPane = p }
+        } label: {
+            HStack(spacing: 8) {
+                title.homeFont(15.5, .bold, limit: 1.4)
+                if count > 0 { Text(verbatim: "\(count)").homeFont(13.5, .semibold, limit: 1.4).foregroundStyle(HomeStyle.muted) }
+            }
+            .foregroundStyle(isOn ? Theme.text : HomeStyle.muted)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .homeTile(14, fill: isOn ? HomeStyle.tileHigh : .clear, line: isOn ? Theme.brand.opacity(0.7) : .clear, lineWidth: 1.5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(HomePressStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+@MainActor
+private struct TripsDonePane: View {
     @Environment(AppModel.self) private var model
     @State private var pendingDelete: Trip?
 
@@ -78,9 +173,9 @@ struct TripsScreen: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Trips")
-        .homeTabBar(.trips)
-        .featureScreenChrome()
+        .contentMargins(.top, 6, for: .scrollContent)
+        .environment(\.colorScheme, .dark)
+        .scrollContentBackground(.hidden)
         .confirmationDialog("Delete trip?",
                             isPresented: Binding(get: { pendingDelete != nil },
                                                  set: { if !$0 { pendingDelete = nil } }),

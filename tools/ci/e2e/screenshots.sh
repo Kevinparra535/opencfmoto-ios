@@ -120,6 +120,17 @@ shoot home_riding 14 "${DEMO[@]}" -uiScreen homeriding
 for m in ready linked; do shoot "es_home_${m}_ax" 7 "${DEMO[@]}" -uiScreen "home$m" "${AX[@]}" "${ES[@]}"; done
 for m in destination riding; do shoot "es_home_${m}_ax" 14 "${DEMO[@]}" -uiScreen "home$m" "${AX[@]}" "${ES[@]}"; done
 shoot es_home_landscape_raw 7 "${DEMO[@]}" -uiScreen homeready -uiOrientation landscape "${ES[@]}"
+# «Mis rutas» (docs/spec/rutas.md) with the demo's plans, their roads and their sky made up: the list, a new plan, the
+# plan, the planner before and after the best order, a stop, the start, touching the map, and its sheets.
+for p in "" new empty detail edit stop start touch road date place; do
+  shoot "es_plans${p:+_$p}" 8 "${DEMO[@]}" -uiScreen "plans$p" "${ES[@]}"
+done
+shoot es_plans_order 6 "${DEMO[@]}" -uiScreen plansorder "${ES[@]}"
+shoot es_home_today 10 "${DEMO[@]}" -uiScreen hometoday "${ES[@]}"
+shoot home_today 10 "${DEMO[@]}" -uiScreen hometoday
+for p in "" detail edit; do shoot "plans${p:+_$p}" 8 "${DEMO[@]}" -uiScreen "plans$p"; done
+for p in "" detail edit stop; do shoot "es_plans${p:+_$p}_ax" 8 "${DEMO[@]}" -uiScreen "plans$p" "${AX[@]}" "${ES[@]}"; done
+shoot es_plans_edit_landscape_raw 8 "${DEMO[@]}" -uiScreen plansedit -uiOrientation landscape "${ES[@]}"
 # The landscape deck (docs/spec/deck.md): «Mapa», «Ruta» without a route, and a route preview to answer.
 # The deck turns the interface to landscape right itself; -uiOrientation does it first (same side).
 shoot deck_raw 7 "${DEMO[@]}" -uiScreen deck -uiOrientation landscape

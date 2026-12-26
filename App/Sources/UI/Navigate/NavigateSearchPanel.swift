@@ -20,6 +20,8 @@ struct NavigateSearchPanel: View {
     /// A row was chosen (preview / navigate): the screen closes the panel.
     let onChosen: () -> Void
     let onChip: (PlaceSearch.PoiChip) -> Void
+    /// Hands the place over instead of previewing the way to it (a stop of a plan): the rows then have no menu.
+    var onPick: ((Place) -> Void)?
     /// Smaller while the keyboard is up.
     var maxHeight: CGFloat = 400
 
@@ -89,7 +91,7 @@ struct NavigateSearchPanel: View {
         } else {
             Section {
                 ForEach(navigation.results, id: \.self) { place in
-                    NavigatePlaceRow(place: place, onChosen: onChosen)
+                    NavigatePlaceRow(place: place, onPick: onPick, onChosen: onChosen)
                 }
             } header: {
                 Text("\(String(navigation.results.count)) places")
@@ -115,28 +117,28 @@ struct NavigateSearchPanel: View {
         if !saved.isEmpty {
             Section("Home & parking") {
                 ForEach(saved, id: \.self) { place in
-                    NavigatePlaceRow(place: place, onChosen: onChosen)
+                    NavigatePlaceRow(place: place, onPick: onPick, onChosen: onChosen)
                 }
             }
         }
         if !navigation.favorites.isEmpty {
             Section("Favorites") {
                 ForEach(navigation.favorites, id: \.self) { place in
-                    NavigatePlaceRow(place: place, onChosen: onChosen)
+                    NavigatePlaceRow(place: place, onPick: onPick, onChosen: onChosen)
                 }
             }
         }
         if !navigation.markers.isEmpty {
             Section("Markers") {
                 ForEach(navigation.markers, id: \.self) { place in
-                    NavigatePlaceRow(place: place, onChosen: onChosen)
+                    NavigatePlaceRow(place: place, onPick: onPick, onChosen: onChosen)
                 }
             }
         }
         if !history.isEmpty {
             Section("History") {
                 ForEach(history, id: \.self) { place in
-                    NavigatePlaceRow(place: place, onChosen: onChosen)
+                    NavigatePlaceRow(place: place, onPick: onPick, onChosen: onChosen)
                 }
             }
         }
@@ -148,6 +150,7 @@ struct NavigateSearchPanel: View {
 struct NavigatePlaceRow: View {
     @Environment(AppModel.self) private var model
     let place: Place
+    var onPick: ((Place) -> Void)?
     let onChosen: () -> Void
 
     var body: some View {
@@ -155,7 +158,8 @@ struct NavigatePlaceRow: View {
         let isSaved = NavigatePlaceStatus.isSaved(place, in: navigation)
         HStack(spacing: 8) {
             Button {
-                navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
+                // Navigating elsewhere: as a stop or the new destination.
+                if let onPick { onPick(place) } else { navigation.previewStop(place) }
                 onChosen()
             } label: {
                 HStack(spacing: 12) {
@@ -187,28 +191,24 @@ struct NavigatePlaceRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .accessibilityHint(Text("Shows the route preview"))
+            .accessibilityHint(onPick == nil ? Text("Shows the route preview") : Text("Adds it to the route"))
 
-            Menu {
-                Button {
-                    navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
-                    onChosen()
-                } label: {
-                    Label("Preview", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                }
+            if onPick == nil { actions(isSaved: isSaved) }
+        }
+        .listRowBackground(Color.clear)
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            if onPick == nil {
                 Button {
                     navigation.navigate(to: place)
                     onChosen()
                 } label: {
                     Label("Navigate", systemImage: "location.fill")
                 }
-                Button("★ Save") { navigation.saveFavorite(place) }
-                Button("＋ Marker") { navigation.addMarker(place) }
-                Button {
-                    navigation.setHome(place)
-                } label: {
-                    Label("Set as home", systemImage: "house")
-                }
+                .tint(Theme.brand)
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if onPick == nil {
                 if isSaved {
                     Button(role: .destructive) {
                         navigation.delete(place)
@@ -216,26 +216,38 @@ struct NavigatePlaceRow: View {
                         Label("Delete", systemImage: "trash")
                     }
                 }
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.title3)
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(minWidth: 44, minHeight: 44)
+                Button {
+                    navigation.saveFavorite(place)
+                } label: {
+                    Label("★ Save", systemImage: "star.fill")
+                }
+                .tint(Theme.busy)
             }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(Text("Place actions"))
         }
-        .listRowBackground(Color.clear)
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+    }
+
+    private func actions(isSaved: Bool) -> some View {
+        let navigation = model.navigation
+        return Menu {
+            Button {
+                navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
+                onChosen()
+            } label: {
+                Label("Preview", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+            }
             Button {
                 navigation.navigate(to: place)
                 onChosen()
             } label: {
                 Label("Navigate", systemImage: "location.fill")
             }
-            .tint(Theme.brand)
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button("★ Save") { navigation.saveFavorite(place) }
+            Button("＋ Marker") { navigation.addMarker(place) }
+            Button {
+                navigation.setHome(place)
+            } label: {
+                Label("Set as home", systemImage: "house")
+            }
             if isSaved {
                 Button(role: .destructive) {
                     navigation.delete(place)
@@ -243,13 +255,14 @@ struct NavigatePlaceRow: View {
                     Label("Delete", systemImage: "trash")
                 }
             }
-            Button {
-                navigation.saveFavorite(place)
-            } label: {
-                Label("★ Save", systemImage: "star.fill")
-            }
-            .tint(Theme.busy)
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.title3)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(minWidth: 44, minHeight: 44)
         }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text("Place actions"))
     }
 
     /// Straight-line distance from the rider, except for POI results whose subtitle already has it.

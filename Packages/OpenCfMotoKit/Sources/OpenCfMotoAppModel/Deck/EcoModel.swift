@@ -295,11 +295,18 @@ public final class EcoModel {
     /// Everything the route profile chart shows (RouteProfileChart): the deck's «Ruta» view and the dash's profile
     /// draw the same chart from it. nil: no route, or under two altitudes along it.
     public var chartProfile: DashEco.Profile? {
-        guard let i = insights, i.profile.count >= 2, i.routeLengthM > 0 else { return nil }
+        guard let i = insights else { return nil }
+        let now = core.services.now()
+        return Self.profile(i, now: now, arrival: navigation.snapshot.progress?.etaSec.map { now.addingTimeInterval(Double($0)) },
+                            fuelM: refuel.plan.need?.pick?.station.alongM)
+    }
+
+    /// The chart of a road's sky. `now` is when the rider is at `doneM`; `arrival` nil: at the pace of `i`.
+    nonisolated static func profile(_ i: RouteSkyInsights, now: Date, arrival: Date?, fuelM: Double?) -> DashEco.Profile? {
+        guard i.profile.count >= 2, i.routeLengthM > 0 else { return nil }
         let length = i.routeLengthM
         func f(_ m: Double) -> Double { max(0, min(1, m / length)) }
         func date(_ t: TimeInterval) -> Date { Date(timeIntervalSince1970: t) }
-        let now = core.services.now()
         let points = i.profile.map {
             DashEco.ProfilePoint(fraction: f($0.alongM), elevationM: $0.elevationM, tempC: $0.tempC, wet: $0.wet)
         }
@@ -307,9 +314,6 @@ public final class EcoModel {
             DashEco.Mark(fraction: f(s.alongM), tempC: s.tempC, elevationM: s.elevationM, time: date(s.time))
         }
         let cold = i.coldAhead
-        let arrival = navigation.snapshot.progress?.etaSec.map { now.addingTimeInterval(Double($0)) }
-            ?? date(i.time(atAlongM: length))
-        let fuelM = refuel.plan.need?.pick?.station.alongM
         return DashEco.Profile(
             altitudeM: i.altitudeM, tempNowC: i.tempNowC, coldC: cold?.tempC,
             coldInMin: cold.map { max(0, Int((($0.time - now.timeIntervalSince1970) / 60).rounded())) },
@@ -317,7 +321,8 @@ public final class EcoModel {
             rain: i.rain.map { f($0.startM) ... max(f($0.startM), f($0.endM)) }, rainStart: i.rain.map { date($0.startTime) },
             cold: i.coldest.map(mark), warm: i.warmest.map(mark),
             fuel: fuelM.map { DashEco.Mark(fraction: f($0), time: date(i.time(atAlongM: $0))) },
-            now: now, arrival: arrival, codeNow: i.codeNow, rainingNow: i.rainingNow, climbsToM: i.climbsTo?.elevationM)
+            now: now, arrival: arrival ?? date(i.time(atAlongM: length)), codeNow: i.codeNow, rainingNow: i.rainingNow,
+            climbsToM: i.climbsTo?.elevationM)
     }
 
     /// Route vertices between two router metres (one vertex of margin each side).

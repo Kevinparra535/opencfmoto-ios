@@ -24,6 +24,9 @@ struct HomeDock: View {
                     connect
                 }
                 deckSide()
+            case .today:
+                if let plan = model.plans.today { PlanRideButton(plan: plan) }
+                deckSide()
             case .destination:
                 setOff
                 deckSide()

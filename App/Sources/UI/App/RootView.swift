@@ -84,7 +84,7 @@ struct RootView: View {
             .connectionIssueAlert(isActive: true)
             .pendingImportAlert(isActive: true)
         }
-        .sheet(item: $router.homeSheet, onDismiss: runScanFollowUp) { sheet in
+        .sheet(item: $router.homeSheet, onDismiss: homeSheetClosed) { sheet in
             HomeSheetView(sheet: sheet)
                 .environment(\.mainRouter, router)
                 .connectionIssueAlert(isActive: true)
@@ -115,6 +115,10 @@ struct RootView: View {
             // Settings ▸ "Show onboarding again": show it right away instead of under the stack.
             if !completed { router.path.removeAll() }
             if completed { showPendingGpx() }
+        }
+        .onChange(of: router.path) { old, new in
+            // A plan none of the pages shows any more is closed (what was not saved goes back).
+            for id in Set(old.compactMap(\.planID)).subtracting(new.compactMap(\.planID)) { model.plans.close(id) }
         }
         .modifier(RootP0Hooks(router: router, showPendingGpx: showPendingGpx))
         .onChange(of: model.connection.issue, initial: true) { _, issue in
@@ -158,6 +162,7 @@ struct RootView: View {
             Log.i("UI", "-uiScreen home")
         case let .route(route):
             Log.i("UI", "-uiScreen \(route)")
+            if route == .trips { router.tripsPane = .done }
             router.path = [route]
             if route == .dashPreview, let sheet = launchDashSheet { await openDashSheet(sheet) }
         case .onboarding:
@@ -226,10 +231,50 @@ struct RootView: View {
             await openDashRoute()
         case let .homeMoment(moment):
             await openHome(moment)
+        case let .plans(page):
+            openPlans(page)
         case let .homeSheet(sheet):
             Log.i("UI", "-uiScreen home + \(sheet.rawValue)")
             router.homeSheet = sheet
         }
+    }
+
+    /// `-uiScreen plans`, `planedit`…: «Mis rutas» with the demo's plans (DemoPlans: made-up roads and sky).
+    private func openPlans(_ page: RootLaunchScreen.PlansPage) {
+        let plans = model.plans
+        router.tripsPane = .todo
+        guard page != .list, page != .empty, page != .new, let loop = plans.routes.first(where: { $0.stops.count == 4 }), let plan = plans.open(loop.id) else {
+            if page == .empty { plans.routes.map(\.id).forEach { plans.delete($0) }; plans.forgetDeleted() }
+            router.path = [.trips]
+            if page == .new { router.homeSheet = .newPlan }
+            Log.i("UI", "-uiScreen plans: \(page.rawValue)")
+            return
+        }
+        let stop = plan.plan.stops[min(2, plan.plan.stops.count - 1)].id
+        switch page {
+        case .list, .new, .empty: break
+        case .detail: router.path = [.trips, .plan(plan.id)]
+        case .edit, .order:
+            // The station before the café: 61 km more.
+            plan.move(from: 0, to: 1)
+            router.path = [.trips, .plan(plan.id), .planEditor(plan.id)]
+            if page == .order {
+                Task { @MainActor in
+                    for _ in 0 ..< 60 {
+                        if case .better = plan.order { break }
+                        try? await Task.sleep(for: .milliseconds(100))
+                    }
+                    plan.applyBetterOrder()
+                }
+            }
+        case .stop: router.path = [.trips, .planEditor(plan.id), .planStop(plan.id, stop)]
+        case .start: router.path = [.trips, .planEditor(plan.id), .planStart(plan.id)]
+        case .touch: router.path = [.trips, .planEditor(plan.id), .planTouch(plan.id)]
+        case .road, .date, .place:
+            router.path = [.trips, .planEditor(plan.id)]
+            router.show(page == .road ? .planRoad : page == .date ? .planDate : .planPlace, of: plan.id)
+        }
+        Log.i("UI", "-uiScreen plans: \(page.rawValue)")
     }
 
     /// `-uiScreen homedestination`, `homeriding`…: Home in one of its moments. The link is only pretended; the trip
@@ -238,6 +283,7 @@ struct RootView: View {
         let navigation = model.navigation, connection = model.connection
         switch moment {
         case .ready: break
+        case .today: model.useDemoPlanToday()
         case .firstTime: model.garage.bikes.map(\.id).forEach { model.garage.remove($0) }
         case .joining: connection.showForScreenshot(.linking)
         case .failed: connection.showForScreenshot(.error)
@@ -445,10 +491,22 @@ struct RootView: View {
         case .about: AboutScreen()
         case .mirror: MirrorScreen()
         case let .garageBike(id): GarageBikeDetailView(bikeID: id, scrollAnchor: GarageFuelSection.anchorID)
+        case let .plan(id): PlanHost(id: id) { PlanDetailScreen(plan: $0) }
+        case let .planEditor(id): PlanHost(id: id) { PlanEditorScreen(plan: $0) }
+        case let .planStop(id, stop): PlanHost(id: id) { PlanStopScreen(plan: $0, stopID: stop) }
+        case let .planStart(id): PlanHost(id: id) { PlanStartScreen(plan: $0) }
+        case let .planTouch(id): PlanHost(id: id) { PlanTouchScreen(plan: $0) }
         }
     }
 
     // MARK: - Presentations
+
+    private func homeSheetClosed() {
+        let next = router.afterSheet
+        router.afterSheet = nil
+        next?()
+        runScanFollowUp()
+    }
 
     /// Something is presented from the root (the root itself cannot show an alert then).
     private var isRootPresenting: Bool {

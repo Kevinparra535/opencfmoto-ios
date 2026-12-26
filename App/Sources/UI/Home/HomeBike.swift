@@ -120,6 +120,10 @@ struct HomeHeader: View {
             HomeHeaderButton { model.navigation.cancelPreview() } content: {
                 Image(systemName: "xmark").accessibilityLabel(Text("Cancel"))
             }
+        case .today:
+            HomeHeaderButton { model.plans.dismissToday() } content: {
+                Image(systemName: "xmark").accessibilityLabel(Text("Not today"))
+            }
         case .arrived:
             HomeHeaderButton { model.home.closeSummary() } content: {
                 Image(systemName: "xmark").accessibilityLabel(Text("Close"))

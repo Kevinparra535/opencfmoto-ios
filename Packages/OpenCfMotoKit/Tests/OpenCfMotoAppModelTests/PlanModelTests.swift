@@ -335,6 +335,11 @@ final class PlanModelTests: XCTestCase {
         XCTAssertEqual(calls.forecasts.current, [2])
         XCTAssertNotNil(m.highestM)
         XCTAssertEqual(m.skyNotices, [.clear(minC: 12, maxC: 12)])
+        XCTAssertNil(m.rainVertices)
+        let chart = m.chartProfile
+        XCTAssertGreaterThan(chart?.points.count ?? 0, 2)
+        XCTAssertNil(chart?.fuel, "no station in the plan")
+        XCTAssertEqual(chart?.arrival?.timeIntervalSince1970 ?? 0, m.timeline?.arriveAt ?? -1, accuracy: 1)
         m.setDeparture(env.wall.current.timeIntervalSince1970 + 4 * 86_400)
         m.tick()
         let later = await eventually { self.calls.forecasts.current.count == 2 }
@@ -489,6 +494,34 @@ final class PlanModelTests: XCTestCase {
         XCTAssertTrue(over)
         XCTAssertEqual(model.plans.routes.first?.timesRidden, 0)
         XCTAssertEqual(model.plans.today?.id, m.id)
+    }
+
+    func testTheChartRingsTheFirstStationAndMarksTheRain() async {
+        let env = env()
+        env.model.useDemoPlanToday()
+        let m = env.model.plans.today!
+        m.readsSky(true)
+        let ok = await eventually { m.insights?.hasWeather == true }
+        XCTAssertTrue(ok)
+        XCTAssertEqual(m.chartProfile?.fuel?.fraction ?? 0, 80.0 / 340, accuracy: 0.001)
+        XCTAssertEqual(m.rainVertices != nil, m.insights?.rain != nil)
+        m.readsSky(false)
+    }
+
+    func testWithoutABikeThePhoneGuidesAlone() async {
+        let env = env()
+        let model = env.model
+        model.garage.bikes.map(\.id).forEach { model.garage.remove($0) }
+        let m = model.plans.new()
+        m.add(DemoPlans.cafe(.es))
+        await settled(m)
+        m.save()
+        emit(env, Self.home.point)
+        XCTAssertTrue(model.plans.ride(m))
+        let going = await eventually { model.navigation.snapshot.mode.isNavigating }
+        XCTAssertTrue(going)
+        XCTAssertFalse(model.connection.isSessionActive)
+        XCTAssertNil(model.connection.issue, "it does not ask for a bike")
     }
 
     func testFromSomewhereElseTheWayToTheFirstStopIsAsked() async {

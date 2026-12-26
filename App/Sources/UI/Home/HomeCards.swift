@@ -17,6 +17,8 @@ struct HomeUpper: View {
             EmptyView()
         case .ready:
             HomeTopMetrics()
+        case .today:
+            HomeTodayHead()
         case .destination:
             HomeDestinationHead()
         case .joining, .failed:
@@ -201,6 +203,8 @@ struct HomeLower: View {
                 } else {
                     HomePlaces()
                 }
+            case .today:
+                HomeTodayCards()
             case .waiting:
                 HomeSearchButton()
                 HomePlaces()

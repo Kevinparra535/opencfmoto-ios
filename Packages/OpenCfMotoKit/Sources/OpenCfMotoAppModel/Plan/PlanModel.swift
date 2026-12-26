@@ -145,6 +145,25 @@ public final class PlanModel: Identifiable {
     /// Highest point of the way.
     public var highestM: Double? { shownKey.flatMap { elevations[$0] }?.map(\.elevationM).max() }
 
+    /// The altitude of the way with its weather, and the first station of the plan. nil: not known yet.
+    public var chartProfile: DashEco.Profile? {
+        guard let insights, let timeline else { return nil }
+        let station = plan.stops.firstIndex { $0.kind == .fuel }
+        // The road's own metres and the sum of its legs differ by a hair: by fractions, the ring falls on the stop.
+        let fuelM = station.flatMap { i -> Double? in
+            guard timeline.stops.indices.contains(i), timeline.distanceM > 0 else { return nil }
+            return timeline.stops[i].alongM / timeline.distanceM * insights.routeLengthM
+        }
+        return EcoModel.profile(insights, now: Date(timeIntervalSince1970: timeline.departAt),
+                                arrival: Date(timeIntervalSince1970: timeline.arriveAt), fuelM: fuelM)
+    }
+
+    /// The vertices of `road` where the rider meets rain (nil: dry, or not known).
+    public var rainVertices: ClosedRange<Int>? {
+        guard !isBeyondForecast, let rain = insights?.rain, let road, !road.isDirectFallback else { return nil }
+        return EcoModel.vertices(RefuelRoute(road), from: rain.startM, to: rain.endM)
+    }
+
     /// What the sky of the way says.
     public var skyNotices: [HomeNotice] {
         guard !isBeyondForecast else { return [] }

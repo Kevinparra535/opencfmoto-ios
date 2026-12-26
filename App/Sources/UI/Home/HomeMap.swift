@@ -123,7 +123,7 @@ struct HomeMap: View {
                 reachZone(at)
                 places(at, width: width)
             }
-            if let here = riderPoint, moment != .arrived || road == nil, let p = at(NavigateGeometry.coordinate(here)) {
+            if let here = riderPoint, moment != .today, moment != .arrived || road == nil, let p = at(NavigateGeometry.coordinate(here)) {
                 HomePuck(bearing: model.navigation.snapshot.mode.isNavigating ? model.navigation.snapshot.puckBearingDeg : nil)
                     .position(p)
             }
@@ -275,6 +275,9 @@ struct HomeRoad {
     var start: CLLocationCoordinate2D?
     var end: CLLocationCoordinate2D?
     var isFinished = false
+    /// The stops of a plan, numbered, and the mark of where it starts.
+    var stops: [CLLocationCoordinate2D] = []
+    var startSymbol: String?
     /// What to frame.
     var bounds: [GeoPoint] = []
 
@@ -292,6 +295,18 @@ struct HomeRoad {
             fill(route, from: nav.progress?.nearestIndex ?? 0, wet: model.deck.eco.rainVertices,
                  cold: model.deck.eco.insights?.coldAhead, model: model)
             if model.refuel.isActiveRoute { fuel = Self.station(model) }
+        case .today:
+            guard let plan = model.plans.today, let from = plan.start else { return nil }
+            if let route = plan.road, !route.isDirectFallback, route.points.count > 1 {
+                fill(route, from: 0, wet: plan.rainVertices, cold: plan.isBeyondForecast ? nil : plan.insights?.coldAhead, model: model)
+            } else {
+                line = plan.chain.map(NavigateGeometry.coordinate)
+                bounds = Self.box(plan.chain)
+            }
+            start = NavigateGeometry.coordinate(from)
+            startSymbol = PlanText.startSymbol(plan.plan)
+            stops = plan.plan.stops.map { NavigateGeometry.coordinate($0.place) }
+            end = nil // the last number, or the start
         case .arrived:
             guard let trip = model.home.summary, trip.track.count > 1 else { return nil }
             line = Self.thin(trip.track.map(NavigateGeometry.coordinate))
@@ -337,7 +352,7 @@ struct HomeRoad {
     }
 
     /// The two corners around every point.
-    private static func box(_ points: [GeoPoint]) -> [GeoPoint] {
+    static func box(_ points: [GeoPoint]) -> [GeoPoint] {
         guard let first = points.first else { return [] }
         var lo = first, hi = first
         for p in points {
@@ -349,7 +364,7 @@ struct HomeRoad {
 }
 
 /// What the camera should show; it moves only when this changes.
-private struct HomeFraming: Equatable {
+struct HomeFraming: Equatable {
     var points: [GeoPoint]
     var minimumSideM: Double
     /// The part of the map the camera fills (pt), and the margins the content keeps in it.
@@ -416,7 +431,12 @@ private struct HomeRoadMarks: View {
 
     var body: some View {
         ZStack {
-            if let p = road.start.flatMap(at) { HomeRing(tint: HomeStyle.muted).position(p) }
+            if let p = road.start.flatMap(at) {
+                if let symbol = road.startSymbol { PlanStartMark(symbol: symbol).position(p) } else { HomeRing(tint: HomeStyle.muted).position(p) }
+            }
+            ForEach(road.stops.indices, id: \.self) { i in
+                if let p = at(road.stops[i]) { PlanNumber(number: i + 1).position(p) }
+            }
             if let p = road.fuel.flatMap(at) { HomeFuelDot().position(p) }
             if let cold = road.cold, let p = at(cold.at) {
                 Text(verbatim: cold.text)

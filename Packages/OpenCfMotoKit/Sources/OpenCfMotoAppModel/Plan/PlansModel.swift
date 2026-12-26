@@ -300,7 +300,8 @@ public final class PlansModel {
         Log.i("PLAN", "riding a plan: \(trip.stops.count) stop(s) on the way, road \(road == nil ? "to ask" : "drawn")")
         core.navigation.startPlan(name: p.title ?? "", stops: trip.stops, to: trip.destination, route: road, options: p.options())
         refresh()
-        if !connection.isSessionActive { connection.connect() }
+        // Without a bike paired the phone guides alone.
+        if !connection.isSessionActive, core.garage.selected != nil { connection.connect() }
         return true
     }
 

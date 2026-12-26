@@ -161,7 +161,7 @@ struct HomeScreen: View {
     /// The moments with a map between the cards; on the others the dash's own picture is the map.
     private func hasGap(_ moment: HomeMoment) -> Bool {
         switch moment {
-        case .ready, .destination, .paused, .guided, .arrived: return true
+        case .ready, .today, .destination, .paused, .guided, .arrived: return true
         case .firstTime, .joining, .failed, .waiting, .linked, .mirroring, .riding: return false
         }
     }

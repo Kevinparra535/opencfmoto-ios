@@ -119,7 +119,10 @@ final class AppPlatform {
             if options.demoSeed { DemoSeed.apply(to: services, fuelMode: options.demoFuel) }
             let demoModel = AppModel(services: services)
             // The route sky (altitude + weather) is made up in the demo: the screenshots never ask Open-Meteo.
-            if options.demoSeed { demoModel.useDemoSky() }
+            if options.demoSeed {
+                demoModel.useDemoSky()
+                demoModel.useDemoPlans()
+            }
             model = demoModel
             let player = DemoRoutePlayer(location: location, now: services.now)
             // `-demoStill` (the fuel screenshots): no demo fix, so the rider is "stopped" and the fuel sheets

@@ -13,6 +13,7 @@ import OpenCfMotoCore
 import OpenCfMotoAppModel
 
 struct HomeSheetView: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.mainRouter) private var router
     let sheet: HomeSheet
 
@@ -27,8 +28,19 @@ struct HomeSheetView: View {
         case .manualPairing:
             // Connect once this sheet is gone (RootView), as after a scan.
             ManualWifiPairingSheet { _ in router?.pendingFollowUp = .connect }
+        case .newPlan:
+            PlanNewSheet().homeFittedSheet()
+        case .planPlace:
+            if let plan { HomeSearchSheet(plan: plan) }
+        case .planRoad:
+            if let plan { PlanRoadSheet(plan: plan) { router?.homeSheet = nil }.homeFittedSheet() }
+        case .planDate:
+            if let plan { PlanDateSheet(plan: plan) { router?.homeSheet = nil }.homeFittedSheet() }
         }
     }
+
+    /// Open already: its page is under the sheet.
+    private var plan: PlanModel? { router?.sheetPlan.flatMap { model.plans.open($0) } }
 }
 
 // MARK: - «¿A dónde vamos?»
@@ -37,6 +49,9 @@ private struct HomeSearchSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.mainRouter) private var router
+    /// A stop for this plan instead of a destination.
+    var plan: PlanModel?
     @FocusState private var isFocused: Bool
     @State private var showsNearby = false
     /// The dash asked for the phone's keyboard.
@@ -53,7 +68,14 @@ private struct HomeSearchSheet: View {
                 }
                 .buttonStyle(HomePressStyle())
             }
-            NavigateSearchPanel(showingNearby: showsNearby, onChosen: { dismiss() }, onChip: searchNearby, maxHeight: .infinity)
+            if let plan {
+                PlanTileButton(symbol: "hand.tap.fill", title: Text("Touch the map")) {
+                    router?.afterSheet = { [router] in router?.open(.planTouch(plan.id)) }
+                    dismiss()
+                }
+            }
+            NavigateSearchPanel(showingNearby: showsNearby, onChosen: { dismiss() }, onChip: searchNearby,
+                                onPick: plan.map { plan in { place in plan.add(place) } }, maxHeight: .infinity)
         }
         .padding(.horizontal, HomeStyle.side)
         .padding(.top, 20)
@@ -83,7 +105,7 @@ private struct HomeSearchSheet: View {
                 .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(Theme.brand)
                 .accessibilityHidden(true)
-            TextField(text: query, prompt: typesForDash ? Text("Bike dash search — type here") : Text("Where are we going?")) {
+            TextField(text: query, prompt: typesForDash ? Text("Bike dash search — type here") : plan != nil ? Text("Where do you want to pass?") : Text("Where are we going?")) {
                 Text("Search a place or address…")
             }
             .homeFont(17, .semibold, limit: 1.4)
@@ -323,7 +345,7 @@ private struct HomeChevron: View {
     }
 }
 
-private struct HomeSheetTitle: View {
+struct HomeSheetTitle: View {
     let text: Text
 
     init(_ text: Text) { self.text = text }
@@ -338,7 +360,7 @@ private struct HomeSheetTitle: View {
     }
 }
 
-private struct HomeSheetDone: View {
+struct HomeSheetDone: View {
     let action: () -> Void
 
     var body: some View {
@@ -379,6 +401,6 @@ private struct HomeFittedSheet: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
     func homeFittedSheet() -> some View { modifier(HomeFittedSheet()) }
 }

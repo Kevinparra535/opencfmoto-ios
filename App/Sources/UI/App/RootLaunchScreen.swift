@@ -59,11 +59,17 @@ enum RootLaunchScreen: Equatable {
     /// Home with one of its sheets open.
     case homeSheet(HomeSheet)
 
+    /// «Mis rutas» on one of its pages, with the demo's plans (docs/spec/rutas.md).
+    case plans(PlansPage)
+
+    /// `plans` + the page: `plans` (the list), `plansedit`, `plansorder`…
+    enum PlansPage: String, CaseIterable { case list = "", empty, new, detail, edit, order, stop, start, touch, road, date, place }
+
     /// `home` + the moment: `homedestination`, `homejoining`, `homefailed`, `homelinked`, `homeriding`, `homepaused`…
     static let homeMoments = Dictionary(uniqueKeysWithValues: HomeMoment.allCases.map { ("home" + $0.rawValue.lowercased(), $0) })
 
     /// The names accepted by `-uiScreen` (lower-case).
-    static let names = homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "about",
+    static let names = PlansPage.allCases.map { "plans" + $0.rawValue } + homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "about",
                         "mirror", "onboarding", "scan", "ride", "gpx", "pocketoffer", "fuel", "refuel", "fuelpicker",
                         "routeverdict", "fueledit", "fuellevel", "fuelmoving", "deck", "deckroute", "deckpreview",
                         "deckmusic", "deckride", "deckplaces", "deckstop", "dashroute"]
@@ -109,6 +115,10 @@ enum RootLaunchScreen: Equatable {
         case "homemode": self = .homeSheet(.onBike)
         case "homehelp": self = .homeSheet(.help)
         default:
+            if name.lowercased().hasPrefix("plans"), let page = PlansPage(rawValue: String(name.lowercased().dropFirst(5))) {
+                self = .plans(page)
+                return
+            }
             guard let moment = Self.homeMoments[name.lowercased()] else { return nil }
             self = .homeMoment(moment)
         }
