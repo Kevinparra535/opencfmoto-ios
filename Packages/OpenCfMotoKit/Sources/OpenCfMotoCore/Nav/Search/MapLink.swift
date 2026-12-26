@@ -28,6 +28,11 @@ enum MapLink {
             return q.map(PlaceQuery.text)
         }
         guard let host = url.host?.lowercased() else { return nil }
+        // Google may ask for its cookies first; the link it goes on to is inside.
+        if host.hasPrefix("consent.google."), let next = value(["continue"], in: URLComponents(url: url, resolvingAgainstBaseURL: false)).flatMap(URL.init(string:)),
+           next.host?.lowercased().hasPrefix("consent.") == false {
+            return read(next, name: name)
+        }
         let isShort = ["goo.gl", "maps.app.goo.gl", "g.co", "maps.apple", "osm.org"].contains(host)
         let isMap = isShort || host.hasPrefix("maps.") || host.contains("google.") && url.path.hasPrefix("/maps")
             || host.contains("waze.com") || host.hasSuffix("openstreetmap.org")

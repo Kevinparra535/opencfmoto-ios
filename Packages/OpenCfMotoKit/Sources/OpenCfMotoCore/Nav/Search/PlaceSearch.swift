@@ -144,6 +144,13 @@ public final class PlaceSearch: @unchecked Sendable {
 
     // MARK: Kinds
 
+    /// Around the rider, as Android.
+    static let nearRadiiM = [6_000, 18_000, 48_000]
+    /// Overpass answers in no order: asked for few, a big city gives any 60 stations and not the nearest (iOS deviation:
+    /// Android asks for 60).
+    static let nearbyAsked = 250
+    static let nearbyShown = 30
+
     /// Around a town the rider named: what counts as being there, then the outskirts.
     static let townRadiiM = [8_000, 25_000]
     /// Farther than this from the rider, a «town» is a word that also names a town somewhere («Mirador de la Laguna»).
@@ -151,6 +158,11 @@ public final class PlaceSearch: @unchecked Sendable {
 
     private func places(of kind: PlaceKind, brand: String?, town: String?, typed: String, near: GeoPoint?,
                         road: SearchArea?) async throws -> [Place] {
+        let wanted = brand.map(PlaceText.fold)
+        let keep = { (p: Place) in wanted.map { PlaceText.words(p.name + " " + p.subtitle).contains($0) } ?? true }
+        func around(_ p: GeoPoint, _ radii: [Int]) async throws -> [Place] {
+            try await overpass.nearbyByTag(kind.osmTag, lat: p.lat, lon: p.lon, radii: radii, maxResults: Self.nearbyAsked, keep: keep)
+        }
         var found: [Place]
         if let town {
             // «Hotel Villa del Alto»: a hotel in that town, or one with that name. Both are looked for.
@@ -158,23 +170,19 @@ public final class PlaceSearch: @unchecked Sendable {
             let centre = try await settlement(town, near: near)
             var there: [Place] = []
             if let centre, near.map({ GeoMath.haversineKm($0.lat, $0.lon, centre.lat, centre.lon) < Self.townReachKm }) ?? true {
-                there = try await overpass.nearbyByTag(kind.osmTag, lat: centre.lat, lon: centre.lon, radii: Self.townRadiiM)
+                there = try await around(centre.point, Self.townRadiiM)
             }
-            found = await named
+            found = await named.filter(keep)
             for p in there where !found.contains(where: { GeoMath.approxMetres($0.lat, $0.lon, p.lat, p.lon) < 60 }) { found.append(p) }
             if found.isEmpty { return try await names(typed, near: near) }
         } else if let road {
-            found = try await along(road, tag: kind.osmTag)
+            found = try await along(road, tag: kind.osmTag).filter(keep)
         } else if let near {
-            found = try await overpass.nearbyByTag(kind.osmTag, lat: near.lat, lon: near.lon)
+            found = try await around(near, Self.nearRadiiM)
         } else {
             return try await names(typed, near: nil)
         }
-        if let brand {
-            let b = PlaceText.fold(brand)
-            found = found.filter { PlaceText.words($0.name + " " + $0.subtitle).contains(b) }
-        }
-        return Array(found.prefix(town == nil && road != nil ? Self.alongLimit : 12))
+        return Array(found.prefix(town == nil && road != nil ? Self.alongLimit : Self.nearbyShown))
     }
 
     static let alongLimit = 60
@@ -411,7 +419,8 @@ public final class PlaceSearch: @unchecked Sendable {
         if let area, area.road != nil {
             return Array(try await along(area, tag: chip.query).prefix(Self.alongLimit))
         }
-        let list = try await overpass.nearbyByTag(chip.query, lat: near.lat, lon: near.lon)
+        let list = Array(try await overpass.nearbyByTag(chip.query, lat: near.lat, lon: near.lon, radii: Self.nearRadiiM,
+                                                        maxResults: Self.nearbyAsked).prefix(Self.nearbyShown))
         return Self.withDistance(list, from: near, label: chip.label, units: units, decimalSeparator: decimalSeparator)
     }
 

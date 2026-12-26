@@ -88,12 +88,13 @@ public struct OverpassClient: Sendable {
         try await nearbyByTag(tag, lat: lat, lon: lon, radii: [radiusM, radiusM * 3, radiusM * 8], maxResults: maxResults)
     }
 
-    /// The same with the radii given, tried in order until something is found.
-    public func nearbyByTag(_ tag: String, lat: Double, lon: Double, radii: [Int], maxResults: Int = 30) async throws -> [Place] {
+    /// The same with the radii given, tried in order until something `keep` accepts is found.
+    public func nearbyByTag(_ tag: String, lat: Double, lon: Double, radii: [Int], maxResults: Int = 30,
+                            keep: (Place) -> Bool = { _ in true }) async throws -> [Place] {
         guard let (key, value) = Self.split(tag) else { return [] }
         for r in radii {
             let root = try await post(Self.nearbyQuery(key: key, value: value, radiusM: r, lat: lat, lon: lon, maxResults: maxResults))
-            let found = Self.parseNearby(root, value: value, lat: lat, lon: lon, maxResults: maxResults)
+            let found = Self.parseNearby(root, value: value, lat: lat, lon: lon, maxResults: maxResults).filter(keep)
             if !found.isEmpty { return found }
         }
         return []

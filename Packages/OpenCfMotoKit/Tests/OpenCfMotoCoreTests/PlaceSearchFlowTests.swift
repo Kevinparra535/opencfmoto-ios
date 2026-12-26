@@ -68,6 +68,18 @@ final class PlaceSearchFlowTests: XCTestCase {
         XCTAssertEqual(c.requests.count, 2, "the road is another question, not the cached one")
     }
 
+    /// The nearest stations are of another brand: the search goes on, farther.
+    func testABrandIsLookedForFartherThanTheNearestStations() async throws {
+        let c = NavFakeHTTPClient { r in
+            let q = r.navBodyText.removingPercentEncoding ?? ""
+            return Self.overpass(q.contains("around:6000,") ? [("Estación Norte", 4.61, -74.05)]
+                                 : [("Estación Norte", 4.61, -74.05), ("Terpel La Curva", 4.70, -74.05)])
+        }
+        let got = try await PlaceSearch(http: c).search("Terpel", near: rider)
+        XCTAssertEqual(got.map(\.name), ["Terpel La Curva"])
+        XCTAssertEqual(c.requests.count, 2)
+    }
+
     /// A neighbourhood nobody has mapped: nothing, instead of towns abroad that share one word.
     func testPartialMatchesAbroadAreDropped() async throws {
         let c = NavFakeHTTPClient { r in

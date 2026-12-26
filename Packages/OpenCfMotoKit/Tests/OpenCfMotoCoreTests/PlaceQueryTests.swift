@@ -35,6 +35,7 @@ final class PlaceQueryTests: XCTestCase {
             ("https://waze.com/ul?ll=4.6058,-74.0565&navigate=yes", nil),
             ("https://www.openstreetmap.org/?mlat=4.6058&mlon=-74.0565#map=15/4.6/-74.0", nil),
             ("https://www.openstreetmap.org/#map=17/4.6058/-74.0565", nil),
+            ("https://consent.google.com/m?continue=https%3A%2F%2Fwww.google.com%2Fmaps%3Fq%3D4.6058%2C-74.0565&hl=es", nil),
             ("geo:4.6058,-74.0565", nil),
             ("geo:0,0?q=4.6058,-74.0565(Mirador)", "Mirador"),
             ("Mirador del Alto\nhttps://maps.google.com/?q=4.6058,-74.0565", "Mirador del Alto"),

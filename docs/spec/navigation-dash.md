@@ -909,6 +909,9 @@ over 300 km away; and anything over 1,500 km away when a full match is within 30
 OSM's own type word (the row's icon says it) and without the country within 300 km. `SearchPlaceTests` keeps the
 request URLs equal to Android's and states the new order.
 
+**Kinds near the rider.** The radii of §7.4, but `out center 500` instead of 60: Overpass answers in no order, and in a
+city any 60 stations are not the nearest. 30 are shown. With a brand, the next radius is asked until that brand appears.
+
 **For a plan** (`SearchArea`, set by the plan's search sheet): names near its last place; kinds along its whole drawn
 road, `around:2000` of a line of at most 250 points rounded to 3 decimals, in riding order, up to 60, each row with the
 kilometre where the road passes it. A place added within 2 km of the drawn road goes between the stops where the road
