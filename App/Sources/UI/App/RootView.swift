@@ -334,10 +334,13 @@ struct RootView: View {
         Log.i("UI", "-uiScreen dashroute: profile on the dash = \(model.deck.eco.showsProfileOnDash)")
     }
 
-    /// The dash's picture 1.5 s from now (its numbers have risen in), as Documents/<name>.png.
+    /// The dash's picture 3 s from now, as Documents/<name>.png. It is asked for all along, as the encoder does: the
+    /// profile's numbers rise in from the first picture that shows them.
     private func saveDashPicture(_ name: String) async {
-        _ = model.ride.displayList(now: AppPlatform.shared.now())
-        try? await Task.sleep(for: .milliseconds(1_500))
+        for _ in 0 ..< 30 {
+            _ = model.ride.displayList(now: AppPlatform.shared.now())
+            try? await Task.sleep(for: .milliseconds(100))
+        }
         let list = model.ride.displayList(now: AppPlatform.shared.now())
         guard let image = AppPlatform.shared.dashRenderer.makeImage(list), let png = UIImage(cgImage: image).pngData() else { return }
         do {

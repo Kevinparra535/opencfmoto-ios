@@ -124,7 +124,8 @@ public final class DashUIController: @unchecked Sendable {
     private var searchListScroll = 0.0
     private var searchChipScroll = 0.0
     private var previewChipScroll = 0.0
-    private var toast: (text: String, until: TimeInterval)?
+    /// `aboutMap`: a word about the map's camera («Route overview · north up»), pointless while the profile covers it.
+    private var toast: (text: String, until: TimeInterval, aboutMap: Bool)?
     private var lastTouchAt: TimeInterval?
     private var lastKeyAt: TimeInterval?
     /// When the deck's profile last came over the map (nil: the map shows).
@@ -315,7 +316,7 @@ public final class DashUIController: @unchecked Sendable {
     /// Shows a transient toast (e.g. `NavEffect.toast`) for `duration` (default options.toastDuration).
     public func showToast(_ text: String, now: TimeInterval, duration: TimeInterval? = nil) {
         lock.lock(); defer { lock.unlock() }
-        toast = (text, now + (duration ?? options.toastDuration))
+        toast = (text, now + (duration ?? options.toastDuration), false)
         scene = nil
     }
 
@@ -1150,7 +1151,8 @@ public final class DashUIController: @unchecked Sendable {
 
     private func feedback(_ t: DashText, now: TimeInterval) {
         guard options.feedbackToasts else { return }
-        toast = (t.localized(model.language), now + options.toastDuration)
+        let aboutMap = [.centeredOnGps, .headingUp, .northUp, .routeOverview, .overview].contains(t)
+        toast = (t.localized(model.language), now + options.toastDuration, aboutMap)
     }
 
     /// Opens the confirm card (P0, D01): nothing reaches the app until its action is chosen.
@@ -1394,7 +1396,8 @@ public final class DashUIController: @unchecked Sendable {
             top = r.maxY + c.dp(6)
         }
         // Toast
-        if let t = toast?.text ?? model.toastText, !t.isEmpty {
+        let own = toast.flatMap { $0.aboutMap && profileShownAt != nil ? nil : $0.text }
+        if let t = own ?? model.toastText, !t.isEmpty {
             let font = c.font(15, .medium)
             let (r, lines) = DashLayout.overlayPill(c, text: t, font: font, topY: top)
             cmds.append(.fill(DashPath.roundedRect(r, radius: min(r.height / 2, c.dp(18))), DashPalette.toastFill, .nonZero))

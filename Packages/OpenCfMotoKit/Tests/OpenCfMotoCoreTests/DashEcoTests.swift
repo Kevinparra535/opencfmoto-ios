@@ -293,6 +293,41 @@ final class DashEcoTests: XCTestCase {
         XCTAssertTrue(us.contains("COLD AHEAD"))
     }
 
+    /// The deck's «Ruta» frames the map and says so; with the profile over it those words are about nothing.
+    func testAWordAboutTheMapsCameraDoesNotCoverTheProfile() {
+        let word = "Vista de la ruta · norte arriba"
+        var m = es
+        m.mapButtons = false
+        m.eco = DashEco(deckLinked: true)
+        let ui = DashUIController()
+        ui.update(m)
+        _ = ui.perform(.routeOverview, now: 100)
+        XCTAssertTrue(texts(ui.displayList(now: 100.1)).contains(word), "over the map it shows")
+        m.eco = DashEco(deckLinked: true, profile: profile)
+        ui.update(m)
+        let shown = texts(ui.displayList(now: 100.5))
+        XCTAssertTrue(shown.contains("ALTITUD"))
+        XCTAssertFalse(shown.contains(word))
+        ui.showToast("Batería baja", now: 101)
+        XCTAssertTrue(texts(ui.displayList(now: 101.1)).contains("Batería baja"), "any other notice still shows")
+    }
+
+    /// The warmest or coldest point at the arrival: its pill says it, its ring would sit on the flag's foot.
+    func testATemperatureAtTheArrivalPutsNoRingOnTheFlag() {
+        func rings(warmAt f: Double) -> Int {
+            var p = profile
+            p.fuel = nil
+            p.warm = DashEco.Mark(fraction: f, tempC: 24)
+            var m = es
+            m.mediaPill = false
+            m.eco = DashEco(deckLinked: true, profile: p)
+            let list = deckList(m, at: [100, 101])[1]
+            XCTAssertTrue(texts(list).contains("24°"), "the pill stays, \(f)")
+            return list.commands.filter { if case let .stroke(_, s) = $0 { return s.width == 3 && s.color != DashEcoDraw.text } else { return false } }.count
+        }
+        XCTAssertEqual(rings(warmAt: 0.8) - rings(warmAt: 1), 1)
+    }
+
     func testTheProfileNeedsTheDeckAndAQuietMap() {
         var m = es
         m.eco = DashEco(deckLinked: false, profile: profile)

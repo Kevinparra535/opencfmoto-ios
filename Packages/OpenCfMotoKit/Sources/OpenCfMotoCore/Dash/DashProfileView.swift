@@ -286,8 +286,9 @@ extension DashEcoDraw {
             out.append(.fill(DashPath.roundedRect(pill.rect, radius: pill.rect.height / 2), color, .nonZero))
             out.append(.text(pill.text, pill.rect, DashTextStyle(font: pillFont, color: DashColor(rgb: pill.kind == .cold ? 0x04121F : 0x1F0D00),
                                                                  alignment: .center)))
-            // Its ring, unless the refuel mark sits right there: two marks touching read as one smudge.
+            // Its ring, unless the refuel mark or the flag stands right there: two marks touching read as one smudge.
             if let fuel = l.fuel, hypot(fuel.x - anchor.x, fuel.y - anchor.y) < c.dp(22) { continue }
+            if let end = l.flag, end.x - anchor.x < c.dp(16) { continue }
             out.append(.fill(DashPath.circle(center: anchor, radius: c.dp(5.5)), .black, .nonZero))
             out.append(.stroke(DashPath.circle(center: anchor, radius: c.dp(5.5)), DashStroke(width: c.dp(3), color: color)))
         }

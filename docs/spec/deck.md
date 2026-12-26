@@ -151,12 +151,14 @@ On the dash (`DashEco`), only what helps:
   It shows only while the map has no buttons: one handlebar press brings the map and its buttons back
   for 8 s, then the profile rises in again; never over a sheet, a preview, the arrival card or the hold
   picture. The loops step at 20 fps (at most 20 new pictures a second for the encoder). The refuel pick is
-  the map's station marker (a pump in an amber ring; the ring of a temperature within 22 dp gives way), and no
-  temperature pill covers it, the flag or the rider. On the CFDL16 the rider never sits under the dash's own
-  media pill: once the phone has played something since the link started (`DashModel.mediaPill`, RideModel
-  asks every 5 s), the rider is at x 322 from the start and the road ahead keeps one scale to the end (what is
-  behind is squeezed only when it must). While nothing has played there is no pill and the road takes the whole
-  width. It does not jump back when the music stops: we cannot see when the dash takes its pill away.
+  the map's station marker (a pump in an amber ring), and no temperature pill covers it, the flag or the
+  rider; a temperature's ring gives way beside the refuel mark (22 dp) and the flag (16 dp). A word about
+  the map's camera («Vista de la ruta · norte arriba») does not show over the profile. On the CFDL16 the
+  rider never sits under the dash's own media pill: once the phone has played something since the link
+  started (`DashModel.mediaPill`, RideModel asks every 5 s), the rider is at x 322 from the start and the
+  road ahead keeps one scale to the end (what is behind is squeezed only when it must). While nothing has
+  played there is no pill and the road takes the whole width. It does not jump back when the music stops:
+  we cannot see when the dash takes its pill away.
 - **The thread** while the deck is up, and its spark on each deck command.
 
 ### Micro-animations (design «Movimiento»)
