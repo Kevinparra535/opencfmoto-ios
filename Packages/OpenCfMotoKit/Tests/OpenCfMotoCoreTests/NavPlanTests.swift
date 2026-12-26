@@ -97,7 +97,9 @@ final class NavPlanTests: XCTestCase {
     }
 
     func testBeforeTheRoadArrivesTheArrowPointsAtTheFirstStop() {
-        let env = NavSessionEnv(http: NavFakeHTTPClient { _ in throw NavFakeNetworkError("offline") }, language: .es)
+        let gate = NavGatedHTTPClient { _ in throw NavFakeNetworkError("offline") } // the road waits until the arrow is read
+        defer { gate.openGate() }
+        let env = NavSessionEnv(http: gate, language: .es)
         env.session.updateLocation(env.fix(Self.home.lat, Self.home.lon, speed: 10, course: 0))
         env.session.startPlan(name: "", stops: [Self.lagoon], to: Self.home)
         XCTAssertEqual(env.session.snapshot.mode, .navTo(Self.home), "home is right here, but the trip is only starting")
