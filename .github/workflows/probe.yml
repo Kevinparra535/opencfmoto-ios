@@ -9,5 +9,3 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
       - run: swiftc probe.swift -o probe && (./probe & P=$!; for i in $(seq 1 200); do kill -0 $P 2>/dev/null || exit 0; sleep 1; done; kill $P)
-      - if: always()
-        run: bash osm.sh
