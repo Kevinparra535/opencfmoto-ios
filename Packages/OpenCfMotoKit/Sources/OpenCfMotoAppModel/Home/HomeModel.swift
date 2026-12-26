@@ -30,6 +30,7 @@ public final class HomeModel {
     @ObservationIgnored let tripPack: TripPackModel
     @ObservationIgnored let trips: TripsModel
     @ObservationIgnored let eco: EcoModel
+    @ObservationIgnored let plans: PlansModel
 
     // MARK: Observable
 
@@ -68,6 +69,8 @@ public final class HomeModel {
     // MARK: Private
 
     @ObservationIgnored private var holdsLocation = false
+    /// A plan waits for the rider's position with Home behind it (`locate`).
+    @ObservationIgnored private var isAskedToLocate = false
     @ObservationIgnored private var locateTask: Task<Void, Never>?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     @ObservationIgnored private var hereAt: TimeInterval?
@@ -104,7 +107,7 @@ public final class HomeModel {
 
     init(core: AppCore, garage: GarageModel, navigation: NavigationModel, connection: ConnectionModel, ride: RideModel,
          fuel: FuelModel, refuel: RefuelPlanModel, continuity: TripContinuityModel, tripPack: TripPackModel,
-         trips: TripsModel, eco: EcoModel) {
+         trips: TripsModel, eco: EcoModel, plans: PlansModel) {
         self.core = core
         self.garage = garage
         self.navigation = navigation
@@ -116,6 +119,7 @@ public final class HomeModel {
         self.tripPack = tripPack
         self.trips = trips
         self.eco = eco
+        self.plans = plans
         let sky = RouteSkyClient(http: core.http)
         forecastQuery = { samples in try await sky.forecast(samples) }
         let session = core.navigation
@@ -140,6 +144,7 @@ public final class HomeModel {
         i.hasPreview = snap.preview.map { !$0.pinMode } ?? false
         i.isPaused = continuity.pausedSince != nil
         i.hasSummary = summary != nil
+        i.hasToday = plans.today != nil
         return HomeMoment.resolve(i)
     }
 
@@ -289,7 +294,7 @@ public final class HomeModel {
         } else {
             tickTask?.cancel()
             tickTask = nil
-            releaseLocation()
+            if !isAskedToLocate { releaseLocation() }
         }
     }
 
@@ -302,6 +307,7 @@ public final class HomeModel {
         refreshStation()
         previewChanged()
         readPreview()
+        plans.tick()
     }
 
     // MARK: - Inputs (AppModel)
@@ -335,8 +341,20 @@ public final class HomeModel {
 
     // MARK: - Position
 
+    /// A plan opened needs to know where the rider is («Donde estoy»), Home on screen or not. The rider asked for it,
+    /// so this may ask for the permission.
+    func locate() {
+        guard here == nil, !holdsLocation else { return }
+        isAskedToLocate = true
+        if core.services.location.permission == .notDetermined { core.services.location.requestPermission() }
+        locateIfNeeded()
+    }
+
+    /// The permission arrived while a plan was waiting for it.
+    func locationPermissionChanged() { if isAskedToLocate { locateIfNeeded() } }
+
     private func locateIfNeeded() {
-        guard isVisible, !holdsLocation, core.services.location.permission.isAuthorized else { return }
+        guard isVisible || isAskedToLocate, !holdsLocation, core.services.location.permission.isAuthorized else { return }
         if let at = hereAt, mono - at < fixMaxAge { return }
         holdsLocation = true
         ride.startLocationPreview()
@@ -349,6 +367,7 @@ public final class HomeModel {
     }
 
     private func releaseLocation() {
+        isAskedToLocate = false
         guard holdsLocation else { return }
         holdsLocation = false
         locateTask?.cancel()

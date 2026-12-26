@@ -54,6 +54,12 @@ public final class RouteOrchestrator: @unchecked Sendable {
         return r.routes.first ?? Self.beeline(through: [from] + vias + [to]).withLabel("Direct")
     }
 
+    /// The road of a plan: as `route`, and whether the avoids were kept.
+    public func planRoute(from: GeoPoint, to: GeoPoint, vias: [GeoPoint], options: RouteOptions) async -> (route: Route, avoidHonored: Bool) {
+        let r = await computeRoutes(from: from, to: to, options: options, wantAlts: false, forcedVias: vias)
+        return (r.routes.first ?? Self.beeline(through: [from] + vias + [to]).withLabel("Direct"), r.avoidHonored)
+    }
+
     /// Preview options (`routeAlternativesDetailedAsync`): up to 3 (≤ 100 km) or 5 routes labelled
     /// Fast / Fun / Alt, index 0 pre-selected. Never fails (beeline fallback).
     public func alternatives(from: GeoPoint, to: GeoPoint, options: RouteOptions) async -> RouteResult {

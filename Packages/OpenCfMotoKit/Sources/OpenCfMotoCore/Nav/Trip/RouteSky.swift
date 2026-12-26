@@ -114,6 +114,8 @@ public struct RouteSkyClient: Sendable {
     public static let elevationEndpoint = "https://api.open-meteo.com/v1/elevation"
     public static let forecastEndpoint = "https://api.open-meteo.com/v1/forecast"
     public static let attribution = "Weather data by Open-Meteo.com"
+    /// Farther ahead a forecast says little about one hour on one road.
+    public static let maxForecastDays = 7
 
     public let http: HTTPClient
     public init(http: HTTPClient) { self.http = http }
@@ -130,12 +132,13 @@ public struct RouteSkyClient: Sendable {
         return URL(string: "\(elevationEndpoint)?latitude=\(lat)&longitude=\(lon)")
     }
 
-    public static func forecastURL(_ samples: [RouteSkySample]) -> URL? {
+    /// `days`: how many, today included (a plan for next Sunday needs more than a trip that leaves now).
+    public static func forecastURL(_ samples: [RouteSkySample], days: Int = 2) -> URL? {
         guard !samples.isEmpty, samples.count <= RouteSkyPlanner.maxWeatherPoints else { return nil }
         let lat = samples.map { coordinate($0.lat) }.joined(separator: ",")
         let lon = samples.map { coordinate($0.lon) }.joined(separator: ",")
         return URL(string: "\(forecastEndpoint)?latitude=\(lat)&longitude=\(lon)"
-            + "&hourly=temperature_2m,precipitation,weather_code&timeformat=unixtime&forecast_days=2&timezone=GMT")
+            + "&hourly=temperature_2m,precipitation,weather_code&timeformat=unixtime&forecast_days=\(min(max(days, 1), maxForecastDays))&timezone=GMT")
     }
 
     /// `{"elevation":[2600.0, …]}` → one value per sample (NaN or a count mismatch is an error).
@@ -190,8 +193,8 @@ public struct RouteSkyClient: Sendable {
         return try Self.parseElevation(data, samples: samples)
     }
 
-    public func forecast(_ samples: [RouteSkySample]) async throws -> [RouteSkyPoint] {
-        guard let url = Self.forecastURL(samples) else { return [] }
+    public func forecast(_ samples: [RouteSkySample], days: Int = 2) async throws -> [RouteSkyPoint] {
+        guard let url = Self.forecastURL(samples, days: days) else { return [] }
         let data = try await http.get(url, headers: ["User-Agent": AppHTTPIdentity.userAgent], timeout: 20)
         return try Self.parseForecast(data, samples: samples)
     }

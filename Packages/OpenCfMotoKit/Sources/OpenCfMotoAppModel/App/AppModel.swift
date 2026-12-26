@@ -55,6 +55,8 @@ public final class AppModel {
     public let connection: ConnectionModel
     /// The landscape companion deck (docs/spec/deck.md): big buttons that choose what the dash shows.
     public let deck: DeckModel
+    /// «Mis rutas» (docs/spec/rutas.md): the trips prepared before riding them.
+    public let plans: PlansModel
     /// Home (docs/spec/app-features.md §16): the moment, the places, the sky and the trip that just ended.
     public let home: HomeModel
 
@@ -109,8 +111,9 @@ public final class AppModel {
                            continuity: continuity, refuel: refuel)
         deck = DeckModel(ride: ride, navigation: navigation, music: music, settings: settings, trips: trips,
                          continuity: continuity, eco: eco)
+        plans = PlansModel(core: core, navigation: navigation, fuel: fuel, tripPack: tripPack, connection: connection)
         home = HomeModel(core: core, garage: garage, navigation: navigation, connection: connection, ride: ride, fuel: fuel,
-                         refuel: refuel, continuity: continuity, tripPack: tripPack, trips: trips, eco: eco)
+                         refuel: refuel, continuity: continuity, tripPack: tripPack, trips: trips, eco: eco, plans: plans)
         wire()
     }
 
@@ -139,6 +142,7 @@ public final class AppModel {
         let purged = LogicData.purgeExports(in: core.services.files.exportsDirectory, olderThan: 0)
         if purged > 0 { Log.i("APP", "removed \(purged) old share export(s)") }
         continuity.start() // a trip saved before iOS ended the app comes back before the dash does
+        plans.start(tripMayGoOn: core.navigation.snapshot.mode.isNavigating || continuity.offer != nil)
         Log.i("APP", "Ready. Tap Connect to project the map to your dash.")
         if permissions.hasCompletedOnboarding { connection.maybeAutoConnect() }
     }
@@ -297,9 +301,10 @@ public final class AppModel {
 
     private func wire() {
         controls.inputSink = { [weak ride] input in ride?.handleDashInput(input) }
-        permissions.onLocationPermissionChange = { [weak ride, weak connection] p in
+        permissions.onLocationPermissionChange = { [weak ride, weak connection, weak home] p in
             ride?.locationPermissionChanged(p)
             connection?.locationPermissionChanged(p)
+            home?.locationPermissionChanged()
         }
         permissions.onOnboardingCompleted = { [weak connection] in connection?.maybeAutoConnect() }
         logs.diagnostics = { [weak self] in self?.problemDiagnostics() ?? [:] }
@@ -319,12 +324,18 @@ public final class AppModel {
         let fuel = self.fuel
         let continuity = self.continuity
         let home = self.home
-        ride.onLocationFix = { [weak fuel, weak continuity, weak refuelFlow, weak home] fix in
+        let plans = self.plans
+        ride.onLocationFix = { [weak fuel, weak continuity, weak refuelFlow, weak home, weak plans] fix in
             fuel?.ingest(fix)
             continuity?.ingest(fix)
             refuelFlow?.update()
             home?.ingest(fix)
+            plans?.positionChanged()
         }
+        plans.hereProvider = { [weak home] in home?.here }
+        plans.requestPosition = { [weak home] in home?.locate() }
+        plans.lastFixProvider = { [weak ride] in ride?.lastFix }
+        continuity.onDeclined = { [weak plans] in plans?.tripDeclined() }
         fuel.onCurrentChange = { [weak refuel, weak refuelFlow, weak home] in
             refuel?.refresh()
             refuelFlow?.update()
@@ -332,13 +343,14 @@ public final class AppModel {
         }
         let eco = deck.eco
         navigation.onSnapshotChange = { [weak refuel, weak refuelFlow, weak continuity, weak tripPack, weak eco,
-                                         weak home] in
+                                         weak home, weak plans] in
             refuel?.refresh()
             refuelFlow?.update()
             continuity?.snapshotChanged()
             tripPack?.snapshotChanged()
             eco?.snapshotChanged()
             home?.snapshotChanged()
+            plans?.snapshotChanged()
         }
         tripPack.onSkyChange = { [weak eco] in eco?.snapshotChanged() }
         ride.ecoProvider = { [weak eco] in eco?.dashEco() }

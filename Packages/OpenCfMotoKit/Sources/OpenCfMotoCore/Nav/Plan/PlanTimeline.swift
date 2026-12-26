@@ -89,8 +89,8 @@ public struct PlanTimeline: Sendable, Equatable {
 
 // MARK: - Fuel
 
-/// Whether the tank lasts between the stations of the plan, leaving with it full (a plan is for another day: today's
-/// real level is the Home's and the refuel flow's business).
+/// Whether the tank lasts between the stations of the plan, leaving with it full (a plan is usually for another day)
+/// or, for a trip that leaves today, with what is in it.
 public enum PlanFuelCheck: Sendable, Equatable {
     /// No bike set up, or nothing to measure.
     case unknown
@@ -101,11 +101,16 @@ public enum PlanFuelCheck: Sendable, Equatable {
     /// It does not reach the end and no station is left in the plan; `afterKm`: where the reserve begins.
     case shortOfEnd(afterKm: Double, missingKm: Double)
 
-    /// - Parameter fullRangeKm: kilometres of a full tank down to the reserve (`FuelEstimate.fullRangeToReserveKm`).
-    public static func check(_ plan: PlannedRoute, timeline: PlanTimeline, fullRangeKm: Double?) -> PlanFuelCheck {
+    /// - Parameters:
+    ///   - fullRangeKm: kilometres of a full tank down to the reserve (`FuelEstimate.fullRangeToReserveKm`).
+    ///   - leavingKm: kilometres to the reserve when leaving (nil: a full tank).
+    public static func check(_ plan: PlannedRoute, timeline: PlanTimeline, fullRangeKm: Double?,
+                             leavingKm: Double? = nil) -> PlanFuelCheck {
         guard let range = fullRangeKm, range.isFinite, range > 0, !timeline.stops.isEmpty,
               timeline.stops.count == plan.stops.count else { return .unknown }
-        var sinceFull = 0.0, done = 0.0, spare = Double.infinity, refuels = 0
+        // Leaving with less than a full tank is as having ridden what is missing.
+        let used = leavingKm.map { $0.isFinite ? max(0, range - $0) : 0 } ?? 0
+        var sinceFull = used, done = 0.0, spare = Double.infinity, refuels = 0
         for (i, t) in timeline.stops.enumerated() {
             sinceFull += t.leg.distanceM / 1000
             done += t.leg.distanceM / 1000

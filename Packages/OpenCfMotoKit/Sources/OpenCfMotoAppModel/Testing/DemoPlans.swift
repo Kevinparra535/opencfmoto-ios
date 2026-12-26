@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// `-demoSeed`: «Mis rutas» as in the design, without asking any server: a Sunday loop of four stops (340 km, 6 h 07),
+// an errand ridden nine times and a draft, with made-up roads between them. Every place is fictional; the coordinates
+// are open country north of the demo loop.
+
+import Foundation
+import OpenCfMotoCore
+
+public enum DemoPlans {
+    static func place(_ es: String, _ en: String, _ lat: Double, _ lon: Double, _ category: String, _ l: NavLanguage) -> Place {
+        Place(name: l == .es ? es : en, lat: lat, lon: lon, category: category)
+    }
+
+    public static func cafe(_ l: NavLanguage = .preferred) -> Place { place("Café La Curva", "Café La Curva", 4.8450, -74.0200, "cafe", l) }
+    public static func station(_ l: NavLanguage = .preferred) -> Place { place("Estación Norte", "Estación Norte", 5.0600, -73.9300, "fuel", l) }
+    public static func lookout(_ l: NavLanguage = .preferred) -> Place { place("Mirador del Alto", "Mirador del Alto", 5.3300, -73.6600, "viewpoint", l) }
+    public static func lake(_ l: NavLanguage = .preferred) -> Place { place("Laguna Verde", "Laguna Verde", 4.9300, -73.6600, "", l) }
+    public static func workshop(_ l: NavLanguage = .preferred) -> Place { place("Taller Moto Sur", "Taller Moto Sur", 4.5900, -74.1700, "", l) }
+
+    /// The road between two of the demo's points: km and minutes. The Sunday loop in order is 340 km and 367 min; with
+    /// the station before the café, 61 km and 66 min more.
+    private static let legs: [(Int, Int, Double, Double)] = [
+        (0, 1, 38, 41), (1, 2, 42, 45), (2, 3, 63, 68), (3, 4, 133, 144), (4, 0, 64, 69),
+        (0, 2, 72, 78), (1, 3, 90, 97), (0, 3, 110, 118), (1, 4, 98, 106), (2, 4, 125, 135),
+    ]
+
+    private static func leg(_ a: GeoPoint, _ b: GeoPoint) -> RouteLeg {
+        let known = [DemoPlaces.home(language: .es), cafe(.es), station(.es), lookout(.es), lake(.es)].map(\.point)
+        func index(_ p: GeoPoint) -> Int? { known.firstIndex { GeoMath.haversineM($0, p) < 300 } }
+        if let i = index(a), let j = index(b), let l = legs.first(where: { ($0.0, $0.1) == (i, j) || ($0.1, $0.0) == (i, j) }) {
+            return RouteLeg(distanceM: l.2 * 1000, durationSec: l.3 * 60)
+        }
+        let e = PlanTimeline.estimate(a, b)
+        return RouteLeg(distanceM: e.distanceM, durationSec: e.durationSec)
+    }
+
+    /// A winding line through the points, with the legs above.
+    public static func road(_ chain: [GeoPoint]) -> Route {
+        guard let first = chain.first, chain.count >= 2 else { return Route(points: [], distanceM: 0, durationSec: 0) }
+        var points = [TrackPoint(lat: first.lat, lon: first.lon)]
+        for (a, b) in zip(chain, chain.dropFirst()) {
+            let dLat = b.lat - a.lat, dLon = b.lon - a.lon
+            for k in 1 ... 60 {
+                let t = Double(k) / 60
+                // Bends that vanish at both ends, so the line passes through every stop.
+                let bend = sin(.pi * t) * (0.055 * sin(9 * t + a.lat * 40) + 0.03 * sin(23 * t + a.lon * 30))
+                points.append(TrackPoint(lat: a.lat + dLat * t - dLon * bend, lon: a.lon + dLon * t + dLat * bend))
+            }
+        }
+        let l = zip(chain, chain.dropFirst()).map { leg($0, $1) }
+        return Route(points: points, distanceM: l.map(\.distanceM).reduce(0, +), durationSec: l.map(\.durationSec).reduce(0, +),
+                     label: "Fast", legs: l)
+    }
+
+    public static func table(_ points: [GeoPoint]) -> TravelMatrix {
+        let l = points.map { a in points.map { b in a == b ? RouteLeg(distanceM: 0, durationSec: 0) : leg(a, b) } }
+        return TravelMatrix(seconds: l.map { $0.map(\.durationSec) }, metres: l.map { $0.map(\.distanceM) })
+    }
+
+    /// «Domingo de páramo», in its best order or with the station first.
+    public static func sunday(departAt: TimeInterval?, bestOrder: Bool = true, now: TimeInterval, language l: NavLanguage = .preferred) -> PlannedRoute {
+        var stops = [
+            PlannedStop(place: cafe(l), kind: .food, stayMin: 30),
+            PlannedStop(place: station(l), kind: .fuel, stayMin: 10),
+            PlannedStop(place: lookout(l), kind: .photo, stayMin: 20,
+                        note: l == .es ? "La foto es mejor antes de las 10:30, después entra la niebla." : "The photo is better before 10:30; the fog comes in later."),
+            PlannedStop(place: lake(l), kind: .rest, stayMin: 60),
+        ]
+        if !bestOrder { stops.swapAt(0, 1) }
+        var p = PlannedRoute(name: l == .es ? "Domingo de páramo" : "Sunday in the highlands", start: .home, departAt: departAt, stops: stops,
+                             roundTrip: true, avoidHighways: true, isDraft: false, createdAt: now - 86_400)
+        p.outline = outline(p)
+        return p
+    }
+
+    private static func outline(_ p: PlannedRoute) -> PlanOutline { PlanOutline(road(p.chain(from: DemoPlaces.home().point))) }
+
+    /// The plans of the list: the Sunday loop (next Sunday at 7:00), an errand done nine times and a draft.
+    static func all(now: Date, calendar: Calendar, language l: NavLanguage) -> [PlannedRoute] {
+        let t = now.timeIntervalSince1970
+        var errand = PlannedRoute(name: l == .es ? "Taller y café" : "Workshop and coffee", start: .home,
+                                  stops: [PlannedStop(place: workshop(l), kind: .other, stayMin: 60), PlannedStop(place: cafe(l), kind: .food, stayMin: 45)],
+                                  roundTrip: true, isDraft: false, createdAt: t - 40 * 86_400, updatedAt: t - 6 * 86_400, timesRidden: 9,
+                                  lastRiddenAt: t - 6 * 86_400)
+        errand.outline = outline(errand)
+        var draft = PlannedRoute(name: l == .es ? "Ruta a la laguna" : "Road to the lake", start: .home,
+                                 stops: [PlannedStop(place: cafe(l), kind: .food), PlannedStop(place: lake(l), kind: .rest)],
+                                 createdAt: t - 3_600)
+        draft.outline = outline(draft)
+        return [sunday(departAt: PlanIdea.next(weekday: 1, hour: 7, after: now, calendar: calendar), now: t, language: l), errand, draft]
+    }
+}
+
+public extension AppModel {
+    /// `-demoSeed`: the plans of the design, their roads and their sky, made up.
+    func useDemoPlans() {
+        let now = core.services.now
+        plans.roadQuery = { chain, _ in (DemoPlans.road(chain), true) }
+        plans.tableQuery = { DemoPlans.table($0) }
+        plans.elevationQuery = { DemoSky.elevation($0, baseM: 2_560) }
+        plans.forecastQuery = { samples, _ in DemoSky.forecast(samples, now: now().timeIntervalSince1970) }
+        plans.roadDebounce = 0
+        for p in DemoPlans.all(now: now(), calendar: plans.calendar, language: core.language) { plans.write(p) }
+    }
+
+    /// The Sunday loop, leaving in 25 minutes: Home's «Hoy».
+    func useDemoPlanToday() {
+        let now = core.services.now()
+        let end = plans.calendar.startOfDay(for: now).addingTimeInterval(86_400 - 120)
+        plans.write(DemoPlans.sunday(departAt: min(now.addingTimeInterval(25 * 60), end).timeIntervalSince1970, now: now.timeIntervalSince1970,
+                                     language: core.language))
+    }
+}

@@ -23,7 +23,11 @@ public final class PlannedRouteStore: @unchecked Sendable {
     public struct Riding: Sendable, Equatable, Codable {
         public var id: UUID
         public var startedAt: TimeInterval
-        public init(id: UUID, startedAt: TimeInterval) { self.id = id; self.startedAt = startedAt }
+        /// Where the trip ends: a trip to somewhere else is not this plan any more.
+        public var end: GeoPoint?
+        public init(id: UUID, startedAt: TimeInterval, end: GeoPoint? = nil) {
+            self.id = id; self.startedAt = startedAt; self.end = end
+        }
     }
 
     private struct Header: Decodable { var schema: Int }
@@ -99,9 +103,9 @@ public final class PlannedRouteStore: @unchecked Sendable {
     }
 
     @discardableResult
-    public func startRiding(_ id: UUID, at now: TimeInterval) -> Bool {
+    public func startRiding(_ id: UUID, at now: TimeInterval, end: GeoPoint? = nil) -> Bool {
         change { routes, riding in
-            riding = routes.contains { $0.id == id } ? Riding(id: id, startedAt: now) : nil
+            riding = routes.contains { $0.id == id } ? Riding(id: id, startedAt: now, end: end) : nil
         }
     }
 

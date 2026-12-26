@@ -58,6 +58,9 @@ public final class TripContinuityModel {
     /// The rider's last fix (RideModel).
     @ObservationIgnored var lastFixProvider: () -> LocationFix? = { nil }
 
+    /// The rider let the offered trip go.
+    @ObservationIgnored var onDeclined: (() -> Void)?
+
     // MARK: Private
 
     @ObservationIgnored private var pending: ActiveTrip?
@@ -134,6 +137,7 @@ public final class TripContinuityModel {
         offer = nil
         store.clear()
         Log.i("TRIP", "offered trip declined")
+        onDeclined?()
     }
 
     private func resume(_ trip: ActiveTrip) {

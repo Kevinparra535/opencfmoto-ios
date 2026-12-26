@@ -11,6 +11,8 @@ public enum HomeMoment: String, Sendable, Equatable, CaseIterable {
     case firstTime
     /// Nothing linked and nowhere to go yet.
     case ready
+    /// One of «Mis rutas» leaves today (docs/spec/rutas.md): its trip at a glance, linked or not.
+    case today
     /// A place is picked: what the road there is like, before setting off.
     case destination
     /// Joining the bike's Wi-Fi or looking for its dash.
@@ -43,6 +45,8 @@ public enum HomeMoment: String, Sendable, Equatable, CaseIterable {
         public var hasPreview = false
         public var isPaused = false
         public var hasSummary = false
+        /// A plan of today, not put away.
+        public var hasToday = false
         public init() {}
     }
 
@@ -59,10 +63,11 @@ public enum HomeMoment: String, Sendable, Equatable, CaseIterable {
             return .guided
         }
         if i.hasSummary, i.reachedDash || !(i.phase.isBusy || i.phase == .error) { return .arrived }
-        if i.phase.isLive { return i.isMirror ? .mirroring : .linked }
+        if i.phase.isLive { return i.isMirror ? .mirroring : i.hasToday ? .today : .linked }
         if i.phase.isBusy { return i.reachedDash ? .waiting : .joining }
         if i.phase == .error { return .failed }
-        return i.hasBike ? .ready : .firstTime
+        guard i.hasBike else { return .firstTime }
+        return i.hasToday ? .today : .ready
     }
 }
 
