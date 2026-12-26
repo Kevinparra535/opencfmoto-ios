@@ -183,33 +183,40 @@ struct RideDynamics {
 
     private struct Turn {
         var windows = 0
-        var last = 0.0
-        var radians = 0.0
-        var active = false
-        var justConfirmed = false
-        var sustained: Double?
+        private var last = 0.0
+        private var radians = 0.0
+        private var changes = 0
+        private var peakPair = 0.0
+        private var active = false
+        private(set) var justConfirmed = false
+        private(set) var sustained: Double?
+
+        private mutating func clearCandidate() {
+            active = false
+            changes = 0
+            last = 0
+            radians = 0
+            peakPair = 0
+        }
 
         mutating func add(lean: Double, change: Double) {
             windows += 1
             sustained = nil
             justConfirmed = false
-            if lean * last <= 0 {
-                active = false
-                radians = 0
-                last = 0
-            }
-            guard abs(lean) >= (active ? 7 : 12) else {
-                last = 0
-                active = false
-                radians = 0
+            if lean * last <= 0 { clearCandidate() }
+            guard abs(lean) >= (changes >= 2 ? 7 : 12) else {
+                clearCandidate()
                 return
             }
+            changes += 1
             radians += abs(change)
-            if last != 0, radians >= .pi / 9 {
+            // A sideways GPS drift and recovery can look like a short, shallow bend.
+            // Require another change in the same direction unless the pair is pronounced.
+            peakPair = max(peakPair, min(abs(lean), abs(last)))
+            if radians >= .pi / 9, changes >= 3 || peakPair >= 18 {
                 justConfirmed = !active
                 active = true
-                // Peak supported by a pair, never an isolated spike.
-                sustained = min(abs(lean), abs(last))
+                sustained = peakPair
             }
             last = lean
         }

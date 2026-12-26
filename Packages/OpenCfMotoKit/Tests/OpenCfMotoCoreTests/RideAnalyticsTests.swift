@@ -55,6 +55,28 @@ final class RideAnalyticsTests: XCTestCase {
         XCTAssertEqual(report.tripsWithCourse, 2)
     }
 
+    func testBriefLateralDriftNeedsCorroborationButSustainedBendsRemain() async throws {
+        // A straight road with 6 m of lateral GPS drift produces two apparent ~17° changes.
+        var points = straight(Array(repeating: 20, count: 9))
+        let drift: [Double] = [6, 0, -6, -6, -6, 0, 6, 6, 6]
+        for i in points.indices { points[i].lon += drift[i] * degrees }
+        let report = try await RideAnalytics.analyze([leg(points)])
+        XCTAssertEqual(report.turns, 0)
+        XCTAssertNil(report.estimatedPeakLeanDegrees)
+
+        // Radius 150 m at the same speed gives ~15° over successive chords.
+        let bend = points.indices.map { i -> TripPoint in
+            let theta = Double(i) * 20 / 150
+            return TripPoint(lat: 150 * sin(theta) * degrees, lon: -150 * cos(theta) * degrees,
+                             timeMs: points[i].timeMs, speedMs: 20)
+        }
+        let confirmed = try await RideAnalytics.analyze([leg(bend)])
+        XCTAssertEqual(confirmed.rightTurns, 1)
+        XCTAssertEqual(confirmed.estimatedPeakLeanDegrees, 15)
+        let shortStrong = try await RideAnalytics.analyze([leg(Array(arc(direction: -1).prefix(7)))])
+        XCTAssertEqual(shortStrong.leftTurns, 1)
+    }
+
     func testAntimeridianDoesNotCreateAGapOrCorner() async throws {
         let points = (0...16).map { i -> TripPoint in
             let lon = 179.999 + Double(i) * 20 * degrees

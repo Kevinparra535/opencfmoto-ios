@@ -12,6 +12,11 @@ Para guardar nuevos viajes se mantiene la grabación manual y el registro autom�
 proyección del mapa cuando esa opción está activa. Que iOS se conecte al Bluetooth de la moto, por sí
 solo, no inicia una grabación. No se consulta el historial de CFMOTO RIDE.
 
+Si la moto figura como dispositivo del iPhone, puedes elegirla en **Atajos → Automatización →
+Bluetooth** y añadir **Abrir app → RoadTrip**. Esta [automatización de iOS](https://support.apple.com/es-lamr/guide/shortcuts/apde31e9638b/ios)
+es opcional y puede requerir desbloquear el teléfono. Después de abrir RoadTrip, inicia la
+grabación o la proyección antes de salir. El disparador por sí solo no lee sensores de la moto.
+
 ## Cómo interpretar los datos
 
 - Cada viaje se suma completo al periodo en el que empieza, según el calendario local. Los días
@@ -47,8 +52,9 @@ Los umbrales son elecciones de ingeniería ajustables. Falta contrastarlos en re
    puntos medios. En una curva uniforme y plana, la inclinación equivalente en grados se aproxima
    con atan(velocidad × velocidad angular / 9,80665) × 180 / π. Se descartan saltos de 90° o más
    entre rumbos y estimaciones de más de 50°. Debe haber dos cambios consecutivos en el mismo
-   sentido con al menos 12° de inclinación estimada y 20° de giro acumulado. La salida se fija
-   en 7°. El pico es el mayor de los mínimos de dos muestras contiguas confirmadas.
+   sentido con al menos 12° de inclinación estimada y 20° de giro acumulado. Salvo que ambos alcancen 18°,
+   se requiere un tercer cambio en el mismo sentido de al menos 7° para filtrar la deriva del GPS.
+   La salida se fija en 7°. El pico es el mayor de los mínimos de dos muestras contiguas confirmadas.
    El peralte, el cuerpo del piloto, la frecuencia del GPS y las curvas cortas afectan al resultado.
    El dato representa la trayectoria y no mide la inclinación del chasis.
 4. La cobertura de movimiento usa el tiempo de los intervalos aceptados en secuencias de dos
@@ -73,6 +79,10 @@ la ruta. Eliminar el viaje lo excluye de futuros cálculos.
 - [Pégase GPX Studio](https://github.com/kaelith-x/Pegase-GPX-Studio) es una referencia de
   análisis y visualización de trayectos de otro dispositivo. Se usan los registros de RoadTrip
   directamente, sin importar sus datos ni copiar su código.
+- [Insta360 documenta el enlace de cámaras compatibles](https://onlinemanual.insta360.com/x5/en-us/operating-tutorials/connect/cfmoto).
+  La lista incluye la X3 para la 450MT y requiere confirmación desde CFMOTO RIDE. La guía distingue
+  dos nombres Bluetooth. La selección del dispositivo en el laboratorio sigue siendo manual.
+  El enlace de cámara no documenta una interfaz para aplicaciones de iPhone.
 - [SwiftOBD2](https://github.com/kkonteh97/SwiftOBD2) depende de un adaptador ELM327.
   Queda para una integración opcional si se verifica el hardware y los datos disponibles.
 - [Data for Motorcycles](https://www.datamc.org/data-acquisition/gps-data-analysis/corner-g-and-lean-angle/)

@@ -259,7 +259,7 @@ private struct RideReportPanel: View {
             DisclosureGroup("How we count events") {
                 VStack(alignment: .leading, spacing: 10) {
                     FeatureNote("Two consecutive changes over at least 1.5 s must reach +2.5 or −3 m/s². A continuing change counts once.")
-                    FeatureNote("Turns need two changes in the same direction, at least 20° of course change and an estimated lean of at least 12°. Short or slow turns may be missed.")
+                    FeatureNote("A turn needs 20° of course change and two lean estimates of at least 12° in the same direction. Unless both reach 18°, we require a third at 7° or more. Short or slow turns may be missed.")
                     FeatureNote("We skip jumps and gaps over 2.5 s. Coverage compares usable time with moving time and gaps between moving fixes.")
                 }
                 .padding(.top, 8)
