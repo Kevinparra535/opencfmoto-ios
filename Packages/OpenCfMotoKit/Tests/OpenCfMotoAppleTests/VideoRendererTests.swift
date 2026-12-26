@@ -172,7 +172,7 @@ final class VideoRendererTests: XCTestCase {
         let r = DashRenderer()
         let points = (0 ... 60).map { i -> DashEco.ProfilePoint in
             let x = Double(i) / 60
-            return DashEco.ProfilePoint(fraction: x, elevationM: 1_350 + 900 * x * x, tempC: 35 - 16 * x)
+            return DashEco.ProfilePoint(fraction: x, elevationM: 1_350 + 900 * x * x, tempC: 35 - 16 * x, wet: false)
         }
         for language in [DashLanguage.en, .es] {
             for units in [MapUnits.metric, .imperial] {
