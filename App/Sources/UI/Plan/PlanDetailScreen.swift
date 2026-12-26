@@ -74,9 +74,12 @@ struct PlanDetailScreen: View {
         PlanFigures {
             PlanArrivalFigure(plan: plan)
             PlanRoadFigure(plan: plan)
-            let top = plan.highestM.map { HomeText.altitude($0, model.fuel.units) }
+            let peak = plan.highest
+            let top = peak.map { HomeText.altitude($0.elevationM, model.fuel.units) }
             HomeMetric(label: Text("Highest"), value: top?.value ?? "—", unit: top?.unit ?? "", tint: top == nil ? HomeStyle.dim : Theme.text, size: 38) {
-                PlanText.stops(plan.plan.stops.count)
+                if let peak {
+                    peak.alongM < 500 ? Text("at the start") : Text("after \(HomeText.distance(peak.alongM, model.fuel.units))")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -138,11 +141,14 @@ struct PlanNotices: View {
         let sky = plan.skyNotices, fuel = fuelRow
         if fuel != nil || !sky.isEmpty || plan.isBeyondForecast {
             VStack(alignment: .leading, spacing: 8) {
-                HomeCaption(Text("Before setting off"))
+                HStack(alignment: .firstTextBaseline) {
+                    HomeCaption(Text("Before setting off")).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    if !plan.isBeyondForecast, plan.insights?.hasWeather == true { HomeSkyCredit() }
+                }
                 fuel
                 if plan.isBeyondForecast { PlanSkyRow(plan: plan) } else {
                     ForEach(Array(sky.enumerated()), id: \.offset) { _, n in HomeNoticeRow(notice: n) }
-                    if plan.insights?.hasWeather == true { HomeSkyCredit() }
                 }
             }
         }

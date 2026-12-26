@@ -103,8 +103,12 @@ struct PlanFuelLine {
             let name = m.plan.stops.indices.contains(i) ? m.plan.stops[i].place.name : ""
             text = Text("You do not make it to \(name): \(PlanText.km(missing, units)) short")
             isEnough = false
-        case let .shortOfEnd(after, _):
-            text = Text("The fuel lasts about \(PlanText.km(after, units)): add a station")
+        case let .shortOfEnd(after, missing):
+            if let last = m.plan.stops.last(where: { $0.kind == .fuel }) {
+                text = Text("After \(last.place.name) you are \(PlanText.km(missing, units)) short: add another station")
+            } else {
+                text = Text("The fuel lasts about \(PlanText.km(after, units)): add a station")
+            }
             isEnough = false
         }
     }
@@ -127,12 +131,12 @@ struct PlanPage<MapView: View, Header: View, Content: View, Dock: View>: View {
         GeometryReader { proxy in
             if vertical == .compact {
                 HStack(spacing: 0) {
-                    top.frame(width: proxy.size.width * 0.48)
-                    lower
+                    top(proxy.safeAreaInsets.top).frame(width: proxy.size.width * 0.48)
+                    lower.padding(.top, 14)
                 }
             } else {
                 VStack(spacing: 0) {
-                    top.frame(height: max(150, proxy.size.height * (typeSize.isAccessibilitySize ? min(share, 0.24) : share)))
+                    top(proxy.safeAreaInsets.top).frame(height: max(150, proxy.size.height * (typeSize.isAccessibilitySize ? min(share, 0.24) : share)))
                     lower
                 }
             }
@@ -143,15 +147,27 @@ struct PlanPage<MapView: View, Header: View, Content: View, Dock: View>: View {
         .tint(Theme.brand)
     }
 
-    private var top: some View {
+    /// The map goes on under the clock (`inset`), and the fades with it.
+    private func top(_ inset: CGFloat) -> some View {
         map()
             .overlay {
                 // Into black towards the header and what is below.
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 84)
-                    Spacer(minLength: 0)
-                    LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom).frame(height: 36)
+                ZStack {
+                    VStack(spacing: 0) {
+                        LinearGradient(stops: [.init(color: .black.opacity(0.92), location: 0), .init(color: .black.opacity(0.72), location: 0.55),
+                                               .init(color: .black.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 84 + inset)
+                        Spacer(minLength: 0)
+                        LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom).frame(height: 36)
+                    }
+                    if vertical == .compact {
+                        HStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            LinearGradient(colors: [.black.opacity(0), .black], startPoint: .leading, endPoint: .trailing).frame(width: 36)
+                        }
+                    }
                 }
+                .ignoresSafeArea()
                 .allowsHitTesting(false)
             }
             .overlay(alignment: .top) { header().padding(.horizontal, HomeStyle.side) }
@@ -320,6 +336,7 @@ struct PlanDisc: View {
 
 /// A quiet button as wide as its words, or as the space it is given.
 struct PlanTileButton: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let symbol: String
     let title: Text
     var tint = Theme.text
@@ -337,7 +354,7 @@ struct PlanTileButton: View {
                 } else {
                     Image(systemName: symbol).font(.system(size: 15, weight: .bold)).accessibilityHidden(true)
                 }
-                title.homeFont(15, .bold, limit: 1.35).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                title.homeFont(15, .bold, limit: 1.35).lineLimit(typeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
             }
             .foregroundStyle(tint)
             .padding(.horizontal, 14)

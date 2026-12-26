@@ -98,7 +98,8 @@ public extension AppModel {
         plans.roadQuery = { chain, _ in (DemoPlans.road(chain), true) }
         plans.tableQuery = { DemoPlans.table($0) }
         plans.elevationQuery = { DemoSky.elevation($0, baseM: 2_560) }
-        plans.forecastQuery = { samples, _ in DemoSky.forecast(samples, now: now().timeIntervalSince1970) }
+        // Two days: the Sunday plan leaves tomorrow.
+        plans.forecastQuery = { samples, _ in DemoSky.forecast(samples, now: now().timeIntervalSince1970, hours: 48) }
         plans.roadDebounce = 0
         for p in DemoPlans.all(now: now(), calendar: plans.calendar, language: core.language) { plans.write(p) }
     }

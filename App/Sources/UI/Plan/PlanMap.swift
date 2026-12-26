@@ -25,6 +25,7 @@ struct PlanMap: View {
             let look = framing(proxy.size)
             MapReader { reader in
                 Map(position: $camera, interactionModes: isInteractive ? [.pan, .zoom] : []) {
+                    PlanVeil()
                     road
                     marks
                 }
@@ -58,13 +59,16 @@ struct PlanMap: View {
         if c.count > 1 {
             MapPolyline(coordinates: c)
                 .stroke(.black.opacity(0.7), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                .mapOverlayLevel(level: .aboveLabels)
             MapPolyline(coordinates: c)
                 .stroke(isDrawn ? Theme.brand : Theme.brand.opacity(0.6),
                         style: StrokeStyle(lineWidth: isDrawn ? 5 : 3, lineCap: .round, lineJoin: .round, dash: isDrawn ? [] : [2, 8]))
+                .mapOverlayLevel(level: .aboveLabels)
         }
         if isDrawn, let wet = plan.rainVertices, let points = plan.road?.points, points.indices.contains(wet.upperBound) {
             MapPolyline(coordinates: NavigateGeometry.coordinates(Array(points[wet]), maxPoints: 400))
                 .stroke(HomeStyle.rain, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                .mapOverlayLevel(level: .aboveLabels)
         }
     }
 
@@ -76,6 +80,7 @@ struct PlanMap: View {
             } label: {
                 PlanText.startName(plan.plan)
             }
+            .annotationTitles(.hidden) // the house says it, and it stands by Apple's name
         }
         ForEach(Array(plan.plan.stops.enumerated()), id: \.element.id) { i, stop in
             Annotation(coordinate: NavigateGeometry.coordinate(stop.place), anchor: .center) {
@@ -97,6 +102,20 @@ struct PlanMap: View {
         }
         return HomeFraming(points: HomeRoad.box(points).map(HomeFraming.rounded), minimumSideM: side,
                            width: size.width.rounded(), height: size.height.rounded(), top: top, side: 40, bottom: bottom)
+    }
+}
+
+/// Home's look for a map that moves under the finger: a dark sheet over the ground and the roads, under the names and
+/// everything the plan draws. Its red takes away the green of the hills. (Home takes the colour off the whole map and
+/// draws over it; here the road would swim behind the map while it is dragged.)
+struct PlanVeil: MapContent {
+    private static let world = MKMapRect.world
+
+    var body: some MapContent {
+        MapPolygon(points: [MKMapPoint(x: Self.world.minX, y: Self.world.minY), MKMapPoint(x: Self.world.maxX, y: Self.world.minY),
+                            MKMapPoint(x: Self.world.maxX, y: Self.world.maxY), MKMapPoint(x: Self.world.minX, y: Self.world.maxY)])
+            .foregroundStyle(Color(hex: 0x0E0002).opacity(0.68))
+            .mapOverlayLevel(level: .aboveRoads)
     }
 }
 

@@ -117,7 +117,7 @@ struct HomeMap: View {
         let at: (CLLocationCoordinate2D) -> CGPoint? = { proxy.convert($0, to: .named(Self.space)) }
         ZStack {
             if let road {
-                HomeRoadLines(road: road, at: at)
+                HomeRoadLines(road: road, moves: moves, at: at)
                 HomeRoadMarks(road: road, at: at)
             } else if showsPlaces {
                 reachZone(at)
@@ -275,6 +275,8 @@ struct HomeRoad {
     var start: CLLocationCoordinate2D?
     var end: CLLocationCoordinate2D?
     var isFinished = false
+    /// Straight lines: the road is not known yet.
+    var isRough = false
     /// The stops of a plan, numbered, and the mark of where it starts.
     var stops: [CLLocationCoordinate2D] = []
     var startSymbol: String?
@@ -301,6 +303,7 @@ struct HomeRoad {
                 fill(route, from: 0, wet: plan.rainVertices, cold: plan.isBeyondForecast ? nil : plan.insights?.coldAhead, model: model)
             } else {
                 line = plan.chain.map(NavigateGeometry.coordinate)
+                isRough = true
                 bounds = Self.box(plan.chain)
             }
             start = NavigateGeometry.coordinate(from)
@@ -398,18 +401,27 @@ struct HomeFraming: Equatable {
 
 private struct HomeRoadLines: View {
     let road: HomeRoad
+    /// The camera moved: the same road is somewhere else.
+    let moves: Int
     let at: (CLLocationCoordinate2D) -> CGPoint?
 
+    /// Drawn at once, never moved from one road to the next: shapes kept the straight lines of a plan on screen, as they
+    /// were before its road came.
     var body: some View {
-        ZStack {
-            ForEach(road.others.indices, id: \.self) { i in
-                path(road.others[i]).stroke(Color(hex: 0x4A515C), style: Self.style(4))
+        let others = road.others.map(path), done = path(road.done), line = path(road.line), wet = path(road.wet)
+        let isRough = road.isRough
+        Canvas { context, _ in
+            for p in others { context.stroke(p, with: .color(Color(hex: 0x4A515C)), style: Self.style(4)) }
+            context.stroke(done, with: .color(Color(hex: 0x4A3D1E)), style: Self.style(5))
+            guard !isRough else {
+                context.stroke(line, with: .color(Theme.brand.opacity(0.6)),
+                               style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round, dash: [2, 8]))
+                return
             }
-            path(road.done).stroke(Color(hex: 0x4A3D1E), style: Self.style(5))
-            path(road.line).stroke(.black.opacity(0.7), style: Self.style(10))
-            path(road.line).stroke(Theme.brand, style: Self.style(6))
-            path(road.wet).stroke(HomeStyle.rain, style: Self.style(6))
-            path(road.wet).stroke(Color(hex: 0xDCEBFF), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [0.5, 9]))
+            context.stroke(line, with: .color(.black.opacity(0.7)), style: Self.style(10))
+            context.stroke(line, with: .color(Theme.brand), style: Self.style(6))
+            context.stroke(wet, with: .color(HomeStyle.rain), style: Self.style(6))
+            context.stroke(wet, with: .color(Color(hex: 0xDCEBFF)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [0.5, 9]))
         }
     }
 
@@ -446,7 +458,8 @@ private struct HomeRoadMarks: View {
                     .frame(height: 26)
                     .background(HomeStyle.cold, in: Capsule())
                     .fixedSize()
-                    .position(x: p.x, y: p.y - 26)
+                    // Clear of the number of a stop at the top.
+                    .position(x: p.x, y: p.y - (road.stops.isEmpty ? 26 : 32))
             }
             if let p = road.end.flatMap(at) {
                 Image(systemName: "flag.fill")

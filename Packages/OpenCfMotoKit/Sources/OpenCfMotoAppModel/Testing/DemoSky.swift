@@ -19,9 +19,9 @@ public enum DemoSky {
         }
     }
 
-    /// Hourly weather at each point, from an hour before `now` to six hours after: light rain from 12 % to 34 %
+    /// Hourly weather at each point, from an hour before `now` (six hours after it, or as many as asked): light rain from 12 % to 34 %
     /// of the route, 14 °C at the start, 7 °C around the top, 24 °C over the last tenth.
-    public static func forecast(_ samples: [RouteSkySample], now: TimeInterval) -> [RouteSkyPoint] {
+    public static func forecast(_ samples: [RouteSkySample], now: TimeInterval, hours count: Int = 8) -> [RouteSkyPoint] {
         let total = max(samples.last?.alongM ?? 0, 1)
         let hour0 = (now / 3600).rounded(.down) * 3600 - 3600
         return samples.map { s in
@@ -29,7 +29,7 @@ public enum DemoSky {
             let wet = f >= 0.12 && f <= 0.34
             // Flat at the top and at the end, so the 10-km forecast grid of any route lands on 7 °C and 24 °C.
             let temp: Double = f < 0.35 ? 14 - 7 * (f / 0.35) : f <= 0.55 ? 7 : 7 + 17 * min(1, (f - 0.55) / 0.35)
-            let hours = (0 ..< 8).map { h in
+            let hours = (0 ..< count).map { h in
                 RouteSkyHour(time: hour0 + Double(h) * 3600, tempC: temp, precipMm: wet ? 1.2 : 0,
                              code: wet ? 61 : (f < 0.6 ? 3 : 1))
             }

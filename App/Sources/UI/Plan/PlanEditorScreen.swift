@@ -13,6 +13,8 @@ struct PlanEditorScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.mainRouter) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var vertical
+    @Environment(\.dynamicTypeSize) private var typeSize
     let plan: PlanModel
     @State private var asksLeaving = false
     @State private var isNaming = false
@@ -29,14 +31,20 @@ struct PlanEditorScreen: View {
                        onSubtitle: { router?.open(.planStart(plan.id)) },
                        back: leave) {
                 HomeHeaderButton(tint: Theme.text) { router?.show(.planRoad, of: plan.id) } content: {
-                    Label { Text("How to go") } icon: { Image(systemName: "slider.horizontal.3") }
+                    if isTight {
+                        Image(systemName: "slider.horizontal.3").accessibilityLabel(Text("How to go"))
+                    } else {
+                        Label { Text("How to go") } icon: { Image(systemName: "slider.horizontal.3") }
+                    }
                 }
             }
         } content: {
             VStack(spacing: 0) {
-                figures
-                    .padding(.horizontal, HomeStyle.side)
-                    .padding(.bottom, 6)
+                if !isTight {
+                    figures
+                        .padding(.horizontal, HomeStyle.side)
+                        .padding(.bottom, 6)
+                }
                 list
             }
         } dock: {
@@ -64,6 +72,9 @@ struct PlanEditorScreen: View {
 
     // MARK: Figures
 
+    /// Little height, or large text: the figures scroll away with the stops, which need the room.
+    private var isTight: Bool { vertical == .compact || typeSize.isAccessibilitySize }
+
     private var figures: some View {
         PlanFigures {
             PlanArrivalFigure(plan: plan)
@@ -79,6 +90,7 @@ struct PlanEditorScreen: View {
 
     private var list: some View {
         List {
+            if isTight { figures.padding(.bottom, 6).planRow(line: false) }
             startRow.planRow(line: !plan.plan.stops.isEmpty)
             ForEach(Array(plan.plan.stops.enumerated()), id: \.element.id) { i, stop in
                 PlanStopRow(plan: plan, index: i, stop: stop) { router?.open(.planStop(plan.id, stop.id)) }
@@ -278,6 +290,7 @@ private extension View {
 /// One stop: what it is for, when the rider gets there, the way to it and how long they stay.
 private struct PlanStopRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     let plan: PlanModel
     let index: Int
     let stop: PlannedStop
@@ -289,7 +302,8 @@ private struct PlanStopRow: View {
                 HStack(spacing: 12) {
                     PlanDisc(symbol: PlanText.symbol(stop.kind), tint: isDry ? HomeStyle.coral : HomeStyle.soft)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: stop.place.name).homeFont(16, .bold).foregroundStyle(Theme.text).lineLimit(1)
+                        Text(verbatim: stop.place.name).homeFont(16, .bold).foregroundStyle(Theme.text)
+                            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                         HStack(spacing: 6) {
                             if let t { Text(verbatim: "\(PlanText.clock(t.arriveAt)) · \(HomeText.distance(t.leg.distanceM, model.fuel.units))") }
                             if !stop.note.isEmpty { Image(systemName: "note.text").font(.system(size: 11, weight: .bold)).accessibilityLabel(Text("With a note")) }

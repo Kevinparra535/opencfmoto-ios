@@ -142,8 +142,11 @@ public final class PlanModel: Identifiable {
     /// The figures come from a drawn road.
     public var isMeasured: Bool { timeline.map { !$0.isEstimate } ?? false }
 
-    /// Highest point of the way.
-    public var highestM: Double? { shownKey.flatMap { elevations[$0] }?.map(\.elevationM).max() }
+    /// Highest point of the way. `insights` is what tells a screen that the altitude came: read it first.
+    public var highest: RouteSkyElevation? {
+        guard insights != nil, let key = shownKey else { return nil }
+        return elevations[key]?.max { $0.elevationM < $1.elevationM }
+    }
 
     /// The altitude of the way with its weather, and the first station of the plan. nil: not known yet.
     public var chartProfile: DashEco.Profile? {

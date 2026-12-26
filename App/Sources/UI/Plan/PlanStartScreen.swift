@@ -69,9 +69,11 @@ struct PlanStartScreen: View {
 
     private var map: some View {
         Map(position: $camera, interactionModes: [.pan, .zoom]) {
+            PlanVeil()
             if let road = plan.road, !road.isDirectFallback, !choosesPoint {
                 MapPolyline(coordinates: NavigateGeometry.coordinates(road.points, maxPoints: 800))
                     .stroke(Theme.brand.opacity(0.55), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                    .mapOverlayLevel(level: .aboveLabels)
             }
             ForEach(Array(plan.plan.stops.enumerated()), id: \.element.id) { i, stop in
                 Annotation(coordinate: NavigateGeometry.coordinate(stop.place), anchor: .center) { PlanNumber(number: i + 1) } label: {
@@ -161,12 +163,12 @@ struct PlanStartScreen: View {
 
     private func chip(_ symbol: String?, _ title: Text, on: Bool, isWide: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .bold)).accessibilityHidden(true) }
                 title.homeFont(14.5, .bold, limit: 1.4).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(on ? Theme.brand : Theme.text)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, isWide ? 10 : 12)
             .frame(maxWidth: isWide ? .infinity : nil, minHeight: 46)
             .homeTile(17, fill: on ? Color(hex: 0x17130A) : HomeStyle.tile, line: on ? Theme.brand : HomeStyle.line, lineWidth: on ? 1.5 : 1)
         }

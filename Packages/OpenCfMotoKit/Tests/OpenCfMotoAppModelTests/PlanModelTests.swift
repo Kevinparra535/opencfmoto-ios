@@ -333,7 +333,7 @@ final class PlanModelTests: XCTestCase {
         let ok = await eventually { m.insights?.hasWeather == true }
         XCTAssertTrue(ok)
         XCTAssertEqual(calls.forecasts.current, [2])
-        XCTAssertNotNil(m.highestM)
+        XCTAssertNotNil(m.highest)
         XCTAssertEqual(m.skyNotices, [.clear(minC: 12, maxC: 12)])
         XCTAssertNil(m.rainVertices)
         let chart = m.chartProfile
