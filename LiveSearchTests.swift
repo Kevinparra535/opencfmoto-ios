@@ -50,11 +50,7 @@ final class LiveSearchTests: XCTestCase {
             } catch { print("LIVE \(q): ERROR \(error)") }
             try await Task.sleep(nanoseconds: UInt64(pause * 1e9))
         }
-        for q in ["Puente de Occidente", "Embalse del Neusa", "Parque Simón Bolívar", "Salto del Tequendama", "Piedra del Peñol", "Desierto de la Tatacoa",
-                  "EDS Villeta", "gasolineras en La Dorada", "Hotel Villa de Leyva", "Brio Villeta"] { try await ask(q, pause: 1) }
-        for q in ["hotel", "gasolinera", "Terpel", "mirador"] { try await ask(q, area, pause: 1) }
-        print("LIVE == Photon down")
-        http.isPhotonDown = true
-        for q in ["Embalse del Neusa ", "Parque Simón Bolívar ", "Laguna de Guatavita"] { try await ask(q.trimmingCharacters(in: .whitespaces) + ",", pause: 1) }
+        for q in ["Puente de Occidente", "Honda", "La Dorada", "Parque Simón Bolívar", "EDS Villeta", "Mirador La Calera", "Hotel Villa de Leyva"] { try await ask(q, pause: 4) }
+        for q in ["mirador", "gasolinera"] { try await ask(q, area, pause: 5) }
     }
 }
