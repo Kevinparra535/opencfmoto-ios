@@ -6,9 +6,13 @@ permissions:
   contents: read
 jobs:
   measure:
-    runs-on: ubuntu-latest
-    timeout-minutes: 6
+    runs-on: macos-15
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        order: [a, b]
     steps:
       - uses: actions/checkout@v4
-      - name: How the services answer each request (public places)
-        run: python3 -I measure.py
+      - name: How the station service answers a whole road (public places)
+        run: python3 -I measure.py ${{ matrix.order }}

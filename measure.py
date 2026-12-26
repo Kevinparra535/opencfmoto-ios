@@ -39,30 +39,20 @@ def boxes(km):
         s,n=min(x[0] for x in p)-.02,max(x[0] for x in p)+.02; w,e=min(x[1] for x in p)-.02,max(x[1] for x in p)+.02
         q+=f'  nwr["amenity"="fuel"]({s:.2f},{w:.2f},{n:.2f},{e:.2f});\n'
     return q+");\nout center 500;",len(parts)
-print(call("https://overpass-api.de/api/status")[1].decode()[:400].replace("\n"," | "))
-ov("around 1.5 km step",around(sample(1500))); time.sleep(2)
-for km in (10,25):
-    q,n=boxes(km); b=ov(f"{n} boxes of {km} km",q); time.sleep(2)
+import sys
+def status(): print("ST",call("https://overpass-api.de/api/status")[1].decode()[:400].replace("\n"," | "),flush=True)
+S=sample(300)
+def boxed(km):
+    q,n=boxes(km); b=ov(f"{n} boxes of {km} km",q); time.sleep(3)
     try:
-        el=json.loads(b)["elements"]; P=[(e.get("lat") or e["center"]["lat"],e.get("lon") or e["center"]["lon"]) for e in el]; S=sample(300)
-        print("   beside the road:",sum(1 for p in P if min(d(p,q) for q in S)<=2000))
+        el=json.loads(b)["elements"]; P=[(e.get("lat") or e["center"]["lat"],e.get("lon") or e["center"]["lon"]) for e in el]
+        print("   beside the road:",sum(1 for p in P if min(d(p,q) for q in S)<=2000),flush=True)
     except Exception as e: print("   ",e)
-ov("around again",around(sample(1500))); time.sleep(2)
-print(call("https://overpass-api.de/api/status")[1].decode()[:400].replace("\n"," | "))
-for i in range(6): ov(f"burst {i+1}",f'[out:json][timeout:25];(node["amenity"="fuel"](around:8000,5.0{i},-74.47);way["amenity"="fuel"](around:8000,5.0{i},-74.47););out center 60;')
-print(call("https://overpass-api.de/api/status")[1].decode()[:500].replace("\n"," | "))
-def ph(name,path):
-    c,b,s,_=call("https://photon.komoot.io/"+path,timeout=25)
-    try: f=json.loads(b)["features"]; r=" | ".join(f"{x['properties'].get('name')} <{x['properties'].get('osm_value')}> {x['properties'].get('city') or x['properties'].get('county')}" for x in f[:8]); n=len(f)
-    except Exception: n="-"; r=b[:200].decode(errors="replace")
-    print(f"PH {name}: {c} {s:.1f}s n={n}: {r}",flush=True); time.sleep(.4)
-Q=urllib.parse.quote_plus; bias="&lat=4.61&lon=-74.06"
-for t in ("Embalse del Neusa","Neusa","Represa del Neusa"): ph(t,f"api/?q={Q(t)}&limit=12{bias}")
-ph("Villeta + fuel tag",f"api/?q=Villeta&osm_tag=amenity:fuel&limit=30{bias}")
-ph("Honda + fuel tag",f"api/?q=Honda&osm_tag=amenity:fuel&limit=30{bias}")
-ph("Villa de Leyva + hotel tag",f"api/?q={Q('Villa de Leyva')}&osm_tag=tourism:hotel&limit=30{bias}")
-ph("reverse fuel Villeta 8 km","reverse?lat=5.012&lon=-74.471&osm_tag=amenity:fuel&radius=8&limit=40")
-ph("reverse fuel Honda 15 km","reverse?lat=5.204&lon=-74.742&osm_tag=amenity:fuel&radius=15&limit=40")
-for t in ("Embalse del Neusa",):
-    c,b,s,_=call(f"https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&q={Q(t)}"); 
-    print("NO",t,c,f"{s:.1f}s",[ (x['name'],x['type']) for x in json.loads(b)] if c==200 else b[:200])
+def lined(): ov("around 1.5 km step",around(sample(1500))); time.sleep(3)
+status()
+steps=[lambda:boxed(10),lined,lambda:boxed(25),lined] if sys.argv[1]=="a" else [lined,lambda:boxed(10),lined,lambda:boxed(25)]
+for f in steps: f()
+status()
+for i in range(5): ov(f"burst {i+1}",f'[out:json][timeout:25];(node["amenity"="fuel"](around:8000,5.0{i},-74.47);way["amenity"="fuel"](around:8000,5.0{i},-74.47););out center 60;')
+status(); time.sleep(8)
+boxed(10)
