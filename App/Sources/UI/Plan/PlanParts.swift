@@ -76,7 +76,10 @@ enum PlanText {
         }
     }
 
-    static func stay(_ minutes: Int) -> String { DeckFormat.duration(minutes * 60) }
+    /// «45 min», «1 h», «1 h 30».
+    static func stay(_ minutes: Int) -> String {
+        minutes >= 60 && minutes % 60 == 0 ? "\(minutes / 60) h" : DeckFormat.duration(minutes * 60)
+    }
 
     static func km(_ km: Double, _ units: MapUnits) -> String { HomeText.distance(km * 1000, units) }
 }

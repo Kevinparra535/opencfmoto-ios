@@ -521,7 +521,7 @@ jobs:
             -derivedDataPath build/gestures CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             > "$RUNNER_TEMP/gestures.log" 2>&1 || st=$?
           grep -E "error:|Test Case|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/gestures.log" || true
-          sed -n '/SCREEN AT THE END/,/Path to element/p' "$RUNNER_TEMP/gestures.log" | cut -c1-220 | head -600
+          sed -n '/^SCREEN OF/,/^END OF THE SCREEN/p' "$RUNNER_TEMP/gestures.log" | cut -c1-220 | head -1500
           exit "${st:-0}"
       - name: Annotate
         if: failure()

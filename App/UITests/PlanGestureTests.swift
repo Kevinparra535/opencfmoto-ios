@@ -15,9 +15,14 @@ final class PlanGestureTests: XCTestCase {
     }
 
     override func tearDown() {
-        if let run = testRun, !run.hasSucceeded { print("SCREEN AT THE END\n\(app.debugDescription)") }
         app.terminate()
         super.tearDown()
+    }
+
+    /// A failure leaves what was on the screen in the log.
+    override func record(_ issue: XCTIssue) {
+        print("SCREEN OF \(name)\n\(app.debugDescription)\nEND OF THE SCREEN")
+        super.record(issue)
     }
 
     private func launch(_ screen: String) {
@@ -71,7 +76,9 @@ final class PlanGestureTests: XCTestCase {
         // By the handle.
         let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'"))
         XCTAssertEqual(handles.count, 4, "a handle for each stop")
-        handles.element(boundBy: 0).press(forDuration: 0.6, thenDragTo: handles.element(boundBy: 1))
+        let from = handles.element(boundBy: 0), under = handles.element(boundBy: 1).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        from.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 1, thenDragTo: under, withVelocity: .slow, thenHoldForDuration: 1)
         eventually("the station moved under the café") { order().prefix(2) == ["Café La Curva", "Estación Norte"] }
     }
 
