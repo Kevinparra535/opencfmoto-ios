@@ -481,6 +481,16 @@
         }
       }
     },
+    "A turn needs 20° of course change and two lean estimates of at least 12° in the same direction. Unless both reach 18°, we require a third at 7° or more. Short or slow turns may be missed.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una curva requiere un giro de 20° y dos inclinaciones estimadas de 12° o más en el mismo sentido. Si alguna no llega a 18°, pedimos una tercera de 7° o más. Algunas curvas breves o lentas pueden pasar inadvertidas."
+          }
+        }
+      }
+    },
     "ATM": {
       "localizations": {
         "es": {
@@ -907,6 +917,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Siempre"
+          }
+        }
+      }
+    },
+    "Analyzed time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo analizado"
+          }
+        }
+      }
+    },
+    "Analyzing saved GPS points…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analizando los puntos GPS guardados…"
           }
         }
       }
@@ -2751,6 +2781,16 @@
         }
       }
     },
+    "Counts only cover usable segments. A dash means there is too little data or no sustained angle to show.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo contamos eventos en tramos con datos útiles. La raya indica que faltan datos o que no se detectó una inclinación sostenida."
+          }
+        }
+      }
+    },
     "Cover, song and controls on the dash map. Only Apple Music: iOS doesn't let apps see what other music apps play.": {
       "localizations": {
         "es": {
@@ -3221,6 +3261,16 @@
         }
       }
     },
+    "Distance by ride start": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distancia según el inicio del viaje"
+          }
+        }
+      }
+    },
     "Do nothing": {
       "localizations": {
         "es": {
@@ -3367,6 +3417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Editado por ti"
+          }
+        }
+      }
+    },
+    "Elapsed time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo total"
           }
         }
       }
@@ -3567,6 +3627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Errores"
+          }
+        }
+      }
+    },
+    "Est. peak lean": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclinación máx. estimada"
           }
         }
       }
@@ -4091,6 +4161,16 @@
         }
       }
     },
+    "GPS estimates": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimaciones por GPS"
+          }
+        }
+      }
+    },
     "GPS fix": {
       "localizations": {
         "es": {
@@ -4507,6 +4587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cómo conectarse"
+          }
+        }
+      }
+    },
+    "How we count events": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo contamos los eventos"
           }
         }
       }
@@ -5217,6 +5307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faltan para %@"
+          }
+        }
+      }
+    },
+    "Left turns": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curvas a la izquierda"
           }
         }
       }
@@ -6071,6 +6171,16 @@
         }
       }
     },
+    "Month": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes"
+          }
+        }
+      }
+    },
     "More": {
       "localizations": {
         "es": {
@@ -6087,6 +6197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más de lo que cabe en el tanque (%@). ¿Litros o galones?"
+          }
+        }
+      }
+    },
+    "Motion coverage": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobertura del análisis"
           }
         }
       }
@@ -6277,6 +6397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Siguiente opción"
+          }
+        }
+      }
+    },
+    "Next period with rides": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente periodo con viajes"
           }
         }
       }
@@ -7241,6 +7371,16 @@
         }
       }
     },
+    "Only totals and estimates are shared. The file omits coordinates, dates, start times and identifiers.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se comparten totales y estimaciones. El archivo omite las coordenadas, las fechas, las horas de inicio y los identificadores."
+          }
+        }
+      }
+    },
     "Open": {
       "localizations": {
         "es": {
@@ -7731,6 +7871,16 @@
         }
       }
     },
+    "Period": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Periodo"
+          }
+        }
+      }
+    },
     "Permissions": {
       "localizations": {
         "es": {
@@ -8021,6 +8171,16 @@
         }
       }
     },
+    "Previous period with rides": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Periodo anterior con viajes"
+          }
+        }
+      }
+    },
     "Price (optional)": {
       "localizations": {
         "es": {
@@ -8257,6 +8417,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autonomía sin calcular: tu última carga no tiene litros."
+          }
+        }
+      }
+    },
+    "Rapid accelerations": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceleraciones fuertes"
+          }
+        }
+      }
+    },
+    "Rapid decelerations": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desaceleraciones fuertes"
           }
         }
       }
@@ -8861,12 +9041,42 @@
         }
       }
     },
+    "Ride analysis": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Análisis de viajes"
+          }
+        }
+      }
+    },
+    "Ride count": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Número de viajes"
+          }
+        }
+      }
+    },
     "Ride home": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Volver a casa"
+          }
+        }
+      }
+    },
+    "Ride start": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio del viaje"
           }
         }
       }
@@ -8907,6 +9117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Derecha"
+          }
+        }
+      }
+    },
+    "Right turns": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curvas a la derecha"
           }
         }
       }
@@ -9287,6 +9507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lugares guardados"
+          }
+        }
+      }
+    },
+    "Saved rides · Phone GPS": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viajes guardados · GPS del iPhone"
           }
         }
       }
@@ -9741,6 +9971,16 @@
         }
       }
     },
+    "Share of analyzed motion without rapid speed changes. Requires 60 seconds and 80% coverage. This is a RoadTrip metric, unrelated to CFMOTO’s score.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porcentaje del tiempo analizado sin cambios bruscos de velocidad. Requiere 60 segundos y un 80% de cobertura. Es una métrica propia de RoadTrip, independiente de la puntuación de CFMOTO."
+          }
+        }
+      }
+    },
     "Share problem report": {
       "localizations": {
         "es": {
@@ -9971,6 +10211,16 @@
         }
       }
     },
+    "Smooth time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo de conducción suave"
+          }
+        }
+      }
+    },
     "Smooth — 30 fps (most battery)": {
       "localizations": {
         "es": {
@@ -10057,6 +10307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La velocidad y la distancia salen del GPS del teléfono (la moto no comparte telemetría por el enlace del tablero). Para más precisión, deja el teléfono con el cielo despejado a la vista."
+          }
+        }
+      }
+    },
+    "Speed changes analyzed in %lld of %lld rides.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viajes con análisis de velocidad · %lld de %lld"
           }
         }
       }
@@ -10511,6 +10771,16 @@
         }
       }
     },
+    "Sustained turns": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curvas sostenidas"
+          }
+        }
+      }
+    },
     "Switch the dash to Mirror": {
       "localizations": {
         "es": {
@@ -10557,6 +10827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tanque (%@)"
+          }
+        }
+      }
+    },
+    "Tap a bar to inspect it. Each ride counts in full when it starts.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca una barra para ver los kilómetros. Cada viaje se suma completo al periodo en que empezó."
           }
         }
       }
@@ -10627,6 +10907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ese archivo es demasiado grande."
+          }
+        }
+      }
+    },
+    "The angle is an estimate from speed and course on level ground. Phone GPS cannot measure the bike’s actual lean or brake use.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ángulo se estima a partir de la velocidad y el rumbo en terreno plano. El GPS del iPhone no mide la inclinación real de la moto ni el uso de los frenos."
           }
         }
       }
@@ -11601,12 +11891,32 @@
         }
       }
     },
+    "Turns analyzed in %lld of %lld rides.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viajes con análisis de curvas · %lld de %lld"
+          }
+        }
+      }
+    },
     "Turns, rain and fuel": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Giros, lluvia y gasolina"
+          }
+        }
+      }
+    },
+    "Two consecutive changes over at least 1.5 s must reach +2.5 or −3 m/s². A continuing change counts once.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos cambios consecutivos durante al menos 1,5 s deben alcanzar +2,5 o −3 m/s². Un cambio sostenido cuenta una sola vez."
           }
         }
       }
@@ -12041,6 +12351,16 @@
         }
       }
     },
+    "We skip jumps and gaps over 2.5 s. Coverage compares usable time with moving time and gaps between moving fixes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartamos saltos de posición e intervalos de más de 2,5 s. La cobertura compara el tiempo útil con el tiempo en movimiento y las pérdidas de señal en marcha."
+          }
+        }
+      }
+    },
     "Weather": {
       "localizations": {
         "es": {
@@ -12057,6 +12377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datos del tiempo: Open-Meteo.com"
+          }
+        }
+      }
+    },
+    "Week": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana"
           }
         }
       }
@@ -12337,6 +12667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escritura no permitida."
+          }
+        }
+      }
+    },
+    "Year": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Año"
           }
         }
       }
@@ -13047,6 +13387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "en curso"
+          }
+        }
+      }
+    },
+    "km": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "km"
           }
         }
       }

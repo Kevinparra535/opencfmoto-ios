@@ -86,6 +86,40 @@ final class TripsModelTests: XCTestCase {
         XCTAssertEqual(LogicData.Strings(.es).tripHasNoPoints, "El viaje no tiene puntos GPS")
     }
 
+    @MainActor
+    func testRideAnalysisReadsSavedFixesAndFollowsDeletion() async throws {
+        let env = LDTestEnv()
+        env.cleanUp(after: self)
+        let trips = await makeModel(env)
+        trips.startRecording()
+        let start = LDTest.epochMs("2026-10-31T09:00:00Z")
+        var north = 0.0
+        var previous = 10.0
+        for i in 0...30 {
+            let speed = 10.0 + 3.0 * Double(min(i, 3))
+            if i > 0 { north += (previous + speed) / 2 }
+            env.core.tripRecorder.ingest(LocationFix(lat: north / 111_195, lon: 0, speedMps: speed,
+                                                     timeMs: start + Int64(i) * 1000))
+            previous = speed
+        }
+        trips.stopRecording()
+        await LDTest.expect { trips.sections.count == 1 }
+        let live = try await RideAnalytics.analyze(trips.sections.flatMap(\.trips))
+        XCTAssertEqual(live.rapidAccelerations, 1)
+        XCTAssertEqual(live.turns, 0)
+        trips.reload()
+        await trips.pendingReload?.value
+        let reloaded = try await RideAnalytics.analyze(trips.sections.flatMap(\.trips))
+        XCTAssertEqual(reloaded, live)
+        let saved = try XCTUnwrap(trips.sections.first?.trips.first)
+        trips.delete(saved)
+        trips.reload()
+        await trips.pendingReload?.value
+        let afterDelete = try await RideAnalytics.analyze(trips.sections.flatMap(\.trips))
+        XCTAssertEqual(afterDelete.tripCount, 0)
+        XCTAssertNil(afterDelete.rapidAccelerations)
+    }
+
     // MARK: Recording
 
     @MainActor

@@ -108,7 +108,9 @@ usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift
   botones en el mapa (ni barra de búsqueda, zoom, menú o portada): eso se toca en el **deck**; se
   vuelven a activar en Ajustes ▸ «Botones del mapa en el tablero».
 - **Viajes**: ordenador de viaje, registro automático de cada ruta mientras el tablero muestra el
-  mapa, lista por días con miniaturas y exportación **GPX**.
+  mapa, lista por días con miniaturas y exportación **GPX**. [Análisis de viajes](docs/ANALISIS-DE-VIAJES.md)
+  calcula en el iPhone los totales, los cambios fuertes de velocidad y las curvas estimadas por GPS
+  por viaje, día, semana, mes o año.
 - **Autonomía estimada** (~km hasta la reserva) según tu moto, con tus cargas de gasolina: la app
   reconoce la familia del tablero por el QR, te pregunta una vez «¿Cuál es tu moto?» y cuenta con el
   GPS los km desde tu última carga; el rendimiento se ajusta con tus llenos. Avisa una vez en el
@@ -442,7 +444,9 @@ the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
   menu or cover): they are touched on the **deck**; Settings ▸ "Map buttons on the dash" brings them
   back.
 - **Trips**: trip computer, automatic logging of every ride while the dash shows the map, a
-  by-day list with route thumbnails and **GPX** export.
+  by-day list with route thumbnails and **GPX** export. [Ride analysis](docs/ANALISIS-DE-VIAJES.md)
+  uses saved phone GPS tracks on device for trip, daily, weekly, monthly and annual totals,
+  rapid speed changes and estimated turns.
 - **Estimated fuel range** (~km to the reserve) for your bike, from your refuels: the app recognises
   the dash family from the QR, asks once "Which bike is it?" and counts the GPS km since your last
   refuel; the fuel economy adjusts to your full tanks. It warns once on the dash (and by voice) when

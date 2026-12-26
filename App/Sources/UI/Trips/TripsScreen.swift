@@ -28,7 +28,16 @@ struct TripsScreen: View {
                     .listRowBackground(Color.clear)
             }
 
-            if trips.sections.isEmpty {
+            if !trips.sections.isEmpty {
+                Section {
+                    NavigationLink {
+                        RideAnalyticsScreen()
+                    } label: {
+                        Label("Ride analysis", systemImage: "chart.bar.fill")
+                    }
+                    .featureRowBackground()
+                }
+            } else {
                 Section {
                     ContentUnavailableView {
                         Label("No trips yet", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
