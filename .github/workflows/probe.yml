@@ -5,15 +5,30 @@ on:
 permissions:
   contents: read
 jobs:
-  live:
+  map:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with: {ref: wip/probe-search, path: probe}
       - uses: actions/checkout@v4
         with: {ref: wip/busqueda, path: app}
-      - name: The app's search against the real services (public places)
+      - name: A tiny app with a Map in the simulator
         run: |
-          cp probe/LiveSearchTests.swift app/Packages/OpenCfMotoKit/Tests/OpenCfMotoAppleTests/
-          cd app/Packages/OpenCfMotoKit && swift test --filter LiveSearchTests 2>&1 | grep -E "LIVE|error|Executed" | cut -c1-600
+          python3 app/tools/ci/e2e/simctl_pick.py | tee sim.txt
+          U=$(grep '^udid=' sim.txt | cut -d= -f2)
+          xcrun simctl boot "$U" || true
+          mkdir -p P.app
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          xcrun swiftc -sdk "$SDK" -target arm64-apple-ios17.0-simulator -swift-version 5 -parse-as-library -Onone probe/MapProbe.swift -o P.app/P 2>&1 | grep -E "error" || true
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.example.mapprobe</string><key>CFBundleExecutable</key><string>P</string><key>CFBundleName</key><string>P</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>MinimumOSVersion</key><string>17.0</string><key>UILaunchScreen</key><dict/></dict></plist>' > P.app/Info.plist
+          codesign -s - --force P.app
+          xcrun simctl bootstatus "$U" -b > /dev/null
+          xcrun simctl install "$U" P.app
+          run() { n=$1; shift; xcrun simctl launch --terminate-running-process --stdout="$PWD/$n.out" --stderr="$PWD/$n.err" "$U" com.example.mapprobe "$@" > "$n.pid"; pid=$(sed 's/.*: //' "$n.pid"); for i in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done; echo "MAP == $n: $(grep -c 'AttributeGraph: cycle' "$n.err") cycles, $(grep -c END "$n.out") finished"; }
+          run measure measure
+          cat measure.out
+          for i in 1 2 3; do run "asks$i" asks; run "quiet$i" quiet; done
+          sleep 5
+          ls ~/Library/Logs/DiagnosticReports/ | grep -c '^P-' | sed 's/^/MAP crash reports: /' || true
+          for f in $(ls ~/Library/Logs/DiagnosticReports/P-*.ips 2>/dev/null | head -3); do grep -o '"symbol":"[^"]*"' "$f" | head -14 | sed 's/^/MAP    /'; echo "MAP --"; done
