@@ -49,6 +49,7 @@ switch back, or when the app log has no `background → backgroundSoftware … (
 | `-e2eMusic` | with `-e2eFakeDash`: a fake Apple Music (three songs with drawn covers) and a script on the dash — Music sheet at +9 s, next song +15 s, pause +21 s, close +27 s after the first frame |
 | `-e2eBackgroundCycle <start>:<duration>` | with `-e2eFakeDash`: a simulated phone lock `start` s after the session first streams, for `duration` s — the scene goes `.inactive`, 0.5 s later `.background`, then `.inactive` and `.active` at the unlock, through the real AppModel → RideModel → ProjectionAdapter → engine path (`E2E: simulated lock at +15.0s` / `simulated unlock at +45.0s`). The Simulator never really backgrounds the app: VideoToolbox keeps working and there is no CPU monitor or Wi-Fi sleep, so this exercises the switching machinery only |
 | `-e2eBackgroundEncoder auto\|vtsw\|cpu\|hold\|cpu-always` | the locked-phone policy of the run (`LockedStreamPolicy` raw values), winning over the build default (`auto` since Phase 1: vt-sw, then RoadTrip's own CPU encoder `cpu-swift`, then hold) and any stored value; an invalid value is ignored with a warning in the log |
+| `-uiScreen plans` + nothing, `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`, `touch`, `road`, `date` or `place` | «Mis rutas» (docs/spec/rutas.md) on that page, with the demo's plans, made-up roads and sky; `hometoday` = Home on the day of a plan |
 | `-uiDashSheet music` | with `-uiScreen dash`: opens the dash's Music sheet once the demo music shows on the dash |
 | `-uiSettingsAnchor music` | with `-uiScreen settings`: scrolls Settings to the "Apple Music on the dash" section |
 | `-demoFuel ok\|low\|aged\|setup\|reserve\|check\|norefuel\|partial\|gap\|nogps` | with `-demoSeed`: the demo bike's fuel data (`DemoFuel`, demo bike only): `ok` (default, ~130 km to the reserve), `low` (~60 km), `aged` (the newest refuel 38 days old), `setup` (no fuel profile: Home asks «¿Cuál es tu moto?»), `reserve` (10 km past the reserve), `check` (far past the tank: «¿Cargaste gasolina?»), `norefuel` (a profile, no refuel), `partial` (a partial without litres), `gap` / `nogps` (`ok` aged by a gap / a no-GPS spell an hour ago) |
@@ -88,3 +89,10 @@ python3 tools/ci/e2e/assemble.py out art && open art/RUN.md
 
 By hand: `python3 tools/fakedash/fakedash.py --bind 127.0.0.1 --scenario cfdl16 --seconds 30 --decode`
 in one terminal, then `xcrun simctl launch --console booted com.example.opencfmoto -e2eFakeDash`.
+
+## Gestures
+
+What a picture cannot show is tried by `App/UITests` in the CI job «Gestures»: moving a stop by its handle, the stay menu,
+the swipe back that a changed plan holds, deleting and undoing, a new route, touching the map. It runs with a dispatched
+CI run, or alone on a `wip/gestures*` branch, from its own Xcode project (`project-uitests.yml`), which the app's project
+and the release builds do not know about. When a test fails, the job's log has the screen's elements at that moment.
