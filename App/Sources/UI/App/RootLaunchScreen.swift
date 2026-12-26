@@ -51,6 +51,9 @@ enum RootLaunchScreen: Equatable {
     case deckPlaces
     /// The same ride with the favourite «Parque Simón Bolívar» picked: a stop on the way, or the destination.
     case deckStop
+    /// The same ride with the profile on the dash («Moto · Perfil de la ruta»): the dash's own picture, saved as the
+    /// encoder draws it (Documents/dash-route*.png).
+    case dashRoute
     /// One of Home's moments, with a pretended link (docs/spec/app-features.md §16).
     case homeMoment(HomeMoment)
     /// Home with one of its sheets open.
@@ -63,7 +66,7 @@ enum RootLaunchScreen: Equatable {
     static let names = homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "about",
                         "mirror", "onboarding", "scan", "ride", "gpx", "pocketoffer", "fuel", "refuel", "fuelpicker",
                         "routeverdict", "fueledit", "fuellevel", "fuelmoving", "deck", "deckroute", "deckpreview",
-                        "deckmusic", "deckride", "deckplaces", "deckstop"]
+                        "deckmusic", "deckride", "deckplaces", "deckstop", "dashroute"]
 
     /// The screens that need the rider stopped (a fuel sheet refuses to open while moving): they imply
     /// `-demoStill` (AppLaunchOptions).
@@ -101,6 +104,7 @@ enum RootLaunchScreen: Equatable {
         case "deckride", "deck_ride": self = .deckRide
         case "deckplaces", "deck_places": self = .deckPlaces
         case "deckstop", "deck_stop": self = .deckStop
+        case "dashroute", "dash_route": self = .dashRoute
         case "homesearch": self = .homeSheet(.search)
         case "homemode": self = .homeSheet(.onBike)
         case "homehelp": self = .homeSheet(.help)

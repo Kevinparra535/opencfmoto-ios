@@ -204,4 +204,34 @@ final class RouteProfileChartTests: XCTestCase {
         XCTAssertEqual(b.pills.first { $0.kind == .cold }!.rect.width, a.pills.first { $0.kind == .cold }!.rect.width * 2,
                        accuracy: 0.001)
     }
+
+    /// The field photo of build 11: the coldest point beside the arrival put «19°» on the flag. No temperature pill
+    /// covers the flag, the refuel mark or the rider, wherever the marks fall, on the deck and on the dash.
+    func testNoPillCoversTheFlagTheRefuelMarkOrTheRider() throws {
+        for style in [RouteProfileChart.Style.deck, .dash] {
+            let r = style == .deck ? rect : DashRect(x: 0, y: 226, width: 800, height: 120)
+            for k in 0 ... 40 {
+                let f = 0.6 + 0.4 * Double(k) / 40
+                var p = design(done: 0.05)
+                p.cold = DashEco.Mark(fraction: f, tempC: 19)
+                p.warm = DashEco.Mark(fraction: 0.62, tempC: 35)
+                p.fuel = DashEco.Mark(fraction: 0.645)
+                let l = try XCTUnwrap(RouteProfileChart.layout(
+                    p, in: r, unit: 1, style: style, showTimes: false, imperial: false, you: "Tú", clock: { _ in "08:18" },
+                    temperature: { "\(Int($0))°" }, altitude: { "\(Int($0))" }, textWidth: { t, _ in Double(t.count) * 9 }))
+                let end = try XCTUnwrap(l.flag), fuel = try XCTUnwrap(l.fuel)
+                let foot = RouteProfileChart.curveY(l.curve, at: end.x - 6)
+                let marks = [("flag", DashRect(x: end.x - 6, y: foot - 22, width: 13, height: 22)),
+                             ("refuel", DashRect(x: fuel.x - 6, y: fuel.y - 6, width: 12, height: 12)),
+                             ("rider", DashRect(x: l.rider.x - 8, y: l.rider.y - 8, width: 16, height: 16))]
+                for pill in l.pills where pill.kind == .cold || pill.kind == .warm {
+                    for (name, mark) in marks {
+                        XCTAssertFalse(pill.rect.intersects(mark), "\(pill.text) on the \(name) at \(f)")
+                    }
+                }
+                // Both extremes on one spot: one pill gives way. Apart, the warm one stays beside the refuel mark.
+                if f > 0.7 { XCTAssertTrue(l.pills.contains { $0.kind == .warm }, "the warm pill stays, \(f)") }
+            }
+        }
+    }
 }

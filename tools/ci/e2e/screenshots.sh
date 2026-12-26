@@ -132,6 +132,22 @@ shoot es_deck_ride_raw 14 "${DEMO[@]}" -uiScreen deckride -uiOrientation landsca
 shoot es_deck_places_raw 14 "${DEMO[@]}" -uiScreen deckplaces -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
 # A favourite picked on that ride: a stop on the way, or the new destination.
 shoot es_deck_stop_raw 20 "${DEMO[@]}" -uiScreen deckstop -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
+# The profile on the dash, as the bike gets it (800 × 384, saved by the app): with the demo song, and without music.
+dash_route() {
+  local prefix=$1 data
+  shift
+  shoot "${prefix}dash_route_raw" 20 "${DEMO[@]}" -uiScreen dashroute -uiOrientation landscape "$@"
+  data=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null)
+  for f in dash-route dash-route-music; do
+    if [ -f "$data/Documents/$f.png" ]; then
+      mv "$data/Documents/$f.png" "$DIR/${prefix}bike_${f//-/_}.png"
+    else
+      echo "::warning title=screenshot ${prefix}$f::the app saved no picture of the dash"
+    fi
+  done
+}
+dash_route ""
+dash_route es_ "${ES[@]}"
 xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
 
 # The Simulator framebuffer stays portrait: the landscape-right interface is drawn rotated 90°
@@ -144,6 +160,7 @@ done
 
 # Keep the artifact branch small: long side 1400 px.
 for f in "$DIR"/*.png; do
+  case "$f" in */bike_* | */es_bike_*) continue ;; esac # the dash's own 800 × 384 stays as it is
   [ -f "$f" ] && sips -Z 1400 "$f" > /dev/null 2>&1
 done
 # Launch logs: keep only the tails.

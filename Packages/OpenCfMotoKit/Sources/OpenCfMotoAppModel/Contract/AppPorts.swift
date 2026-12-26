@@ -81,6 +81,10 @@ public protocol SystemControlling: AnyObject {
     /// monitoring, cached by the app's BatteryMonitor), for the `[lock]` status line. nil = unknown.
     /// Default (protocol extension): nil.
     var batteryStatus: BatteryStatus? { get }
+    /// ADDITION (route profile): another app plays audio now (`AVAudioSession.isOtherAudioPlaying`): the CFMOTO dash
+    /// then draws the song in a pill of its own over our picture. nil = cannot tell (its place stays free).
+    /// Default (protocol extension): nil.
+    var isOtherAudioPlaying: Bool? { get }
 }
 
 public extension SystemControlling {
@@ -94,6 +98,9 @@ public extension SystemControlling {
 
     /// Conformers that cannot tell never wait for the alert.
     var hasAnsweredLocalNetworkAlert: Bool { true }
+
+    /// Conformers that cannot tell whether something plays.
+    var isOtherAudioPlaying: Bool? { nil }
 
     /// Conformers without battery monitoring report nothing.
     var batteryStatus: BatteryStatus? { nil }

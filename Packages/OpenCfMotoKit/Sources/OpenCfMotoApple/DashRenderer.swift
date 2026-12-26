@@ -26,6 +26,14 @@ enum DashTextWrapper {
     static let ellipsis = "…"
     static let epsilon = 0.01
 
+    /// Is a line the wrapper accepted really wider than its box? The model counts the spacing after every character;
+    /// the line is drawn with it between characters only. With tight letters (`kern` < 0) the drawn line is therefore
+    /// one step wider than the model's width, and a box made to that width still holds it: cutting there turned
+    /// every tight number on the dash into «1,3…» (field photo, build 11).
+    static func overflows(lineWidth: Double, maxWidth: Double, kern: Double) -> Bool {
+        lineWidth > maxWidth + max(0, -kern) + epsilon
+    }
+
     /// `text` if it fits, else the longest prefix + "…" that fits ("…" alone if nothing fits).
     static func truncate(_ text: String, maxWidth: Double, width: (String) -> Double) -> String {
         if width(text) <= maxWidth + epsilon { return text }
@@ -348,7 +356,8 @@ public final class DashRenderer: @unchecked Sendable {
             guard !s.isEmpty else { lines.append((makeLine(" "), 0)); continue } // empty hard line keeps its slot
             var line = makeLine(s)
             var w = DashTextLineBuilder.width(line)
-            if w > maxWidth + DashTextWrapper.epsilon { // safety net; the wrapper already fitted the line
+            // Safety net; the wrapper already fitted the line.
+            if DashTextWrapper.overflows(lineWidth: w, maxWidth: maxWidth, kern: kern) {
                 let token = makeLine(DashTextWrapper.ellipsis)
                 guard let truncated = CTLineCreateTruncatedLine(line, maxWidth, .end, token) else { continue }
                 line = truncated
@@ -360,6 +369,14 @@ public final class DashRenderer: @unchecked Sendable {
         if textLayouts.count >= 512 { textLayouts.removeAll(keepingCapacity: true) }
         textLayouts[key] = result
         return result
+    }
+
+    /// The characters the renderer keeps of `text` in a box `width` wide (tests: the whole text, or cut with «…»).
+    func drawnGlyphs(_ text: String, width: Double, style: DashTextStyle) -> (count: Int, width: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        let laid = layout(text, width: width, style: style)
+        return (laid.lines.reduce(0) { $0 + CTLineGetGlyphCount($1.line) }, laid.lines.map(\.width).max() ?? 0)
     }
 
     private func drawText(_ text: String, rect: DashRect, style: DashTextStyle, in ctx: CGContext) {

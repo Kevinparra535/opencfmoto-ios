@@ -145,6 +145,10 @@ public struct DashModel: Sendable, Equatable {
     /// deck and the phone do the touching, the dash only shows (`DashMapButtons.settingsKey`, off in the
     /// app). true = as before: drawn, hidden while the deck is up (DashUIController.Options.deckHidesMapButtonsAfter).
     public var mapButtons: Bool = true
+    /// iOS: the bike's dash may be drawing its own media pill over our picture (`DashLayout.dashMediaPill`): the
+    /// phone has played something since the dash was linked. false = nothing has, so the route profile takes the
+    /// whole width. true (unknown) keeps its place free.
+    public var mediaPill: Bool = true
 
     public init(canvas: DashSize = DashSize(width: 800, height: 384), margins: ScreenMargins = .zero,
                 densityDpiOverride: Int? = nil, nav: NavSnapshot = NavSnapshot(), fix: LocationFix? = nil,

@@ -706,6 +706,26 @@ final class DashSnapshotTests: XCTestCase {
         snapshot("eco-profile", frame(eco(DashEco(deckLinked: true, profile: p(done: 0.39))), setup: risen))
         snapshot("eco-profile-start", frame(eco(DashEco(deckLinked: true, profile: p(done: 0.02))), setup: risen))
         snapshot("eco-profile-rising", frame(eco(DashEco(deckLinked: true, profile: p(done: 0.39))), now: 99.2, setup: { _ = $0.displayList(now: 99) }))
+        // The field photo's trip (build 11): no limit sign, the arrival in place of the cold, the refuel pick beside the
+        // warmest point, the coldest point right at the flag. Nothing plays: the road takes the whole width.
+        let hills = (0 ... 60).map { i -> DashEco.ProfilePoint in
+            let x = Double(i) / 60
+            let elevation = 1_350 + 420 * exp(-pow((x - 0.4) / 0.05, 2)) - 220 * exp(-pow((x - 0.66) / 0.14, 2)) + 520 * max(0, x - 0.78) / 0.22
+            return DashEco.ProfilePoint(fraction: x, elevationM: elevation, tempC: x < 0.62 ? 19 + 16 * x / 0.62 : 35 - 16 * (x - 0.62) / 0.38,
+                                        wet: (0.36 ... 0.39).contains(x))
+        }
+        var trip = DashEco.Profile(altitudeM: 1_353, tempNowC: 19, coldC: nil, coldInMin: nil, points: hills, doneFraction: 0.01, rain: 0.36 ... 0.39,
+                                   cold: DashEco.Mark(fraction: 0.97, tempC: 19), warm: DashEco.Mark(fraction: 0.62, tempC: 35),
+                                   fuel: DashEco.Mark(fraction: 0.645), arrival: Date(timeIntervalSince1970: 60 * (16 * 60 + 48)), codeNow: 0)
+        for (name, pill) in [("eco-profile-trip", false), ("eco-profile-trip-music", true)] {
+            var m = eco(DashEco(deckLinked: true, profile: trip))
+            m.language = DashLanguage.en
+            m.nav.speedLimit = nil
+            m.mediaPill = pill
+            snapshot(name, frame(m, setup: risen))
+        }
+        trip.coldC = 9; trip.coldInMin = 65
+        snapshot("eco-profile-trip-cold", frame(eco(DashEco(deckLinked: true, profile: trip)), setup: risen))
         snapshot("eco-profile-1280", frame(eco(DashEco(deckLinked: true, profile: p(done: 0.39)), DashSize(width: 1280, height: 480)),
                                            setup: risen))
     }

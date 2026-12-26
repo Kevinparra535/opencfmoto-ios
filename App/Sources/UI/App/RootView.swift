@@ -222,6 +222,8 @@ struct RootView: View {
             model.deck.select(.music)
         case .deckRide, .deckPlaces, .deckStop:
             await openDeckRide(places: screen == .deckPlaces, stop: screen == .deckStop)
+        case .dashRoute:
+            await openDashRoute()
         case let .homeMoment(moment):
             await openHome(moment)
         case let .homeSheet(sheet):
@@ -314,6 +316,35 @@ struct RootView: View {
             }
         }
         Log.i("UI", stop ? "-uiScreen deckstop" : places ? "-uiScreen deckplaces" : "-uiScreen deckride")
+    }
+
+    /// `-uiScreen dashroute`: the ride of `deckride` with the profile on the dash, saved pixel by pixel as the dash gets
+    /// it (800 × 384, the encoder's renderer and font): with the demo song playing (the dash's own media pill keeps its
+    /// place) and without music (the road takes the whole width).
+    private func openDashRoute() async {
+        await openDeckRide(places: false)
+        // The profile needs the altitudes along the route (≤ 5 s).
+        for _ in 0 ..< 50 where !model.deck.eco.canShowProfile {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        if !model.deck.eco.showsProfileOnDash { model.deck.eco.toggleProfileOnDash() }
+        await saveDashPicture("dash-route-music")
+        await model.music.setEnabled(false)
+        await saveDashPicture("dash-route")
+        Log.i("UI", "-uiScreen dashroute: profile on the dash = \(model.deck.eco.showsProfileOnDash)")
+    }
+
+    /// The dash's picture 1.5 s from now (its numbers have risen in), as Documents/<name>.png.
+    private func saveDashPicture(_ name: String) async {
+        _ = model.ride.displayList(now: AppPlatform.shared.now())
+        try? await Task.sleep(for: .milliseconds(1_500))
+        let list = model.ride.displayList(now: AppPlatform.shared.now())
+        guard let image = AppPlatform.shared.dashRenderer.makeImage(list), let png = UIImage(cgImage: image).pngData() else { return }
+        do {
+            try png.write(to: URL.documentsDirectory.appending(path: "\(name).png"))
+        } catch {
+            Log.w("UI", "\(name).png not saved: \(error.localizedDescription)")
+        }
     }
 
     /// `-uiScreen deckpreview`: the deck answering a route preview to the demo favourite «Monserrate».

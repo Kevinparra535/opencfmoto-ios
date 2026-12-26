@@ -169,4 +169,45 @@ final class RideModelMusicTests: XCTestCase {
             XCTAssertFalse(diagnostics.values.contains { $0.contains(word) })
         }
     }
+
+    /// The dash's own media pill (`DashModel.mediaPill`): its place is kept only from the moment the phone plays
+    /// something, and until the next link.
+    @MainActor
+    func testTheMediaPillsPlaceIsKeptOnlyOnceThePhoneHasPlayed() async {
+        let (h, _, _) = harness(playing: false, enabled: false)
+        h.system.isOtherAudioPlaying = false
+        h.ride.flushModel()
+        XCTAssertEqual(h.ride.lastModel?.mediaPill, false)
+        h.ride.sessionChanged(active: true, mirror: false)
+        h.ride.runHousekeeping()
+        h.ride.flushModel()
+        XCTAssertEqual(h.ride.lastModel?.mediaPill, false, "nothing plays")
+        h.system.isOtherAudioPlaying = true // Spotify starts
+        h.ride.runHousekeeping()
+        h.ride.flushModel()
+        XCTAssertEqual(h.ride.lastModel?.mediaPill, true)
+        h.system.isOtherAudioPlaying = false // paused: the dash may still show the song
+        h.ride.runHousekeeping()
+        h.ride.flushModel()
+        XCTAssertEqual(h.ride.lastModel?.mediaPill, true, "it does not jump back")
+        h.ride.sessionChanged(active: false, mirror: false)
+        h.ride.sessionChanged(active: true, mirror: false)
+        h.ride.flushModel()
+        XCTAssertEqual(h.ride.lastModel?.mediaPill, false, "a new link starts again")
+        h.system.isOtherAudioPlaying = nil // a phone that cannot tell
+        h.ride.runHousekeeping()
+        h.ride.flushModel()
+        XCTAssertEqual(h.ride.lastModel?.mediaPill, true)
+    }
+
+    @MainActor
+    func testASongOnTheDashKeepsTheMediaPillsPlace() async {
+        let (h, _, _) = harness()
+        h.system.isOtherAudioPlaying = false
+        h.ride.startLocationPreview()
+        let carried = await eventually { h.ride.lastModel?.music != nil }
+        XCTAssertTrue(carried)
+        XCTAssertEqual(h.ride.lastModel?.mediaPill, true)
+        h.ride.stopLocationPreview()
+    }
 }

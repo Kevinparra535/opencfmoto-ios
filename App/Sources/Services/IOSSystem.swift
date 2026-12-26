@@ -4,6 +4,7 @@
 // the phone's own light / dark appearance (dash map AUTO theme), the battery (BatteryMonitor; the
 // locked-phone diagnostics) and the device / build identity used in logs and problem reports.
 
+import AVFAudio
 import Foundation
 import UIKit
 import OpenCfMotoCore
@@ -59,6 +60,9 @@ final class IOSSystem: SystemControlling {
 
     /// Locked iPhone (Phase 0, P0-12): the cached UIDevice battery reading (`[lock] … batt=63% charging`).
     var batteryStatus: BatteryStatus? { BatteryMonitor.shared.status }
+
+    /// The dash draws the song in its own pill while the phone plays (RideModel asks every 5 s while linked).
+    var isOtherAudioPlaying: Bool? { AVAudioSession.sharedInstance().isOtherAudioPlaying }
 
     var thermalLevel: ThermalLevel {
         ThermalLevel.fromProcessInfoThermalState(rawValue: ProcessInfo.processInfo.thermalState.rawValue)

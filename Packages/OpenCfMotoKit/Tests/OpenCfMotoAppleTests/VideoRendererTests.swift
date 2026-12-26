@@ -143,6 +143,63 @@ final class VideoRendererTests: XCTestCase {
         XCTAssertEqual(Double(xs.min()! + xs.max()!) / 2, 32, accuracy: 3)
     }
 
+    /// Every letter spacing the dash uses, in a box exactly as wide as the layout engine measures the text: the whole
+    /// text is drawn, never «1,3…» (field photo, build 11).
+    func testTextInTheBoxItWasMeasuredForIsNeverCut() {
+        let r = DashRenderer(), measurer = CoreTextMeasurer()
+        for text in ["1,353", "2.640", "19°", "-4°", "16:48", "7°", "650", "2,4", "8", "50", "Alto del Cóndor", "—"] {
+            for size in [15.0, 22, 34, 64, 80] {
+                for weight in [DashFontWeight.medium, .semibold, .bold] {
+                    for spacing in [-0.04, -0.03, -0.02, 0, 0.12, 0.16] {
+                        let font = DashFont(size: size, weight: weight, monospacedDigits: true)
+                        let style = DashTextStyle(font: font, color: .white, letterSpacingEm: spacing)
+                        let box = DashTextLayout.width(text, font: font, letterSpacingEm: spacing, measurer: measurer)
+                        let whole = r.drawnGlyphs(text, width: 10_000, style: style)
+                        let drawn = r.drawnGlyphs(text, width: box, style: style)
+                        XCTAssertEqual(drawn.count, whole.count, "\(text) \(size) \(weight) \(spacing)")
+                        XCTAssertEqual(drawn.width, whole.width, accuracy: 0.01, "\(text) \(size) \(weight) \(spacing)")
+                    }
+                }
+            }
+        }
+        // A box that is really too narrow still cuts.
+        let style = DashTextStyle(font: DashFont(size: 64, weight: .bold, monospacedDigits: true), color: .white, letterSpacingEm: -0.04)
+        XCTAssertLessThan(r.drawnGlyphs("1,353", width: 100, style: style).count, 5)
+    }
+
+    /// The route view («Moto · Perfil de la ruta») laid out and drawn with the iPhone's own font: every text whole.
+    func testTheRouteViewIsDrawnWhole() {
+        let r = DashRenderer()
+        let points = (0 ... 60).map { i -> DashEco.ProfilePoint in
+            let x = Double(i) / 60
+            return DashEco.ProfilePoint(fraction: x, elevationM: 1_350 + 900 * x * x, tempC: 35 - 16 * x)
+        }
+        for language in [DashLanguage.en, .es] {
+            for units in [MapUnits.metric, .imperial] {
+                for (altitude, cold) in [(1_353.0, nil), (4_810.0, -12.0), (8.0, 9.0)] as [(Double, Double?)] {
+                    var m = DashModel(language: language)
+                    m.preferences.units = units
+                    m.nav.mode = .navTo(Place(name: "Mirador del Alto", lat: 4.6, lon: -74.1))
+                    m.eco = DashEco(deckLinked: true, profile: DashEco.Profile(
+                        altitudeM: altitude, tempNowC: 19, coldC: cold, coldInMin: cold.map { _ in 125 }, points: points,
+                        doneFraction: 0.01, cold: DashEco.Mark(fraction: 0.97, tempC: 19), warm: DashEco.Mark(fraction: 0.3, tempC: 35),
+                        arrival: Date(timeIntervalSince1970: 60 * (16 * 60 + 48)), codeNow: 0))
+                    let ui = DashUIController(measurer: CoreTextMeasurer())
+                    ui.update(m)
+                    _ = ui.displayList(now: 99)
+                    let tight = ui.displayList(now: 101).commands.compactMap { cmd -> (String, DashRect, DashTextStyle)? in
+                        if case let .text(s, rect, style) = cmd { return (s, rect, style) } else { return nil }
+                    }
+                    XCTAssertGreaterThanOrEqual(tight.count, 7, "\(language) \(units)")
+                    for (s, rect, style) in tight {
+                        XCTAssertEqual(r.drawnGlyphs(s, width: rect.width, style: style).count,
+                                       r.drawnGlyphs(s, width: 10_000, style: style).count, "«\(s)» \(language) \(units)")
+                    }
+                }
+            }
+        }
+    }
+
     func testTextAlignmentLeftAndRight() throws {
         let style = DashTextStyle(font: DashFont(size: 20), color: .white, alignment: .left)
         let pbL = try buffer(100, 30)

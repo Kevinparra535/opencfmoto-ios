@@ -249,8 +249,9 @@ extension DashEcoDraw {
         -> [DashDrawCommand] {
         let imperial = model.preferences.units == .imperial
         let pillFont = c.font(17, .bold, digits: true)
-        // The dash's own media pill covers the chart's left part: the rider stays right of it.
-        let pill = DashLayout.dashMediaPill(c).flatMap { $0.intersects(r) ? $0 : nil }
+        // The dash's own media pill covers the chart's left part while the phone plays: the rider stays right of it.
+        // Nothing has played: no pill, and the road takes the whole width.
+        let pill = model.mediaPill ? DashLayout.dashMediaPill(c).flatMap { $0.intersects(r) ? $0 : nil } : nil
         guard let l = RouteProfileChart.layout(
             p, in: r, unit: c.dp(1), style: .dash, showTimes: false, imperial: imperial,
             riderMinX: pill.map { $0.maxX + c.dp(18) }, you: "",
@@ -285,20 +286,19 @@ extension DashEcoDraw {
             out.append(.fill(DashPath.roundedRect(pill.rect, radius: pill.rect.height / 2), color, .nonZero))
             out.append(.text(pill.text, pill.rect, DashTextStyle(font: pillFont, color: DashColor(rgb: pill.kind == .cold ? 0x04121F : 0x1F0D00),
                                                                  alignment: .center)))
+            // Its ring, unless the refuel mark sits right there: two marks touching read as one smudge.
+            if let fuel = l.fuel, hypot(fuel.x - anchor.x, fuel.y - anchor.y) < c.dp(22) { continue }
             out.append(.fill(DashPath.circle(center: anchor, radius: c.dp(5.5)), .black, .nonZero))
             out.append(.stroke(DashPath.circle(center: anchor, radius: c.dp(5.5)), DashStroke(width: c.dp(3), color: color)))
         }
-        // The refuel pick: an amber ring.
-        if let fuel = l.fuel {
-            out.append(.fill(DashPath.circle(center: fuel, radius: c.dp(5.5)), .black, .nonZero))
-            out.append(.stroke(DashPath.circle(center: fuel, radius: c.dp(5.5)), DashStroke(width: c.dp(3), color: amber)))
-        }
+        // The refuel pick: the map's station marker, a pump in an amber ring.
+        if let fuel = l.fuel { out += pumpDisc(at: fuel, radius: c.dp(11), rim: c.dp(2.5), ring: amber, filled: false, c: c) }
         // The flag at the end: a 22-dp pole 6 dp in, a 13-dp pennant.
         if let end = l.flag {
-            let px = end.x - c.dp(6), py = RouteProfileChart.curveY(l.curve, at: px)
-            out.append(.stroke(DashPath.polyline([DashPoint(px, py), DashPoint(px, py - c.dp(22))]),
+            let px = end.x - c.dp(RouteProfileChart.Style.flagInset), py = RouteProfileChart.curveY(l.curve, at: px)
+            out.append(.stroke(DashPath.polyline([DashPoint(px, py), DashPoint(px, py - c.dp(RouteProfileChart.Style.flagPole))]),
                                DashStroke(width: c.dp(2.5), color: text, cap: .round)))
-            let t = py - c.dp(22)
+            let t = py - c.dp(RouteProfileChart.Style.flagPole)
             out.append(.fill(DashPath.polyline([DashPoint(px, t), DashPoint(px + c.dp(13), t), DashPoint(px + c.dp(9.5), t + c.dp(4.5)),
                                                 DashPoint(px + c.dp(13), t + c.dp(9)), DashPoint(px, t + c.dp(9))], closed: true),
                              text, .nonZero))

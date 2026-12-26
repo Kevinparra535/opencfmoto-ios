@@ -31,6 +31,8 @@ public final class PreviewSystem: SystemControlling {
     /// ADDITION (locked iPhone, Phase 0, P0-12): the simulated battery (nil = no reading, as on a
     /// platform without battery monitoring).
     public var batteryStatus: BatteryStatus?
+    /// ADDITION (route profile): another app's audio (nil = cannot tell).
+    public var isOtherAudioPlaying: Bool? = false
     public private(set) var openedSettingsCount = 0
     public private(set) var hapticCount = 0
 

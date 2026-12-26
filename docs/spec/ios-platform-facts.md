@@ -805,7 +805,15 @@ neither move nor hide it, so our UI keeps clear of it: `DashLayout.dashMediaPill
 y 244–298 on the 800 × 384 canvas only (other dashes: not seen, nothing reserved). Inside it there is no
 text, button or card of ours: the Music sheet's block moves above it (or splits: text above, buttons
 below), the map credit rises above it, and the ecosystem's cards keep clear of it (navigation-dash.md §15,
-DashMediaPillTests).
+DashMediaPillTests). With nothing playing the dash shows no pill (field photo of the route profile, build 11), so
+the profile uses that room until the phone plays something (`DashModel.mediaPill`, deck.md).
+
+**Tight letters and Core Text.** `kCTKernAttributeName` adds its space after each character it covers; ours covers
+all but the last one, so a line of n characters is `width + kern × (n − 1)` wide. The layout engine counts
+`kern × n` (Android's letterSpacing). With a negative kern the drawn line is one step wider than its box. The
+renderer's safety net used to cut it: on the bike «1,353» read «1,3…» and «16:48» read «16:…» (build 11).
+`DashTextWrapper.overflows` allows that one step; CI saves the dash's own picture (`-uiScreen dashroute`), because
+the Linux snapshots draw the text with another renderer and never showed it.
 
 **Silent audio loop.** It works technically and the Android port uses an equivalent. It is an App Review
 risk under 2.5.4: the standard rejection is "unable to play any audible content when the app was running in

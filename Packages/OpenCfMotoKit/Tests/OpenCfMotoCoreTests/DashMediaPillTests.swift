@@ -195,4 +195,27 @@ final class DashMediaPillTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(l.curve.first?.x ?? 0, 24 - 1e-9)
         }
     }
+
+    /// Nothing has played: the dash draws no pill, so the profile's road starts at the left edge. Once something has,
+    /// the rider keeps clear of its place.
+    func testTheProfileTakesTheWholeWidthWhileNothingHasPlayed() throws {
+        let points = (0 ... 20).map { DashEco.ProfilePoint(fraction: Double($0) / 20, elevationM: 1_300 + Double($0) * 40, tempC: 20, wet: false) }
+        func riderX(pill: Bool) throws -> Double {
+            var m = F.navigating()
+            m.mediaPill = pill
+            m.eco = DashEco(deckLinked: true, profile: DashEco.Profile(altitudeM: 1_300, tempNowC: 20, coldC: nil, coldInMin: nil,
+                                                                       points: points, doneFraction: 0))
+            let ui = DashUIController()
+            ui.update(m)
+            // the rider's dot is the last white circle on the chart
+            let circles = ui.displayList(now: 100).commands.compactMap { cmd -> DashRect? in
+                guard case let .fill(path, color, _) = cmd, color == DashEcoDraw.text, let b = Self.bounds(path) else { return nil }
+                return b.minY > 226 && abs(b.width - b.height) < 0.5 ? b : nil
+            }
+            return try XCTUnwrap(circles.last).midX
+        }
+        XCTAssertEqual(try riderX(pill: false), 24, accuracy: 0.5)
+        XCTAssertEqual(try riderX(pill: true), try pill().maxX + 18, accuracy: 0.5)
+        XCTAssertTrue(F.navigating().mediaPill, "unknown: its place stays free")
+    }
 }

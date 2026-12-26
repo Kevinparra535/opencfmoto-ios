@@ -58,6 +58,7 @@ switch back, or when the app log has no `background → backgroundSoftware … (
 | `-uiScreen deck\|deckroute\|deckpreview\|deckmusic` | the landscape deck (docs/spec/deck.md) on «Mapa», on «Ruta» without a route (home + favourites), and answering a route preview to the demo favourite Monserrate; all three turn the location preview on (speed and cue in the left panel). Use with `-uiOrientation landscape`; the shots are rotated back like `dash_landscape` |
 | `-uiScreen deckride\|deckplaces` | the deck riding to Monserrate (preview, then Go) on «Ruta»: the full-width profile with the made-up sky of `-demoSeed` (DemoSky: a climb, rain ahead, the coldest air at the top, the warmest at the end); `deckplaces` opens «Lugares» over it |
 | `-uiScreen deckstop` | the same ride with the favourite «Parque Simón Bolívar» picked: the deck asks «Como parada» (through it, then on to Monserrate) or «Como destino»; the dash previews both routes, the stop as an amber ring |
+| `-uiScreen dashroute` | the ride of `deckride` with the profile on the dash; the app saves the dash's own picture (800 × 384, the encoder's renderer and the iPhone's font) as `Documents/dash-route-music.png` (the demo song: the bike's media pill keeps its place) and `Documents/dash-route.png` (no music: the road takes the whole width). Shots `bike_dash_route`, `bike_dash_route_music` and `es_…` |
 
 ## Scripts
 

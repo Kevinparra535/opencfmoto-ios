@@ -61,6 +61,21 @@ final class VideoTextLayoutTests: XCTestCase {
         XCTAssertEqual(DashTextWrapper.wrap("↑ ↑ → ↑ ↑", maxWidth: 100, maxLines: 1, width: spaced), ["↑ ↑ → ↑…"])
     }
 
+    /// The field photo of build 11: «1,3…», «16:…». A box made to the model's width (spacing after every character)
+    /// is one step narrower than the line as drawn (spacing between characters only) when the letters are tight.
+    func testTightLettersFillTheirBoxAndAreNotCut() {
+        let kern = -0.04 * 64.0 // the dash's big numbers
+        let glyphs = 5 * 38.0
+        let box = glyphs + kern * 5, drawn = glyphs + kern * 4
+        XCTAssertGreaterThan(drawn, box)
+        XCTAssertFalse(DashTextWrapper.overflows(lineWidth: drawn, maxWidth: box, kern: kern))
+        XCTAssertTrue(DashTextWrapper.overflows(lineWidth: drawn + 1, maxWidth: box, kern: kern), "a really wider line still is")
+        // Spread or plain letters: the line never passes its box.
+        XCTAssertFalse(DashTextWrapper.overflows(lineWidth: 100, maxWidth: 100, kern: 0))
+        XCTAssertTrue(DashTextWrapper.overflows(lineWidth: 100.5, maxWidth: 100, kern: 0))
+        XCTAssertTrue(DashTextWrapper.overflows(lineWidth: 100.5, maxWidth: 100, kern: 3), "spread letters give no extra room")
+    }
+
     func testBlockGeometryFollowsTheContract() {
         let r = DashRect(x: 10, y: 20, width: 100, height: 50)
         // lineHeight = 15, block = 30, top = 20 + (50 − 30) / 2 = 30 → baselines 40, 55.

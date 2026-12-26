@@ -558,6 +558,8 @@ public final class RideModel {
             encoderPlan.adaptive.reset()
             lastPushedParameters = nil
             sessionExpectedCanvas = sessionIsMirror ? nil : expectedCanvasForSelectedBike()
+            phoneHasPlayed = false
+            notePhoneAudio()
             flushModel()
             // Pre-encode the hold picture right away (the hardware encoder is available now): a
             // rider who taps Connect and pockets the phone before the dash's REQ 16 still gets a
@@ -974,7 +976,23 @@ public final class RideModel {
         model.eco = ecoProvider?()
         model.look = dashLook
         model.mapButtons = dashMapButtons
+        model.mediaPill = phoneHasPlayed || model.music != nil
         return model
+    }
+
+    /// The phone has played something since the link started (a song, our own handlebar capture): the CFMOTO dash
+    /// then draws its media pill over the picture (`DashModel.mediaPill`). It stays true until the next link, because
+    /// we cannot see when the dash takes the pill away — and the route profile never jumps back and forth.
+    private(set) var phoneHasPlayed = false
+
+    private func notePhoneAudio() {
+        guard !phoneHasPlayed else { return }
+        let services = core.services
+        guard services.system.isOtherAudioPlaying ?? true || services.handlebar.isEnabled || nowPlayingProvider?() != nil
+        else { return }
+        phoneHasPlayed = true
+        Log.i("RIDE", "the phone plays: the dash's media pill keeps its place")
+        setNeedsModelUpdate()
     }
 
     /// Settings ▸ Dash design (`DashLook.settingsKey`): read again after the rider changes it.
@@ -1245,6 +1263,7 @@ public final class RideModel {
         adaptiveTick()
         applyLocationPolicy()
         refreshDashVideoRecording()
+        if sessionActive { notePhoneAudio() }
     }
 
     // MARK: - Location, screen, trips, encoder

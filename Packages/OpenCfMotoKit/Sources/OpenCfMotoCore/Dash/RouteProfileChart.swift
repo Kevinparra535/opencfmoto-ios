@@ -81,12 +81,16 @@ public enum RouteProfileChart {
         var sideGap: Double, sideRaise: Double
         /// «Tú», the rain chip and the dashed levels.
         var labels: Bool
+        /// The refuel pick's mark on the line: its radius (a temperature pill never covers it).
+        var fuelRadius: Double
 
         public static let deck = Style(topRow: 30, sideInset: 8, curveTop: 6, curveBottom: nil, plotHeight: nil, bandTop: 6,
-                                       tempPillH: 26, tempPillMinW: 46, tempPillPad: 22, sideGap: 8, sideRaise: 6, labels: true)
+                                       tempPillH: 26, tempPillMinW: 46, tempPillPad: 22, sideGap: 8, sideRaise: 6, labels: true, fuelRadius: 6)
         /// DashPerfil: the line between y 15 and 86 of 120, the area down to 104, pills 28 high.
         public static let dash = Style(topRow: 0, sideInset: 24, curveTop: 15, curveBottom: 86, plotHeight: 104, bandTop: 0,
-                                       tempPillH: 28, tempPillMinW: 50, tempPillPad: 24, sideGap: 10, sideRaise: 0, labels: false)
+                                       tempPillH: 28, tempPillMinW: 50, tempPillPad: 24, sideGap: 10, sideRaise: 0, labels: false, fuelRadius: 11)
+        /// The flag at the end of the line: the pole's height, where it stands left of the end, the pennant's width.
+        static let flagPole = 22.0, flagInset = 6.0, pennant = 13.0
     }
 
     /// Metrics of the design, in units.
@@ -169,6 +173,20 @@ public enum RouteProfileChart {
                 pills.append(Pill(kind: .rain, text: text, rect: rect, anchor: nil))
             }
         }
+        let fuel = p.fuel.flatMap { $0.fraction > done ? onCurve(x($0.fraction)) : nil }
+        let flag = curve.last
+        // What a temperature pill never covers: the rider, the flag at the end, the refuel mark.
+        var marks = [DashRect(x: rider.x - 8 * u, y: rider.y - 8 * u, width: 16 * u, height: 16 * u)]
+        if let flag {
+            let px = flag.x - Style.flagInset * u, py = curveY(curve, at: px)
+            marks.append(DashRect(x: px - 2 * u, y: py - (Style.flagPole + 2) * u, width: (Style.pennant + 4) * u,
+                                  height: (Style.flagPole + 2) * u))
+        }
+        if let fuel {
+            let fr = style.fuelRadius * u
+            marks.append(DashRect(x: fuel.x - fr, y: fuel.y - fr, width: 2 * fr, height: 2 * fr))
+        }
+
         // The warm pill only when it is worth telling apart from the cold one.
         var temps: [(PillKind, DashEco.Mark)] = []
         if let cold = p.cold, cold.tempC != nil, cold.fraction > done { temps.append((.cold, cold)) }
@@ -185,16 +203,12 @@ public enum RouteProfileChart {
                 DashRect(x: anchor.x - gap - w, y: anchor.y - raise - h / 2, width: w, height: h), // left
                 DashRect(x: anchor.x - w / 2, y: anchor.y + 12 * u, width: w, height: h),          // below
             ]
-            let riderZone = DashRect(x: rider.x - 8 * u, y: rider.y - 8 * u, width: 16 * u, height: 16 * u)
             let ok = options.first { o in
                 o.minX >= r.minX && o.maxX <= r.maxX && o.minY >= r.minY && o.maxY <= plot.maxY
-                    && !pills.contains { $0.rect.insetBy(dx: -3 * u, dy: -3 * u).intersects(o) } && !o.intersects(riderZone)
+                    && !pills.contains { $0.rect.insetBy(dx: -3 * u, dy: -3 * u).intersects(o) } && !marks.contains { $0.intersects(o) }
             }
             if let ok { pills.append(Pill(kind: kind, text: text, rect: ok, anchor: anchor)) }
         }
-
-        let fuel = p.fuel.flatMap { $0.fraction > done ? onCurve(x($0.fraction)) : nil }
-        let flag = curve.last
 
         // Dashed altitude levels: the smallest round step that leaves one or two levels inside the line's height.
         var grid: [GridLine] = []

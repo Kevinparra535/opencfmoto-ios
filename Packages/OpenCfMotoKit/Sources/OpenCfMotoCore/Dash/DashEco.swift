@@ -586,12 +586,18 @@ public enum DashEcoDraw {
             let rt = DashPoint(x: p.x + cos(a - 0.55) * r, y: p.y + sin(a - 0.55) * r)
             out.append(.fill(DashPath.polyline([tip, l, rt], closed: true), ring, .nonZero))
         }
-        out.append(.fill(DashPath.circle(center: p, radius: r + c.dp(2.5)), filled ? .black : ring, .nonZero))
-        out.append(.fill(DashPath.circle(center: p, radius: r), filled ? ring : DashColor(rgb: 0x0B0D10), .nonZero))
+        return out + pumpDisc(at: p, radius: r, rim: c.dp(2.5), ring: ring, filled: filled, c: c)
+    }
+
+    /// A pump in a disc: dark with a ring, or filled (the accepted stop).
+    static func pumpDisc(at p: DashPoint, radius r: Double, rim: Double, ring: DashColor, filled: Bool, c: DashLayoutContext)
+        -> [DashDrawCommand] {
+        let dark = DashColor(rgb: 0x0B0D10)
         let side = r * 1.15
-        out += pumpIcon(DashRect(x: p.x - side / 2, y: p.y - side / 2 - c.dp(0.5), width: side * 0.9, height: side),
-                        color: filled ? .black : ring, window: filled ? ring : DashColor(rgb: 0x0B0D10))
-        return out
+        return [.fill(DashPath.circle(center: p, radius: r + rim), filled ? .black : ring, .nonZero),
+                .fill(DashPath.circle(center: p, radius: r), filled ? ring : dark, .nonZero)]
+            + pumpIcon(DashRect(x: p.x - side / 2, y: p.y - side / 2 - c.dp(0.5), width: side * 0.9, height: side),
+                       color: filled ? .black : ring, window: filled ? ring : dark)
     }
 
     /// Where an off-screen station's edge marker sits: the point where the line from the centre of `area` to `target`
