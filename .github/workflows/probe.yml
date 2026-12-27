@@ -5,15 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  package:
-    runs-on: macos-15
-    timeout-minutes: 45
+  roads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with: {ref: wip/busqueda, path: app}
-      - name: The package's tests on a Mac
-        run: |
-          cd app && git log -1 --format='MAP commit %h' && cd Packages/OpenCfMotoKit
-          set +e
-          swift test > t.log 2>&1; echo "MAP swift test exit $?"
-          grep -E "error:|Executed [0-9]{4} tests" t.log | cut -c1-300 | sed 's/^/MAP /' | sort -u
+      - run: python3 roads.py
