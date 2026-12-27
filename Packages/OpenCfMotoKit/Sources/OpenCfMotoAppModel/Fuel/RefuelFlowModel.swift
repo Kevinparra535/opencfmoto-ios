@@ -35,6 +35,14 @@ public final class RefuelFlowModel {
     public private(set) var badge = false
     /// The last answer could not be logged (no bike selected): the deck says so.
     public private(set) var logRefused = false
+    /// What went in at this station when it is not the usual (`grade`); forgotten once logged.
+    private var chosenGrade: FuelGrade?
+    /// «Extra» or «Corriente»: starts as the bike's usual. A station where a rider of extra got corriente is kept as one
+    /// without it (StationMemory).
+    public var grade: FuelGrade {
+        get { chosenGrade ?? fuel.current?.profile?.grade ?? .premium }
+        set { chosenGrade = newValue }
+    }
 
     // MARK: Seams (tests, AppModel wiring)
 
@@ -97,7 +105,11 @@ public final class RefuelFlowModel {
 
     /// The rider's answer on the deck (or a handlebar shortcut).
     public func send(_ event: RefuelEvent) {
+        let station = Self.station(flow.stage)
         let fx = flow.handle(event, input: input())
+        if case .refueled = event, let station, fuel.current?.profile?.grade == .premium {
+            fuel.noteStation(station, premium: grade == .premium)
+        }
         Log.i("FUEL", "refuel flow answer \(Self.name(event)) at \(flow.stage.code)")
         publish()
         apply(fx)
@@ -161,7 +173,8 @@ public final class RefuelFlowModel {
             case let .navigate(p):
                 navigation.navigate(to: p)
             case let .logRefuel(level):
-                log(level.map { RefuelInput(kind: .partial, levelAfter: $0) } ?? RefuelInput(kind: .full))
+                log(level.map { RefuelInput(kind: .partial, levelAfter: $0, grade: grade) } ?? RefuelInput(kind: .full, grade: grade))
+                chosenGrade = nil
             case let .logLevel(level):
                 log(RefuelInput(kind: .level, levelAfter: level))
             case let .speak(v):
@@ -238,6 +251,12 @@ public final class RefuelFlowModel {
             }
             self.update()
         }
+    }
+
+    /// Where the rider is refuelling: the station they stopped at, or the one they just left.
+    private static func station(_ s: RefuelStage) -> Place? {
+        if case let .askAfter(p, _) = s { return p }
+        return s.accepted
     }
 
     private static func name(_ e: RefuelEvent) -> String {

@@ -57,6 +57,8 @@ public final class AppModel {
     public let deck: DeckModel
     /// «Mis rutas» (docs/spec/rutas.md): the trips prepared before riding them.
     public let plans: PlansModel
+    /// The fuel level from a diagnostic adapter (docs/spec/app-features.md §15.13).
+    public let obd: ObdModel
     /// Home (docs/spec/app-features.md §16): the moment, the places, the sky and the trip that just ended.
     public let home: HomeModel
 
@@ -97,6 +99,7 @@ public final class AppModel {
         trips = TripsModel(core: core)
         navigation = NavigationModel(core: core)
         fuel = FuelModel(core: core, garage: garage, settings: settings, navigation: navigation)
+        obd = ObdModel(core: core)
         refuel = RefuelPlanModel(core: core, fuel: fuel, navigation: navigation)
         refuelFlow = RefuelFlowModel(core: core, fuel: fuel, plan: refuel, navigation: navigation)
         continuity = TripContinuityModel(core: core, navigation: navigation)
@@ -368,10 +371,12 @@ public final class AppModel {
         flow.speak = { [weak ride] text in ride?.speakLine(text) }
         flow.imperial = { [weak settings] in settings?.current.map.units == .imperial }
         flow.onShowFuelTab = { [weak deck] in deck?.revealFuel() }
-        connection.onDashLinkChange = { [weak continuity, weak fuel] state in
+        connection.onDashLinkChange = { [weak continuity, weak fuel, weak obd, weak connection] state in
             continuity?.linkChanged(state)
             if state != .live { fuel?.noteBikeFuel(percent: nil) }
+            obd?.rideChanged(live: state == .live, bikeId: connection?.sessionBikeId)
         }
+        obd.onLevel = { [weak fuel] bikeId, percent in fuel?.noteAdapterLevel(percent, bikeId: bikeId) }
         connection.onBikeSignal = { [weak fuel] signal, value in
             if signal == .fuelPercent { fuel?.noteBikeFuel(percent: value) }
         }
@@ -385,7 +390,10 @@ public final class AppModel {
         fuel.onDashAlertCancel = { [weak ride] in ride?.cancelFuelAlert() }
         fuel.onDashAlertUndeliveredDrop = { [weak ride] in ride?.dropFuelAlertIfUndelivered() }
         ride.onFuelAlertDropped = { [weak fuel] alert in fuel?.fuelAlertDropped(alert) }
-        garage.observeRemoval { [weak fuel] id in fuel?.bikeRemoved(id) }
+        garage.observeRemoval { [weak fuel, weak obd] id in
+            fuel?.bikeRemoved(id)
+            obd?.bikeRemoved(id)
+        }
     }
 
     /// Apple Music on the dash (contract §8.3): the dash model / intents ↔ MusicModel, and who holds

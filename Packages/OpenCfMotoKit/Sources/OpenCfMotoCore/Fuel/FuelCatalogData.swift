@@ -13,6 +13,7 @@
 // - the 450MT seeds at 20.5 km/L (published 4.5–4.8 L/100 km; never the optimistic 26 km/L of other apps);
 // - a row whose tank changed between generations says its litres in the market note ("2021+ (13.4 L)"), so the
 //   rider of another year sees it before saving; no year in the note = none was found, and none is claimed;
+// - `manual` (octane, litres at the reserve light) only from the maker's own manual; no row guesses it;
 // - AKT's older «TT 125» has no public sheet: only the TTR 125 is listed, without that name as an alias;
 // - `cfmoto-700cl-x` is searchable but in no dash-family candidate list (no pairing QR as a rule).
 // Every figure was read from search-result text for the cited URL. Before a release that ships the catalog,
@@ -32,7 +33,9 @@ extension FuelCatalog {
             tankL: 17.5, seedKmPerL: 20.5,
             tankKind: .official, tankSource: "https://www.cfmoto.com.au/model/450mt",
             consumptionKind: .published,
-            consumptionSource: "https://www.motoplanete.us/cfmoto/11119/450-MT-2025/contact.html"),
+            consumptionSource: "https://www.motoplanete.us/cfmoto/11119/450-MT-2025/contact.html",
+            manual: FuelManualFacts(ron: 95, reserveL: 2.8,
+                                    source: "https://a.storyblok.com/f/176629/x/73653b6168/cfmoto-450mt-owners-manual-es.pdf")),
         FuelCatalogEntry(
             id: "cfmoto-450sr", brand: .cfmoto, model: "450SR",
             aliases: ["450SR-S", "450SR TC", "450SS"],

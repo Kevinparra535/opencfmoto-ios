@@ -42,6 +42,7 @@ public final class RefuelPlanModel {
         var doneM: Double
         var estimate: FuelEstimate
         var reserveRangeKm: Double?
+        var grade: FuelGrade = .regular
     }
 
     /// nil → no route or no estimate: no plan.
@@ -87,7 +88,7 @@ public final class RefuelPlanModel {
         let active = snap.route
         guard let route = active ?? snap.preview?.selectedRoute, let estimate = fuel.current?.estimate else { return nil }
         return Inputs(route: route, active: active != nil, doneM: snap.progress?.doneM ?? 0, estimate: estimate,
-                      reserveRangeKm: reserveRangeKm(estimate))
+                      reserveRangeKm: reserveRangeKm(estimate), grade: fuel.current?.profile?.grade ?? .premium)
     }
 
     /// Recompute from the current snapshot and estimate (AppModel calls it on every change of either).
@@ -112,7 +113,8 @@ public final class RefuelPlanModel {
         }
         var planned = n
         let kept = excluded.isEmpty ? s.stations : s.stations.filter { !excluded.contains(RefuelFlow.key($0.place)) }
-        planned.options = RefuelPlanner.rank(kept, for: n, policy: policy)
+        planned.options = RefuelPlanner.rank(kept.map(annotated), for: n, grade: input.grade,
+                                             knownToM: Self.knownTo(from: n.window.startM, s.searched), policy: policy)
         publish(.needed(planned))
         startSearchIfNeeded(planned)
     }
@@ -167,8 +169,12 @@ public final class RefuelPlanModel {
         let primary = RefuelPlanner.primarySearch(need)
         if !Self.covered(primary, by: s.searched) {
             range = primary
-        } else if need.options.allSatisfy({ !$0.inWindow }), let before = RefuelPlanner.fallbackSearch(need, policy: policy),
-                  !Self.covered(before, by: s.searched) {
+        } else if need.pick?.isLastKnown ?? true || need.early,
+                  let later = RefuelPlanner.laterSearches(need, policy: policy).first(where: { !Self.covered($0, by: s.searched) }) {
+            // Up to the reserve, until a station after the pick is known.
+            range = later
+        } else if need.options.allSatisfy({ $0.station.alongM < need.window.startM }),
+                  let before = RefuelPlanner.fallbackSearch(need, policy: policy), !Self.covered(before, by: s.searched) {
             range = before
         } else {
             return
@@ -231,9 +237,23 @@ public final class RefuelPlanModel {
         refresh()
     }
 
-    /// `range` lies inside one searched stretch (5 km of slack: the window creeps as the estimate learns).
+    /// `range` lies inside what was searched (5 km of slack: the window creeps as the estimate learns).
     static func covered(_ range: ClosedRange<Double>, by searched: [ClosedRange<Double>]) -> Bool {
-        searched.contains { $0.lowerBound <= range.lowerBound + 5_000 && $0.upperBound >= range.upperBound - 5_000 }
+        knownTo(from: range.lowerBound, searched).map { $0 >= range.upperBound - 5_000 } ?? false
+    }
+
+    /// How far the road is searched without a hole from `m` on; nil when it is not searched there.
+    static func knownTo(from m: Double, _ searched: [ClosedRange<Double>]) -> Double? {
+        guard var end = searched.filter({ $0.lowerBound <= m + 5_000 && $0.upperBound >= m }).map(\.upperBound).max() else { return nil }
+        while let next = searched.filter({ $0.lowerBound <= end + 1 && $0.upperBound > end + 1 }).map(\.upperBound).max() { end = next }
+        return end
+    }
+
+    /// The station with what the rider found there (`StationMemory`).
+    private func annotated(_ s: RouteStation) -> RouteStation {
+        var s = s
+        s.place.hasPremium = fuel.stations.hasPremium(s.place)
+        return s
     }
 
     static func key(_ route: Route) -> String {
@@ -250,11 +270,12 @@ public final class RefuelPlanModel {
         case let .needed(n):
             var s = "plan needed window km \(km(n.window.startM))–\(km(n.window.endM))"
             if n.onReserve { s += " reserve" }
-            if n.tight { s += " tight" }
+            if n.advised { s += " advised \(n.point.rawValue)" } else if n.tight { s += " tight" }
             if !n.trusted { s += " aged" }
             if let pick = n.pick {
                 s += " pick km \(km(pick.station.alongM)) detour=\(Int(pick.station.detourM.rounded())) m"
                 if n.early { s += " early" }
+                if n.late { s += " late" }
                 s += " options=\(n.options.count)"
             } else {
                 s += " no station"

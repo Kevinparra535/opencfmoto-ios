@@ -128,3 +128,39 @@ public enum PlanFuelCheck: Sendable, Equatable {
         return .enough(spareKm: min(spare, range - sinceFull), refuels: refuels)
     }
 }
+
+/// Where the tank gets to the rider's refuel point (half by default) without a station in the plan before it. Advice
+/// next to `PlanFuelCheck`, which counts to the reserve.
+public struct PlanFuelAdvice: Sendable, Equatable {
+    public var point: RefuelPoint
+    /// Kilometres into the trip; 0 = it leaves under it already.
+    public var atKm: Double
+    /// How far under it the plan goes before the next station or the end.
+    public var underKm: Double
+
+    public init(point: RefuelPoint, atKm: Double, underKm: Double) {
+        self.point = point
+        self.atKm = atKm
+        self.underKm = underKm
+    }
+
+    /// - Parameters:
+    ///   - fullRangeKm: a full tank down to the reserve; `legKm`: down to the refuel point.
+    ///   - leavingKm: kilometres to the reserve when leaving (nil: a full tank).
+    public static func check(_ plan: PlannedRoute, timeline: PlanTimeline, point: RefuelPoint, fullRangeKm: Double?,
+                             legKm: Double?, leavingKm: Double? = nil) -> PlanFuelAdvice? {
+        guard point != .reserve, let full = fullRangeKm, let leg = legKm, full.isFinite, leg.isFinite, leg > 0 else { return nil }
+        // The same count with the shorter range.
+        let c = PlanFuelCheck.check(plan, timeline: timeline, fullRangeKm: leg, leavingKm: leavingKm.map { $0 - (full - leg) })
+        let at: Double, under: Double
+        switch c {
+        case .unknown, .enough: return nil
+        case let .shortOfEnd(after, missing): (at, under) = (after, missing)
+        case let .shortOfStation(stop, missing):
+            at = timeline.stops.prefix(stop + 1).reduce(0) { $0 + $1.leg.distanceM / 1000 } - missing
+            under = missing
+        }
+        guard under > FuelVerdictRule.underSlackKm else { return nil }
+        return PlanFuelAdvice(point: point, atKm: max(0, at), underKm: under)
+    }
+}

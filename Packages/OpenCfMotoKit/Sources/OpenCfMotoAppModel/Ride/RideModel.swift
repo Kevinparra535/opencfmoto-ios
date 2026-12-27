@@ -1093,7 +1093,7 @@ public final class RideModel {
                 waits.append(busy)
             } else {
                 let text = DashStrings.fuelToast(p.alert.level, range: FuelFormat.range(p.alert.kmToReserve, units: cachedSettings.map.units),
-                                                 dashLanguage)
+                                                 point: p.alert.point, dashLanguage)
                 ui.showToast(text, now: now, duration: FuelAlertPolicy.toastSeconds)
                 watchToast(for: FuelAlertPolicy.toastSeconds)
                 uiChanged()
@@ -1107,7 +1107,7 @@ public final class RideModel {
                 waits.append(busy)
             } else {
                 speak(DashStrings.fuelVoice(p.alert.level, range: FuelFormat.range(p.alert.kmToReserve, units: cachedSettings.map.units),
-                                            dashLanguage))
+                                            point: p.alert.point, dashLanguage))
                 p.voiceDelivered = true
                 lastFuelDrop = nil
                 Log.i("RIDE", "fuel alert spoken: \(p.alert.level.rawValue)")

@@ -92,10 +92,12 @@ public struct FuelCatalogEntry: Sendable, Equatable, Hashable, Identifiable {
     public let consumptionKind: FuelSourceKind
     /// "https://…" or "estimate: <rule>".
     public let consumptionSource: String
+    /// The owner's manual on octane and the reserve light; nil = not found (the app says «revisa tu manual»).
+    public let manual: FuelManualFacts?
 
     public init(id: String, brand: FuelBrand, model: String, aliases: [String], marketNote: String, fromYear: Int?,
                 toYear: Int?, tankL: Double, seedKmPerL: Double, tankKind: FuelSourceKind, tankSource: String,
-                consumptionKind: FuelSourceKind, consumptionSource: String) {
+                consumptionKind: FuelSourceKind, consumptionSource: String, manual: FuelManualFacts? = nil) {
         self.id = id
         self.brand = brand
         self.model = model
@@ -109,13 +111,21 @@ public struct FuelCatalogEntry: Sendable, Equatable, Hashable, Identifiable {
         self.tankSource = tankSource
         self.consumptionKind = consumptionKind
         self.consumptionSource = consumptionSource
+        self.manual = manual
     }
 
     /// "CFMOTO 450MT".
     public var displayName: String { "\(brand.displayName) \(model)" }
 
     /// Kilometres of a full tank down to the usual reserve, riding alone («~315 km» in the catalogue).
-    public var fullRangeKm: Double { tankL * (1 - Double(FuelProfile.defaultReservePct) / 100) * seedKmPerL }
+    public var fullRangeKm: Double { tankL * (1 - Double(reservePct) / 100) * seedKmPerL }
+
+    /// Where the reserve light comes on, by the manual; else the usual share.
+    public var reservePct: Int {
+        guard let l = manual?.reserveL, tankL > 0 else { return FuelProfile.defaultReservePct }
+        let r = FuelProfile.reservePctRange
+        return min(max(Int((l / tankL * 100).rounded(.up)), r.lowerBound), r.upperBound)
+    }
 
     /// The weakest of the two kinds (official > published > estimate).
     public var confidence: FuelSourceKind {

@@ -47,6 +47,13 @@ public struct FuelBikeState: Sendable, Equatable {
         }
     }
 
+    /// Kilometres of a full tank down to the rider's refuel point (half a tank by default): how far each leg goes.
+    public func legKm(_ load: RideLoad) -> Double? {
+        guard let p = profile, let full = fullRangeKm(load) else { return nil }
+        let r = Double(p.reservePct) / 100
+        return full * (1 - p.refuelAt.fraction(reservePct: p.reservePct)) / (1 - r)
+    }
+
     /// What the load takes from a full tank, in km (0 = alone).
     public func lossKm(_ load: RideLoad) -> Double? {
         fullRangeKm(.solo).flatMap { solo in fullRangeKm(load).map { solo - $0 } }
@@ -82,6 +89,8 @@ public enum FuelSheet: Sendable, Equatable, Identifiable {
     case refuel(bikeId: String, late: Bool)
     /// «Corregir nivel».
     case level(bikeId: String)
+    /// «Lo que marca la moto»: its range and its average.
+    case reading(bikeId: String)
 
     public var id: String {
         switch self {
@@ -89,12 +98,13 @@ public enum FuelSheet: Sendable, Equatable, Identifiable {
         case let .editProfile(b): return "edit-\(b)"
         case let .refuel(b, late): return "refuel-\(b)-\(late)"
         case let .level(b): return "level-\(b)"
+        case let .reading(b): return "reading-\(b)"
         }
     }
 
     public var bikeId: String {
         switch self {
-        case let .picker(b, _), let .editProfile(b), let .refuel(b, _), let .level(b): return b
+        case let .picker(b, _), let .editProfile(b), let .refuel(b, _), let .level(b), let .reading(b): return b
         }
     }
 }
@@ -132,8 +142,11 @@ public struct FuelCopySource: Sendable, Equatable, Identifiable {
 public struct FuelDashAlert: Sendable, Equatable {
     public var level: FuelAlertLevel
     public var kmToReserve: Double
-    public init(level: FuelAlertLevel, kmToReserve: Double) {
+    /// The rider's refuel point, for `advised`.
+    public var point: RefuelPoint
+    public init(level: FuelAlertLevel, kmToReserve: Double, point: RefuelPoint = .half) {
         self.level = level
         self.kmToReserve = kmToReserve
+        self.point = point
     }
 }

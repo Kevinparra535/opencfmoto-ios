@@ -20,6 +20,8 @@
 //   08 atStation    stopped (≤ 1.5 m/s) for 20 s within 60 m of it: «¿Tanqueaste?».
 //   S  askAfter     left (300 m) a station after 08 without answering: the deck asks once.
 //   09 refueled     a refuel was logged: a short confirmation (6 s), then calm.
+//   Advice (`RefuelNeed.advised`: the destination is within reach, the refuel keeps the tank above the rider's half)
+//   goes through 02, 03, 04 and 10 with one voice line per tank; it is never urgent, and one «Ahora no» ends it.
 //   14 freeRide     no route and under 40 km to the reserve: the nearest stations ahead of the rider.
 //   05 «giro cercano manda» is not a stage: the dash card shrinks to its chip within 300 m of a turn (DashEco.Fuel).
 //
@@ -43,11 +45,13 @@ public struct RefuelTarget: Sendable, Equatable {
     public var etaSec: Double?
     /// Free ride: the station lies ahead of the rider (within 60° of the heading).
     public var ahead: Bool
+    /// Why now: to keep the tank above this point (advice); nil = the destination or the reserve asks for it.
+    public var keeps: RefuelPoint?
 
     public init(place: Place, inM: Double, detourM: Double? = nil, onRoute: Bool, lastChance: Bool = false,
-                etaSec: Double? = nil, ahead: Bool = true) {
+                etaSec: Double? = nil, ahead: Bool = true, keeps: RefuelPoint? = nil) {
         self.place = place; self.inM = inM; self.detourM = detourM; self.onRoute = onRoute
-        self.lastChance = lastChance; self.etaSec = etaSec; self.ahead = ahead
+        self.lastChance = lastChance; self.etaSec = etaSec; self.ahead = ahead; self.keeps = keeps
     }
 
     /// One key per position (OSM maps some stations twice; the planner keeps one within 60 m).
@@ -175,6 +179,8 @@ public enum RefuelEffect: Sendable, Equatable {
 /// The flow's voice lines (RefuelFlowText.voice).
 public enum RefuelVoice: Sendable, Equatable {
     case near(name: String, inM: Double)
+    /// The same station as advice: it keeps the tank above `point`.
+    case advice(name: String, inM: Double, point: RefuelPoint)
     case lastChance(name: String, inM: Double)
     case noStation(name: String?, inM: Double?)
     case freeRide(name: String, inM: Double)
@@ -282,12 +288,14 @@ public struct RefuelFlow: Sendable, Equatable {
     private var lastPick: (key: String, name: String, alongM: Double)?
     private var lastPassed: String?
     private var spoken: Set<String> = []
+    /// «Ahora no» to an advised refuel: nothing more is said while it is only advice.
+    private var adviceDeclined = false
 
     public init(policy: RefuelFlowPolicy = .standard) { self.policy = policy }
 
     public static func == (a: RefuelFlow, b: RefuelFlow) -> Bool {
         a.stage == b.stage && a.excluded == b.excluded && a.stageSince == b.stageSince && a.accepted == b.accepted
-            && a.latched == b.latched && a.askPlace == b.askPlace && a.refueledAt == b.refueledAt
+            && a.latched == b.latched && a.askPlace == b.askPlace && a.refueledAt == b.refueledAt && a.adviceDeclined == b.adviceDeclined
     }
 
     public static func key(_ p: Place) -> String { String(format: "%.4f,%.4f", p.lat, p.lon) }
@@ -392,7 +400,7 @@ public struct RefuelFlow: Sendable, Equatable {
     private func routeTarget(_ o: RefuelOption, _ n: RefuelNeed, _ i: RefuelFlowInput) -> RefuelTarget {
         let inM = max(0, o.station.alongM - n.progressM) + o.station.offRouteM
         return RefuelTarget(place: o.station.place, inM: inM, detourM: o.station.detourM, onRoute: true,
-                            lastChance: o.lastChance, etaSec: eta(inM, i))
+                            lastChance: o.lastChance, etaSec: eta(inM, i), keeps: n.advised ? n.point : nil)
     }
 
     private func eta(_ m: Double, _ i: RefuelFlowInput) -> Double? {
@@ -419,8 +427,13 @@ public struct RefuelFlow: Sendable, Equatable {
         case let .notNeeded(margin):
             lastPick = nil
             lastPassed = nil
+            adviceDeclined = false
             return .calm(marginKm: margin)
         case let .needed(n):
+            if n.advised, adviceDeclined {
+                lastPick = nil
+                return .calm(marginKm: n.marginKm)
+            }
             let opts = n.options.filter { !excluded.contains(Self.key($0.station.place)) }
             // The previous pick fell behind the rider without an answer: passed.
             if let last = lastPick, !opts.contains(where: { Self.key($0.station.place) == last.key }),
@@ -431,6 +444,8 @@ public struct RefuelFlow: Sendable, Equatable {
             }
             guard let pick = opts.first else {
                 if i.searching { return .searching }
+                // Advice with nothing to offer is no news.
+                if n.advised { return .calm(marginKm: n.marginKm) }
                 if i.searchFailed { return .offline(retryInSec: i.retryInSec) }
                 return noStation(i, &fx)
             }
@@ -441,7 +456,7 @@ public struct RefuelFlow: Sendable, Equatable {
             // The last known station before the reserve is urgent once nothing else is left to offer: the rider
             // passed or declined one, is on the reserve, or is close to it. A lone station far from the reserve is an
             // ordinary suggestion first (11 comes after 10 in the design).
-            let urgent = pick.lastChance && (!excluded.isEmpty || onReserve || km <= policy.lastChanceKm)
+            let urgent = pick.lastChance && !n.advised && (!excluded.isEmpty || onReserve || km <= policy.lastChanceKm)
             if urgent, inWindow {
                 if once("last1|\(t.key)") { fx.append(.showFuelTab) }
                 if t.inM <= policy.lastChanceVoiceM, once("last2|\(t.key)") {
@@ -453,7 +468,12 @@ public struct RefuelFlow: Sendable, Equatable {
             }
             if !inWindow { return .planned(t, more: more) }
             if t.inM <= policy.nearM {
-                if once("near|\(t.key)") {
+                if n.advised {
+                    if once("advice") {
+                        fx.append(.speak(.advice(name: t.place.name, inM: t.inM, point: n.point)))
+                        fx.append(.showFuelTab)
+                    }
+                } else if once("near|\(t.key)") {
                     fx.append(.speak(.near(name: t.place.name, inM: t.inM)))
                     fx.append(.showFuelTab)
                 }
@@ -530,7 +550,7 @@ public struct RefuelFlow: Sendable, Equatable {
             if list.indices.contains(index) { accept(list[index].place, i, &fx) }
         case .notNow:
             if stage.canDecline, let t = stage.offer {
-                excluded.insert(t.key)
+                if t.keeps != nil { adviceDeclined = true } else { excluded.insert(t.key) }
                 lastPassed = nil
                 lastPick = nil
             }
@@ -586,6 +606,7 @@ public struct RefuelFlow: Sendable, Equatable {
         excluded.removeAll()
         lastPassed = nil
         lastPick = nil
+        adviceDeclined = false
         spoken.removeAll()
     }
 }

@@ -41,9 +41,14 @@ public struct FuelProfile: Sendable, Equatable, Codable {
     /// The learned km/L replaces the seed when it exists.
     public var preferLearned: Bool
     public var updatedAtMs: Int64
+    /// The rider does not want to go below this: refuels are advised before it.
+    public var refuelAt: RefuelPoint
+    /// What the rider puts in.
+    public var grade: FuelGrade
 
     public init(catalogId: String?, name: String, tankL: Double, seedKmPerL: Double, seedSource: FuelSeedSource,
-                reservePct: Int = FuelProfile.defaultReservePct, preferLearned: Bool = true, updatedAtMs: Int64) {
+                reservePct: Int = FuelProfile.defaultReservePct, preferLearned: Bool = true, updatedAtMs: Int64,
+                refuelAt: RefuelPoint = .half, grade: FuelGrade = .premium) {
         v = Self.version
         self.catalogId = catalogId
         self.name = name
@@ -53,12 +58,14 @@ public struct FuelProfile: Sendable, Equatable, Codable {
         self.reservePct = reservePct
         self.preferLearned = preferLearned
         self.updatedAtMs = updatedAtMs
+        self.refuelAt = refuelAt
+        self.grade = grade
     }
 
     /// A profile straight from a catalog row (`seedSource` .catalog).
     public static func from(_ entry: FuelCatalogEntry, nowMs: Int64) -> FuelProfile {
         FuelProfile(catalogId: entry.id, name: entry.displayName, tankL: entry.tankL, seedKmPerL: entry.seedKmPerL,
-                    seedSource: .catalog, updatedAtMs: nowMs)
+                    seedSource: .catalog, reservePct: entry.reservePct, updatedAtMs: nowMs, grade: entry.manual?.grade ?? .premium)
     }
 
     /// An empty hand-entered profile: no tank yet (not complete), km/L pre-filled with the class default.
@@ -89,7 +96,7 @@ public struct FuelProfile: Sendable, Equatable, Codable {
     // MARK: Codable (v1 only: a newer or broken document reads as absent)
 
     enum CodingKeys: String, CodingKey {
-        case v, catalogId, name, tankL, seedKmPerL, seedSource, reservePct, preferLearned, updatedAtMs
+        case v, catalogId, name, tankL, seedKmPerL, seedSource, reservePct, preferLearned, updatedAtMs, refuelAt, grade
     }
 
     public init(from decoder: Decoder) throws {
@@ -106,5 +113,13 @@ public struct FuelProfile: Sendable, Equatable, Codable {
         reservePct = try c.decode(Int.self, forKey: .reservePct)
         preferLearned = try c.decodeIfPresent(Bool.self, forKey: .preferLearned) ?? true
         updatedAtMs = try c.decode(Int64.self, forKey: .updatedAtMs)
+        // Later fields: a value this version does not know reads as the default, never as a broken document.
+        grade = (try? c.decodeIfPresent(FuelGrade.self, forKey: .grade)) ?? .premium
+        refuelAt = (try? c.decodeIfPresent(RefuelPoint.self, forKey: .refuelAt)) ?? .half
+        // Saved before the catalogue knew where the reserve light comes on, and never touched: take it.
+        if !c.contains(.refuelAt), reservePct == Self.defaultReservePct, let id = catalogId,
+           let entry = FuelCatalog.entry(id: id), abs(entry.tankL - tankL) <= Self.sameValueTolerance {
+            reservePct = entry.reservePct
+        }
     }
 }

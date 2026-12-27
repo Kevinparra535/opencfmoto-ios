@@ -8,8 +8,11 @@ import Foundation
 
 public extension DashStrings {
     /// The toast text: "Low range: ~70 km to reserve", "On reserve: refuel soon".
-    static func fuelToast(_ level: FuelAlertLevel, range: FuelFormat.RangeDisplay, _ lang: DashLanguage) -> String {
+    static func fuelToast(_ level: FuelAlertLevel, range: FuelFormat.RangeDisplay, point: RefuelPoint = .half,
+                          _ lang: DashLanguage) -> String {
         switch (level, lang) {
+        case (.advised, .en): return (point == .quarter ? "A quarter tank" : "Half a tank") + ": good time to refuel"
+        case (.advised, .es): return (point == .quarter ? "Un cuarto de tanque" : "Medio tanque") + ": buen momento para cargar"
         case (.reserve, .en): return "On reserve: refuel soon"
         case (.reserve, .es): return "En reserva: carga gasolina pronto"
         case (.low, .en):
@@ -21,10 +24,13 @@ public extension DashStrings {
     }
 
     /// The voice line: "Low range. About 70 kilometers to reserve.", "You're on reserve. Refuel soon."
-    static func fuelVoice(_ level: FuelAlertLevel, range: FuelFormat.RangeDisplay, _ lang: DashLanguage) -> String {
+    static func fuelVoice(_ level: FuelAlertLevel, range: FuelFormat.RangeDisplay, point: RefuelPoint = .half,
+                          _ lang: DashLanguage) -> String {
         let metric = range.unit == FuelFormat.distanceUnit(.metric)
         let amount = range.isUnderStep ? range.step : range.value
         switch (level, lang) {
+        case (.advised, .en): return "You're at \(point == .quarter ? "a quarter" : "half a") tank. Good time to refuel."
+        case (.advised, .es): return "Vas en \(point == .quarter ? "un cuarto de" : "medio") tanque. Buen momento para cargar."
         case (.reserve, .en): return "You're on reserve. Refuel soon."
         case (.reserve, .es): return "Estás en reserva. Carga gasolina pronto."
         case (.low, .en):

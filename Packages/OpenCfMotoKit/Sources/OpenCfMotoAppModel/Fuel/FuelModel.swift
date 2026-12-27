@@ -49,6 +49,8 @@ public final class FuelModel {
     private var chosenVolumeUnit: FuelVolumeUnit?
     /// The rider with their gear and the passenger they usually take; the same on every bike.
     public private(set) var weights: RiderWeights
+    /// Which stations had premium petrol, as the rider found them.
+    public private(set) var stations: StationMemory
 
     /// Distance / economy units (Settings ▸ Map units).
     public var units: MapUnits { settings.current.map.units }
@@ -125,6 +127,8 @@ public final class FuelModel {
         var deferred: Bool
         var stats: FuelStats
         var usualLoad: RideLoad
+        /// The last level the bike itself reported.
+        var bikeLevel: BikeLevelAnchor?
         /// Fix time of the last odometer write.
         var lastPersistFixMs: Int64?
         /// The counter changed since the last write.
@@ -175,6 +179,7 @@ public final class FuelModel {
         store = FuelStore(store: core.services.keyValueStore)
         chosenVolumeUnit = store.volumeUnit()
         weights = store.weights()
+        stations = store.stations()
         garage.observeSelection { [weak self] _ in self?.refreshCurrentBike() }
         refreshCurrentBike()
     }
@@ -337,9 +342,15 @@ public final class FuelModel {
         rearm(bikeId)
         undoLatch = previous
         offerUndo(FuelUndoOffer(bikeId: bikeId, entryId: entry.id))
-        Log.i(Self.tag, "refuel logged: \(entry.kind.rawValue), litres=\(Self.yesNo(entry.litres != nil)), price=\(Self.yesNo(entry.cost != nil || entry.pricePerLitre != nil)), trip=\(Self.yesNo(entry.tripMeterKm != nil)), late=\(Self.yesNo(entry.lateKm != nil)), unseen=\(Self.yesNo(unseen))\(raisedForLate ? ", counter raised to the late km" : "")")
+        Log.i(Self.tag, "refuel logged: \(entry.kind.rawValue), litres=\(Self.yesNo(entry.litres != nil)), price=\(Self.yesNo(entry.cost != nil || entry.pricePerLitre != nil)), trip=\(Self.yesNo(entry.tripMeterKm != nil)), late=\(Self.yesNo(entry.lateKm != nil)), shown=\(Self.yesNo(entry.shownRangeKm != nil)), unseen=\(Self.yesNo(unseen))\(raisedForLate ? ", counter raised to the late km" : "")")
         changed(bikeId)
         return .logged(entry)
+    }
+
+    /// «La moto marca 210 km»: what the bike's own dash shows, a new anchor and a lesson (DashCalibration).
+    @discardableResult
+    public func logReading(rangeKm: Double, kmPerL: Double? = nil, for bikeId: String) -> FuelLogOutcome {
+        logRefuel(RefuelInput(kind: .reading, shownRangeKm: rangeKm, shownKmPerL: kmPerL), for: bikeId)
     }
 
     /// «Corregir nivel»: a `.level` entry (a new anchor; ignored by the stats).
@@ -364,6 +375,31 @@ public final class FuelModel {
         p.reservePct = clamped
         p.updatedAtMs = nowMs
         updateProfile(p, bikeId)
+    }
+
+    /// «Cargar al llegar a»: half a tank, a quarter, or only before the reserve.
+    public func setRefuelAt(_ point: RefuelPoint, for bikeId: String) {
+        guard knows(bikeId), var p = cache(bikeId).profile, p.refuelAt != point else { return }
+        p.refuelAt = point
+        p.updatedAtMs = nowMs
+        updateProfile(p, bikeId)
+    }
+
+    /// «Gasolina»: extra or corriente.
+    public func setGrade(_ grade: FuelGrade, for bikeId: String) {
+        guard knows(bikeId), var p = cache(bikeId).profile, p.grade != grade else { return }
+        p.grade = grade
+        p.updatedAtMs = nowMs
+        updateProfile(p, bikeId)
+    }
+
+    /// Whether that station had premium petrol: the plan prefers the ones that do.
+    public func noteStation(_ place: Place, premium: Bool) {
+        guard GeoMath.isValidCoordinate(lat: place.lat, lon: place.lon) else { return }
+        stations.note(place, premium: premium, atMs: nowMs)
+        store.setStations(stations)
+        Log.i(Self.tag, "station noted: premium=\(Self.yesNo(premium))")
+        onCurrentChange?()
     }
 
     /// «Cómo vas casi siempre» on that bike.
@@ -621,7 +657,8 @@ public final class FuelModel {
         let locked = store.isUnreadable(FuelStore.Keys.odometer, bikeId: bikeId)
         var c = BikeCache(profile: profile, log: log, odometer: odometer, alert: store.alertLevel(bikeId: bikeId),
                           deferred: store.isSetupDeferred(bikeId: bikeId), stats: .empty,
-                          usualLoad: store.usualLoad(bikeId: bikeId), odometerLocked: locked)
+                          usualLoad: store.usualLoad(bikeId: bikeId), bikeLevel: store.bikeLevel(bikeId: bikeId),
+                          odometerLocked: locked)
         if let newest = log.entries.last, odometer.state.totalKm < newest.odometerKm {
             // A lost / unreadable / older counter would restart below the log and look like a full tank.
             odometer.raiseTotal(to: newest.odometerKm, extraKm: newest.extraKm ?? 0, gapAtMs: nowMs)
@@ -647,7 +684,7 @@ public final class FuelModel {
 
     private func estimate(_ c: BikeCache, _ bikeId: String) -> FuelEstimate {
         RangeEstimator.estimate(profile: c.profile, log: c.log.entries, odometer: c.odometer.state, stats: c.stats, nowMs: nowMs,
-                                bike: bikeFuel?.bikeId == bikeId ? bikeFuel?.reading : nil,
+                                bike: bikeFuel?.bikeId == bikeId ? bikeFuel?.reading : nil, bikeAnchor: c.bikeLevel,
                                 loadFactor: loadFactor(c, bikeId), seedFactor: LoadRule.seedFactor(weights))
     }
 
@@ -675,6 +712,8 @@ public final class FuelModel {
         guard let percent else {
             guard let id = bikeFuel?.bikeId else { return }
             bikeFuel = nil
+            // The estimate goes on from the last level, with the km ridden since.
+            if knows(id) { store.setBikeLevel(cache(id).bikeLevel, bikeId: id) }
             Log.i("FUEL", "bike level: gone")
             changed(id)
             return
@@ -683,8 +722,26 @@ public final class FuelModel {
         let before = bikeFuel.map { Int($0.reading.percent / 10) }
         bikeFuel = BikeFuelNote(bikeId: id, reading: BikeFuelReading(percent: percent, atMs: nowMs))
         if before != Int(percent / 10) { Log.i("FUEL", "bike level: \(Int(percent / 10) * 10)s %") }
+        if knows(id) {
+            var c = cache(id)
+            let kept = c.bikeLevel
+            c.bikeLevel = BikeLevelAnchor(percent: percent, atMs: nowMs, odometerKm: c.odometer.state.totalKm,
+                                          extraKm: c.odometer.state.extraKm)
+            caches[id] = c
+            // Written on every whole percent, not on every reading.
+            if kept.map({ Int($0.percent) }) != Int(percent) { store.setBikeLevel(c.bikeLevel, bikeId: id) }
+        }
         alertStep(id)
         changed(id)
+    }
+
+    /// The same from the diagnostic adapter of `bikeId` (ObdModel): ignored while another bike is the one in use.
+    func noteAdapterLevel(_ percent: Double?, bikeId: String) {
+        guard let percent else {
+            if bikeFuel?.bikeId == bikeId { noteBikeFuel(percent: nil) }
+            return
+        }
+        if (streamBikeId ?? currentBikeId) == bikeId { noteBikeFuel(percent: percent) }
     }
 
     /// seedSource (§2.3): a copy of another bike within the tolerance → copied; a catalog row within the
@@ -752,7 +809,7 @@ public final class FuelModel {
             if !(lastDropped?.bikeId == bikeId && lastDropped?.level == level) {
                 Log.i(Self.tag, "alert: \(level.rawValue) (\(FuelFormat.range(e.kmToReserve ?? 0, units: units).text) to reserve)")
             }
-            onDashAlert?(FuelDashAlert(level: level, kmToReserve: e.kmToReserve ?? 0))
+            onDashAlert?(FuelDashAlert(level: level, kmToReserve: e.kmToReserve ?? 0, point: e.refuelAt))
         }
         guard latch != old else { return }
         c.alert = latch
@@ -760,7 +817,7 @@ public final class FuelModel {
         store.setAlertLevel(latch, bikeId: bikeId)
     }
 
-    /// True when `next` is below `old` (nil is below low).
+    /// True when `next` is below `old` (nil is below them all).
     private static func lowers(_ old: FuelAlertLevel?, to next: FuelAlertLevel?) -> Bool {
         guard let old else { return false }
         guard let next else { return true }

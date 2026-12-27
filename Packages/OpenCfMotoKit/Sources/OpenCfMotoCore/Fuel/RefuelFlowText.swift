@@ -159,6 +159,12 @@ public enum RefuelFlowText {
             let d = voiceDistance(m, imperial: imperial, language: L)
             return spoken(name).map { "Gasolinera en \(d): \($0). Toca Ir a cargar si quieres parar." }
                 ?? "Gasolinera en \(d), sobre la ruta. Toca Ir a cargar si quieres parar."
+        case let (.advice(name, m, point), .en):
+            let d = voiceDistance(m, imperial: imperial, language: L)
+            return "Good place to refuel in \(d)" + (spoken(name).map { ": \($0). " } ?? ". ") + keepsAbove(point, L)
+        case let (.advice(name, m, point), .es):
+            let d = voiceDistance(m, imperial: imperial, language: L)
+            return "Buen lugar para cargar en \(d)" + (spoken(name).map { ": \($0). " } ?? ". ") + keepsAbove(point, L)
         case let (.lastChance(name, m), .en):
             let d = voiceDistance(m, imperial: imperial, language: L)
             return "Last fuel station before the reserve, in \(d)" + (spoken(name).map { ": \($0)." } ?? ".")
@@ -179,6 +185,18 @@ public enum RefuelFlowText {
         case let (.freeRide(name, m), .es):
             let d = voiceDistance(m, imperial: imperial, language: L)
             return "Autonomía baja. Gasolinera más cercana en \(d)" + (spoken(name).map { ": \($0)." } ?? ".")
+        }
+    }
+
+    /// "It keeps you above half a tank." / "Así no bajas de medio tanque."
+    static func keepsAbove(_ p: RefuelPoint, _ L: DashLanguage) -> String {
+        switch (p, L) {
+        case (.half, .en): return "It keeps you above half a tank."
+        case (.half, .es): return "Así no bajas de medio tanque."
+        case (.quarter, .en): return "It keeps you above a quarter tank."
+        case (.quarter, .es): return "Así no bajas de un cuarto de tanque."
+        case (.reserve, .en): return "It keeps you off the reserve."
+        case (.reserve, .es): return "Así no llegas a la reserva."
         }
     }
 

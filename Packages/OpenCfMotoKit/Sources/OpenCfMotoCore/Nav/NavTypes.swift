@@ -40,8 +40,11 @@ public struct Place: Sendable, Equatable, Hashable, Codable {
     public var lon: Double
     public var category: String
     public var subtitle: String
-    public init(name: String, lat: Double, lon: Double, category: String = "", subtitle: String = "") {
+    /// A fuel station: whether it has premium petrol, when known (`StationGrade`, `StationMemory`).
+    public var hasPremium: Bool?
+    public init(name: String, lat: Double, lon: Double, category: String = "", subtitle: String = "", hasPremium: Bool? = nil) {
         self.name = name; self.lat = lat; self.lon = lon; self.category = category; self.subtitle = subtitle
+        self.hasPremium = hasPremium
     }
     public var point: GeoPoint { GeoPoint(lat: lat, lon: lon) }
     /// Android: same place if |dlat| and |dlon| < 1e-5.

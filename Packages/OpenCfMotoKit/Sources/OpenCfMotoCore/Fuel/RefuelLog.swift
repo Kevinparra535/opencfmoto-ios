@@ -10,6 +10,12 @@ public enum RefuelKind: String, Sendable, Codable {
     /// «Corregir nivel»: the rider reads the gauge (reserve ¼ ½ ¾) WITHOUT refuelling. Not a refuel: no litres, no
     /// price, no trip meter; an anchor for the estimate; ignored by FuelStats.
     case level
+    /// «La moto marca 210 km»: the rider types in the range the bike's own dash shows (and, when it shows one, its
+    /// average consumption). Not a refuel; an anchor for the estimate and a lesson for `DashCalibration`.
+    case reading
+
+    /// Petrol went in.
+    public var isRefuel: Bool { self == .full || self == .partial }
 }
 
 public enum TankLevel: String, Sendable, Codable, CaseIterable {
@@ -52,10 +58,23 @@ public struct RefuelEntry: Sendable, Equatable, Codable, Identifiable {
     public var unseenSincePrev: Bool?
     /// The counter's `extraKm` at the real refuel, ≥ the previous entry's; nil = 0 (always alone so far).
     public var extraKm: Double?
+    /// The range the bike's dash showed, km (a reading; optional with a refuel, read after it).
+    public var shownRangeKm: Double?
+    /// The average consumption the bike's dash showed, km/L.
+    public var shownKmPerL: Double?
+    /// What the load left of the range at that moment (`LoadRule.factor`); nil = alone.
+    public var loadFactor: Double?
+    /// What went in; nil = not said (entries before this field, level corrections).
+    public var grade: FuelGrade?
 
     public init(id: String, atMs: Int64, kind: RefuelKind, litres: Double? = nil, levelAfter: TankLevel? = nil,
                 pricePerLitre: Double? = nil, totalPrice: Double? = nil, tripMeterKm: Double? = nil,
-                lateKm: Double? = nil, odometerKm: Double, unseenSincePrev: Bool? = nil, extraKm: Double? = nil) {
+                lateKm: Double? = nil, odometerKm: Double, unseenSincePrev: Bool? = nil, extraKm: Double? = nil,
+                shownRangeKm: Double? = nil, shownKmPerL: Double? = nil, loadFactor: Double? = nil, grade: FuelGrade? = nil) {
+        self.shownRangeKm = shownRangeKm
+        self.shownKmPerL = shownKmPerL
+        self.loadFactor = loadFactor
+        self.grade = grade
         self.id = id
         self.atMs = atMs
         self.kind = kind
@@ -80,11 +99,12 @@ public struct RefuelEntry: Sendable, Equatable, Codable, Identifiable {
         return nil
     }
 
-    /// True when this entry fixes an absolute fuel level (full, partial with a level, level).
+    /// True when this entry fixes an absolute fuel level (full, partial with a level, level, a reading of the dash).
     public var isAnchor: Bool {
         switch kind {
         case .full, .level: return true
         case .partial: return levelAfter != nil
+        case .reading: return shownRangeKm != nil
         }
     }
 
@@ -100,9 +120,14 @@ public struct RefuelInput: Sendable, Equatable {
     public var totalPrice: Double?
     public var tripMeterKm: Double?
     public var lateKm: Double?
+    /// What the bike's dash shows now: its range in km and its average, km/L.
+    public var shownRangeKm: Double?
+    public var shownKmPerL: Double?
+    public var grade: FuelGrade?
 
     public init(kind: RefuelKind = .full, litres: Double? = nil, levelAfter: TankLevel? = nil, pricePerLitre: Double? = nil,
-                totalPrice: Double? = nil, tripMeterKm: Double? = nil, lateKm: Double? = nil) {
+                totalPrice: Double? = nil, tripMeterKm: Double? = nil, lateKm: Double? = nil, shownRangeKm: Double? = nil,
+                shownKmPerL: Double? = nil, grade: FuelGrade? = nil) {
         self.kind = kind
         self.litres = litres
         self.levelAfter = levelAfter
@@ -110,20 +135,25 @@ public struct RefuelInput: Sendable, Equatable {
         self.totalPrice = totalPrice
         self.tripMeterKm = tripMeterKm
         self.lateKm = lateKm
+        self.shownRangeKm = shownRangeKm
+        self.shownKmPerL = shownKmPerL
+        self.grade = grade
     }
 
-    public enum Field: String, Sendable { case litres, price, tripMeter, lateKm, level }
+    public enum Field: String, Sendable { case litres, price, tripMeter, lateKm, level, shownRange, shownAverage }
 
     public static let litresRange = 0.0 ... 100.0       // exclusive at 0
     public static let priceRange = 0.0 ... 10_000_000.0
     public static let tripMeterRange = 0.0 ... 5000.0   // exclusive at 0
     public static let lateKmRange = 0.0 ... 2000.0
+    public static let shownRangeRange = 0.0 ... 1500.0
+    public static let shownKmPerLRange = 5.0 ... 60.0
 
     /// The first out-of-range field (litres 0 < x ≤ 100; prices 0 ≤ x ≤ 10 000 000; trip meter 0 < x ≤ 5000;
     /// late km 0 ≤ x ≤ 2000; non-finite → invalid), nil when valid. A `.level` input needs `levelAfter`
-    /// (else `.level`) and takes no litres, price or trip meter (any of them → that field).
+    /// (else `.level`), a `.reading` the shown range; neither takes litres, a price or a trip meter (any → that field).
     public func invalidField() -> Field? {
-        if kind == .level {
+        if !kind.isRefuel {
             if litres != nil { return .litres }
             if pricePerLitre != nil || totalPrice != nil { return .price }
             if tripMeterKm != nil { return .tripMeter }
@@ -134,7 +164,10 @@ public struct RefuelInput: Sendable, Equatable {
         }
         if let t = tripMeterKm, !(t.isFinite && t > 0 && t <= Self.tripMeterRange.upperBound) { return .tripMeter }
         if let k = lateKm, !(k.isFinite && Self.lateKmRange.contains(k)) { return .lateKm }
+        if let r = shownRangeKm, !(r.isFinite && Self.shownRangeRange.contains(r)) { return .shownRange }
+        if let a = shownKmPerL, !(a.isFinite && Self.shownKmPerLRange.contains(a)) { return .shownAverage }
         if kind == .level, levelAfter == nil { return .level }
+        if kind == .reading, shownRangeKm == nil { return .shownRange }
         return nil
     }
 }
@@ -168,15 +201,19 @@ public struct RefuelLog: Sendable, Equatable, Codable {
         var e = RefuelEntry(id: id, atMs: nowMs, kind: input.kind, litres: input.litres, levelAfter: input.levelAfter,
                             pricePerLitre: input.pricePerLitre, totalPrice: input.totalPrice, tripMeterKm: input.tripMeterKm,
                             lateKm: input.lateKm, odometerKm: max(floor, real.isFinite ? real : floor),
-                            unseenSincePrev: unseen ? true : nil, extraKm: extra > 0 ? extra : nil)
+                            unseenSincePrev: unseen ? true : nil, extraKm: extra > 0 ? extra : nil,
+                            shownRangeKm: input.shownRangeKm, shownKmPerL: input.shownKmPerL, grade: input.grade)
+        if e.shownRangeKm != nil || e.shownKmPerL != nil, loadFactor != 1 { e.loadFactor = loadFactor }
         switch input.kind {
         case .full:
             e.levelAfter = nil
-        case .level:
+        case .level, .reading:
             e.litres = nil
             e.pricePerLitre = nil
             e.totalPrice = nil
             e.tripMeterKm = nil
+            e.grade = nil
+            if input.kind == .reading { e.levelAfter = nil } else { e.shownRangeKm = nil; e.shownKmPerL = nil; e.loadFactor = nil }
         case .partial:
             break
         }
@@ -201,7 +238,7 @@ public struct RefuelLog: Sendable, Equatable, Codable {
         return removed
     }
 
-    /// Index of the newest anchor entry (full, partial with a level, level).
+    /// Index of the newest anchor entry (`RefuelEntry.isAnchor`).
     public var lastAnchorIndex: Int? { entries.lastIndex(where: \.isAnchor) }
 
     // MARK: Codable (v1 only)

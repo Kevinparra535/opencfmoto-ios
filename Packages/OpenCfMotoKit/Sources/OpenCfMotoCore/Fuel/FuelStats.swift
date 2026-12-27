@@ -2,7 +2,7 @@
 // Fuel MVP: the rider's measured consumption, from full-to-full fills.
 //
 // A candidate interval runs from a FULL entry F_i to the next FULL entry F_j (the refuel entries between
-// are partials; `.level` entries are observations, skipped for litres / km / cost but not for their
+// are partials; `.level` and `.reading` entries are observations, skipped for litres / km / cost but not for their
 // `unseenSincePrev` stamp). It is complete when:
 // 1. F_j has litres and every partial between has litres (a partial with only a level breaks it);
 // 2. distance: the app's km (F_j.odometerKm − F_i.odometerKm), or the bike's trip meter when F_j and every
@@ -63,9 +63,12 @@ public struct FuelStats: Sendable, Equatable {
     public var lastKmPerL: Double?
     /// Σ cost / Σ km over the newest `lastN` intervals that have a cost.
     public var costPerKm: Double?
+    /// What the bike's own figures teach (DashCalibration.swift).
+    public var dash: DashCalibration
 
     public init(intervals: [FuelInterval], learnedKmPerL: Double?, learnedIntervalCount: Int, lastKmPerL: Double?,
-                costPerKm: Double?) {
+                costPerKm: Double?, dash: DashCalibration = .none) {
+        self.dash = dash
         self.intervals = intervals
         self.learnedKmPerL = learnedKmPerL
         self.learnedIntervalCount = learnedIntervalCount
@@ -78,7 +81,12 @@ public struct FuelStats: Sendable, Equatable {
 
     public static func compute(log: [RefuelEntry], seedKmPerL: Double, tankL: Double) -> FuelStats {
         let fulls = log.indices.filter { log[$0].kind == .full }
-        guard fulls.count >= 2 else { return .empty }
+        let dash = DashCalibration.compute(log: log, seedKmPerL: seedKmPerL, tankL: tankL)
+        guard fulls.count >= 2 else {
+            var none = FuelStats.empty
+            none.dash = dash
+            return none
+        }
         var candidates: [FuelInterval] = []
         for k in 1 ..< fulls.count {
             if let iv = interval(log, from: fulls[k - 1], to: fulls[k], seed: seedKmPerL, tank: tankL) { candidates.append(iv) }
@@ -99,14 +107,15 @@ public struct FuelStats: Sendable, Equatable {
                          learnedKmPerL: used.isEmpty || sumL <= 0 ? nil : sumKm / sumL,
                          learnedIntervalCount: used.count,
                          lastKmPerL: newestFirst.first?.kmPerL,
-                         costPerKm: costed.isEmpty || costKm <= 0 ? nil : cost / costKm)
+                         costPerKm: costed.isEmpty || costKm <= 0 ? nil : cost / costKm,
+                         dash: dash)
     }
 
     /// Rules 1–4 for the interval (log[i], log[j]], both full.
     private static func interval(_ log: [RefuelEntry], from i: Int, to j: Int, seed: Double, tank: Double) -> FuelInterval? {
         let start = log[i], end = log[j]
         let span = log[(i + 1) ... j]
-        let fills = span.filter { $0.kind != .level } // the partials between + F_j
+        let fills = span.filter { $0.kind.isRefuel } // the partials between + F_j
         // 1. litres everywhere
         guard fills.allSatisfy({ $0.litres != nil }) else { return nil }
         // 2. distance

@@ -224,9 +224,6 @@ final class RefuelFlowModelTests: XCTestCase {
     }
 }
 
-private extension FuelLogOutcome {
-    var isLogged: Bool { if case .logged = self { return true } else { return false } }
-}
 
 @MainActor
 final class BikeFuelReadingModelTests: XCTestCase {

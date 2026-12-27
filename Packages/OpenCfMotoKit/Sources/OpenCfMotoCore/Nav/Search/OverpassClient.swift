@@ -139,7 +139,14 @@ public struct OverpassClient: Sendable {
             var subParts: [String] = []
             if let brand, brand != name { subParts.append(brand) }
             if !street.isNavBlank { subParts.append(street) }
-            scored.append((Place(name: name, lat: plat, lon: plon, category: value, subtitle: subParts.joined(separator: " · ")),
+            var octanes: [Int: Bool] = [:]
+            if value == "fuel" {
+                for ron in [80, 87, 89, 90, 91, 92, 93, 95, 97, 98, 100, 102] {
+                    if let v = tag("fuel:octane_\(ron)") { octanes[ron] = v != "no" }
+                }
+            }
+            scored.append((Place(name: name, lat: plat, lon: plon, category: value, subtitle: subParts.joined(separator: " · "),
+                                 hasPremium: StationGrade.hasPremium(octanes: octanes)),
                            GeoMath.approxMetres(lat, lon, plat, plon)))
         }
         let sorted = scored.enumerated().sorted { a, b in

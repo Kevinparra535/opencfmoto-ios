@@ -42,6 +42,8 @@ public final class PlanModel: Identifiable {
     public private(set) var fuelIsToday = false
     /// «Autonomía» with how the rider goes this time; nil without a bike set up.
     public private(set) var reach: FuelReach?
+    /// Where the tank would get to half (the rider's refuel point) with no station in the plan before it.
+    public private(set) var fuelAdvice: PlanFuelAdvice?
     public private(set) var order: Order = .none
     public private(set) var undo: Undo?
     /// The sky on the way, at the hours of the plan.
@@ -519,6 +521,14 @@ public final class PlanModel: Identifiable {
         }
         if shown != reach { reach = shown }
         if check != fuel { fuel = check ?? .unknown }
+        let advice = next.flatMap { t in
+            bike.flatMap { b in
+                b.profile.flatMap {
+                    PlanFuelAdvice.check(plan, timeline: t, point: $0.refuelAt, fullRangeKm: full, legKm: b.legKm(load), leavingKm: leaving)
+                }
+            }
+        }
+        if advice != fuelAdvice { fuelAdvice = advice }
         if fuelIsToday != (leaving != nil) { fuelIsToday.toggle() }
         readSky()
     }

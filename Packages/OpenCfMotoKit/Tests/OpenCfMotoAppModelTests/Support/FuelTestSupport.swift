@@ -148,10 +148,16 @@ final class FuelTestEnv {
         return fixes
     }
 
-    /// Saves the 450MT profile and a full refuel for the test bike (canLogNow is true by default).
-    func setUp450MT(_ bikeId: String? = nil, refuel: Bool = true) {
+    /// Saves the 450MT profile and a full refuel for the test bike (canLogNow is true by default). Without `habits`
+    /// the range is counted as the low-range rules are tested: a 12 % reserve and no refuel point before it.
+    func setUp450MT(_ bikeId: String? = nil, refuel: Bool = true, habits: Bool = false) {
         let id = bikeId ?? bike.id
-        XCTAssertEqual(fuel.saveProfile(fuel.draft(from: FuelCatalog.entry(id: "cfmoto-450mt")!), for: id), .saved)
+        var p = fuel.draft(from: FuelCatalog.entry(id: "cfmoto-450mt")!)
+        if !habits {
+            p.reservePct = 12
+            p.refuelAt = .reserve
+        }
+        XCTAssertEqual(fuel.saveProfile(p, for: id), .saved)
         if refuel {
             guard case .logged = fuel.logRefuel(RefuelInput(kind: .full), for: id) else { return XCTFail("refuel refused") }
         }
@@ -208,4 +214,8 @@ extension FuelEstimate {
         default: return nil
         }
     }
+}
+
+extension FuelLogOutcome {
+    var isLogged: Bool { if case .logged = self { return true } else { return false } }
 }

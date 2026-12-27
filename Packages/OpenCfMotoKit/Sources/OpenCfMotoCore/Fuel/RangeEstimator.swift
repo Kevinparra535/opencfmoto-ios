@@ -6,12 +6,14 @@
 // fuel gauge has the final word.
 //
 // Maths (T = tank L, k = effective km/L, r = reserve %/100, odo = the app's km counter):
-// 1. no profile → unknown(noProfile); no anchor entry (full, partial with a level, level) → unknown(noRefuel);
-// 2. A = the newest anchor: fuel = T (full) or level × T (the reserve level: r × T); prev = A.odometerKm;
+// 1. no profile → unknown(noProfile); no anchor entry (full, partial with a level, level, a reading) → unknown(noRefuel);
+// 2. A = the newest anchor: fuel = T (full), level × T (the reserve level: r × T) or what the bike's own range
+//    says (DashCalibration.swift: shown ÷ its average, else shown × ratio ÷ k; ≤ T); prev = A.odometerKm;
 // 3. each partial after A: no litres → unknown(partialWithoutAmount); else
 //    fuel = min(T, max(0, fuel − (E.odometerKm − prev) / k) + E.litres), prev = E.odometerKm;
 // 4. kmSinceLast = max(0, odo − prev); kmToEmpty = fuel × k − kmSinceLast;
 //    kmToReserve = (fuel − r × T) × k − kmSinceLast; nominalFull = T × k;
+//    `kmToRefuel` is the same with the rider's refuel point (half a tank by default) instead of r;
 // 5. first match: kmToEmpty < −10 % of nominalFull → checkRefuel (for a full anchor exactly "km since the
 //    last full > full nominal range × 1.1"; never auto-reset); kmToReserve ≤ 0 → reserve; ≤ 80 km → low;
 //    else ok;
@@ -36,6 +38,25 @@ public struct BikeFuelReading: Sendable, Equatable {
     }
 }
 
+/// The last level the bike reported, once it stopped reporting: the estimate goes on from there with the km ridden
+/// since, until a newer refuel or level is logged.
+public struct BikeLevelAnchor: Sendable, Equatable, Codable {
+    public var percent: Double
+    public var atMs: Int64
+    /// The app's counter at that moment.
+    public var odometerKm: Double
+    public var extraKm: Double
+
+    public init(percent: Double, atMs: Int64, odometerKm: Double, extraKm: Double) {
+        self.percent = percent
+        self.atMs = atMs
+        self.odometerKm = odometerKm
+        self.extraKm = extraKm
+    }
+
+    var isValid: Bool { percent.isFinite && (0 ... 100).contains(percent) && odometerKm.isFinite && extraKm.isFinite }
+}
+
 public enum FuelUnknownReason: String, Sendable, Equatable { case noProfile, noRefuel, partialWithoutAmount }
 
 public enum FuelAgedReason: Sendable, Equatable {
@@ -47,7 +68,14 @@ public enum FuelAgedReason: Sendable, Equatable {
     case gap
 }
 
-public enum FuelKmPerLSource: Sendable, Equatable { case seed, learned(intervals: Int), learnedCapped }
+public enum FuelKmPerLSource: Sendable, Equatable {
+    case seed, learned(intervals: Int), learnedCapped
+    /// From what the bike's dash shows (no full-to-full refuels yet).
+    case dash(readings: Int)
+}
+
+/// What the level comes from («de dónde sale»).
+public enum FuelLevelSource: Sendable, Equatable { case refuel, gauge, dashRange, bikeLink }
 
 public enum FuelRangeState: Sendable, Equatable {
     case unknown(FuelUnknownReason)
@@ -79,6 +107,15 @@ public struct FuelEstimate: Sendable, Equatable {
     public var anchorAtMs: Int64?
     /// The level came from the bike itself (percent of the tank); nil = estimated from the refuel log.
     public var bikePercent: Double?
+    /// The rider's habit (`FuelProfile.refuelAt`) and the kilometres until the tank stands there; 0 = already under
+    /// it. nil when the state has no kilometres.
+    public var refuelAt: RefuelPoint = .reserve
+    public var kmToRefuel: Double?
+    /// Kilometres of a full tank down to that point: the next leg after a refuel.
+    public var fullRangeToRefuelKm: Double?
+    /// How full the tank is, 0…1.
+    public var tankFraction: Double?
+    public var levelSource: FuelLevelSource = .refuel
 
     public init(state: FuelRangeState, aged: FuelAgedReason? = nil, kmPerL: Double? = nil,
                 kmPerLSource: FuelKmPerLSource? = nil, fullRangeToReserveKm: Double? = nil, kmSinceLastEntry: Double? = nil,
@@ -114,6 +151,15 @@ public struct FuelEstimate: Sendable, Equatable {
         }
     }
 
+    /// Under the rider's refuel point, with the reserve still ahead.
+    public var isBelowRefuelPoint: Bool {
+        guard refuelAt != .reserve, let km = kmToRefuel, km <= 0 else { return false }
+        switch state {
+        case .ok, .low: return true
+        default: return false
+        }
+    }
+
     public static func unknown(_ r: FuelUnknownReason) -> FuelEstimate { FuelEstimate(state: .unknown(r)) }
 }
 
@@ -133,11 +179,12 @@ public enum RangeEstimator {
     }
 
     /// Riding alone: the learned km/L when it exists and is preferred (capped at seed × 1.15 while only one
-    /// interval exists), else the seed. `seedFactor`: what the rider's weight does to the seed.
+    /// interval exists), else what the bike's dash taught, else the seed. `seedFactor`: what the rider's weight does to the seed.
     public static func effectiveKmPerL(profile: FuelProfile, stats: FuelStats,
                                        seedFactor: Double = 1) -> (Double, FuelKmPerLSource) {
         let seed = profile.seedKmPerL * seedFactor
         guard profile.preferLearned, let learned = stats.learnedKmPerL, stats.learnedIntervalCount >= 1 else {
+            if profile.preferLearned, let k = stats.dash.kmPerL { return (k, .dash(readings: stats.dash.readings)) }
             return (seed, .seed)
         }
         if stats.learnedIntervalCount == 1 {
@@ -148,27 +195,35 @@ public enum RangeEstimator {
     }
 
     public static func estimate(profile: FuelProfile?, log: [RefuelEntry], odometer: FuelOdometerState,
-                                stats: FuelStats, nowMs: Int64, bike: BikeFuelReading? = nil, loadFactor: Double = 1,
+                                stats: FuelStats, nowMs: Int64, bike: BikeFuelReading? = nil,
+                                bikeAnchor: BikeLevelAnchor? = nil, loadFactor: Double = 1,
                                 seedFactor: Double = 1) -> FuelEstimate {
         guard let profile else { return .unknown(.noProfile) }
         if let bike, isLive(bike, nowMs: nowMs) {
             return fromBike(bike, profile: profile, log: log, odometer: odometer, stats: stats, load: loadFactor,
                             seedFactor: seedFactor)
         }
-        guard let ai = log.lastIndex(where: \.isAnchor) else { return .unknown(.noRefuel) }
-        let anchor = log[ai]
+        let ai = log.lastIndex(where: \.isAnchor)
+        // The bike's own last level, when nothing newer fixes the level.
+        let own = bikeAnchor.flatMap { b in b.isValid && b.atMs > (ai.map { log[$0].atMs } ?? .min) ? b : nil }
+        guard ai != nil || own != nil else { return .unknown(.noRefuel) }
+        let anchorAtMs = own?.atMs ?? log[ai!].atMs
         let t = profile.tankL
         let (k, source) = effectiveKmPerL(profile: profile, stats: stats, seedFactor: seedFactor)
         let f = loadFactor
         guard t.isFinite, t > 0, k.isFinite, k > 0, f.isFinite, f > 0 else { return .unknown(.noProfile) }
         let r = Double(profile.reservePct) / 100
-        var fuel = anchor.kind == .full ? t : (anchor.levelAfter?.fraction(reservePct: profile.reservePct) ?? 1) * t
-        var prev = anchor.soloKm, last = anchor.odometerKm
-        for e in log[(ai + 1)...] {
+        let anchorKm = own?.odometerKm ?? log[ai!].odometerKm
+        var fuel = own.map { $0.percent / 100 * t }
+            ?? anchorLitres(log[ai!], tankL: t, kmPerL: k, ratio: stats.dash.ratio, reservePct: profile.reservePct)
+        var prev = own.map { $0.odometerKm + max(0, $0.extraKm) } ?? log[ai!].soloKm
+        var last = anchorKm
+        let after = own.map { b in log.filter { $0.atMs > b.atMs } } ?? Array(log[(ai! + 1)...])
+        for e in after {
             guard let litres = e.litres else {
                 var u = FuelEstimate.unknown(.partialWithoutAmount)
                 u.lastRefuelAtMs = log.last?.atMs
-                u.anchorAtMs = anchor.atMs
+                u.anchorAtMs = anchorAtMs
                 return u
             }
             fuel = min(t, max(0, fuel - (e.soloKm - prev) / k) + litres)
@@ -178,9 +233,10 @@ public enum RangeEstimator {
         let odo = odometer.totalKm
         let kmSinceLast = max(0, odo - last)
         let usedKm = max(0, odometer.soloKm - prev)
-        let kmSinceAnchor = max(0, odo - anchor.odometerKm)
+        let kmSinceAnchor = max(0, odo - anchorKm)
         let kmToEmpty = (fuel * k - usedKm) * f
         let kmToReserve = ((fuel - r * t) * k - usedKm) * f
+        let a = profile.refuelAt.fraction(reservePct: profile.reservePct)
         let nominalFull = t * k * f
         let state: FuelRangeState
         if kmToEmpty < -(checkRefuelFactor - 1) * nominalFull {
@@ -192,13 +248,36 @@ public enum RangeEstimator {
         } else {
             state = .ok(kmToReserve: kmToReserve)
         }
-        let newest = log[log.count - 1]
-        var e = FuelEstimate(state: state, aged: aged(newest: newest, anchor: anchor, odometer: odometer, nowMs: nowMs),
+        let newestMs = max(anchorAtMs, log.last?.atMs ?? .min)
+        var e = FuelEstimate(state: state, aged: aged(newestMs: newestMs, anchorMs: anchorAtMs, odometer: odometer, nowMs: nowMs),
                              kmPerL: k * f, kmPerLSource: source, fullRangeToReserveKm: t * (1 - r) * k * f,
-                             kmSinceLastEntry: kmSinceLast, kmSinceAnchor: kmSinceAnchor, lastRefuelAtMs: newest.atMs,
-                             anchorAtMs: anchor.atMs)
+                             kmSinceLastEntry: kmSinceLast, kmSinceAnchor: kmSinceAnchor, lastRefuelAtMs: log.last?.atMs,
+                             anchorAtMs: anchorAtMs)
         e.loadFactor = f
+        e.refuelAt = profile.refuelAt
+        e.kmToRefuel = max(0, ((fuel - a * t) * k - usedKm) * f)
+        e.fullRangeToRefuelKm = t * (1 - a) * k * f
+        e.tankFraction = min(1, max(0, (fuel - usedKm / k) / t))
+        switch own != nil ? nil : log[ai!].kind {
+        case .full: e.levelSource = .refuel
+        case .partial, .level: e.levelSource = .gauge
+        case .reading: e.levelSource = .dashRange
+        case nil: e.levelSource = .bikeLink
+        }
         return e
+    }
+
+    /// Litres in the tank at an anchor entry.
+    static func anchorLitres(_ e: RefuelEntry, tankL t: Double, kmPerL k: Double, ratio: Double, reservePct: Int) -> Double {
+        switch e.kind {
+        case .full: return t
+        case .partial, .level: return (e.levelAfter?.fraction(reservePct: reservePct) ?? 1) * t
+        case .reading:
+            guard let shown = e.shownRangeKm, shown.isFinite else { return 0 }
+            // With the average the bike divided by, its range is litres again; without it, it is kilometres.
+            if let avg = e.shownKmPerL, avg > 0 { return min(t, shown / avg) }
+            return min(t, shown * ratio / ((e.loadFactor ?? 1) * k))
+        }
     }
 
     /// Kilometres of a full tank down to the reserve; nil without a usable profile. It needs no refuel logged.
@@ -227,16 +306,22 @@ public enum RangeEstimator {
                              kmSinceAnchor: anchor.map { max(0, odometer.totalKm - $0.odometerKm) },
                              lastRefuelAtMs: log.last?.atMs, anchorAtMs: anchor?.atMs, bikePercent: bike.percent)
         e.loadFactor = f
+        let a = profile.refuelAt.fraction(reservePct: profile.reservePct)
+        e.refuelAt = profile.refuelAt
+        e.kmToRefuel = max(0, (bike.percent / 100 - a) * t * k * f)
+        e.fullRangeToRefuelKm = t * (1 - a) * k * f
+        e.tankFraction = bike.percent / 100
+        e.levelSource = .bikeLink
         return e
     }
 
-    private static func aged(newest: RefuelEntry, anchor: RefuelEntry, odometer: FuelOdometerState,
+    private static func aged(newestMs: Int64, anchorMs: Int64, odometer: FuelOdometerState,
                              nowMs: Int64) -> FuelAgedReason? {
-        let age = nowMs - newest.atMs
+        let age = nowMs - newestMs
         if age > Int64(agedAfterDays) * msPerDay { return .old(days: Int(age / msPerDay)) }
         if let open = odometer.openBlindSinceMs, nowMs - open >= FuelOdometer.blindAfterMs { return .noGps }
-        if let mark = odometer.lastNoGpsAtMs, mark > anchor.atMs { return .noGps }
-        if let mark = odometer.lastGapAtMs, mark > anchor.atMs { return .gap }
+        if let mark = odometer.lastNoGpsAtMs, mark > anchorMs { return .noGps }
+        if let mark = odometer.lastGapAtMs, mark > anchorMs { return .gap }
         return nil
     }
 }

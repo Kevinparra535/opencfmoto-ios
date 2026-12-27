@@ -12,16 +12,22 @@
 // 1. Need. unknown / checkRefuel estimate, a straight-line fallback route or no geometry → `.unknown`.
 //    left = km to the reserve (0 on reserve), routeLeft = route length − progress; left − routeLeft ≥ 25 km
 //    (`FuelVerdictRule.marginKm`) → `.notNeeded`. Else the reserve begins at reserveAt = progress + left
-//    (on reserve: progress + the reserve's own range, default 30 km) and the window to refuel in is
-//    [max(progress, end − 60 km), end] with end = min(reserveAt, route length).
+//    (on reserve: progress + the reserve's own range, default 30 km); limit = min(reserveAt, route length) is the
+//    farthest a station may be. The window to refuel in ends sooner, where the tank gets to the rider's own refuel
+//    point (`FuelProfile.refuelAt`, half by default): [max(progress, end − 60 km), end] with end = that point (at
+//    least 30 km ahead, so that a tank already under it has a window), or the limit without one.
+//    Reaching the destination with margin but more than 10 km under the refuel point is a need too, only `advised`.
 // 2. Stations. Each candidate is projected on its nearest route segment (only segments within 2 km of the
 //    searched stretch) → alongM, offRouteM. Kept when offRouteM ≤ 1.5 km, alongM ≥ progress and
-//    alongM + offRouteM ≤ end: ahead, and reachable before the reserve counting the way in.
+//    alongM + offRouteM ≤ limit: ahead, and reachable before the reserve counting the way in.
 // 3. Pick. In the window the smallest detour (2 × offRouteM) wins; detours within 250 m of the smallest count
-//    as equal and then the earliest wins (it leaves backups after it). Nothing in the window → the last
-//    reachable station before it (`early`: refuel sooner, nothing known closer to the reserve). Options, ≤ 3:
+//    as equal and then the earliest wins (it leaves backups after it). Nothing in the window → the first one after
+//    it and before the reserve (`late`: the tank goes under the refuel point), else the last reachable station
+//    before it (`early`: refuel sooner, nothing known closer to the reserve). For a rider of premium petrol the
+//    stations known not to have it count only when there is no other, and among equal detours one known to have
+//    it wins. Options, ≤ 3:
 //    the pick, the next kept station after it (the backup), the one before it, then the rest of the window in
-//    route order. `lastChance`: no kept station after it.
+//    route order. `lastChance`: no kept station after it, with the road searched up to the limit.
 
 import Foundation
 
@@ -35,6 +41,8 @@ public struct RefuelPolicy: Sendable, Equatable {
     /// Range of the reserve itself when the profile does not give one.
     public var reserveRangeKm: Double = 30
     public var maxOptions: Int = 3
+    /// A window never ends closer than this to the rider (the refuel point is near, or behind).
+    public var minReachKm: Double = 30
     /// The station search sends one vertex every this many metres (and never more than `maxQueryPoints`).
     public var querySpacingM: Double = 2_000
     public var maxQueryPoints: Int = 80
@@ -70,6 +78,13 @@ public struct RefuelOption: Sendable, Equatable {
     public var inWindow: Bool
     /// No other kept station after this one before the reserve.
     public var lastChance: Bool
+    /// The same among the stations known so far: more road may be left to search.
+    public var isLastKnown: Bool
+
+    public init(station: RouteStation, inWindow: Bool, lastChance: Bool, isLastKnown: Bool? = nil) {
+        self.station = station; self.inWindow = inWindow; self.lastChance = lastChance
+        self.isLastKnown = isLastKnown ?? lastChance
+    }
 }
 
 public struct RefuelNeed: Sendable, Equatable {
@@ -81,12 +96,33 @@ public struct RefuelNeed: Sendable, Equatable {
     public var onReserve: Bool
     /// The estimate is not aged (`FuelEstimate.isTrustworthy`).
     public var trusted: Bool
+    /// The rider's refuel point, and where along the route the tank gets to it (behind the rider: `progressM`).
+    /// Without one (`.reserve`) it is `reserveAtM`.
+    public var point: RefuelPoint = .reserve
+    public var refuelAtM: Double
+    /// The destination is within reach with margin: refuelling only keeps the tank above the point.
+    public var advised: Bool = false
     /// Best first. Empty until stations were searched, or when none is reachable.
     public var options: [RefuelOption] = []
 
+    public init(window: RefuelWindow, reserveAtM: Double, routeLengthM: Double, progressM: Double, onReserve: Bool,
+                trusted: Bool, point: RefuelPoint = .reserve, refuelAtM: Double? = nil, advised: Bool = false,
+                options: [RefuelOption] = []) {
+        self.window = window; self.reserveAtM = reserveAtM; self.routeLengthM = routeLengthM
+        self.progressM = progressM; self.onReserve = onReserve; self.trusted = trusted; self.point = point
+        self.refuelAtM = refuelAtM ?? reserveAtM; self.advised = advised; self.options = options
+    }
+
+    /// The farthest a station may be: before the reserve, on the route.
+    public var limitM: Double { min(reserveAtM, routeLengthM) }
+    /// What is left to the reserve on arrival (negative: it does not reach).
+    public var marginKm: Double { (reserveAtM - routeLengthM) / 1000 }
+
     public var pick: RefuelOption? { options.first }
     /// The pick is before the window: refuel sooner than needed.
-    public var early: Bool { pick.map { !$0.inWindow } ?? false }
+    public var early: Bool { pick.map { !$0.inWindow && $0.station.alongM < window.startM } ?? false }
+    /// The pick is past the window: the tank goes under the refuel point before it.
+    public var late: Bool { pick.map { !$0.inWindow && $0.station.alongM > window.endM } ?? false }
     /// The destination is inside the reserve's reach: a refuel is advised, not required.
     public var tight: Bool { reserveAtM >= routeLengthM }
 }
@@ -141,7 +177,10 @@ public enum RefuelPlanner {
         let routeLeftKm = (route.lengthM - progress) / 1000
         let onReserve: Bool
         if case .reserve = estimate.state { onReserve = true } else { onReserve = false }
-        if !onReserve, leftKm - routeLeftKm >= FuelVerdictRule.marginKm {
+        let point = estimate.kmToRefuel == nil ? .reserve : estimate.refuelAt
+        let softKm = point == .reserve ? leftKm : min(leftKm, max(0, estimate.kmToRefuel ?? leftKm))
+        let reaches = !onReserve && leftKm - routeLeftKm >= FuelVerdictRule.marginKm
+        if reaches, point == .reserve || routeLeftKm - softKm <= FuelVerdictRule.underSlackKm {
             return .notNeeded(marginKm: leftKm - routeLeftKm)
         }
         let reachKm: Double
@@ -152,11 +191,13 @@ public enum RefuelPlanner {
             reachKm = leftKm
         }
         let reserveAt = progress + reachKm * 1000
-        let end = min(reserveAt, route.lengthM)
+        let limit = min(reserveAt, route.lengthM)
+        let refuelAt = point == .reserve ? reserveAt : progress + softKm * 1000
+        let end = onReserve || point == .reserve ? limit : min(limit, max(refuelAt, progress + policy.minReachKm * 1000))
         let start = max(progress, end - policy.windowKm * 1000)
         return .needed(RefuelNeed(window: RefuelWindow(startM: start, endM: end), reserveAtM: reserveAt,
                                   routeLengthM: route.lengthM, progressM: progress, onReserve: onReserve,
-                                  trusted: estimate.isTrustworthy))
+                                  trusted: estimate.isTrustworthy, point: point, refuelAtM: refuelAt, advised: reaches))
     }
 
     // MARK: What to search
@@ -166,7 +207,20 @@ public enum RefuelPlanner {
         need.window.startM ... max(need.window.startM, need.window.endM)
     }
 
-    /// The stretch to search when the window has no station: one window length before it (never behind the
+    /// The stretches between the window and the reserve, one window length each, in riding order: searched while no
+    /// station is known after the pick (or there is no pick).
+    public static func laterSearches(_ need: RefuelNeed, policy: RefuelPolicy = .standard) -> [ClosedRange<Double>] {
+        var out: [ClosedRange<Double>] = []
+        var from = need.window.endM
+        while from < need.limitM - 1 {
+            let to = min(need.limitM, from + policy.windowKm * 1000)
+            out.append(from ... to)
+            from = to
+        }
+        return out
+    }
+
+    /// The stretch to search when there is none up to the reserve either: one window length before it (never behind the
     /// rider). Nil when the window already starts at the rider.
     public static func fallbackSearch(_ need: RefuelNeed, policy: RefuelPolicy = .standard) -> ClosedRange<Double>? {
         guard need.window.startM > need.progressM + 1 else { return nil }
@@ -236,23 +290,30 @@ public enum RefuelPlanner {
 
     // MARK: 3. Pick
 
-    public static func rank(_ stations: [RouteStation], for need: RefuelNeed,
-                            policy: RefuelPolicy = .standard) -> [RefuelOption] {
+    /// - Parameters:
+    ///   - grade: what the rider puts in.
+    ///   - knownToM: how far along the route the stations are known (nil: all the way).
+    public static func rank(_ stations: [RouteStation], for need: RefuelNeed, grade: FuelGrade = .regular,
+                            knownToM: Double? = nil, policy: RefuelPolicy = .standard) -> [RefuelOption] {
         let kept = dedupe(stations.filter {
-            $0.offRouteM <= policy.corridorM && $0.alongM >= need.progressM && $0.alongM + $0.offRouteM <= need.window.endM
+            $0.offRouteM <= policy.corridorM && $0.alongM >= need.progressM && $0.alongM + $0.offRouteM <= need.limitM
         }).sorted { $0.alongM < $1.alongM }
         guard !kept.isEmpty else { return [] }
-        let inWindow = kept.filter { need.window.contains($0.alongM) }
+        let withGrade = grade == .premium ? kept.filter { $0.place.hasPremium != false } : kept
+        let pool = withGrade.isEmpty ? kept : withGrade
+        let inWindow = pool.filter { need.window.contains($0.alongM) }
         let pick: RouteStation
-        if let least = inWindow.map(\.detourM).min(),
-           let first = inWindow.first(where: { $0.detourM <= least + policy.equalDetourM }) {
-            pick = first
+        if let least = inWindow.map(\.detourM).min() {
+            let equal = inWindow.filter { $0.detourM <= least + policy.equalDetourM }
+            pick = (grade == .premium ? equal.first { $0.place.hasPremium == true } : nil) ?? equal[0]
         } else {
-            pick = kept[kept.count - 1]
+            pick = pool.first { $0.alongM > need.window.endM } ?? pool[pool.count - 1]
         }
         let lastAlong = kept[kept.count - 1].alongM
+        let allKnown = (knownToM ?? .infinity) >= need.limitM - 5_000
         func option(_ s: RouteStation) -> RefuelOption {
-            RefuelOption(station: s, inWindow: need.window.contains(s.alongM), lastChance: s.alongM >= lastAlong)
+            let last = s.alongM >= lastAlong
+            return RefuelOption(station: s, inWindow: need.window.contains(s.alongM), lastChance: last && allKnown, isLastKnown: last)
         }
         // Alternatives: the backup after the pick, the one before it, then the rest of the window in order.
         var order: [RouteStation] = [pick]
@@ -277,9 +338,10 @@ public enum RefuelPlanner {
 
     /// The need with its options from `places` (the stations a corridor search returned).
     public static func plan(_ need: RefuelNeed, route: RefuelRoute, places: [Place],
-                            searched: ClosedRange<Double>? = nil, policy: RefuelPolicy = .standard) -> RefuelNeed {
+                            searched: ClosedRange<Double>? = nil, grade: FuelGrade = .regular,
+                            policy: RefuelPolicy = .standard) -> RefuelNeed {
         var n = need
-        n.options = rank(project(places, on: route, range: searched), for: need, policy: policy)
+        n.options = rank(project(places, on: route, range: searched), for: need, grade: grade, policy: policy)
         return n
     }
 }

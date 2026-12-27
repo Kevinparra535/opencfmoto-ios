@@ -18,13 +18,17 @@ public final class FuelStore: @unchecked Sendable {
         public static let log = "fuel_log_v1"
         /// FuelOdometerState JSON.
         public static let odometer = "fuel_odo_v1"
-        /// String "low" | "reserve" (absent = armed).
+        /// String "advised" | "low" | "reserve" (absent = armed).
         public static let alert = "fuel_alert_v1"
         /// Bool true («Luego»).
         public static let setupDeferred = "fuel_setup_later_v1"
         /// RideLoad JSON: how the rider almost always goes (absent = alone).
         public static let load = "fuel_load_v1"
-        public static let all = [profile, log, odometer, alert, setupDeferred, load]
+        /// BikeLevelAnchor JSON: the last level the bike itself reported (absent = never).
+        public static let bikeLevel = "fuel_bike_level_v1"
+        /// ObdModel.Saved JSON: the diagnostic adapter of the bike.
+        public static let obd = "fuel_obd_v1"
+        public static let all = [profile, log, odometer, alert, setupDeferred, load, bikeLevel, obd]
     }
 
     /// The pump's volume unit (String "L" | "gal"): ONE global preference, not bike data (no tank, log or
@@ -34,6 +38,9 @@ public final class FuelStore: @unchecked Sendable {
     /// RiderWeights JSON: the rider's and the passenger's weight, the same for every bike. Personal: never exported,
     /// never logged.
     public static let weightsKey = "ios_fuel_weights_v1"
+
+    /// StationMemory JSON: which stations had premium petrol. Places the rider stopped at: never exported, never logged.
+    public static let stationsKey = "ios_fuel_stations_v1"
 
     private let store: KeyValueStore
     private let lock = NSLock()
@@ -126,6 +133,10 @@ public final class FuelStore: @unchecked Sendable {
         write(l == .solo ? nil : l, Keys.load, bikeId)
     }
 
+    public func bikeLevel(bikeId: String) -> BikeLevelAnchor? { read(BikeLevelAnchor.self, Keys.bikeLevel, bikeId) }
+
+    public func setBikeLevel(_ l: BikeLevelAnchor?, bikeId: String) { write(l, Keys.bikeLevel, bikeId) }
+
     /// Deletes the bike's fuel keys (Garage.remove does it too, through the `#<id>` suffix).
     public func removeAll(bikeId: String) {
         for base in Keys.all {
@@ -157,6 +168,20 @@ public final class FuelStore: @unchecked Sendable {
             return
         }
         store.set(data, forKey: Self.weightsKey)
+    }
+
+    // MARK: What the rider found at the stations (global, personal)
+
+    public func stations() -> StationMemory {
+        store.data(forKey: Self.stationsKey).flatMap { try? JSONDecoder().decode(StationMemory.self, from: $0) } ?? StationMemory()
+    }
+
+    public func setStations(_ m: StationMemory) {
+        guard !m.notes.isEmpty, let data = try? JSONEncoder().encode(m) else {
+            store.removeValue(forKey: Self.stationsKey)
+            return
+        }
+        store.set(data, forKey: Self.stationsKey)
     }
 
     // MARK: Private
