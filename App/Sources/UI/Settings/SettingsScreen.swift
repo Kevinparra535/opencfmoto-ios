@@ -273,6 +273,8 @@ struct SettingsScreen: View {
                              detail: { _ in Text("Fast = quickest roads. Fun = twistier. Circuit = go to a place and return home.") })
             FeatureToggleRow(title: "Avoid tolls", isOn: mapBinding(\.avoidTolls))
             FeatureToggleRow(title: "Avoid highways", isOn: mapBinding(\.avoidHighways))
+            FeatureToggleRow(title: "Avoid unpaved roads", isOn: mapBinding(\.avoidUnpaved))
+            FeatureToggleRow(title: "Avoid ferries", isOn: mapBinding(\.avoidFerries))
             FeatureToggleRow(title: "Next stop details", isOn: mapBinding(\.showNextStop))
             FeatureToggleRow(title: "Auto-finish on arrive", isOn: mapBinding(\.autoFinish))
             FeatureChoiceRow(title: "Dash chrome", options: MapChrome.allCases, selection: mapBinding(\.chrome),

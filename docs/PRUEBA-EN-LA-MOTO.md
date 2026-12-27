@@ -435,6 +435,13 @@ parada: en marcha la app no deja escribir y dice «Detente para…».
    ~N km antes de la reserva», «Justo: carga antes de salir» o «Necesitas cargar gasolina en el
    camino». Dinos si cuadra con lo que esperabas.
 
+10. **Con pasajero y maletas**: en Garaje, «Cómo vas», pon tu peso con el equipo y toca cómo vas casi siempre: la
+    autonomía de Inicio cambia al momento. Si sales con pasajero o cargado, anota cuántos km hiciste con el tanque: con
+    eso ajustamos la regla (hoy, 8 % menos por un pasajero de 65 kg y 7 % menos con maletas).
+11. **Cómo ir**: en Viajes ▸ una ruta ▸ «Cómo ir», activa **Destapado** y mira si la ruta que sale va por asfalto por
+    donde tú conoces. El mapa no sabe el estado de todas las vías: dinos en qué tramo se equivocó. Mira también si
+    **Divertida** te lleva por curvas que valen la pena.
+
 Para quien publica una build con el catálogo de combustible: antes de subirla a TestFlight, abre en
 `Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/FuelCatalogData.swift` cada `tankSource` —primero las
 filas de prensa (`tankKind: .published`): 700MT 18 L, 800NK Advanced, X-Cape 650, X-Cape 700 y

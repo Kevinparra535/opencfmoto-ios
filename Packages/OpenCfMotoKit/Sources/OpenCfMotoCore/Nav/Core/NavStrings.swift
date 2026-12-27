@@ -376,6 +376,8 @@ public struct NavStrings: Sendable, Equatable {
             return "No se pudieron evitar autopistas/peajes en línea: ruta normal (puede usar autopista)"
         case RouteOrchestrator.warningCircuitAvoid:
             return "No se pudieron evitar autopistas/peajes: el circuito puede usar autopista"
+        case RouteOrchestrator.warningNoOtherWay:
+            return "No hay otro camino: la ruta tiene algo de lo que evitas"
         case RouteOrchestrator.errorCircuit:
             return "No se pudo crear el circuito de ida y vuelta"
         case RouteOrchestrator.errorCircuitFailed:

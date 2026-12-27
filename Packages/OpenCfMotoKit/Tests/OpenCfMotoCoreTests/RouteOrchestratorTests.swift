@@ -92,7 +92,7 @@ final class RouteOrchestratorTests: XCTestCase {
             for (k, (r, gr)) in zip(reqs, greqs).enumerated() {
                 XCTAssertEqual(r.method, gr["method"].string, "\(sc.name) req \(k)")
                 XCTAssertEqual(r.navURLText, gr["url"].string, "\(sc.name) req \(k)")
-                if let body = gr["body"].string { navAssertSameJSON(r.navBodyText, body, "\(sc.name) req \(k)") }
+                if let body = gr["body"].string { navAssertSameJSON(r.navBodyText, navBeyondAndroid(body), "\(sc.name) req \(k)") }
             }
         }
     }

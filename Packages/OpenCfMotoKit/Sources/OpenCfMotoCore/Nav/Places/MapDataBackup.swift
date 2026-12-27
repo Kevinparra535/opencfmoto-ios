@@ -37,6 +37,9 @@ public enum MapDataBackup {
         prefs.put("routeMode", p.routeMode.rawValue)
         prefs.put("avoidTolls", p.avoidTolls)
         prefs.put("avoidHighways", p.avoidHighways)
+        // Android ignores these two.
+        prefs.put("avoidFerries", p.avoidFerries)
+        prefs.put("avoidUnpaved", p.avoidUnpaved)
         prefs.put("funCircuitKm", p.circuitKm)
         var root = OrderedJSONObject()
         root.put("format", format)
@@ -86,6 +89,8 @@ public enum MapDataBackup {
             if let m = RouteMode(rawValue: p["routeMode"].string("")) { prefs.routeMode = m }
             if p.has("avoidTolls") { prefs.avoidTolls = p["avoidTolls"].bool(false) }
             if p.has("avoidHighways") { prefs.avoidHighways = p["avoidHighways"].bool(false) }
+            if p.has("avoidFerries") { prefs.avoidFerries = p["avoidFerries"].bool(false) }
+            if p.has("avoidUnpaved") { prefs.avoidUnpaved = p["avoidUnpaved"].bool(false) }
             if p.has("funCircuitKm") { prefs.circuitKm = min(max(p["funCircuitKm"].int(60), 20), 150) }
         }
         // org.json getJSONObject(i) throws for a non-object element → "Import failed".

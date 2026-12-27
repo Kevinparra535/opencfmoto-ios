@@ -8,7 +8,8 @@
 // - «Mejor orden»: the table of times proposes an order; its real road is drawn and compared with the rider's, and
 //   only then it says what it saves. Without internet it can still propose, without figures.
 // - A plan never saved is kept as a draft at every change. A saved one changes only with `save()`.
-// - The sky is asked only while a screen that shows it is open (`readsSky`).
+// - The sky is asked only while a screen that shows it is open (`readsSky`); the other ways to go and what each road is
+//   made of, only while «Cómo ir» is (`readsWays`).
 // - Logs carry counts and states, never names, places, notes or hours.
 
 import Foundation
@@ -31,8 +32,10 @@ public final class PlanModel: Identifiable {
     /// The road drawn; nil until it arrives. Straight lines without internet (`isDirectFallback`).
     public private(set) var road: Route?
     public private(set) var isMeasuring = false
-    /// The road could not keep off motorways or tolls.
+    /// The road could not keep off everything asked: what is left is in `avoidsLeft`.
     public private(set) var avoidsIgnored = false
+    /// «Cómo ir»: the quickest road and the one with more curves, and what each thing to keep off means here.
+    public private(set) var ways = Ways()
     public private(set) var timeline: PlanTimeline?
     public private(set) var fuel: PlanFuelCheck = .unknown
     /// The fuel was checked with what is in the tank today (false: leaving with it full).
@@ -57,6 +60,21 @@ public final class PlanModel: Identifiable {
         /// What a passenger takes away, and the luggage.
         public var passengerKm: Double
         public var luggageKm: Double
+    }
+
+    public struct Ways: Sendable, Equatable {
+        public var quick: PlanWay?
+        public var curvy: PlanWay?
+        public var notes: [RoadKind: AvoidNote] = [:]
+        /// What everything ticked costs together, when it is more than one thing.
+        public var extraSec: Double?
+        public var isLoading = false
+
+        /// Both ways take the same road.
+        public var isOneRoad: Bool {
+            guard let quick, let curvy else { return false }
+            return abs(quick.durationSec - curvy.durationSec) < 60 && abs(quick.distanceM - curvy.distanceM) < 500
+        }
     }
 
     public enum Order: Sendable, Equatable {
@@ -106,6 +124,11 @@ public final class PlanModel: Identifiable {
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     /// How many screens showing the sky are open.
     @ObservationIgnored private var skyReaders = 0
+    @ObservationIgnored private var uses: [PlannedRoute.RoadKey: RouteRoadUse] = [:]
+    @ObservationIgnored private var waysReaders = 0
+    @ObservationIgnored private var waysTask: Task<Void, Never>?
+    @ObservationIgnored private var waysTaskKey: PlannedRoute.RoadKey?
+    @ObservationIgnored private var waysFailedAt: TimeInterval?
 
     init(plans: PlansModel, plan: PlannedRoute, saved: PlannedRoute?) {
         self.plans = plans
@@ -252,10 +275,30 @@ public final class PlanModel: Identifiable {
     /// nil: no date, leaving now.
     public func setDeparture(_ at: TimeInterval?) { edit { $0.departAt = at } }
 
-    public func setAvoids(tolls: Bool? = nil, highways: Bool? = nil) {
+    public var avoids: Set<RoadKind> { plan.options().avoids }
+
+    public func setAvoids(_ kind: RoadKind, _ on: Bool) {
         edit { p in
-            if let tolls { p.avoidTolls = tolls }
-            if let highways { p.avoidHighways = highways }
+            switch kind {
+            case .motorway: p.avoidHighways = on
+            case .toll: p.avoidTolls = on
+            case .unpaved: p.avoidUnpaved = on
+            case .ferry: p.avoidFerries = on
+            }
+        }
+    }
+
+    /// «Divertida» instead of «Rápida».
+    public func setCurvy(_ on: Bool) { edit { $0.curvy = on } }
+
+    /// What the road has in spite of being asked to keep off it. Empty with `avoidsIgnored`: the router that answered
+    /// does not say (Valhalla was down).
+    public var avoidsLeft: [(kind: RoadKind, amount: RouteRoadUse.Amount)] {
+        guard avoidsIgnored, let key = shownKey, let use = uses[key] ?? road?.roadUse else { return [] }
+        let off = avoids
+        return RoadKind.allCases.compactMap { k in
+            guard off.contains(k), let a = use[k], a != .absent else { return nil }
+            return (k, a)
         }
     }
 
@@ -405,6 +448,7 @@ public final class PlanModel: Identifiable {
         roadFailedAt = nil
         checkOrder()
         requestRoad(key)
+        readWays()
     }
 
     private func requestRoad(_ key: PlannedRoute.RoadKey) {
@@ -427,7 +471,7 @@ public final class PlanModel: Identifiable {
     }
 
     private func keep(_ d: Drawn, _ key: PlannedRoute.RoadKey) {
-        if roads.count >= 24, let old = roads.keys.first(where: { $0 != shownKey }) { roads[old] = nil }
+        if roads.count >= 40, let old = roads.keys.first(where: { $0 != shownKey }) { roads[old] = nil }
         roads[key] = d
     }
 
@@ -438,12 +482,13 @@ public final class PlanModel: Identifiable {
             road = d.route
             orderKey = nil // the order was compared with another road, or with none
         }
-        let wants = plan.avoidTolls || plan.avoidHighways
+        let wants = plan.options().wantsAvoids
         if avoidsIgnored != (wants && !d.avoidHonored && !d.route.isDirectFallback) { avoidsIgnored.toggle() }
         if !d.route.isDirectFallback { noteOutline(PlanOutline(d.route)) }
         rebuild()
         checkOrder()
         loadSky()
+        loadWays()
     }
 
     private func noteOutline(_ o: PlanOutline) {
@@ -627,6 +672,93 @@ public final class PlanModel: Identifiable {
         return RouteSky(elevation: elevations[key] ?? [], weather: w.points, fetchedAt: w.at)
     }
 
+    // MARK: - «Cómo ir»
+
+    /// «Cómo ir» opened or closed.
+    public func readsWays(_ on: Bool) {
+        waysReaders = max(0, waysReaders + (on ? 1 : -1))
+        if on { loadWays() }
+    }
+
+    /// The same places going the other way, and going this way without keeping off anything.
+    private func wayKeys(_ key: PlannedRoute.RoadKey) -> (other: PlannedRoute.RoadKey, free: PlannedRoute.RoadKey) {
+        var other = key, free = key
+        other.curvy.toggle()
+        free.avoids = []
+        return (other, free)
+    }
+
+    private func loadWays() {
+        guard waysReaders > 0 else { return }
+        guard let key = shownKey, let road, !road.isDirectFallback else { readWays(); return }
+        let (other, free) = wayKeys(key)
+        // A road of another router says neither what it is made of nor a time to compare: the drawn one is asked again.
+        let missingRoads = [key, other, free].filter { roads[$0]?.route.roadUse == nil }
+        let missingUses = Set([key, free]).filter { uses[$0] == nil }
+        if waysTaskKey != key {
+            waysTask?.cancel()
+            waysTask = nil
+            waysFailedAt = nil
+        }
+        let waits = waysFailedAt.map { mono - $0 < plans.retryAfter } ?? false
+        if !(missingRoads.isEmpty && missingUses.isEmpty), waysTask == nil, !waits {
+            waysTaskKey = key
+            waysTask = Task { [weak self] in await self?.fetchWays(key, roads: missingRoads, uses: Array(missingUses)) }
+        }
+        readWays()
+    }
+
+    private func fetchWays(_ key: PlannedRoute.RoadKey, roads wanted: [PlannedRoute.RoadKey], uses wantedUses: [PlannedRoute.RoadKey]) async {
+        let roadQuery = plans.roadQuery, useQuery = plans.useQuery
+        let plan = plan
+        var failed = false
+        // The road shown first; without anything to keep off, it is also the free one.
+        for k in wanted where roads[k]?.route.roadUse == nil {
+            var options = plan.options()
+            options.avoids = k.avoids
+            options.curvy = k.curvy
+            let (route, honored) = await roadQuery(k.chain, options)
+            guard !Task.isCancelled, waysTaskKey == key else { return }
+            guard !route.isDirectFallback, route.roadUse != nil else { failed = true; continue }
+            let d = Drawn(route: route, avoidHonored: honored)
+            keep(d, k)
+            if k == shownKey { show(d, k) } else { readWays() }
+        }
+        for k in wantedUses {
+            guard let route = roads[k]?.route, route.roadUse != nil else { failed = true; continue }
+            let use = try? await useQuery(route)
+            guard !Task.isCancelled, waysTaskKey == key else { return }
+            if let use { uses[k] = use } else { failed = true }
+            readWays()
+        }
+        waysTask = nil
+        waysFailedAt = failed ? mono : nil
+        Log.i("PLAN", "ways to go: \(wanted.count) road(s), \(wantedUses.count) made of what\(failed ? ", something missing" : "")")
+        readWays()
+    }
+
+    private func readWays() {
+        guard waysReaders > 0 else { return }
+        guard let key = shownKey else {
+            if ways != Ways() { ways = Ways() }
+            return
+        }
+        func way(_ k: PlannedRoute.RoadKey) -> PlanWay? {
+            guard let r = roads[k]?.route, r.roadUse != nil else { return nil }
+            return PlanWay(distanceM: r.distanceM, durationSec: r.durationSec, use: uses[k] ?? r.roadUse)
+        }
+        let (other, free) = wayKeys(key)
+        var next = Ways(isLoading: waysTask != nil || roadTask != nil)
+        let chosen = way(key)
+        next.quick = key.curvy ? way(other) : chosen
+        next.curvy = key.curvy ? chosen : way(other)
+        if let chosen {
+            next.notes = PlanWays.notes(avoids: key.avoids, chosen: chosen, free: way(free))
+            next.extraSec = PlanWays.extraSec(avoids: key.avoids, chosen: chosen, free: way(free))
+        }
+        if next != ways { ways = next }
+    }
+
     // MARK: - On screen
 
     /// A screen of this plan opened or closed: while one is open the clock moves the hours, and what failed is
@@ -656,11 +788,13 @@ public final class PlanModel: Identifiable {
         }
         rebuild()
         loadSky()
+        loadWays()
     }
 
     /// Closed for good.
     func close() {
-        for t in [roadTask, orderTask, skyTask, tickTask] { t?.cancel() }
+        for t in [roadTask, orderTask, skyTask, waysTask, tickTask] { t?.cancel() }
+        waysTask = nil
         roadTask = nil
         orderTask = nil
         skyTask = nil

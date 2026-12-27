@@ -220,7 +220,7 @@ final class PlanModelTests: XCTestCase {
         XCTAssertFalse(m.isMeasuring, "seen already")
         await settle()
         XCTAssertEqual(calls.roads.current.count, 2)
-        m.setAvoids(highways: true)
+        m.setAvoids(.motorway, true)
         await settled(m)
         XCTAssertEqual(calls.options.current.last?.avoidHighways, true)
         XCTAssertFalse(m.avoidsIgnored)
@@ -230,13 +230,101 @@ final class PlanModelTests: XCTestCase {
         let env = env()
         calls.honored.set(false)
         let m = env.model.plans.new()
-        m.setAvoids(highways: true)
+        m.setAvoids(.motorway, true)
         m.add(DemoPlans.cafe(.es))
         await settled(m)
         XCTAssertTrue(m.avoidsIgnored)
-        m.setAvoids(highways: false)
+        m.setAvoids(.motorway, false)
         await settled(m)
         XCTAssertFalse(m.avoidsIgnored)
+    }
+
+    func testItSaysWhatIsLeftOfWhatItKeepsOff() async {
+        let env = env()
+        calls.honored.set(false)
+        env.model.plans.roadQuery = { chain, _ in
+            var r = DemoPlans.road(chain)
+            r.roadUse = RouteRoadUse(motorway: .absent, toll: .present, unpaved: .absent, ferry: .metres(5_000))
+            return (r, false)
+        }
+        let m = env.model.plans.new()
+        m.setAvoids(.ferry, true)
+        m.setAvoids(.motorway, true)
+        m.add(DemoPlans.cafe(.es))
+        await settled(m)
+        XCTAssertEqual(m.avoidsLeft.map(\.kind), [.ferry], "the toll was not asked for")
+        XCTAssertEqual(m.avoidsLeft.first?.amount, .metres(5_000))
+    }
+
+    // MARK: «Cómo ir»
+
+    private func waysSettled(_ m: PlanModel) async {
+        await settled(m)
+        let ok = await eventually { !m.ways.isLoading && m.ways.curvy != nil && m.ways.quick != nil }
+        XCTAssertTrue(ok, "the ways to go")
+    }
+
+    func testHowToGoComparesTheTwoWaysAndSaysWhatEachThingMeans() async {
+        let env = env()
+        let calls = calls, plans = env.model.plans, measured = Locked(0)
+        plans.roadQuery = { chain, options in
+            calls.options.withLock { $0.append(options) }
+            return (DemoPlans.road(chain, options), true)
+        }
+        plans.useQuery = { r in measured.withLock { $0 += 1 }; return r.roadUse ?? RouteRoadUse() }
+        let sunday = DemoPlans.sunday(departAt: nil, now: 0, language: .es)
+        plans.write(sunday)
+        guard let m = plans.open(sunday.id) else { return XCTFail("not opened") }
+        await settled(m)
+        XCTAssertEqual(calls.options.current.filter { !$0.curvy }.count, 0, "nothing else is asked until the page opens")
+        XCTAssertEqual(measured.current, 0)
+
+        m.readsWays(true)
+        await waysSettled(m)
+        XCTAssertEqual((m.ways.curvy?.durationSec ?? 0) / 60, 367, accuracy: 0.5)
+        XCTAssertEqual((m.ways.quick?.durationSec ?? 0) / 60, 341, accuracy: 0.5)
+        XCTAssertEqual((m.ways.quick?.distanceM ?? 0) / 1000, 328, accuracy: 0.5)
+        XCTAssertFalse(m.ways.isOneRoad)
+        XCTAssertEqual(m.ways.notes, [.motorway: .takesOff(metres: 45_000), .unpaved: .takesOff(metres: 9_000), .toll: .absent, .ferry: .absent])
+        XCTAssertEqual((m.ways.extraSec ?? 0) / 60, 18, accuracy: 0.5)
+        XCTAssertEqual(measured.current, 2, "the road shown and the one without keeping off anything")
+
+        // The other way is already drawn.
+        let asked = calls.options.current.count
+        m.setCurvy(false)
+        XCTAssertEqual((m.timeline?.ridingSec ?? 0) / 60, 341, accuracy: 0.5)
+        await waysSettled(m)
+        XCTAssertEqual(calls.options.current.count, asked + 1, "only the quickest without keeping off anything")
+
+        m.setAvoids(.motorway, false)
+        XCTAssertTrue(m.ways.isLoading)
+        XCTAssertEqual(m.ways.notes, [:], "nothing of another road")
+        await waysSettled(m)
+        XCTAssertEqual(m.ways.notes[.motorway], .has(metres: 45_000))
+        m.readsWays(false)
+    }
+
+    func testARoadFromAnotherRouterIsAskedAgainForThePage() async {
+        let env = env()
+        let down = Locked(true), plans = env.model.plans
+        plans.roadQuery = { chain, options in
+            // The other router says neither what the road is made of nor keeps off anything.
+            if down.current { return (DemoPlans.road(chain), !options.wantsAvoids) }
+            return (DemoPlans.road(chain, options), true)
+        }
+        plans.useQuery = { $0.roadUse ?? RouteRoadUse() }
+        let m = plans.new()
+        m.setAvoids(.unpaved, true)
+        m.add(DemoPlans.cafe(.es))
+        await settled(m)
+        XCTAssertTrue(m.avoidsIgnored)
+        XCTAssertTrue(m.avoidsLeft.isEmpty)
+        down.set(false)
+        m.readsWays(true)
+        await waysSettled(m)
+        XCTAssertFalse(m.avoidsIgnored)
+        XCTAssertEqual(m.ways.notes[.unpaved], .absent)
+        XCTAssertTrue(m.ways.isOneRoad)
     }
 
     func testWithoutInternetItCountsRoughlyAndAsksAgainLater() async {

@@ -29,29 +29,7 @@ struct DeckGlyph: View {
     let size: CGFloat
 
     var body: some View {
-        GlyphShape(elements: (try? DashPath(svg: kind.rawValue))?.elements ?? [])
-            .stroke(style: StrokeStyle(lineWidth: 2.3 * size / 24, lineCap: .round, lineJoin: .round))
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
-    }
-
-    private struct GlyphShape: Shape {
-        let elements: [DashPathElement]
-        func path(in rect: CGRect) -> Path {
-            let k = rect.width / 24
-            func p(_ q: DashPoint) -> CGPoint { CGPoint(x: rect.minX + q.x * k, y: rect.minY + q.y * k) }
-            var out = Path()
-            for e in elements {
-                switch e {
-                case let .move(a): out.move(to: p(a))
-                case let .line(a): out.addLine(to: p(a))
-                case let .quad(c, a): out.addQuadCurve(to: p(a), control: p(c))
-                case let .cubic(c1, c2, a): out.addCurve(to: p(a), control1: p(c1), control2: p(c2))
-                case .close: out.closeSubpath()
-                }
-            }
-            return out
-        }
+        LineGlyph(lines: kind.rawValue, size: size)
     }
 }
 

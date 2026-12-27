@@ -725,6 +725,35 @@ Maneuver type → (type, modifier) (`:199-224`):
 | 27 RoundaboutExit | exit roundabout, – | | 28, 29 Ferry | ferry, – |
 | other | continue, straight | | | |
 
+#### 6.3.1 iOS deviation: keeping off what the rider says, and a road with more curves
+
+Measured on the public server in 2026-12, on roads of Colombia, Italy and Germany:
+
+| Asked | What the server does |
+|---|---|
+| `use_tolls: 0` + `toll_booth_penalty` (what Android sends) | the road still goes through tolls, and the app said it did not |
+| `exclude_tolls`, `exclude_ferries`, `exclude_highways` | a real exclusion, although it answers warning 208 «not allowed». With no such road: HTTP 400, `error_code` 442 |
+| `exclude_unpaved` | real with `auto`, ignored by `motorcycle`. It can go around half a country instead of saying there is no road |
+| `use_highways: 0` | detours of twice the time; `0.2` gives 18–28 % more time and 30–60 % more bends |
+| `use_trails` | adds unpaved road: not used |
+
+So on iOS:
+
+- `RouteOptions` also has `avoidFerries`, `avoidUnpaved` (map settings `avoid_ferries`, `avoid_unpaved`; in the backup as
+  `avoidFerries`, `avoidUnpaved`) and `curvy` (plans only). The body says `exclude_*` for each thing to keep off. With
+  `avoidUnpaved` the costing is always `auto`; keeping off motorways and unpaved together is `auto` too. `curvy` is
+  `use_highways: 0.2`.
+- **Giving up one thing at a time** (`valhallaKeepingOff`): with no road without all of them, each is let go in turn —
+  motorways, tolls, ferries, unpaved — and at the end all. What was let go is still made dearer (`leastOf`), so the
+  road has as little of it as it can. A road over 3 times as long as the free one and 150 km longer
+  counts as none. `RouteResult.avoidHonored` is false when anything asked for is still on the road.
+- A road that needs Valhalla (`needsValhalla`: unpaved or curvy) skips OpenRouteService, which can do neither.
+- **A plan asks Valhalla first** (10 s to connect, 15 s to answer), then the usual chain: the other routers do not say
+  what a road is made of nor take the same time for the same road.
+- `Route.roadUse`: motorway, toll, unpaved and ferry on the road, from the flags of the instructions. A flag covers its
+  whole instruction, so tolls and unpaved only say «there is some»; `roadUse(of:)` measures them edge by edge with
+  `POST /trace_attributes` (`walk_or_snap`, pieces of up to 150 km and 8,000 points; the server refuses over 200 km).
+
 ### 6.4 OpenRouteService [V] (`OrsRouter.kt`) — needs an API key
 
 `POST https://api.openrouteservice.org/v2/directions/driving-car/geojson`, headers as §9 plus
@@ -1422,6 +1451,7 @@ wholesale with caps 100/50/30 (`:52-101`, `MapPlaces.kt:89-102`). Messages `"Map
 | `route_mode` | `FAST`/`FUN`, FAST |
 | `avoid_tolls` | bool, false |
 | `avoid_highways` | bool, false |
+| `avoid_ferries`, `avoid_unpaved` | bool, false (iOS only, §6.3.1) |
 | `fun_circuit_km` | int 20..150, default 60 (legacy, unused) |
 | (prefs `opencfmoto_bike`) `map_theme` | `AUTO`/`DAY`/`NIGHT`, AUTO |
 

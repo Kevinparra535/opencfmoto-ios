@@ -91,13 +91,65 @@ public struct Route: Sendable, Equatable, Codable {
     public var label: String
     /// The router's own figures for each stretch of a route with points on the way (nil: a single stretch, or not given).
     public var legs: [RouteLeg]?
+    /// What the road has of motorway, toll, unpaved and ferry; nil: the router does not say.
+    public var roadUse: RouteRoadUse?
     public init(points: [TrackPoint], distanceM: Double, durationSec: Double, steps: [RouteStep] = [], label: String = "",
-                legs: [RouteLeg]? = nil) {
+                legs: [RouteLeg]? = nil, roadUse: RouteRoadUse? = nil) {
         self.points = points; self.distanceM = distanceM; self.durationSec = durationSec; self.steps = steps; self.label = label
         self.legs = legs
+        self.roadUse = roadUse
     }
     /// Straight-line fallback ("Direct").
     public var isStraightLine: Bool { label == "Direct" }
+}
+
+/// What a rider may want to keep off, and what a road may have.
+public enum RoadKind: String, Sendable, Codable, CaseIterable, Hashable {
+    case motorway, toll, unpaved, ferry
+}
+
+/// How much of each kind a road has, as far as the map knows (nil: not known).
+public struct RouteRoadUse: Sendable, Equatable, Codable {
+    public enum Amount: Sendable, Equatable, Codable {
+        case absent
+        /// It has some; how much is not known.
+        case present
+        case metres(Double)
+
+        /// Below `measuredFrom` the length says nothing (a toll is often marked only at the booth): `present`.
+        static func of(_ metres: Double, measuredFrom: Double = 0) -> Amount {
+            if metres <= 0 { return .absent }
+            return metres < measuredFrom ? .present : .metres(metres)
+        }
+    }
+
+    public var motorway: Amount?
+    public var toll: Amount?
+    public var unpaved: Amount?
+    public var ferry: Amount?
+
+    public init(motorway: Amount? = nil, toll: Amount? = nil, unpaved: Amount? = nil, ferry: Amount? = nil) {
+        self.motorway = motorway; self.toll = toll; self.unpaved = unpaved; self.ferry = ferry
+    }
+
+    public subscript(kind: RoadKind) -> Amount? {
+        get {
+            switch kind {
+            case .motorway: return motorway
+            case .toll: return toll
+            case .unpaved: return unpaved
+            case .ferry: return ferry
+            }
+        }
+        set {
+            switch kind {
+            case .motorway: motorway = newValue
+            case .toll: toll = newValue
+            case .unpaved: unpaved = newValue
+            case .ferry: ferry = newValue
+            }
+        }
+    }
 }
 
 public struct RouteResult: Sendable, Equatable {
@@ -130,14 +182,58 @@ public struct RouteOptions: Sendable, Equatable, Codable {
     public var mode: RouteMode
     public var avoidTolls: Bool
     public var avoidHighways: Bool
+    public var avoidFerries: Bool
+    public var avoidUnpaved: Bool
+    /// The road with more curves instead of the quickest one («Divertida» of a plan).
+    public var curvy: Bool
     public var maxAlternatives: Int
     public var circuitKm: Int
     public init(mode: RouteMode = .fast, avoidTolls: Bool = false, avoidHighways: Bool = false,
+                avoidFerries: Bool = false, avoidUnpaved: Bool = false, curvy: Bool = false,
                 maxAlternatives: Int = 4, circuitKm: Int = 60) {
         self.mode = mode; self.avoidTolls = avoidTolls; self.avoidHighways = avoidHighways
+        self.avoidFerries = avoidFerries; self.avoidUnpaved = avoidUnpaved; self.curvy = curvy
         self.maxAlternatives = maxAlternatives; self.circuitKm = circuitKm
     }
-    public var wantsAvoids: Bool { avoidTolls || avoidHighways }
+
+    private enum CodingKeys: String, CodingKey {
+        case mode, avoidTolls, avoidHighways, avoidFerries, avoidUnpaved, curvy, maxAlternatives, circuitKm
+    }
+
+    /// Trips saved by an older version have no ferries, unpaved or curves.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(mode: try c.decode(RouteMode.self, forKey: .mode),
+                  avoidTolls: try c.decode(Bool.self, forKey: .avoidTolls),
+                  avoidHighways: try c.decode(Bool.self, forKey: .avoidHighways),
+                  avoidFerries: try c.decodeIfPresent(Bool.self, forKey: .avoidFerries) ?? false,
+                  avoidUnpaved: try c.decodeIfPresent(Bool.self, forKey: .avoidUnpaved) ?? false,
+                  curvy: try c.decodeIfPresent(Bool.self, forKey: .curvy) ?? false,
+                  maxAlternatives: try c.decode(Int.self, forKey: .maxAlternatives),
+                  circuitKm: try c.decode(Int.self, forKey: .circuitKm))
+    }
+
+    /// Everything the road has to keep off.
+    public var avoids: Set<RoadKind> {
+        get {
+            var s: Set<RoadKind> = []
+            if avoidHighways { s.insert(.motorway) }
+            if avoidTolls { s.insert(.toll) }
+            if avoidUnpaved { s.insert(.unpaved) }
+            if avoidFerries { s.insert(.ferry) }
+            return s
+        }
+        set {
+            avoidHighways = newValue.contains(.motorway)
+            avoidTolls = newValue.contains(.toll)
+            avoidUnpaved = newValue.contains(.unpaved)
+            avoidFerries = newValue.contains(.ferry)
+        }
+    }
+
+    public var wantsAvoids: Bool { avoidTolls || avoidHighways || avoidFerries || avoidUnpaved }
+    /// Only Valhalla can do it (ORS knows nothing of unpaved roads or curves, OSRM of neither).
+    public var needsValhalla: Bool { avoidUnpaved || curvy }
 }
 
 /// Android `TurnDir` (GpxNav.kt:66-70).

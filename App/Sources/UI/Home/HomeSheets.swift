@@ -32,8 +32,6 @@ struct HomeSheetView: View {
             PlanNewSheet().homeFittedSheet()
         case .planPlace:
             if let plan { HomeSearchSheet(plan: plan) }
-        case .planRoad:
-            if let plan { PlanRoadSheet(plan: plan) { router?.homeSheet = nil }.homeFittedSheet() }
         case .planDate:
             if let plan { PlanDateSheet(plan: plan) { router?.homeSheet = nil }.homeFittedSheet() }
         }

@@ -114,10 +114,13 @@ public struct MapPreferences: Sendable, Equatable, Codable {
     public var routeMode: RouteMode = .fast
     public var avoidTolls: Bool = false
     public var avoidHighways: Bool = false
+    public var avoidFerries: Bool = false
+    public var avoidUnpaved: Bool = false
     public var circuitKm: Int = 60
     public init() {}
     public var routeOptions: RouteOptions {
-        RouteOptions(mode: routeMode, avoidTolls: avoidTolls, avoidHighways: avoidHighways, maxAlternatives: 4, circuitKm: circuitKm)
+        RouteOptions(mode: routeMode, avoidTolls: avoidTolls, avoidHighways: avoidHighways, avoidFerries: avoidFerries,
+                     avoidUnpaved: avoidUnpaved, maxAlternatives: 4, circuitKm: circuitKm)
     }
 }
 

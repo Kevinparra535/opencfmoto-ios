@@ -30,7 +30,7 @@ struct PlanEditorScreen: View {
                        onTitle: { name = plan.plan.name; isNaming = true },
                        onSubtitle: { router?.open(.planStart(plan.id)) },
                        back: leave) {
-                HomeHeaderButton(tint: Theme.text) { router?.show(.planRoad, of: plan.id) } content: {
+                HomeHeaderButton(tint: Theme.text) { router?.open(.planRoad(plan.id)) } content: {
                     if isTight {
                         Image(systemName: "slider.horizontal.3").accessibilityLabel(Text("How to go"))
                     } else {
@@ -175,7 +175,7 @@ struct PlanEditorScreen: View {
             if let fuel = PlanFuelLine(plan, units: model.fuel.units) {
                 note(fuel.isEnough ? "checkmark" : "fuelpump.fill", fuel.text, fuel.isEnough ? HomeStyle.mint : HomeStyle.coral)
             }
-            if plan.avoidsIgnored { note("exclamationmark.triangle.fill", Text("There is no other way: part of it is on a motorway or toll road"), Theme.brand) }
+            if let ignored = PlanRoadText.ignored(plan, model.fuel.units) { note("exclamationmark.triangle.fill", ignored, Theme.brand) }
             if plan.timeline?.isEstimate == true, !plan.isMeasuring {
                 note("wifi.slash", Text("Without internet: distances and hours are rough"), HomeStyle.muted)
             }

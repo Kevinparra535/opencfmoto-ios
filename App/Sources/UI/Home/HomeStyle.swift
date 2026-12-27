@@ -5,6 +5,7 @@
 
 import SwiftUI
 import UIKit
+import OpenCfMotoCore
 
 enum HomeStyle {
     static let tile = Color(hex: 0x11151A)
@@ -407,6 +408,48 @@ struct HomeHeaderButton<Content: View>: View {
                 .homeTile(16, fill: HomeStyle.tile.opacity(0.92), line: line, lineWidth: 1.5)
         }
         .buttonStyle(HomePressStyle())
+    }
+}
+
+// MARK: - Drawings
+
+/// One of the design's line drawings, from its SVG path on a 24-point square.
+struct LineGlyph: View {
+    let lines: String
+    /// Centre and radius of its solid dots.
+    var dots: [(x: Double, y: Double, r: Double)] = []
+    let size: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            GlyphShape(elements: (try? DashPath(svg: lines))?.elements ?? [])
+                .stroke(style: StrokeStyle(lineWidth: 2.3 * size / 24, lineCap: .round, lineJoin: .round))
+            ForEach(dots.indices, id: \.self) { i in
+                let d = dots[i], k = size / 24
+                Circle().frame(width: d.r * 2 * k, height: d.r * 2 * k).offset(x: (d.x - d.r) * k, y: (d.y - d.r) * k)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private struct GlyphShape: Shape {
+        let elements: [DashPathElement]
+        func path(in rect: CGRect) -> Path {
+            let k = rect.width / 24
+            func p(_ q: DashPoint) -> CGPoint { CGPoint(x: rect.minX + q.x * k, y: rect.minY + q.y * k) }
+            var out = Path()
+            for e in elements {
+                switch e {
+                case let .move(a): out.move(to: p(a))
+                case let .line(a): out.addLine(to: p(a))
+                case let .quad(c, a): out.addQuadCurve(to: p(a), control: p(c))
+                case let .cubic(c1, c2, a): out.addCurve(to: p(a), control1: p(c1), control2: p(c2))
+                case .close: out.closeSubpath()
+                }
+            }
+            return out
+        }
     }
 }
 

@@ -96,7 +96,7 @@ usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift
   (la velocidad la da la moto); el diseño clásico sigue en Ajustes.
 - **Navegación**: búsqueda de lugares y direcciones, categorías cercanas (gasolina, café, comida,
   estacionamiento, hotel, cajero automático, hospital, mirador), rutas alternativas (Rápida /
-  Divertida), circuito de ida y vuelta, evitar peajes o autopistas, seguimiento de pistas **GPX**,
+  Divertida), circuito de ida y vuelta, evitar peajes, autopistas, destapado o ferris, seguimiento de pistas **GPX**,
   recálculo, avisos de voz en español o inglés, favoritos, marcadores, casa y «dónde estacioné».
 - **Táctil del tablero** (en los tableros táctiles) y **botones del manillar** (opcional y
   experimental, a través de los controles multimedia del iPhone), con asignación de gestos,
@@ -431,8 +431,8 @@ the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
   an amber route and no speed gauge of ours (the bike shows the speed); the classic layout stays in
   Settings.
 - **Navigation**: place and address search, nearby categories (fuel, cafe, food, parking, hotel,
-  ATM, hospital, viewpoint), alternative routes (Fast / Fun), there-and-back circuits, avoid tolls
-  or highways, **GPX** track following, rerouting, voice prompts in English or Spanish, favorites,
+  ATM, hospital, viewpoint), alternative routes (Fast / Fun), there-and-back circuits, avoid
+  tolls, highways, unpaved roads or ferries, **GPX** track following, rerouting, voice prompts in English or Spanish, favorites,
   markers, home and "where did I park".
 - **Dash touch** (on touch dashes) and **handlebar buttons** (opt-in and experimental, through the
   iPhone's media remote) with gesture mapping, switch-cluster presets and saved places for

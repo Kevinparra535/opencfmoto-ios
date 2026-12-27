@@ -35,6 +35,11 @@ func navAssertRoute(_ r: Route, _ g: NavGJ, _ tag: String, file: StaticString = 
     }
 }
 
+/// Android only made tolls dearer and the road went through them all the same: here they are excluded too.
+func navBeyondAndroid(_ body: String) -> String {
+    body.replacingOccurrences(of: "\"use_tolls\"", with: "\"exclude_tolls\":true,\"use_tolls\"")
+}
+
 /// JSON texts equal as parsed values (org.json on the JVM does not keep key order).
 func navAssertSameJSON(_ a: String, _ b: String?, _ tag: String, file: StaticString = #filePath, line: UInt = #line) {
     guard let b,
@@ -66,7 +71,7 @@ final class RouterClientsTests: XCTestCase {
         for (r, gr) in zip(reqs, greqs) {
             XCTAssertEqual(r.method, gr["method"].string, tag, file: file, line: line)
             XCTAssertEqual(r.navURLText, gr["url"].string, tag, file: file, line: line)
-            if let body = gr["body"].string { navAssertSameJSON(r.navBodyText, body, tag, file: file, line: line) }
+            if let body = gr["body"].string { navAssertSameJSON(r.navBodyText, navBeyondAndroid(body), tag, file: file, line: line) }
             if let auth = gr["headers"]["Authorization"].string { XCTAssertEqual(r.headers["Authorization"], auth, tag, file: file, line: line) }
         }
     }
@@ -175,9 +180,9 @@ final class RouterClientsTests: XCTestCase {
         XCTAssertEqual(ValhallaRouter.requestBody(from: a, to: b, options: RouteOptions(), alternatives: 2).jsonString,
                        #"{"locations":[{"lat":44.4268,"lon":26.1025},{"lat":45.7489,"lon":21.2087}],"costing":"auto","costing_options":{"auto":{"shortest":false}},"directions_options":{"units":"kilometers"},"alternates":2}"#)
         XCTAssertEqual(ValhallaRouter.requestBody(from: a, to: b, options: RouteOptions(avoidTolls: true, avoidHighways: true), alternatives: 3).jsonString,
-                       #"{"locations":[{"lat":44.4268,"lon":26.1025},{"lat":45.7489,"lon":21.2087}],"costing":"motorcycle","costing_options":{"motorcycle":{"shortest":false,"exclude_highways":true,"use_tolls":0,"toll_booth_penalty":600}},"directions_options":{"units":"kilometers"},"alternates":3}"#)
+                       #"{"locations":[{"lat":44.4268,"lon":26.1025},{"lat":45.7489,"lon":21.2087}],"costing":"motorcycle","costing_options":{"motorcycle":{"shortest":false,"exclude_highways":true,"exclude_tolls":true,"use_tolls":0,"toll_booth_penalty":600}},"directions_options":{"units":"kilometers"},"alternates":3}"#)
         XCTAssertEqual(ValhallaRouter.requestBody(from: a, to: b, options: RouteOptions(avoidTolls: true), alternatives: 0).jsonString,
-                       #"{"locations":[{"lat":44.4268,"lon":26.1025},{"lat":45.7489,"lon":21.2087}],"costing":"auto","costing_options":{"auto":{"shortest":false,"use_tolls":0,"toll_booth_penalty":600}},"directions_options":{"units":"kilometers"}}"#)
+                       #"{"locations":[{"lat":44.4268,"lon":26.1025},{"lat":45.7489,"lon":21.2087}],"costing":"auto","costing_options":{"auto":{"shortest":false,"exclude_tolls":true,"use_tolls":0,"toll_booth_penalty":600}},"directions_options":{"units":"kilometers"}}"#)
     }
 
     func testValhallaManeuverMapping() {

@@ -2588,6 +2588,18 @@ a cost. Garage shows the km/L the range uses: «Medido ~22,1 km/L de tus cargas 
 cap «~23,6 km/L de tus cargas (1) · limitado hasta tu segunda carga», or «Aún sin medir: registra dos llenos con
 litros.».
 
+### 15.6.1 A passenger and luggage (`LoadProfile`, `LoadRule`)
+
+- «Cómo vas casi siempre» belongs to each bike (Garage, `GarageLoadCard`): alone, with a passenger, with luggage or with
+  both. A plan can say otherwise for one trip («Cómo ir», rutas.md §2.1).
+- Consumption is always kept as if riding alone. What is learned from the refuels is first brought back to riding
+  alone, so changing how the rider goes does not change what was learned.
+- A passenger adds 8 % for each 65 kg, with the weights of the Garage; luggage leaves 93 % of the range. Both are
+  rules of thumb, not measurements of the bike. The rider's own weight moves only the catalogue's figure (measured with
+  a rider of about 78 kg), never what was learned from the refuels.
+- **The weights are personal**: they stay in the phone's own settings, are never logged and are not in the settings
+  export.
+
 ### 15.7 Route verdict (`FuelVerdict`)
 
 For the route preview's selected route (`FuelModel.previewVerdict`), margin = km to the reserve − route km:

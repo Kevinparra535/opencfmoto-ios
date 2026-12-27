@@ -3,8 +3,9 @@
 //
 // Valhalla turn-by-turn via the public FOSSGIS OSM.de instance — no API key
 // (docs/spec/navigation-dash.md §6.3). "Avoid highways" = `motorcycle` costing with
-// `exclude_highways: true` (DN/trunk roads allowed, motorways banned). Never `use_highways=0`
-// on `auto`: it over-penalises national roads and invents 8–10 h detours.
+// `exclude_highways: true` (DN/trunk roads allowed, motorways banned). Never `use_highways=0`:
+// it over-penalises national roads and invents 8–10 h detours (Bogotá–Medellín 18 h instead of 9);
+// 0.2 gives a third more curves for a fifth more time.
 
 import Foundation
 
@@ -22,8 +23,13 @@ public struct ValhallaRouter: Sendable {
     /// `{"locations":[{"lat":44.4268,"lon":26.1025},…],"costing":"auto","costing_options":{"auto":
     /// {"shortest":false}},"directions_options":{"units":"kilometers"},"alternates":2}`.
     /// `alternates` is present only when `clamp(alternatives, 0, 3) > 0`.
+    ///
+    /// Beyond Android, whose tolls were only made dearer (the road went through them all the same): tolls, ferries and
+    /// unpaved roads are excluded. `exclude_unpaved` exists only for the car, and still allows the first and the last
+    /// stretch. `curvy`: fewer motorways and main roads, never trails.
+    /// `leastOf`: kinds with no other way: as little as possible of them.
     public static func requestBody(from: GeoPoint, to: GeoPoint, options: RouteOptions, vias: [GeoPoint] = [],
-                                   alternatives: Int = 0) -> OrderedJSONObject {
+                                   alternatives: Int = 0, leastOf: Set<RoadKind> = []) -> OrderedJSONObject {
         func loc(_ p: GeoPoint) -> JSONValue {
             var o = OrderedJSONObject()
             o.put("lat", p.lat)
@@ -33,14 +39,19 @@ public struct ValhallaRouter: Sendable {
         var locations: [JSONValue] = [loc(from)]
         for v in vias { locations.append(loc(v)) }
         locations.append(loc(to))
-        let profile = options.avoidHighways ? "motorcycle" : "auto"
+        let profile = Self.profile(options)
         var costing = OrderedJSONObject()
         costing.put("shortest", false)
         if options.avoidHighways { costing.put("exclude_highways", true) }
-        if options.avoidTolls {
+        if options.curvy || leastOf.contains(.motorway) { costing.put("use_highways", Self.fewHighways) }
+        if options.avoidTolls { costing.put("exclude_tolls", true) }
+        if options.avoidTolls || leastOf.contains(.toll) {
             costing.put("use_tolls", 0)
             costing.put("toll_booth_penalty", 600)
         }
+        if options.avoidFerries { costing.put("exclude_ferries", true) }
+        if options.avoidFerries || leastOf.contains(.ferry) { costing.put("use_ferry", 0) }
+        if options.avoidUnpaved { costing.put("exclude_unpaved", true) }
         var costingOptions = OrderedJSONObject()
         costingOptions.put(profile, costing)
         var directions = OrderedJSONObject()
@@ -55,11 +66,19 @@ public struct ValhallaRouter: Sendable {
         return body
     }
 
+    static let fewHighways = 0.2
+
+    static func profile(_ options: RouteOptions) -> String {
+        if options.avoidUnpaved { return "auto" }
+        return options.avoidHighways || options.curvy ? "motorcycle" : "auto"
+    }
+
     /// Label used when the caller gives none: "No hwy/toll" / "No highway" / "No toll" / "Fast".
     public static func avoidLabel(_ options: RouteOptions) -> String {
         if options.avoidHighways && options.avoidTolls { return "No hwy/toll" }
         if options.avoidHighways { return "No highway" }
         if options.avoidTolls { return "No toll" }
+        if options.curvy { return "Fun" }
         return "Fast"
     }
 
@@ -68,12 +87,74 @@ public struct ValhallaRouter: Sendable {
     /// Routes sorted by duration. Trips crossing ≥ 1 km of motorway (avoid highways) or toll
     /// (avoid tolls) are dropped unless none survive. Throws "No Valhalla route" when empty.
     public func routes(from: GeoPoint, to: GeoPoint, options: RouteOptions = RouteOptions(), vias: [GeoPoint] = [],
-                       alternatives: Int = 0, label: String = "") async throws -> [Route] {
-        let body = Self.requestBody(from: from, to: to, options: options, vias: vias, alternatives: alternatives)
-        Log.i("NAV", "[route] Valhalla profile=\(options.avoidHighways ? "motorcycle" : "auto") avoidHwy=\(options.avoidHighways) avoidToll=\(options.avoidTolls) alts=\(alternatives) vias=\(vias.count)")
-        let request = NavHTTP.postJSONRequest(Self.routeURL, json: body.jsonString, policy: .valhalla)
-        let data = try await NavHTTP.fetch(http, request, maxBytes: NavHTTPPolicy.valhalla.maxBytes)
+                       alternatives: Int = 0, label: String = "", leastOf: Set<RoadKind> = [],
+                       policy: NavHTTPPolicy = .valhalla) async throws -> [Route] {
+        let body = Self.requestBody(from: from, to: to, options: options, vias: vias, alternatives: alternatives, leastOf: leastOf)
+        let off = RoadKind.allCases.filter(options.avoids.contains).map(\.rawValue).joined(separator: "+")
+        Log.i("NAV", "[route] Valhalla profile=\(Self.profile(options)) avoid=\(off.isEmpty ? "nothing" : off) curvy=\(options.curvy) alts=\(alternatives) vias=\(vias.count)")
+        let request = NavHTTP.postJSONRequest(Self.routeURL, json: body.jsonString, policy: policy)
+        let data = try await NavHTTP.fetch(http, request, maxBytes: policy.maxBytes)
         return try Self.parse(data, options: options, label: label)
+    }
+
+    // MARK: What the road is made of
+
+    public static let traceURL = URL(string: "https://valhalla1.openstreetmap.de/trace_attributes")!
+    /// The server takes 200 km and 16 000 points at once.
+    static let traceMaxM = 150_000.0
+    static let traceMaxPoints = 8_000
+
+    /// How much of `route` is motorway, toll, unpaved and ferry, stretch by stretch (`route.roadUse` only knows whether
+    /// an instruction has some). Unpaved is what OpenStreetMap says: a road without a surface counts as paved.
+    public func roadUse(of route: Route) async throws -> RouteRoadUse {
+        var metres: [RoadKind: Double] = [:]
+        for piece in Self.pieces(route.points) {
+            try Task.checkCancellation()
+            let request = NavHTTP.postJSONRequest(Self.traceURL, json: Self.traceBody(piece).jsonString, policy: .postJson)
+            let data = try await NavHTTP.fetch(http, request, maxBytes: NavHTTPPolicy.postJson.maxBytes)
+            let edges = try NavJSON.parse(data)["edges"]
+            guard edges.array != nil, edges.count > 0 else { throw NavServiceError.service("No edges") }
+            for e in edges.elements {
+                let m = max(e["length"].double(0), 0) * 1000
+                if e["use"].string("") == "ferry" { metres[.ferry, default: 0] += m; continue }
+                if e["road_class"].string("") == "motorway" { metres[.motorway, default: 0] += m }
+                if e["toll"].bool(false) { metres[.toll, default: 0] += m }
+                if e["unpaved"].bool(false) { metres[.unpaved, default: 0] += m }
+            }
+        }
+        return RouteRoadUse(motorway: .of(metres[.motorway] ?? 0), toll: .of(metres[.toll] ?? 0, measuredFrom: 1000),
+                            unpaved: .of(metres[.unpaved] ?? 0), ferry: .of(metres[.ferry] ?? 0))
+    }
+
+    static func traceBody(_ points: [GeoPoint]) -> OrderedJSONObject {
+        var filters = OrderedJSONObject()
+        filters.put("attributes", .array(["edge.length", "edge.unpaved", "edge.toll", "edge.road_class", "edge.use"].map { .string($0) }))
+        filters.put("action", "include")
+        var body = OrderedJSONObject()
+        body.put("encoded_polyline", PolylineCodec.encode(points, precision: 6))
+        body.put("costing", "auto")
+        body.put("shape_match", "walk_or_snap")
+        body.put("units", "kilometers")
+        body.put("filters", filters)
+        return body
+    }
+
+    /// The road in pieces the server takes, each starting where the one before ends.
+    static func pieces(_ points: [TrackPoint]) -> [[GeoPoint]] {
+        var out: [[GeoPoint]] = []
+        var piece: [GeoPoint] = []
+        var m = 0.0
+        for p in points {
+            if let last = piece.last { m += GeoMath.haversineM(last.lat, last.lon, p.lat, p.lon) }
+            piece.append(p.point)
+            if m >= traceMaxM || piece.count >= traceMaxPoints {
+                out.append(piece)
+                piece = [p.point]
+                m = 0
+            }
+        }
+        if piece.count > 1 { out.append(piece) }
+        return out
     }
 
     // MARK: Parsing
@@ -117,6 +198,10 @@ public struct ValhallaRouter: Sendable {
         var timeSec = 0.0
         var motorwayKm = 0.0
         var tollKm = 0.0
+        var ferryKm = 0.0
+        /// As the server says, not by the name of the road.
+        var flaggedMotorwayKm = 0.0
+        var hasUnpaved = false
         var routeLegs: [RouteLeg] = []
         for leg in legs.elements {
             let pts = PolylineCodec.decodeTrackPoints(leg["shape"].string(""), precision: 6)
@@ -140,7 +225,10 @@ public struct ValhallaRouter: Sendable {
                 }
                 let lenKm = m["length"].double(0)
                 if m["highway"].bool(false) || looksLikeMotorway(road) { motorwayKm += lenKm }
+                if m["highway"].bool(false) { flaggedMotorwayKm += lenKm }
                 if m["toll"].bool(false) { tollKm += lenKm }
+                if m["ferry"].bool(false) { ferryKm += lenKm }
+                if m["rough"].bool(false) { hasUnpaved = true }
                 let (type, modifier) = mapManeuver(m["type"].int(0))
                 let roadName = road.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
                 allSteps.append(RouteStep(maneuverType: type, modifier: modifier, roadName: roadName,
@@ -152,9 +240,13 @@ public struct ValhallaRouter: Sendable {
         let summary = trip["summary"]
         if distKm <= 0 { distKm = summary.object != nil ? summary["length"].double(0) : 0 }
         if timeSec <= 0 { timeSec = summary.object != nil ? summary["time"].double(0) : 0 }
+        // A flag is for the whole instruction, however little of it is toll or unpaved: no lengths for those.
+        let use = RouteRoadUse(motorway: .of(flaggedMotorwayKm * 1000), toll: tollKm > 0 || summary["has_toll"].bool(false) ? .present : .absent,
+                               unpaved: hasUnpaved ? .present : .absent,
+                               ferry: ferryKm > 0 ? .metres(ferryKm * 1000) : summary["has_ferry"].bool(false) ? .present : .absent)
         return ParsedTrip(route: Route(points: allPts, distanceM: distKm * 1000.0, durationSec: timeSec,
                                        steps: allSteps, label: label,
-                                       legs: legs.count > 1 && routeLegs.count == legs.count ? routeLegs : nil),
+                                       legs: legs.count > 1 && routeLegs.count == legs.count ? routeLegs : nil, roadUse: use),
                           motorwayKm: motorwayKm, tollKm: tollKm)
     }
 

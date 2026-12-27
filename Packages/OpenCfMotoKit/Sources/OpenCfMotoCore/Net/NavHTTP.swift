@@ -121,6 +121,9 @@ public struct NavHTTPPolicy: Sendable, Equatable {
         self.maxBytes = maxBytes
     }
 
+    /// The road of a plan on Valhalla: another router waits behind it (10 s + 15 s).
+    public static let valhallaPlan = NavHTTPPolicy(connectTimeout: 10, readTimeout: 15, maxBytes: maxRouteBytes)
+
     /// Overall budget handed to `HTTPRequest.timeout` (connect + read, the closest single-deadline
     /// equivalent of Android's two socket timeouts).
     public var totalTimeout: TimeInterval { connectTimeout + readTimeout }

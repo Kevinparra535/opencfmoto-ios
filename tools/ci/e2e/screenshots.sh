@@ -133,8 +133,8 @@ done
 shoot es_plans_order 6 "${DEMO[@]}" -uiScreen plansorder "${ES[@]}"
 shoot es_home_today 10 "${DEMO[@]}" -uiScreen hometoday "${ES[@]}"
 shoot home_today 10 "${DEMO[@]}" -uiScreen hometoday
-for p in "" detail edit; do shoot "plans${p:+_$p}" 8 "${DEMO[@]}" -uiScreen "plans$p"; done
-for p in "" detail edit stop; do shoot "es_plans${p:+_$p}_ax" 8 "${DEMO[@]}" -uiScreen "plans$p" "${AX[@]}" "${ES[@]}"; done
+for p in "" detail edit road; do shoot "plans${p:+_$p}" 8 "${DEMO[@]}" -uiScreen "plans$p"; done
+for p in "" detail edit stop road; do shoot "es_plans${p:+_$p}_ax" 8 "${DEMO[@]}" -uiScreen "plans$p" "${AX[@]}" "${ES[@]}"; done
 shoot es_plans_edit_landscape_raw 8 "${DEMO[@]}" -uiScreen plansedit -uiOrientation landscape "${ES[@]}"
 # The landscape deck (docs/spec/deck.md): «Mapa», «Ruta» without a route, and a route preview to answer.
 # The deck turns the interface to landscape right itself; -uiOrientation does it first (same side).

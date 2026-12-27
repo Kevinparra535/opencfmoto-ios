@@ -24,18 +24,19 @@ enum MainRoute: Hashable {
     case garageBike(String)
     /// The Garage's other bikes (`-uiScreen garagebikes`).
     case garageBikes
-    /// «Mis rutas» (docs/spec/rutas.md): a saved plan, the planner, one of its stops, where and when it starts, and
-    /// adding stops by touching the map.
+    /// «Mis rutas» (docs/spec/rutas.md): a saved plan, the planner, one of its stops, where and when it starts, how to
+    /// go, and adding stops by touching the map.
     case plan(UUID)
     case planEditor(UUID)
     case planStop(UUID, UUID)
     case planStart(UUID)
+    case planRoad(UUID)
     case planTouch(UUID)
 
     /// The plan this page is about.
     var planID: UUID? {
         switch self {
-        case let .plan(id), let .planEditor(id), let .planStop(id, _), let .planStart(id), let .planTouch(id): return id
+        case let .plan(id), let .planEditor(id), let .planStop(id, _), let .planStart(id), let .planRoad(id), let .planTouch(id): return id
         default: return nil
         }
     }
@@ -71,9 +72,8 @@ enum HomeSheet: String, Identifiable {
     case manualPairing
     /// «¿Cómo empezamos?»
     case newPlan
-    /// A place for the plan open (`MainRouter.sheetPlan`), how it goes, and its day and hour.
+    /// A place for the plan open (`MainRouter.sheetPlan`), and its day and hour.
     case planPlace
-    case planRoad
     case planDate
 
     var id: String { rawValue }

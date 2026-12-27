@@ -509,8 +509,7 @@ public final class NavigationSession: @unchecked Sendable {
             s.prefs = prefs
             s.metrics.altUnit = NavFormat.altitudeUnitLabel(prefs.units)
             s.dirty = true
-            let routingChanged = old.routeMode != prefs.routeMode || old.avoidTolls != prefs.avoidTolls
-                || old.avoidHighways != prefs.avoidHighways
+            let routingChanged = old.routeMode != prefs.routeMode || old.routeOptions.avoids != prefs.routeOptions.avoids
             // The rider's latest word wins over the plan's.
             if routingChanged { s.tripOptions = nil }
             if routingChanged, let p = s.preview, !p.pinMode {

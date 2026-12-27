@@ -282,6 +282,10 @@ struct RootView: View {
             }
         case .stop: router.path = [.trips, .planEditor(plan.id), .planStop(plan.id, stop)]
         case .start: router.path = [.trips, .planEditor(plan.id), .planStart(plan.id)]
+        case .road:
+            // As in the design: with a passenger and luggage the tank does not make it back from the station.
+            plan.setLoad(passenger: true, luggage: true)
+            router.path = [.trips, .planEditor(plan.id), .planRoad(plan.id)]
         case .touch: router.path = [.trips, .planEditor(plan.id), .planTouch(plan.id)]
         case .search, .town, .nothing:
             router.path = [.trips, .planEditor(plan.id)]
@@ -295,9 +299,9 @@ struct RootView: View {
                 }
                 router.show(.planPlace, of: plan.id)
             }
-        case .road, .date, .place:
+        case .date, .place:
             router.path = [.trips, .planEditor(plan.id)]
-            router.show(page == .road ? .planRoad : page == .date ? .planDate : .planPlace, of: plan.id)
+            router.show(page == .date ? .planDate : .planPlace, of: plan.id)
         }
         Log.i("UI", "-uiScreen plans: \(page.rawValue)")
     }
@@ -521,6 +525,7 @@ struct RootView: View {
         case let .planEditor(id): PlanHost(id: id) { PlanEditorScreen(plan: $0) }
         case let .planStop(id, stop): PlanHost(id: id) { PlanStopScreen(plan: $0, stopID: stop) }
         case let .planStart(id): PlanHost(id: id) { PlanStartScreen(plan: $0) }
+        case let .planRoad(id): PlanHost(id: id) { PlanRoadScreen(plan: $0) }
         case let .planTouch(id): PlanHost(id: id) { PlanTouchScreen(plan: $0) }
         }
     }

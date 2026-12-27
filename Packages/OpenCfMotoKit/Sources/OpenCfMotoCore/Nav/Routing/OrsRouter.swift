@@ -45,6 +45,7 @@ public struct OrsRouter: Sendable {
         var avoid: [JSONValue] = []
         if options.avoidHighways { avoid.append(.string("highways")) }
         if options.avoidTolls { avoid.append(.string("tollways")) }
+        if options.avoidFerries { avoid.append(.string("ferries")) }
         if !avoid.isEmpty {
             var opt = OrderedJSONObject()
             opt.put("avoid_features", .array(avoid))
@@ -60,7 +61,7 @@ public struct OrsRouter: Sendable {
                        vias: [GeoPoint] = [], alternatives: Bool = true, label: String = "") async throws -> [Route] {
         var body = Self.requestBody(from: from, to: to, options: options, vias: vias, alternatives: alternatives)
         if options.wantsAvoids {
-            Log.i("NAV", "[route] ORS avoid_features=\(options.avoidHighways ? "highways " : "")\(options.avoidTolls ? "tollways" : "")")
+            Log.i("NAV", "[route] ORS avoid_features=\(options.avoidHighways ? "highways " : "")\(options.avoidTolls ? "tollways " : "")\(options.avoidFerries ? "ferries" : "")")
         }
         do {
             return try await postAndParse(apiKey: apiKey, body: body, label: label)

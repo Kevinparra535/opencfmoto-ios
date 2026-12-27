@@ -11,7 +11,9 @@ navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: sharing, tri
 ## 1. The plan (`Core/Nav/Plan`)
 
 - `PlannedRoute`: name, start (`here`, `home` as it is on the day, or a place), departure (nil: no date), stops
-  (`maxStops = 8`), `roundTrip`, `avoidHighways`, `avoidTolls`, times ridden, and an outline of the last road drawn.
+  (`maxStops = 8`), `roundTrip`, what the road keeps off (`avoidHighways`, `avoidTolls`,
+  `avoidUnpaved`, `avoidFerries`), `curvy` («Divertida»), `load` (nil: as the bike almost always goes), times ridden, and
+  an outline of the last road drawn.
 - `PlannedStop`: place, kind (`food, fuel, photo, rest, sleep, other` — told apart by the icon, never by colour), stay in
   minutes, note (280 characters). A new stop takes its kind from the place's category and its stay from the kind.
 - **The drawn road is not stored.** It is asked again when the plan opens, and stored whole by the trip pack before
@@ -29,9 +31,31 @@ navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: sharing, tri
 | Best order (`StopOrder`) | every order of the stops over the OSRM table (straight lines without it). The real road of the winner is then drawn, and it is offered only when it saves 2 min or more. Without internet it is offered with no figures |
 | Sky | altitude and forecast at the hours of the plan, up to 7 days ahead; further away the app says there is no forecast yet |
 
-Avoiding is a wish: when no road avoids them the plan says so (`avoidsIgnored`).
+### 2.1 «Cómo ir» (`PlanRoadScreen`, `PlanModel.readsWays`, `PlanWays`)
 
-«Divertida» is not offered in a plan: the routers do not honour it with stops in between.
+What the page shows is about **this** trip, never a general promise. While it is open the plan asks for three roads —
+the one drawn, the same places going the other way, and the same way keeping off nothing — and what the first and the
+third are made of (`RouteOrchestrator.roadUse`). They are kept for the session (40 roads).
+
+| On a tile (`AvoidNote`) | When |
+|---|---|
+| «No hay en esta ruta» | the road has none, ticked or not |
+| «45 km en esta ruta» | not ticked, and the road has some |
+| «Quita 9 km sin asfalto» | ticked, and other things ticked change the road too |
+| «18 min más» | ticked, and it is the only thing that changes the road; with several, the line below says what they cost together |
+| «Quedan 4 km: no hay otra» (amber) | ticked, and there is no road without it |
+| «Aún no se sabe» | the router that answered does not say |
+
+- Less than 100 m does not count (the yard of a petrol station), nor does a motorway under 1 km (a ramp). A toll is a gate
+  more often than a stretch: under 1 km no distance is given.
+- **There is no other way** (`avoidsIgnored`): the road is drawn all the same and the planner says what it has
+  (`avoidsLeft`) before saving. With Valhalla down no other road could be asked for, and the text says that instead.
+- «El mapa no conoce todos los tramos sin asfalto»: always on the page. OpenStreetMap says nothing about the surface of
+  many roads, and the app never promises that a route is all asphalt.
+- «Divertida» is a road with fewer motorways, more curves and 20–30 % more time (navigation-dash.md §6.3.1). When both
+  take the same road the page says so.
+- «Cómo vas esta vez»: the passenger and the luggage of this plan (app-features.md §15.6.1). The figures and the fuel
+  check follow; when the fuel falls short, «Añadir» opens the stations along the road.
 
 ## 3. Saving
 
@@ -60,8 +84,9 @@ eight stops. A plan counts as done, and loses its date, only when the trip arriv
 | The planner: stops moved by their handle, stay menu, order, fuel | `.planEditor(id)` |
 | A stop: what for, how long, note | `.planStop(id, stop)` |
 | Where it starts and when | `.planStart(id)` |
+| How to go | `.planRoad(id)` |
 | Stops by touching the map | `.planTouch(id)` |
-| New plan, place, «Cómo ir», day and hour | `HomeSheet.newPlan`, `.planPlace`, `.planRoad`, `.planDate` |
+| New plan, place, day and hour | `HomeSheet.newPlan`, `.planPlace`, `.planDate` |
 
 Pages carry the id and take the model from `PlansModel.open`; RootView closes a plan when no page of it is left.
 Home's «Hoy» (`HomeMoment.today`, app-features.md §16.1) shows the plan of the day until it is ridden or put away with ✕.

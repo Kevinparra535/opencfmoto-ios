@@ -37,6 +37,8 @@ public final class PlansModel {
 
     @ObservationIgnored let store: PlannedRouteStore
     @ObservationIgnored var roadQuery: @Sendable ([GeoPoint], RouteOptions) async -> (Route, Bool)
+    /// What a road is made of, stretch by stretch.
+    @ObservationIgnored var useQuery: @Sendable (Route) async throws -> RouteRoadUse
     @ObservationIgnored var tableQuery: @Sendable ([GeoPoint]) async throws -> TravelMatrix
     @ObservationIgnored var elevationQuery: @Sendable ([RouteSkySample]) async throws -> [RouteSkyElevation]
     @ObservationIgnored var forecastQuery: @Sendable ([RouteSkySample], Int) async throws -> [RouteSkyPoint]
@@ -80,6 +82,7 @@ public final class PlansModel {
             let r = await router.planRoute(from: a, to: b, vias: Array(chain.dropFirst().dropLast()), options: options)
             return (r.route, r.avoidHonored)
         }
+        useQuery = { try await router.roadUse(of: $0) }
         let table = OsrmTable(http: core.http)
         tableQuery = { try await table.matrix($0) }
         let sky = RouteSkyClient(http: core.http)

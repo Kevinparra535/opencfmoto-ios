@@ -158,6 +158,10 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
     public var roundTrip: Bool
     public var avoidTolls: Bool
     public var avoidHighways: Bool
+    public var avoidFerries: Bool
+    public var avoidUnpaved: Bool
+    /// «Divertida»: more curves instead of the quickest road.
+    public var curvy: Bool
     /// Minutes for a new stop, from the idea the plan began with (nil: the usual of its kind).
     public var usualStayMin: Int?
     /// «Cómo vas esta vez»; nil: as almost always on that bike.
@@ -173,18 +177,22 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
 
     public init(id: UUID = UUID(), name: String = "", start: PlanStart = .here, departAt: TimeInterval? = nil,
                 stops: [PlannedStop] = [], roundTrip: Bool = false, avoidTolls: Bool = false, avoidHighways: Bool = false,
+                avoidFerries: Bool = false, avoidUnpaved: Bool = false, curvy: Bool = false,
                 usualStayMin: Int? = nil, load: RideLoad? = nil, isDraft: Bool = true, createdAt: TimeInterval, updatedAt: TimeInterval? = nil,
                 timesRidden: Int = 0, lastRiddenAt: TimeInterval? = nil, outline: PlanOutline? = nil) {
         self.id = id; self.name = name; self.start = start; self.departAt = departAt
         self.stops = Array(stops.prefix(Self.maxStops)); self.roundTrip = roundTrip
-        self.avoidTolls = avoidTolls; self.avoidHighways = avoidHighways; self.usualStayMin = usualStayMin
+        self.avoidTolls = avoidTolls; self.avoidHighways = avoidHighways
+        self.avoidFerries = avoidFerries; self.avoidUnpaved = avoidUnpaved; self.curvy = curvy
+        self.usualStayMin = usualStayMin
         self.load = load
         self.isDraft = isDraft; self.createdAt = createdAt; self.updatedAt = updatedAt ?? createdAt
         self.timesRidden = timesRidden; self.lastRiddenAt = lastRiddenAt; self.outline = outline
     }
 
     private enum Key: String, CodingKey {
-        case id, name, start, departAt, stops, roundTrip, avoidTolls, avoidHighways, usualStayMin, load, isDraft
+        case id, name, start, departAt, stops, roundTrip, avoidTolls, avoidHighways, avoidFerries, avoidUnpaved, curvy
+        case usualStayMin, load, isDraft
         case createdAt, updatedAt, timesRidden, lastRiddenAt, outline
     }
 
@@ -201,6 +209,9 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
                   roundTrip: try c.decodeIfPresent(Bool.self, forKey: .roundTrip) ?? false,
                   avoidTolls: try c.decodeIfPresent(Bool.self, forKey: .avoidTolls) ?? false,
                   avoidHighways: try c.decodeIfPresent(Bool.self, forKey: .avoidHighways) ?? false,
+                  avoidFerries: try c.decodeIfPresent(Bool.self, forKey: .avoidFerries) ?? false,
+                  avoidUnpaved: try c.decodeIfPresent(Bool.self, forKey: .avoidUnpaved) ?? false,
+                  curvy: try c.decodeIfPresent(Bool.self, forKey: .curvy) ?? false,
                   usualStayMin: try c.decodeIfPresent(Int.self, forKey: .usualStayMin),
                   load: try? c.decodeIfPresent(RideLoad.self, forKey: .load),
                   isDraft: try c.decodeIfPresent(Bool.self, forKey: .isDraft) ?? false,
@@ -250,12 +261,12 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
     /// What decides the road: the plan is measured again only when this changes (not for a note, a name or a time).
     public struct RoadKey: Sendable, Equatable, Hashable {
         public var chain: [GeoPoint]
-        public var avoidTolls: Bool
-        public var avoidHighways: Bool
+        public var avoids: Set<RoadKind>
+        public var curvy: Bool
     }
 
     public func roadKey(from start: GeoPoint) -> RoadKey {
-        RoadKey(chain: chain(from: start), avoidTolls: avoidTolls, avoidHighways: avoidHighways)
+        RoadKey(chain: chain(from: start), avoids: options().avoids, curvy: curvy)
     }
 
     public func options(base: RouteOptions = RouteOptions()) -> RouteOptions {
@@ -263,6 +274,9 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
         o.mode = .fast
         o.avoidTolls = avoidTolls
         o.avoidHighways = avoidHighways
+        o.avoidFerries = avoidFerries
+        o.avoidUnpaved = avoidUnpaved
+        o.curvy = curvy
         return o
     }
 

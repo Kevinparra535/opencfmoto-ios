@@ -57,6 +57,30 @@ public enum DemoPlans {
                      label: "Fast", legs: l)
     }
 
+    /// The road as the plan asks for it. The Sunday loop with more curves, off motorways and off unpaved roads is the one
+    /// of the design; the quickest saves 26 min and 12 km, and without keeping off anything there are 45 km of motorway
+    /// and 9 km unpaved.
+    static func road(_ chain: [GeoPoint], _ options: RouteOptions) -> Route {
+        var r = road(chain)
+        guard r.distanceM > 200_000 else {
+            r.roadUse = RouteRoadUse(motorway: .absent, toll: .absent, unpaved: .absent, ferry: .absent)
+            return r
+        }
+        let off = options.avoids
+        r.roadUse = RouteRoadUse(motorway: off.contains(.motorway) ? .absent : .metres(45_000), toll: .absent,
+                                 unpaved: off.contains(.unpaved) ? .absent : .metres(9_000), ferry: .absent)
+        func change(minutes: Double, km: Double) {
+            guard let legs = r.legs else { return }
+            let (t, m) = (1 + minutes * 60 / r.durationSec, 1 + km * 1000 / r.distanceM)
+            r.legs = legs.map { RouteLeg(distanceM: $0.distanceM * m, durationSec: $0.durationSec * t) }
+            r.durationSec += minutes * 60
+            r.distanceM += km * 1000
+        }
+        if !options.curvy { change(minutes: -26, km: -12) }
+        if off.isDisjoint(with: [.motorway, .unpaved]) { change(minutes: -18, km: -5) }
+        return r
+    }
+
     public static func table(_ points: [GeoPoint]) -> TravelMatrix {
         let l = points.map { a in points.map { b in a == b ? RouteLeg(distanceM: 0, durationSec: 0) : leg(a, b) } }
         return TravelMatrix(seconds: l.map { $0.map(\.durationSec) }, metres: l.map { $0.map(\.distanceM) })
@@ -74,7 +98,7 @@ public enum DemoPlans {
         ]
         if !bestOrder { stops.swapAt(0, 1) }
         var p = PlannedRoute(name: l == .es ? "Domingo de páramo" : "Sunday in the highlands", start: .home, departAt: departAt, stops: stops,
-                             roundTrip: true, avoidHighways: true, isDraft: false, createdAt: now - 86_400)
+                             roundTrip: true, avoidHighways: true, avoidUnpaved: true, curvy: true, isDraft: false, createdAt: now - 86_400)
         p.outline = outline(p)
         return p
     }
@@ -124,7 +148,8 @@ public extension AppModel {
     /// `-demoSeed`: the plans of the design, their roads and their sky, made up.
     func useDemoPlans() {
         let now = core.services.now
-        plans.roadQuery = { chain, _ in (DemoPlans.road(chain), true) }
+        plans.roadQuery = { chain, options in (DemoPlans.road(chain, options), true) }
+        plans.useQuery = { $0.roadUse ?? RouteRoadUse() }
         plans.tableQuery = { DemoPlans.table($0) }
         plans.elevationQuery = { DemoSky.elevation($0, baseM: 2_560) }
         // Two days: the Sunday plan leaves tomorrow.

@@ -58,6 +58,8 @@ public enum SettingsKeys {
     public static let routeMode = "opencfmoto_map.route_mode"
     public static let avoidTolls = "opencfmoto_map.avoid_tolls"
     public static let avoidHighways = "opencfmoto_map.avoid_highways"
+    public static let avoidFerries = "opencfmoto_map.avoid_ferries"
+    public static let avoidUnpaved = "opencfmoto_map.avoid_unpaved"
     public static let funCircuitKm = "opencfmoto_map.fun_circuit_km"
     public static let orsApiKey = "opencfmoto_map.ors_api_key"
     // saved_places — global
@@ -232,6 +234,8 @@ public final class SettingsStore: @unchecked Sendable {
         m.routeMode = store.string(forKey: K.routeMode).flatMap(RouteMode.init(rawValue:)) ?? .fast
         m.avoidTolls = store.bool(forKey: K.avoidTolls) ?? false
         m.avoidHighways = store.bool(forKey: K.avoidHighways) ?? false
+        m.avoidFerries = store.bool(forKey: K.avoidFerries) ?? false
+        m.avoidUnpaved = store.bool(forKey: K.avoidUnpaved) ?? false
         m.circuitKm = min(150, max(20, store.int(forKey: K.funCircuitKm) ?? 60))
         return m
     }
@@ -365,6 +369,8 @@ public final class SettingsStore: @unchecked Sendable {
         if new.routeMode != old.routeMode { store.set(new.routeMode.rawValue, forKey: K.routeMode) }
         if new.avoidTolls != old.avoidTolls { store.set(new.avoidTolls, forKey: K.avoidTolls) }
         if new.avoidHighways != old.avoidHighways { store.set(new.avoidHighways, forKey: K.avoidHighways) }
+        if new.avoidFerries != old.avoidFerries { store.set(new.avoidFerries, forKey: K.avoidFerries) }
+        if new.avoidUnpaved != old.avoidUnpaved { store.set(new.avoidUnpaved, forKey: K.avoidUnpaved) }
         if new.circuitKm != old.circuitKm { store.set(min(150, max(20, new.circuitKm)), forKey: K.funCircuitKm) }
     }
 

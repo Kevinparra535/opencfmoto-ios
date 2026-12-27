@@ -88,6 +88,9 @@ enum PlanText {
 struct PlanFuelLine {
     var text: Text
     var isEnough: Bool
+    /// How far it falls short, and what to do about it.
+    var missing: String?
+    var advice: Text?
 
     @MainActor
     init?(_ m: PlanModel, units: MapUnits) {
@@ -102,12 +105,17 @@ struct PlanFuelLine {
         case let .shortOfStation(i, missing):
             let name = m.plan.stops.indices.contains(i) ? m.plan.stops[i].place.name : ""
             text = Text("You do not make it to \(name): \(PlanText.km(missing, units)) short")
+            self.missing = PlanText.km(missing, units)
+            advice = Text("Refuel before \(name) too")
             isEnough = false
         case let .shortOfEnd(after, missing):
+            self.missing = PlanText.km(missing, units)
             if let last = m.plan.stops.last(where: { $0.kind == .fuel }) {
                 text = Text("After \(last.place.name) you are \(PlanText.km(missing, units)) short: add another station")
+                advice = Text("Refuel after \(last.place.name) too")
             } else {
                 text = Text("The fuel lasts about \(PlanText.km(after, units)): add a station")
+                advice = text
             }
             isEnough = false
         }

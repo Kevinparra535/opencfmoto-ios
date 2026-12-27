@@ -71,6 +71,16 @@
         }
       }
     },
+    "%@ if you go alone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ si vas solo"
+          }
+        }
+      }
+    },
     "%@ left, %@ on average": {
       "localizations": {
         "es": {
@@ -91,6 +101,16 @@
         }
       }
     },
+    "%@ left: no other way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedan %@: no hay otra"
+          }
+        }
+      }
+    },
     "%@ less": {
       "localizations": {
         "es": {
@@ -107,6 +127,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ líneas"
+          }
+        }
+      }
+    },
+    "%@ more": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ más"
+          }
+        }
+      }
+    },
+    "%@ of motorway": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de autopista"
+          }
+        }
+      }
+    },
+    "%@ of toll road": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de peaje"
+          }
+        }
+      }
+    },
+    "%@ on this route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ en esta ruta"
           }
         }
       }
@@ -177,6 +237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faltan %@"
+          }
+        }
+      }
+    },
+    "%@ unpaved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sin asfalto"
           }
         }
       }
@@ -831,12 +901,32 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir"
+          }
+        }
+      }
+    },
     "Add a bike": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Añadir moto"
+          }
+        }
+      }
+    },
+    "Add a station": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una estación"
           }
         }
       }
@@ -1017,6 +1107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todos los mensajes recibidos llegaron sin contenido."
+          }
+        }
+      }
+    },
+    "All together: %@ more": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo junto: %@ más"
           }
         }
       }
@@ -1237,6 +1337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otro orden parece más corto"
+          }
+        }
+      }
+    },
+    "Another road could not be looked for now: this one may have some of what you avoid": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no se pudo buscar otro camino: este puede tener algo de lo que evitas"
           }
         }
       }
@@ -1531,6 +1641,16 @@
         }
       }
     },
+    "Avoid ferries": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evitar ferris"
+          }
+        }
+      }
+    },
     "Avoid highways": {
       "localizations": {
         "es": {
@@ -1547,6 +1667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Evitar peajes"
+          }
+        }
+      }
+    },
+    "Avoid unpaved roads": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evitar vías sin asfalto"
           }
         }
       }
@@ -4391,6 +4521,16 @@
         }
       }
     },
+    "Ferries": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ferris"
+          }
+        }
+      }
+    },
     "Field names": {
       "localizations": {
         "es": {
@@ -5071,6 +5211,16 @@
         }
       }
     },
+    "Here both take the same road.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí las dos van por el mismo camino."
+          }
+        }
+      }
+    },
     "Here for": {
       "localizations": {
         "es": {
@@ -5311,6 +5461,16 @@
         }
       }
     },
+    "How you go this time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo vas esta vez"
+          }
+        }
+      }
+    },
     "How you ride most of the time": {
       "localizations": {
         "es": {
@@ -5397,16 +5557,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si el tablero se cae o la proyección se atasca, se reconecta solo, sin parar y arrancar."
-          }
-        }
-      }
-    },
-    "If there is no other way, the route says so.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si no hay otro camino, la ruta te lo dice."
           }
         }
       }
@@ -5767,16 +5917,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No es una carga: no cuenta para el rendimiento medido."
-          }
-        }
-      }
-    },
-    "It may take longer": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puede tardar más"
           }
         }
       }
@@ -6241,6 +6381,16 @@
         }
       }
     },
+    "Like this you are %@ short": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Así te faltan %@ para llegar"
+          }
+        }
+      }
+    },
     "Link": {
       "localizations": {
         "es": {
@@ -6527,6 +6677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Viaje largo"
+          }
+        }
+      }
+    },
+    "Looking at the road…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirando el camino…"
           }
         }
       }
@@ -7921,6 +8081,16 @@
         }
       }
     },
+    "None on this route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay en esta ruta"
+          }
+        }
+      }
+    },
     "None — the dash UI uses the whole screen": {
       "localizations": {
         "es": {
@@ -7987,6 +8157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún sin conectar"
+          }
+        }
+      }
+    },
+    "Not known yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se sabe"
           }
         }
       }
@@ -8157,6 +8337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fuera de la ruta"
+          }
+        }
+      }
+    },
+    "Off this route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuera de esta ruta"
           }
         }
       }
@@ -8941,6 +9131,16 @@
         }
       }
     },
+    "Part of this route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay en esta ruta"
+          }
+        }
+      }
+    },
     "Partial": {
       "localizations": {
         "es": {
@@ -9581,6 +9781,26 @@
         }
       }
     },
+    "Quick": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rápida"
+          }
+        }
+      }
+    },
+    "Quick: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rápida: %@"
+          }
+        }
+      }
+    },
     "Rain": {
       "localizations": {
         "es": {
@@ -9951,6 +10171,16 @@
         }
       }
     },
+    "Refuel after %@ too": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga también después de %@"
+          }
+        }
+      }
+    },
     "Refuel at": {
       "localizations": {
         "es": {
@@ -9967,6 +10197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carga en %@"
+          }
+        }
+      }
+    },
+    "Refuel before %@ too": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga también antes de %@"
           }
         }
       }
@@ -11661,16 +11901,6 @@
         }
       }
     },
-    "Smaller roads, usually with more curves": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vías más pequeñas, casi siempre con más curvas"
-          }
-        }
-      }
-    },
     "Smooth": {
       "localizations": {
         "es": {
@@ -11997,6 +12227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paso 2 · Inicia la transmisión de pantalla"
+          }
+        }
+      }
+    },
+    "Still some: no other way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queda algo: no hay otra"
           }
         }
       }
@@ -12367,6 +12607,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambiar el tablero a Espejo"
+          }
+        }
+      }
+    },
+    "Takes off %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita %@"
+          }
+        }
+      }
+    },
+    "Takes off %@ unpaved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita %@ sin asfalto"
           }
         }
       }
@@ -12811,6 +13071,16 @@
         }
       }
     },
+    "The map does not know every unpaved stretch.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El mapa no conoce todos los tramos sin asfalto."
+          }
+        }
+      }
+    },
     "The map shows up with the first position.": {
       "localizations": {
         "es": {
@@ -12971,12 +13241,12 @@
         }
       }
     },
-    "There is no other way: part of it is on a motorway or toll road": {
+    "There is no other way: the route has %@": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay otro camino: una parte va por autopista o peaje"
+            "value": "No hay otro camino: la ruta tiene %@"
           }
         }
       }
@@ -13661,6 +13931,16 @@
         }
       }
     },
+    "Twisty": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Divertida"
+          }
+        }
+      }
+    },
     "Two consecutive changes over at least 1.5 s must reach +2.5 or −3 m/s². A continuing change counts once.": {
       "localizations": {
         "es": {
@@ -13767,6 +14047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin etiqueta"
+          }
+        }
+      }
+    },
+    "Unpaved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destapado"
           }
         }
       }
@@ -13897,6 +14187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar esta moto"
+          }
+        }
+      }
+    },
+    "Use this route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar esta ruta"
           }
         }
       }
@@ -15191,6 +15491,16 @@
         }
       }
     },
+    "a ferry": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "un ferri"
+          }
+        }
+      }
+    },
     "a fuel station": {
       "localizations": {
         "es": {
@@ -15661,6 +15971,16 @@
         }
       }
     },
+    "motorway": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "autopista"
+          }
+        }
+      }
+    },
     "no estimate yet": {
       "localizations": {
         "es": {
@@ -15847,6 +16167,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "hasta la reserva"
+          }
+        }
+      }
+    },
+    "tolls": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "peajes"
+          }
+        }
+      }
+    },
+    "unpaved road": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tramos sin asfalto"
           }
         }
       }

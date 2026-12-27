@@ -20,6 +20,7 @@ import Foundation
 public final class RouteOrchestrator: @unchecked Sendable {
     public static let warningAvoidFallback = "Couldn't avoid highways/tolls online — showing normal (may use motorway)"
     public static let warningCircuitAvoid = "Couldn't avoid highways/tolls — circuit may use motorway"
+    public static let warningNoOtherWay = "There is no other way: the route has some of what you avoid"
     public static let errorCircuit = "Couldn't build there-and-back circuit"
     public static let errorCircuitFailed = "Circuit failed"
 
@@ -54,11 +55,18 @@ public final class RouteOrchestrator: @unchecked Sendable {
         return r.routes.first ?? Self.beeline(through: [from] + vias + [to]).withLabel("Direct")
     }
 
-    /// The road of a plan: as `route`, and whether the avoids were kept.
+    /// The road of a plan, and whether the avoids were kept. Valhalla first, avoiding or not: it says what the road is
+    /// made of, and the times of two ways to go can be compared (each router has its own idea of speed).
     public func planRoute(from: GeoPoint, to: GeoPoint, vias: [GeoPoint], options: RouteOptions) async -> (route: Route, avoidHonored: Bool) {
-        let r = await computeRoutes(from: from, to: to, options: options, wantAlts: false, forcedVias: vias)
+        let v = await valhallaKeepingOff(from: from, to: to, opts: options, vias: vias, alternatives: 0,
+                                         label: ValhallaRouter.avoidLabel(options), policy: .valhallaPlan)
+        if let road = v.routes.first { return (road, v.left.isEmpty) }
+        let r = await computeRoutes(from: from, to: to, options: options, wantAlts: false, forcedVias: vias, valhallaIsDown: true)
         return (r.routes.first ?? Self.beeline(through: [from] + vias + [to]).withLabel("Direct"), r.avoidHonored)
     }
+
+    /// How much of a road is motorway, toll, unpaved and ferry.
+    public func roadUse(of route: Route) async throws -> RouteRoadUse { try await valhalla.roadUse(of: route) }
 
     /// Preview options (`routeAlternativesDetailedAsync`): up to 3 (≤ 100 km) or 5 routes labelled
     /// Fast / Fun / Alt, index 0 pre-selected. Never fails (beeline fallback).
@@ -87,7 +95,7 @@ public final class RouteOrchestrator: @unchecked Sendable {
         var usedAvoidEngine = false
 
         func fetch(_ vias: [GeoPoint], _ label: String) async -> [Route] {
-            if opts.wantsAvoids && !orsKey.isEmpty && !Task.isCancelled {
+            if opts.wantsAvoids && !opts.needsValhalla && !orsKey.isEmpty && !Task.isCancelled {
                 let hit = (try? await ors.routes(apiKey: orsKey, from: from, to: from, options: opts, vias: vias,
                                                   alternatives: false, label: label)) ?? []
                 if !hit.isEmpty { usedAvoidEngine = true; return hit }
@@ -124,13 +132,13 @@ public final class RouteOrchestrator: @unchecked Sendable {
     // MARK: - computeRoutes
 
     func computeRoutes(from: GeoPoint, to: GeoPoint, options opts: RouteOptions, wantAlts: Bool,
-                       forcedVias: [GeoPoint] = [], forceLabel: String? = nil) async -> RouteResult {
+                       forcedVias: [GeoPoint] = [], forceLabel: String? = nil, valhallaIsDown: Bool = false) async -> RouteResult {
         let approxKm = GeoMath.haversineKm(from.lat, from.lon, to.lat, to.lon)
         let orsKey = orsApiKey
         Log.i("NAV", "[route] request ~\(Int(approxKm))km mode=\(opts.mode.rawValue) alts=\(wantAlts) avoids=\(opts.wantsAvoids) orsKey=\(!orsKey.isEmpty) vias=\(forcedVias.count)")
         // (Android: offline graph first when !wantAlts && !avoids && no vias — not ported.)
-        if opts.wantsAvoids {
-            if !orsKey.isEmpty {
+        if opts.wantsAvoids || opts.curvy {
+            if !orsKey.isEmpty, !opts.needsValhalla {
                 let avoided = await routeWithAvoids(orsKey: orsKey, from: from, to: to, opts: opts, wantAlts: wantAlts,
                                                     forcedVias: forcedVias, forceLabel: forceLabel, approxKm: approxKm)
                 if !avoided.isEmpty {
@@ -138,23 +146,24 @@ public final class RouteOrchestrator: @unchecked Sendable {
                                                                   approxKm: approxKm, mode: opts.mode), avoidHonored: true)
                 }
             }
-            let valhallaRoutes = await routeWithValhallaAvoid(from: from, to: to, opts: opts, wantAlts: wantAlts,
-                                                              forcedVias: forcedVias, forceLabel: forceLabel, approxKm: approxKm)
-            if !valhallaRoutes.isEmpty {
-                Log.i("NAV", "[route] Valhalla avoid OK — \(valhallaRoutes.count) option(s)")
-                return RouteResult(routes: Self.finalizeAvoid(valhallaRoutes, forceLabel: forceLabel, wantAlts: wantAlts,
-                                                              approxKm: approxKm, mode: opts.mode), avoidHonored: true)
+            let avoided: (routes: [Route], left: Set<RoadKind>) = valhallaIsDown ? ([], []) : await routeWithValhallaAvoid(from: from, to: to, opts: opts, wantAlts: wantAlts,
+                                                                                   forcedVias: forcedVias, forceLabel: forceLabel, approxKm: approxKm)
+            if !avoided.routes.isEmpty {
+                Log.i("NAV", "[route] Valhalla avoid OK — \(avoided.routes.count) option(s)\(avoided.left.isEmpty ? "" : ", no way without \(avoided.left.map(\.rawValue).sorted().joined(separator: "+"))")")
+                return RouteResult(routes: Self.finalizeAvoid(avoided.routes, forceLabel: forceLabel, wantAlts: wantAlts,
+                                                              approxKm: approxKm, mode: opts.mode),
+                                   avoidHonored: avoided.left.isEmpty, warning: avoided.left.isEmpty ? nil : Self.warningNoOtherWay)
             }
             // (Android: offline avoid-highways graph — not ported.)
-            let msg = Self.warningAvoidFallback
-            Log.i("NAV", "[route] \(msg) — OSRM fallback")
+            let msg = opts.wantsAvoids ? Self.warningAvoidFallback : nil
+            Log.i("NAV", "[route] \(msg ?? "no curvier road") — OSRM fallback")
             var fast = opts
             fast.mode = .fast
-            fast.avoidTolls = false
-            fast.avoidHighways = false
+            fast.avoids = []
+            fast.curvy = false
             let fallback = await cloudWithoutAvoids(from: from, to: to, opts: fast, wantAlts: false, forcedVias: forcedVias,
                                                     forceLabel: forceLabel ?? "Fast", orsKey: orsKey)
-            return RouteResult(routes: fallback, avoidHonored: false, warning: msg)
+            return RouteResult(routes: fallback, avoidHonored: !opts.wantsAvoids, warning: msg)
         }
         let routes = await cloudWithoutAvoids(from: from, to: to, opts: opts, wantAlts: wantAlts, forcedVias: forcedVias,
                                               forceLabel: forceLabel, orsKey: orsKey)
@@ -188,19 +197,94 @@ public final class RouteOrchestrator: @unchecked Sendable {
         return merged
     }
 
-    /// Valhalla motorcycle exclude_highways — works without a key.
+    /// Valhalla keeping off what the rider asks, and what it could not keep off (`left`).
+    ///
+    /// Sometimes there is no other way, or only an absurd one (the only paved road between two towns may go around half
+    /// a continent). Then one thing is given up at a time, the mildest first — motorways, tolls, ferries, unpaved — so
+    /// that the rest is still kept; only when that is not enough, all of them.
+    func valhallaKeepingOff(from: GeoPoint, to: GeoPoint, opts: RouteOptions, vias: [GeoPoint], alternatives: Int, label: String,
+                            policy: NavHTTPPolicy = .valhalla) async -> (routes: [Route], left: Set<RoadKind>) {
+        enum Answer { case road([Route]), noWay, failed }
+        var freeM: Double?
+        let straightM = zip([from] + vias, vias + [to]).reduce(0) { $0 + GeoMath.haversineM($1.0, $1.1) }
+
+        func ask(_ o: RouteOptions, leastOf: Set<RoadKind> = []) async -> Answer {
+            if Task.isCancelled { return .failed }
+            do {
+                return .road(try await valhalla.routes(from: from, to: to, options: o, vias: vias, alternatives: alternatives,
+                                                       label: label, leastOf: leastOf, policy: policy))
+            } catch NavServiceError.http(code: 400, _, _) {
+                return .noWay // «No path could be found»
+            } catch {
+                Log.i("NAV", "[route] Valhalla fail: \(NavServiceError.message(for: error, fallback: "error"))")
+                return .failed
+            }
+        }
+        /// Compared with the road without avoiding anything, asked only when the detour looks out of proportion.
+        func isAbsurd(_ routes: [Route]) async -> Bool {
+            guard let m = routes.map(\.distanceM).min(), Self.isDetour(m, overM: straightM) else { return false }
+            if freeM == nil {
+                var free = opts
+                free.avoids = []
+                if case let .road(r) = await ask(free) { freeM = r.map(\.distanceM).min() }
+            }
+            return freeM.map { Self.isDetour(m, overM: $0) } ?? false
+        }
+        func usable(_ o: RouteOptions, leastOf: Set<RoadKind> = []) async -> Answer {
+            let a = await ask(o, leastOf: leastOf)
+            if case let .road(r) = a, o.wantsAvoids, await isAbsurd(r) { return .noWay }
+            return a
+        }
+
+        switch await usable(opts) {
+        case let .road(r): return (r, Self.unkept(opts.avoids, in: r))
+        case .failed: return ([], [])
+        case .noWay: break
+        }
+        let mildest: [RoadKind] = [.motorway, .toll, .ferry, .unpaved]
+        let wanted = opts.avoids
+        if wanted.count > 1 {
+            for kind in mildest where wanted.contains(kind) {
+                var o = opts
+                o.avoids.remove(kind)
+                switch await usable(o, leastOf: [kind]) {
+                case let .road(r): return (r, Self.unkept(o.avoids, in: r).union([kind]))
+                case .failed: return ([], [])
+                case .noWay: continue
+                }
+            }
+        }
+        guard !wanted.isEmpty else { return ([], []) }
+        var o = opts
+        o.avoids = []
+        guard case let .road(r) = await ask(o, leastOf: wanted) else { return ([], []) }
+        return (r, wanted)
+    }
+
+    /// Three times as long and 150 km more.
+    static func isDetour(_ m: Double, overM base: Double) -> Bool { m > base * 3 && m > base + 150_000 }
+
+    /// What the quickest road has in spite of having asked not to: a ramp (< 1 km of motorway) does not count, nor
+    /// unpaved, which is only left where the way starts or ends.
+    static func unkept(_ avoids: Set<RoadKind>, in routes: [Route]) -> Set<RoadKind> {
+        guard let use = routes.first?.roadUse else { return [] }
+        return avoids.filter { kind in
+            switch (kind, use[kind]) {
+            case (.unpaved, _), (_, nil), (_, .absent?): return false
+            case let (_, .metres(m)?): return m >= 1_000 || kind == .ferry
+            case (_, .present?): return true
+            }
+        }
+    }
+
+    /// Valhalla keeping off motorways, tolls, ferries and unpaved roads — works without a key.
     private func routeWithValhallaAvoid(from: GeoPoint, to: GeoPoint, opts: RouteOptions, wantAlts: Bool,
-                                        forcedVias: [GeoPoint], forceLabel: String?, approxKm: Double) async -> [Route] {
-        if Task.isCancelled { return [] }
+                                        forcedVias: [GeoPoint], forceLabel: String?, approxKm: Double) async -> (routes: [Route], left: Set<RoadKind>) {
+        if Task.isCancelled { return ([], []) }
         let label = forceLabel ?? ValhallaRouter.avoidLabel(opts)
         let alts: Int
         if !wantAlts || !forcedVias.isEmpty { alts = 0 } else if approxKm > 100.0 { alts = 3 } else if approxKm < 50.0 { alts = 1 } else { alts = 2 }
-        do {
-            return try await valhalla.routes(from: from, to: to, options: opts, vias: forcedVias, alternatives: alts, label: label)
-        } catch {
-            Log.i("NAV", "[route] Valhalla avoid fail: \(NavServiceError.message(for: error, fallback: "error"))")
-            return []
-        }
+        return await valhallaKeepingOff(from: from, to: to, opts: opts, vias: forcedVias, alternatives: alts, label: label)
     }
 
     /// Avoid previews still use the Fast / Fun / Alt order of the active mode.
@@ -238,8 +322,7 @@ public final class RouteOrchestrator: @unchecked Sendable {
 
         if wantAlts && forcedVias.isEmpty && !Task.isCancelled {
             var noAvoid = opts
-            noAvoid.avoidTolls = false
-            noAvoid.avoidHighways = false
+            noAvoid.avoids = []
             do {
                 merged.append(contentsOf: try await valhalla.routes(from: from, to: to, options: noAvoid,
                                                                     alternatives: longTrip ? 3 : 2, label: forceLabel ?? "Fast"))
@@ -252,8 +335,7 @@ public final class RouteOrchestrator: @unchecked Sendable {
 
         if merged.isEmpty && !orsKey.isEmpty && !Task.isCancelled {
             var noAvoid = opts
-            noAvoid.avoidTolls = false
-            noAvoid.avoidHighways = false
+            noAvoid.avoids = []
             do {
                 merged.append(contentsOf: try await ors.routes(apiKey: orsKey, from: from, to: to, options: noAvoid,
                                                                vias: forcedVias, alternatives: false, label: forceLabel ?? ""))
