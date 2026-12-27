@@ -7,14 +7,15 @@
 // 1. fold: lower case, diacritics removed;
 // 2. split into words on whitespace and "/";
 // 3. brand words: "cf" "moto", "cf-moto", "cfmoto" → `cfmoto`; "moto" "morini", "motomorini", "morini" →
-//    `motomorini`;
+//    `motomorini`; "royal" "enfield", "enfield" → `royalenfield`; the one-word brands are their own token;
 // 4. an entry's token set = for every word of its model and of each alias: the COMPACT form (every
 //    character outside [a-z0-9] removed: "1000MT-X" → "1000mtx") and its MODEL NUMBERS (every maximal
 //    run of ≥ 3 digits inside the word: "CL-C450" → "450"). Letter-only pieces ("mt", "x") and 1–2-digit
 //    runs are not tokens.
 // A query's brand words replace the brand prefilter; 4-digit words 1990…2099 filter by model year; the
 // other words must be covered, in order, by consecutive groups whose concatenated compact form is IN
-// the entry's token set ("1000 MT X" → "1000mtx"; "Ibex 450" → "ibex" + "450").
+// the entry's token set ("1000 MT X" → "1000mtx"; "Ibex 450" → "ibex" + "450"), or be one of its names
+// written together ("xtz150").
 
 import Foundation
 
@@ -22,11 +23,27 @@ import Foundation
 public enum FuelBrand: String, Sendable, Codable, CaseIterable {
     case cfmoto = "cfmoto"
     case morini = "motomorini"
+    case bajaj = "bajaj"
+    case akt = "akt"
+    case yamaha = "yamaha"
+    case honda = "honda"
+    case suzuki = "suzuki"
+    case ktm = "ktm"
+    case royalEnfield = "royalenfield"
+    case kawasaki = "kawasaki"
 
     public var displayName: String {
         switch self {
         case .cfmoto: return "CFMOTO"
         case .morini: return "Moto Morini"
+        case .bajaj: return "Bajaj"
+        case .akt: return "AKT"
+        case .yamaha: return "Yamaha"
+        case .honda: return "Honda"
+        case .suzuki: return "Suzuki"
+        case .ktm: return "KTM"
+        case .royalEnfield: return "Royal Enfield"
+        case .kawasaki: return "Kawasaki"
         }
     }
 }
@@ -111,6 +128,20 @@ public enum FuelCatalog {
 
     public static func entry(id: String) -> FuelCatalogEntry? { byId[id] }
 
+    /// The brands that have rows, in catalog order («41 modelos de 10 marcas», the brand chips).
+    public static let brands: [FuelBrand] = brands(in: all)
+
+    /// `entries` grouped by brand, brands and rows in the order they come.
+    public static func sections(_ entries: [FuelCatalogEntry]) -> [(brand: FuelBrand, entries: [FuelCatalogEntry])] {
+        brands(in: entries).map { b in (b, entries.filter { $0.brand == b }) }
+    }
+
+    private static func brands(in entries: [FuelCatalogEntry]) -> [FuelBrand] {
+        var out: [FuelBrand] = []
+        for e in entries where !out.contains(e.brand) { out.append(e.brand) }
+        return out
+    }
+
     // MARK: Normalising
 
     /// The normalised words of a text: folded (lower case, no diacritics), split on whitespace and
@@ -134,6 +165,11 @@ public enum FuelCatalog {
                 i += 2
                 continue
             }
+            if compact(w) == "royal", next == "enfield" {
+                out.append(FuelBrand.royalEnfield.rawValue)
+                i += 2
+                continue
+            }
             if let b = brand(ofToken: compact(w)) {
                 out.append(b.rawValue)
             } else {
@@ -147,9 +183,9 @@ public enum FuelCatalog {
     /// The brand a token names ("cfmoto" → .cfmoto, "morini" / "motomorini" → .morini), nil otherwise.
     public static func brand(ofToken token: String) -> FuelBrand? {
         switch compact(token) {
-        case "cfmoto": return .cfmoto
-        case "motomorini", "morini": return .morini
-        default: return nil
+        case "morini": return .morini
+        case "enfield": return .royalEnfield
+        case let word: return FuelBrand(rawValue: word)
         }
     }
 
@@ -245,6 +281,11 @@ public enum FuelCatalog {
             if !brands.isEmpty, !brands.contains(entry.brand) { continue }
             if let year, !((entry.fromYear ?? 0) ... (entry.toYear ?? 9999)).contains(year) { continue }
             if rest.isEmpty {
+                scored.append((index, 0, entry))
+                continue
+            }
+            // The whole name written together ("xtz150", "duke390"): as exact as its words one by one.
+            if names(of: entry).contains(where: { $0.map(compact).joined() == rest.joined() }) {
                 scored.append((index, 0, entry))
                 continue
             }

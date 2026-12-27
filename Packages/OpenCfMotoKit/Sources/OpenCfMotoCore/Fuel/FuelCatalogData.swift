@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Fuel MVP: the bundled catalog rows (Swift literals, no resource files). Transcribed as-is from the
-// sourced catalog research (19 rows: 16 CFMOTO, 3 Moto Morini; CATALOG.md "Machine-readable copy").
+// sourced catalog research (41 rows: 16 CFMOTO, 3 Moto Morini, 22 of eight other brands sold in Latin America).
 //
 // Rules every row meets (pinned by FuelCatalogTests):
 // - tank litres 5…40, from a cited URL (`tankKind` official = manufacturer / official importer, published =
 //   press / spec database); where sources disagree, the SMALLER tank (a bigger tank is the optimistic error);
 // - seed km/L 10…45, a multiple of 0.5: the lowest independent test, else the minimum of the claims and
-//   the class default, rounded DOWN to 0.5 km/L (class defaults: ≤ 300 cc 22.0 · 400–500 cc twin 19.0 ·
+//   the class default, rounded DOWN to 0.5 km/L (class defaults: single 100–200 cc 30.0 · 201–300 cc 22.0 ·
+//   400–500 cc twin 19.0 ·
 //   650–700 cc 17.0 · 800 cc 17.5 · 1000 cc 15.5 · unknown 15.5); `consumptionKind` .estimate ⇔ a class
 //   default ("estimate: <rule>"), else the URL of the published figure;
 // - the 450MT seeds at 20.5 km/L (published 4.5–4.8 L/100 km; never the optimistic 26 km/L of other apps);
+// - a row whose tank changed between generations says its litres in the market note ("2021+ (13.4 L)"), so the
+//   rider of another year sees it before saving; no year in the note = none was found, and none is claimed;
+// - AKT's older «TT 125» has no public sheet: only the TTR 125 is listed, without that name as an alias;
 // - `cfmoto-700cl-x` is searchable but in no dash-family candidate list (no pairing QR as a rule).
 // Every figure was read from search-result text for the cited URL. Before a release that ships the catalog,
 // open every tankSource (the press rows first: 700MT 18 L, 800NK Advanced, X-Cape 650, X-Cape 700,
@@ -173,5 +177,190 @@ extension FuelCatalog {
             tankKind: .published, tankSource: "https://www.motoplanete.us/morini/10667/seiemmezzo-650-str-2024/contact.html",
             consumptionKind: .published,
             consumptionSource: "https://www.insella.it/prova/moto-morini-seiemmezzo-str-2023"),
+        // The other brands of the region (no dash family: picked by hand).
+        FuelCatalogEntry(
+            id: "bajaj-boxer-ct100", brand: .bajaj, model: "Boxer CT100",
+            aliases: ["Boxer 100"],
+            marketNote: "LatAm", fromYear: nil, toYear: nil,
+            tankL: 10.4, seedKmPerL: 30.0,
+            tankKind: .published, tankSource: "https://lamoto.com.ar/motos/bajaj-boxerct100/",
+            consumptionKind: .estimate,
+            consumptionSource: "estimate: single 100-200 cc class default 30.0 km/L (only makers' claims of 53-70 km/L)"),
+        FuelCatalogEntry(
+            id: "bajaj-pulsar-180", brand: .bajaj, model: "Pulsar 180",
+            aliases: ["Pulsar 180F"],
+            marketNote: "2001+", fromYear: 2001, toYear: nil,
+            tankL: 15, seedKmPerL: 39.0,
+            tankKind: .published, tankSource: "https://www.91wheels.com/bikes/bajaj/pulsar-180/specifications",
+            consumptionKind: .published,
+            consumptionSource: "https://www.bikewale.com/expert-reviews/bajaj-pulsar-180f-road-test-review/"),
+        FuelCatalogEntry(
+            id: "bajaj-pulsar-ns200", brand: .bajaj, model: "Pulsar NS200",
+            aliases: ["Pulsar 200NS"],
+            marketNote: "2012+", fromYear: 2012, toYear: nil,
+            tankL: 12, seedKmPerL: 30.0,
+            tankKind: .official, tankSource: "https://www.bajajauto.com/bikes/pulsar/pulsar-ns200/specifications",
+            consumptionKind: .estimate,
+            consumptionSource: "estimate: single 100-200 cc class default 30.0 km/L (claims of 30-40 km/L, no independent test)"),
+        FuelCatalogEntry(
+            id: "bajaj-dominar-400", brand: .bajaj, model: "Dominar 400",
+            aliases: [],
+            marketNote: "2016+", fromYear: 2016, toYear: nil,
+            tankL: 13, seedKmPerL: 25.0,
+            tankKind: .published,
+            tankSource: "https://www.autocarindia.com/bikes/bajaj/dominar-400/standard---bs-vi/specifications",
+            consumptionKind: .published,
+            consumptionSource: "https://www.bikedekho.com/news/bajaj-dominar-400-new-vs-old-real-world-performance-comparison"),
+        FuelCatalogEntry(
+            id: "akt-nkd-125", brand: .akt, model: "NKD 125",
+            aliases: [],
+            marketNote: "Colombia (9.8 L)", fromYear: nil, toYear: nil,
+            tankL: 9.8, seedKmPerL: 30.0,
+            tankKind: .published, tankSource: "https://www.galgo.com/co/motos/CO928-akt-motos-nkd-125",
+            consumptionKind: .estimate,
+            consumptionSource: "estimate: single 100-200 cc class default 30.0 km/L (press average of 38 km/L, no test)"),
+        FuelCatalogEntry(
+            id: "akt-ttr-125", brand: .akt, model: "TTR 125",
+            aliases: [],
+            marketNote: "Colombia", fromYear: nil, toYear: nil,
+            tankL: 11, seedKmPerL: 30.0,
+            tankKind: .official, tankSource: "https://aktmotos.com/motos-akt/enduro/ttr-125/",
+            consumptionKind: .estimate,
+            consumptionSource: "estimate: single 100-200 cc class default 30.0 km/L (nothing published)"),
+        FuelCatalogEntry(
+            id: "yamaha-fz-2-0", brand: .yamaha, model: "FZ 2.0",
+            aliases: ["FZ-S 2.0", "FZ-S FI V2.0"],
+            marketNote: "2014+", fromYear: 2014, toYear: nil,
+            tankL: 12, seedKmPerL: 35.0,
+            tankKind: .published, tankSource: "https://bikedekho.com/yamaha/fz-s-v2-0/specifications",
+            consumptionKind: .published,
+            consumptionSource: "https://www.motorbeam.com/2014-yamaha-fz-s-fi-v2-0-test-ride-review/"),
+        FuelCatalogEntry(
+            id: "yamaha-xtz-150", brand: .yamaha, model: "XTZ 150",
+            aliases: ["Crosser 150"],
+            marketNote: "2014+", fromYear: 2014, toYear: nil,
+            tankL: 11, seedKmPerL: 32.0,
+            tankKind: .published, tankSource: "https://www.galgo.com/co/motos/CO3311-yamaha-xtz-150-abs",
+            consumptionKind: .published,
+            consumptionSource: "https://motonline.com.br/noticia/teste-yamaha-xtz-150-crosser-z-a-pequena-versatil/"),
+        FuelCatalogEntry(
+            id: "yamaha-xtz-250", brand: .yamaha, model: "XTZ 250",
+            aliases: ["Lander 250"],
+            marketNote: "2020+ (14 L)", fromYear: 2020, toYear: nil,
+            tankL: 14, seedKmPerL: 29.5,
+            tankKind: .published,
+            tankSource: "https://www.elcarrocolombiano.com/dos-ruedas/yamaha-xtz-250-modelo-2027-precio-colores-caracteristicas-colombia/",
+            consumptionKind: .published,
+            consumptionSource: "https://motonline.com.br/noticia/yamaha-tenere-250-relembre-o-teste-de-2016/"),
+        FuelCatalogEntry(
+            id: "yamaha-mt-07", brand: .yamaha, model: "MT-07",
+            aliases: ["FZ-07"],
+            marketNote: "2014+", fromYear: 2014, toYear: nil,
+            tankL: 14, seedKmPerL: 19.0,
+            tankKind: .official,
+            tankSource: "https://cdn2.yamaha-motor.eu/prod/product-assets/2022/MT07/Factsheets/2022-MT07_en.pdf",
+            consumptionKind: .published,
+            consumptionSource: "https://fuelly.com/motorcycle/yamaha/mt-07"),
+        FuelCatalogEntry(
+            id: "honda-cb125f", brand: .honda, model: "CB125F",
+            aliases: ["CB125F Twister"],
+            marketNote: "2015+", fromYear: 2015, toYear: nil,
+            tankL: 10, seedKmPerL: 35.0,
+            tankKind: .published, tankSource: "https://www.galgo.com/co/motos/CO719-honda-cb-125-f",
+            consumptionKind: .published,
+            consumptionSource: "https://motorcyclenews.com/bike-reviews/honda/cb125f"),
+        FuelCatalogEntry(
+            id: "honda-xr150l", brand: .honda, model: "XR150L",
+            aliases: [],
+            marketNote: "2015+", fromYear: 2015, toYear: nil,
+            tankL: 12, seedKmPerL: 30.0,
+            tankKind: .official, tankSource: "https://www.motos.honda.com.ec/uploads/fichas/XR150L%202025.pdf",
+            consumptionKind: .estimate,
+            consumptionSource: "estimate: single 100-200 cc class default 30.0 km/L (reference figures of 33-45 km/L, no test)"),
+        FuelCatalogEntry(
+            id: "honda-cb190r", brand: .honda, model: "CB190R",
+            aliases: [],
+            marketNote: "2016+", fromYear: 2016, toYear: nil,
+            tankL: 12, seedKmPerL: 30.0,
+            tankKind: .published, tankSource: "https://lamoto.com.ar/motos/honda-cb190r/",
+            consumptionKind: .estimate,
+            consumptionSource: "estimate: single 100-200 cc class default 30.0 km/L (claims of 35 km/L, no test of this model)"),
+        FuelCatalogEntry(
+            id: "honda-africa-twin-1100", brand: .honda, model: "Africa Twin 1100",
+            aliases: ["CRF1100L Africa Twin"],
+            marketNote: "2020+ (18.8 L)", fromYear: 2020, toYear: nil,
+            tankL: 18.8, seedKmPerL: 18.0,
+            tankKind: .official, tankSource: "https://powersports.honda.com/motorcycle/adventure/africa-twin/2024/features",
+            consumptionKind: .published,
+            consumptionSource: "https://fuelly.com/motorcycle/honda/crf1100l_africa_twin_dct"),
+        FuelCatalogEntry(
+            id: "suzuki-gn125", brand: .suzuki, model: "GN125",
+            aliases: ["GN125H", "GN125F"],
+            marketNote: "LatAm", fromYear: nil, toYear: nil,
+            tankL: 10.3, seedKmPerL: 30.5,
+            tankKind: .published, tankSource: "https://lamoto.com.ar/motos/suzuki-gn125/",
+            consumptionKind: .published,
+            consumptionSource: "https://www.spritmonitor.de/en/overview/48-Suzuki/1105-GN_125.html?fueltype=2"),
+        FuelCatalogEntry(
+            id: "suzuki-gixxer-150", brand: .suzuki, model: "Gixxer 150",
+            aliases: ["Gixxer SF 150"],
+            marketNote: "2014+", fromYear: 2014, toYear: nil,
+            tankL: 12, seedKmPerL: 38.0,
+            tankKind: .published, tankSource: "https://www.autocarindia.com/bikes/suzuki/gixxer/specifications",
+            consumptionKind: .published,
+            consumptionSource: "https://www.motorbeam.com/?p=281155"),
+        FuelCatalogEntry(
+            id: "suzuki-v-strom-250", brand: .suzuki, model: "V-Strom 250",
+            aliases: ["DL250 V-Strom"],
+            marketNote: "2017+ (17.3 L)", fromYear: 2017, toYear: nil,
+            tankL: 17.3, seedKmPerL: 27.0,
+            tankKind: .official, tankSource: "https://www.globalsuzuki.com/motorcycle/smgs/products/2024v-strom250/",
+            consumptionKind: .published,
+            consumptionSource: "https://fuelly.com/motorcycle/suzuki/dl250l8_v-strom/2017"),
+        FuelCatalogEntry(
+            id: "ktm-duke-200", brand: .ktm, model: "Duke 200",
+            aliases: ["200 Duke"],
+            marketNote: "2021+ (13.4 L)", fromYear: 2021, toYear: nil,
+            tankL: 13.4, seedKmPerL: 30.0,
+            tankKind: .published, tankSource: "https://www.91wheels.com/bike/ktm/duke-200/specifications",
+            consumptionKind: .estimate,
+            consumptionSource: "estimate: single 100-200 cc class default 30.0 km/L (listed 32-35 km/L, no test of this model)"),
+        FuelCatalogEntry(
+            id: "ktm-duke-390", brand: .ktm, model: "Duke 390",
+            aliases: ["390 Duke"],
+            marketNote: "2017-2023 (13.4 L)", fromYear: 2017, toYear: 2023,
+            tankL: 13.4, seedKmPerL: 23.0,
+            tankKind: .official,
+            tankSource: "https://www.ktm.com/en-za/models/naked-bike/ktm-390-duke-2022/technical-specifications.html",
+            consumptionKind: .published,
+            consumptionSource: "https://www.autocarindia.com/bikes/ktm/390-duke-gen-3/mileage"),
+        FuelCatalogEntry(
+            id: "royalenfield-classic-350", brand: .royalEnfield, model: "Classic 350",
+            aliases: [],
+            marketNote: "2021+", fromYear: 2021, toYear: nil,
+            tankL: 13, seedKmPerL: 30.0,
+            tankKind: .published, tankSource: "https://www.autocarindia.com/bikes/royal-enfield/classic-350",
+            consumptionKind: .published,
+            consumptionSource:
+                "https://autocarindia.com/bike-news/2021-royal-enfield-classic-350-real-world-fuel-efficiency-tested-421934"),
+        FuelCatalogEntry(
+            id: "royalenfield-himalayan-411", brand: .royalEnfield, model: "Himalayan 411",
+            aliases: ["Himalayan"],
+            marketNote: "2016-2023", fromYear: 2016, toYear: 2023,
+            tankL: 15, seedKmPerL: 28.5,
+            tankKind: .official,
+            tankSource: "https://www.royalenfield.com/content/dam/royal-enfield/india/motorcycles/himalayan/specifications/himalayan-bs-VI.pdf",
+            consumptionKind: .published,
+            consumptionSource: "https://motoryk.com/reviews/royal-enfield/himalayan-411"),
+        FuelCatalogEntry(
+            id: "kawasaki-versys-650", brand: .kawasaki, model: "Versys 650",
+            aliases: ["KLE650 Versys"],
+            marketNote: "2015+ (21 L)", fromYear: 2015, toYear: nil,
+            tankL: 21, seedKmPerL: 18.5,
+            tankKind: .published,
+            tankSource: "https://www.bennetts.co.uk/bikesocial/reviews/bikes/kawasaki/versys-650-2025-review",
+            consumptionKind: .published,
+            consumptionSource:
+                "https://www.w24.co.za/life/motoring/bikes/reviews/review-kawasaki-versys-650-abs-ticks-those-boxes-for-an-everyday-commuter-20210605"),
     ]
 }

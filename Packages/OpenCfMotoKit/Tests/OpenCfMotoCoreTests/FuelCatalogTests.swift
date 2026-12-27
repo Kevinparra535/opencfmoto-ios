@@ -28,7 +28,29 @@ final class FuelCatalogTests: XCTestCase {
  {"id":"cfmoto-300sr","brand":"CFMOTO","model":"300SR","aliases":["300SS"],"years":"2020+","tankL":12,"seedKmpl":22.0,"confidence":"estimate","tankSource":"https://medias.cfmoto.ca/download/1239/2026/19108/300ss_2026_en.pdf?lang=en","tankKind":"official","consumptionSource":"estimate: single <=300 cc class default 22.0 km/L (published 30-32 km/L lab-like, no mixed-riding test)","families":[{"profile":"legacy","status":"guessed"}]},
  {"id":"motomorini-x-cape-650","brand":"Moto Morini","model":"X-Cape 650","aliases":["X-Cape 649","Xcape 649","X-Cape 650X","X-Cape 650T"],"years":"2021-2024","tankL":18,"seedKmpl":15.5,"confidence":"published-test","tankSource":"https://www.autocarindia.com/bikes/moto-morini/x-cape/650","tankKind":"press","consumptionSource":"https://www.bennetts.co.uk/bikesocial/reviews/bikes/moto-morini/x-cape-650-2022-review","families":[{"profile":"morini","status":"guessed"}]},
  {"id":"motomorini-x-cape-700","brand":"Moto Morini","model":"X-Cape 700","aliases":[],"years":"2025+","tankL":17.5,"seedKmpl":19.5,"confidence":"published-test","tankSource":"https://www.insella.it/news/velocita-max-potenza-peso-ecco-tutti-dati-della-moto-morini-x-cape-700-68729","tankKind":"press","consumptionSource":"https://www.insella.it/news/velocita-max-potenza-peso-ecco-tutti-dati-della-moto-morini-x-cape-700-68729","families":[{"profile":"morini","status":"guessed"}]},
- {"id":"motomorini-seiemmezzo","brand":"Moto Morini","model":"Seiemmezzo","aliases":["Seiemmezzo STR","Seiemmezzo SCR","Seiemmezzo 650"],"years":"2022+","tankL":15,"seedKmpl":19.5,"confidence":"published-test","tankSource":"https://www.motoplanete.us/morini/10667/seiemmezzo-650-str-2024/contact.html","tankKind":"press","consumptionSource":"https://www.insella.it/prova/moto-morini-seiemmezzo-str-2023","families":[{"profile":"morini","status":"guessed"}]}
+ {"id":"motomorini-seiemmezzo","brand":"Moto Morini","model":"Seiemmezzo","aliases":["Seiemmezzo STR","Seiemmezzo SCR","Seiemmezzo 650"],"years":"2022+","tankL":15,"seedKmpl":19.5,"confidence":"published-test","tankSource":"https://www.motoplanete.us/morini/10667/seiemmezzo-650-str-2024/contact.html","tankKind":"press","consumptionSource":"https://www.insella.it/prova/moto-morini-seiemmezzo-str-2023","families":[{"profile":"morini","status":"guessed"}]},
+ {"id":"bajaj-boxer-ct100","brand":"Bajaj","model":"Boxer CT100","aliases":["Boxer 100"],"years":"LatAm","tankL":10.4,"seedKmpl":30.0,"confidence":"estimate","tankSource":"https://lamoto.com.ar/motos/bajaj-boxerct100/","tankKind":"press","consumptionSource":"estimate: single 100-200 cc class default 30.0 km/L (only makers' claims of 53-70 km/L)","families":[]},
+ {"id":"bajaj-pulsar-180","brand":"Bajaj","model":"Pulsar 180","aliases":["Pulsar 180F"],"years":"2001+","tankL":15,"seedKmpl":39.0,"confidence":"published-test","tankSource":"https://www.91wheels.com/bikes/bajaj/pulsar-180/specifications","tankKind":"press","consumptionSource":"https://www.bikewale.com/expert-reviews/bajaj-pulsar-180f-road-test-review/","families":[]},
+ {"id":"bajaj-pulsar-ns200","brand":"Bajaj","model":"Pulsar NS200","aliases":["Pulsar 200NS"],"years":"2012+","tankL":12,"seedKmpl":30.0,"confidence":"estimate","tankSource":"https://www.bajajauto.com/bikes/pulsar/pulsar-ns200/specifications","tankKind":"official","consumptionSource":"estimate: single 100-200 cc class default 30.0 km/L (claims of 30-40 km/L, no independent test)","families":[]},
+ {"id":"bajaj-dominar-400","brand":"Bajaj","model":"Dominar 400","aliases":[],"years":"2016+","tankL":13,"seedKmpl":25.0,"confidence":"published-test","tankSource":"https://www.autocarindia.com/bikes/bajaj/dominar-400/standard---bs-vi/specifications","tankKind":"press","consumptionSource":"https://www.bikedekho.com/news/bajaj-dominar-400-new-vs-old-real-world-performance-comparison","families":[]},
+ {"id":"akt-nkd-125","brand":"AKT","model":"NKD 125","aliases":[],"years":"Colombia (9.8 L)","tankL":9.8,"seedKmpl":30.0,"confidence":"estimate","tankSource":"https://www.galgo.com/co/motos/CO928-akt-motos-nkd-125","tankKind":"press","consumptionSource":"estimate: single 100-200 cc class default 30.0 km/L (press average of 38 km/L, no test)","families":[]},
+ {"id":"akt-ttr-125","brand":"AKT","model":"TTR 125","aliases":[],"years":"Colombia","tankL":11,"seedKmpl":30.0,"confidence":"estimate","tankSource":"https://aktmotos.com/motos-akt/enduro/ttr-125/","tankKind":"official","consumptionSource":"estimate: single 100-200 cc class default 30.0 km/L (nothing published)","families":[]},
+ {"id":"yamaha-fz-2-0","brand":"Yamaha","model":"FZ 2.0","aliases":["FZ-S 2.0","FZ-S FI V2.0"],"years":"2014+","tankL":12,"seedKmpl":35.0,"confidence":"published-test","tankSource":"https://bikedekho.com/yamaha/fz-s-v2-0/specifications","tankKind":"press","consumptionSource":"https://www.motorbeam.com/2014-yamaha-fz-s-fi-v2-0-test-ride-review/","families":[]},
+ {"id":"yamaha-xtz-150","brand":"Yamaha","model":"XTZ 150","aliases":["Crosser 150"],"years":"2014+","tankL":11,"seedKmpl":32.0,"confidence":"published-test","tankSource":"https://www.galgo.com/co/motos/CO3311-yamaha-xtz-150-abs","tankKind":"press","consumptionSource":"https://motonline.com.br/noticia/teste-yamaha-xtz-150-crosser-z-a-pequena-versatil/","families":[]},
+ {"id":"yamaha-xtz-250","brand":"Yamaha","model":"XTZ 250","aliases":["Lander 250"],"years":"2020+ (14 L)","tankL":14,"seedKmpl":29.5,"confidence":"published-test","tankSource":"https://www.elcarrocolombiano.com/dos-ruedas/yamaha-xtz-250-modelo-2027-precio-colores-caracteristicas-colombia/","tankKind":"press","consumptionSource":"https://motonline.com.br/noticia/yamaha-tenere-250-relembre-o-teste-de-2016/","families":[]},
+ {"id":"yamaha-mt-07","brand":"Yamaha","model":"MT-07","aliases":["FZ-07"],"years":"2014+","tankL":14,"seedKmpl":19.0,"confidence":"published-test","tankSource":"https://cdn2.yamaha-motor.eu/prod/product-assets/2022/MT07/Factsheets/2022-MT07_en.pdf","tankKind":"official","consumptionSource":"https://fuelly.com/motorcycle/yamaha/mt-07","families":[]},
+ {"id":"honda-cb125f","brand":"Honda","model":"CB125F","aliases":["CB125F Twister"],"years":"2015+","tankL":10,"seedKmpl":35.0,"confidence":"published-test","tankSource":"https://www.galgo.com/co/motos/CO719-honda-cb-125-f","tankKind":"press","consumptionSource":"https://motorcyclenews.com/bike-reviews/honda/cb125f","families":[]},
+ {"id":"honda-xr150l","brand":"Honda","model":"XR150L","aliases":[],"years":"2015+","tankL":12,"seedKmpl":30.0,"confidence":"estimate","tankSource":"https://www.motos.honda.com.ec/uploads/fichas/XR150L%202025.pdf","tankKind":"official","consumptionSource":"estimate: single 100-200 cc class default 30.0 km/L (reference figures of 33-45 km/L, no test)","families":[]},
+ {"id":"honda-cb190r","brand":"Honda","model":"CB190R","aliases":[],"years":"2016+","tankL":12,"seedKmpl":30.0,"confidence":"estimate","tankSource":"https://lamoto.com.ar/motos/honda-cb190r/","tankKind":"press","consumptionSource":"estimate: single 100-200 cc class default 30.0 km/L (claims of 35 km/L, no test of this model)","families":[]},
+ {"id":"honda-africa-twin-1100","brand":"Honda","model":"Africa Twin 1100","aliases":["CRF1100L Africa Twin"],"years":"2020+ (18.8 L)","tankL":18.8,"seedKmpl":18.0,"confidence":"published-test","tankSource":"https://powersports.honda.com/motorcycle/adventure/africa-twin/2024/features","tankKind":"official","consumptionSource":"https://fuelly.com/motorcycle/honda/crf1100l_africa_twin_dct","families":[]},
+ {"id":"suzuki-gn125","brand":"Suzuki","model":"GN125","aliases":["GN125H","GN125F"],"years":"LatAm","tankL":10.3,"seedKmpl":30.5,"confidence":"published-test","tankSource":"https://lamoto.com.ar/motos/suzuki-gn125/","tankKind":"press","consumptionSource":"https://www.spritmonitor.de/en/overview/48-Suzuki/1105-GN_125.html?fueltype=2","families":[]},
+ {"id":"suzuki-gixxer-150","brand":"Suzuki","model":"Gixxer 150","aliases":["Gixxer SF 150"],"years":"2014+","tankL":12,"seedKmpl":38.0,"confidence":"published-test","tankSource":"https://www.autocarindia.com/bikes/suzuki/gixxer/specifications","tankKind":"press","consumptionSource":"https://www.motorbeam.com/?p=281155","families":[]},
+ {"id":"suzuki-v-strom-250","brand":"Suzuki","model":"V-Strom 250","aliases":["DL250 V-Strom"],"years":"2017+ (17.3 L)","tankL":17.3,"seedKmpl":27.0,"confidence":"published-test","tankSource":"https://www.globalsuzuki.com/motorcycle/smgs/products/2024v-strom250/","tankKind":"official","consumptionSource":"https://fuelly.com/motorcycle/suzuki/dl250l8_v-strom/2017","families":[]},
+ {"id":"ktm-duke-200","brand":"KTM","model":"Duke 200","aliases":["200 Duke"],"years":"2021+ (13.4 L)","tankL":13.4,"seedKmpl":30.0,"confidence":"estimate","tankSource":"https://www.91wheels.com/bike/ktm/duke-200/specifications","tankKind":"press","consumptionSource":"estimate: single 100-200 cc class default 30.0 km/L (listed 32-35 km/L, no test of this model)","families":[]},
+ {"id":"ktm-duke-390","brand":"KTM","model":"Duke 390","aliases":["390 Duke"],"years":"2017-2023 (13.4 L)","tankL":13.4,"seedKmpl":23.0,"confidence":"published-test","tankSource":"https://www.ktm.com/en-za/models/naked-bike/ktm-390-duke-2022/technical-specifications.html","tankKind":"official","consumptionSource":"https://www.autocarindia.com/bikes/ktm/390-duke-gen-3/mileage","families":[]},
+ {"id":"royalenfield-classic-350","brand":"Royal Enfield","model":"Classic 350","aliases":[],"years":"2021+","tankL":13,"seedKmpl":30.0,"confidence":"published-test","tankSource":"https://www.autocarindia.com/bikes/royal-enfield/classic-350","tankKind":"press","consumptionSource":"https://autocarindia.com/bike-news/2021-royal-enfield-classic-350-real-world-fuel-efficiency-tested-421934","families":[]},
+ {"id":"royalenfield-himalayan-411","brand":"Royal Enfield","model":"Himalayan 411","aliases":["Himalayan"],"years":"2016-2023","tankL":15,"seedKmpl":28.5,"confidence":"published-test","tankSource":"https://www.royalenfield.com/content/dam/royal-enfield/india/motorcycles/himalayan/specifications/himalayan-bs-VI.pdf","tankKind":"official","consumptionSource":"https://motoryk.com/reviews/royal-enfield/himalayan-411","families":[]},
+ {"id":"kawasaki-versys-650","brand":"Kawasaki","model":"Versys 650","aliases":["KLE650 Versys"],"years":"2015+ (21 L)","tankL":21,"seedKmpl":18.5,"confidence":"published-test","tankSource":"https://www.bennetts.co.uk/bikesocial/reviews/bikes/kawasaki/versys-650-2025-review","tankKind":"press","consumptionSource":"https://www.w24.co.za/life/motoring/bikes/reviews/review-kawasaki-versys-650-abs-ticks-those-boxes-for-an-everyday-commuter-20210605","families":[]}
 
 ]
 """#
@@ -59,9 +81,15 @@ final class FuelCatalogTests: XCTestCase {
 
     func testTheCatalogIsTheResearchRowForRow() {
         let all = FuelCatalog.all
-        XCTAssertEqual(all.count, 19)
+        XCTAssertEqual(all.count, 41)
         XCTAssertEqual(all.filter { $0.brand == .cfmoto }.count, 16)
         XCTAssertEqual(all.filter { $0.brand == .morini }.count, 3)
+        XCTAssertEqual(FuelCatalog.brands, [.cfmoto, .morini, .bajaj, .akt, .yamaha, .honda, .suzuki, .ktm, .royalEnfield,
+                                            .kawasaki], "«41 modelos de 10 marcas»")
+        XCTAssertEqual(Set(FuelCatalog.brands), Set(FuelBrand.allCases), "no brand without a bike")
+        let sections = FuelCatalog.sections(all)
+        XCTAssertEqual(sections.map(\.brand), FuelCatalog.brands)
+        XCTAssertEqual(sections.flatMap { $0.entries.map(\.id) }, all.map(\.id), "the rows of a brand stay together")
         XCTAssertEqual(all.map(\.id), Self.research.map(\.id), "catalog order = research order")
         for (e, r) in zip(all, Self.research) {
             XCTAssertEqual(e.brand.displayName, r.brand, e.id)
@@ -84,7 +112,7 @@ final class FuelCatalogTests: XCTestCase {
         for e in FuelCatalog.all {
             XCTAssertTrue(seen.insert(e.id).inserted, "duplicate \(e.id)")
             XCTAssertNotNil(e.id.range(of: "^[a-z0-9]+(-[a-z0-9]+)*$", options: .regularExpression), e.id)
-            XCTAssertTrue(e.id.hasPrefix(e.brand == .cfmoto ? "cfmoto-" : "motomorini-"), e.id)
+            XCTAssertTrue(e.id.hasPrefix(e.brand.rawValue + "-"), e.id)
             XCTAssertTrue((5.0 ... 40.0).contains(e.tankL), e.id)
             XCTAssertTrue((10.0 ... 45.0).contains(e.seedKmPerL), e.id)
             XCTAssertEqual((e.seedKmPerL * 2).rounded(), e.seedKmPerL * 2, "\(e.id): a multiple of 0.5")
@@ -116,6 +144,16 @@ final class FuelCatalogTests: XCTestCase {
         XCTAssertEqual(FuelCatalog.entry(id: "cfmoto-800nk-advanced")?.tankKind, .published)
         XCTAssertEqual(FuelCatalog.entry(id: "cfmoto-450cl-c")?.confidence, .estimate)
         XCTAssertEqual(FuelCatalog.entry(id: "motomorini-x-cape-650")?.displayName, "Moto Morini X-Cape 650")
+        XCTAssertEqual(FuelCatalog.entry(id: "royalenfield-himalayan-411")?.displayName, "Royal Enfield Himalayan 411")
+        // a class default is never above the lowest figure measured in its class (GN125: 30.5 km/L)
+        for e in FuelCatalog.all where e.consumptionSource.hasPrefix("estimate: single 100-200 cc") {
+            XCTAssertEqual(e.seedKmPerL, 30.0, e.id)
+        }
+        // the generations with another tank say their litres
+        for id in ["akt-nkd-125", "yamaha-xtz-250", "ktm-duke-200", "ktm-duke-390"] {
+            let e = try XCTUnwrap(FuelCatalog.entry(id: id))
+            XCTAssertTrue(e.marketNote.contains("L)"), id)
+        }
     }
 
     func testModelYearsAreParsedFromTheMarketNote() {
@@ -123,8 +161,12 @@ final class FuelCatalogTests: XCTestCase {
             let (from, to) = FuelCatalog.yearRange(of: e.marketNote)
             XCTAssertEqual(e.fromYear, from, e.id)
             XCTAssertEqual(e.toYear, to, e.id)
-            XCTAssertNotNil(e.fromYear, e.id)
+            XCTAssertFalse(e.marketNote.isEmpty, e.id)
+            if e.fromYear == nil { XCTAssertNil(e.marketNote.range(of: "[0-9]{4}", options: .regularExpression), e.id) }
         }
+        // no year was found for these, so none is claimed (and a year in the search never hides them)
+        XCTAssertEqual(Set(FuelCatalog.all.filter { $0.fromYear == nil }.map(\.id)),
+                       ["bajaj-boxer-ct100", "akt-nkd-125", "akt-ttr-125", "suzuki-gn125"])
         XCTAssertTrue(FuelCatalog.yearRange(of: "2024+") == (2024, nil))
         XCTAssertTrue(FuelCatalog.yearRange(of: "2021-2024") == (2021, 2024))
         XCTAssertTrue(FuelCatalog.yearRange(of: "MY2023-2024 (18 L)") == (2023, 2024))
@@ -147,6 +189,10 @@ final class FuelCatalogTests: XCTestCase {
         XCTAssertEqual(FuelCatalog.brand(ofToken: "cfmoto"), .cfmoto)
         XCTAssertEqual(FuelCatalog.brand(ofToken: "morini"), .morini)
         XCTAssertEqual(FuelCatalog.brand(ofToken: "motomorini"), .morini)
+        XCTAssertEqual(FuelCatalog.words("Royal Enfield Classic 350"), ["royalenfield", "classic", "350"])
+        XCTAssertEqual(FuelCatalog.words("enfield himalayan"), ["royalenfield", "himalayan"])
+        for b in FuelBrand.allCases { XCTAssertEqual(FuelCatalog.brand(ofToken: b.rawValue), b) }
+        XCTAssertNil(FuelCatalog.brand(ofToken: "royal"))
         XCTAssertNil(FuelCatalog.brand(ofToken: "cfm"))
         XCTAssertNil(FuelCatalog.brand(ofToken: "moto"))
     }
@@ -193,6 +239,29 @@ final class FuelCatalogTests: XCTestCase {
         XCTAssertFalse(ids("800 MT").contains("cfmoto-450mt"))
         XCTAssertFalse(ids("450 NK").contains("cfmoto-450mt"))
         XCTAssertFalse(ids("450 SR").contains("cfmoto-450mt"))
+    }
+
+    func testSearchPinsOfTheOtherBrands() {
+        let pins = ["boxer ct 100": "bajaj-boxer-ct100", "pulsar 180": "bajaj-pulsar-180", "ns200": "bajaj-pulsar-ns200",
+                    "NS 200": "bajaj-pulsar-ns200", "dominar": "bajaj-dominar-400", "akt nkd": "akt-nkd-125",
+                    "ttr 125": "akt-ttr-125", "fz 2.0": "yamaha-fz-2-0", "xtz150": "yamaha-xtz-150",
+                    "XTZ 250": "yamaha-xtz-250", "mt 07": "yamaha-mt-07", "MT-07": "yamaha-mt-07", "cb 125 f": "honda-cb125f",
+                    "xr150l": "honda-xr150l", "cb190r": "honda-cb190r", "africa twin": "honda-africa-twin-1100",
+                    "CRF1100L": "honda-africa-twin-1100", "gn 125": "suzuki-gn125", "gixxer": "suzuki-gixxer-150",
+                    "v-strom 250": "suzuki-v-strom-250", "vstrom": "suzuki-v-strom-250", "duke 200": "ktm-duke-200",
+                    "390 duke": "ktm-duke-390", "royal enfield classic": "royalenfield-classic-350",
+                    "himalayan": "royalenfield-himalayan-411", "versys 650": "kawasaki-versys-650"]
+        for (q, id) in pins { XCTAssertEqual(ids(q), [id], q) }
+        for (q, id) in ["ttr125": "akt-ttr-125", "duke390": "ktm-duke-390", "ibex450": "cfmoto-450mt"] {
+            XCTAssertEqual(ids(q), [id], "written together: \(q)")
+        }
+        XCTAssertEqual(ids("duke39"), [], "never a prefix")
+        XCTAssertEqual(ids("ktm"), ["ktm-duke-200", "ktm-duke-390"])
+        XCTAssertEqual(ids("Royal Enfield"), ["royalenfield-classic-350", "royalenfield-himalayan-411"])
+        XCTAssertEqual(ids("duke 390 2025"), [], "the 2024 Duke 390 has another tank: written by hand")
+        XCTAssertEqual(ids("tt 125"), [], "no sheet was found for the TT 125: never the TTR's tank in silence")
+        XCTAssertEqual(ids("v-strom 250 sx"), [], "another bike, with a 12 L tank")
+        XCTAssertEqual(ids("honda 150", brand: .yamaha), ["honda-xr150l"])
     }
 
     func testEmptyQueryAndPrefilter() {
