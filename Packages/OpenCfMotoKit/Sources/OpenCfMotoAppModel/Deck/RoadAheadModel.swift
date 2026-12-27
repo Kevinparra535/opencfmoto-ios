@@ -37,8 +37,8 @@ public final class RoadAheadModel {
 
     // MARK: Reading
 
-    /// The route being ridden and its altitudes; the same ones again cost nothing.
-    func follow(_ raw: Route, as r: RefuelRoute, key: String, elevation: [RouteSkyElevation]) {
+    /// The route being ridden, its stops (router metres) and its altitudes; the same ones again cost nothing.
+    func follow(_ raw: Route, as r: RefuelRoute, key: String, elevation: [RouteSkyElevation], stopsAlongM: [Double] = []) {
         if key != self.key {
             self.key = key
             elevationCount = -1
@@ -52,7 +52,7 @@ public final class RoadAheadModel {
         let first = elevationCount < 0
         elevationCount = elevation.count
         if first {
-            road = RoadAheadReader.read(raw, as: r, elevation: elevation)
+            road = RoadAheadReader.read(raw, as: r, elevation: elevation, stopsAlongM: stopsAlongM)
         } else {
             let slopes = RoadAheadReader.slopes(elevation)
             picker.slopesChanged(from: road.slopes, to: slopes)

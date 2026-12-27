@@ -291,9 +291,21 @@ public enum RoadAheadReader {
         }
     }
 
-    /// Everything about `route` and its altitude (nil or too coarse: no slopes).
-    public static func read(_ route: Route, as r: RefuelRoute, elevation: [RouteSkyElevation], policy: RoadAheadPolicy = .standard) -> RoadAhead {
-        RoadAhead(curves: curves(r, turnsAlongM: turnsAlongM(route, scale: r.scale), policy: policy),
+    /// Where the route's stretches meet (router metres): the places it was asked to pass through.
+    static func legEndsM(_ route: Route, lengthM: Double) -> [Double] {
+        guard let legs = route.legs, legs.count > 1 else { return [] }
+        let total = legs.reduce(0) { $0 + $1.distanceM }
+        guard total.isFinite, total > 0, lengthM.isFinite else { return [] }
+        var along = 0.0
+        return legs.dropLast().map { along += $0.distanceM; return along * lengthM / total }
+    }
+
+    /// Everything about `route` and its altitude (nil or too coarse: no slopes). Turning in and out of a stop
+    /// (`stopsAlongM`, router metres, and where the route's own stretches meet) is not a curve of the road.
+    public static func read(_ route: Route, as r: RefuelRoute, elevation: [RouteSkyElevation], stopsAlongM: [Double] = [],
+                            policy: RoadAheadPolicy = .standard) -> RoadAhead {
+        let turns = turnsAlongM(route, scale: r.scale) + legEndsM(route, lengthM: r.lengthM) + stopsAlongM
+        return RoadAhead(curves: curves(r, turnsAlongM: turns, policy: policy),
                   slopes: slopes(elevation, policy: policy))
     }
 }

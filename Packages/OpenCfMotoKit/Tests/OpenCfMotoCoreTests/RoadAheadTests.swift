@@ -137,6 +137,24 @@ final class RoadAheadTests: XCTestCase {
         XCTAssertEqual(RoadAheadReader.read(r, as: RefuelRoute(r), elevation: []).curves, [])
     }
 
+    /// Into a lookout and back out the same way: the rider knows, they are stopping there.
+    func testTurningRoundAtAStopIsNotACurve() {
+        var d = RoadDrawing()
+        d.straight(2_000)
+        let stop = GeoMath.pathLength(d.points)
+        d.bend(170, over: 40); d.straight(2_000); d.bend(100, over: 60); d.straight(1_000)
+        let r = d.route(), s = RefuelRoute(r)
+        XCTAssertEqual(RoadAheadReader.read(r, as: s, elevation: []).curves.count, 2)
+        let known = RoadAheadReader.read(r, as: s, elevation: [], stopsAlongM: [stop]).curves
+        XCTAssertEqual(known.count, 1)
+        XCTAssertEqual(known.first?.startM ?? 0, stop + 2_040, accuracy: 40, "the curve after it stays")
+        // The router's own stretches say it too.
+        var legged = r
+        legged.legs = [RouteLeg(distanceM: stop, durationSec: 100), RouteLeg(distanceM: r.distanceM - stop, durationSec: 100)]
+        XCTAssertEqual(RoadAheadReader.read(legged, as: s, elevation: []).curves, known)
+        XCTAssertEqual(RoadAheadReader.legEndsM(r, lengthM: s.lengthM), [])
+    }
+
     // MARK: Slopes
 
     /// Altitudes every `spacing` metres through (metre, altitude) corners.

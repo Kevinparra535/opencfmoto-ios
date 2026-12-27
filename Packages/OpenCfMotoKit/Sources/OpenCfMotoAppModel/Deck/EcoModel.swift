@@ -206,7 +206,8 @@ public final class EcoModel {
         if (insights?.profile.count ?? 0) < 2, showsProfileOnDash { showsProfileOnDash = false }
         updateRainCard(insights?.rain.flatMap { $0.inM <= rainDashRangeM ? $0 : nil })
         if !r.isStraightLine {
-            roadAhead.follow(route, as: r, key: RefuelPlanModel.key(route), elevation: sky?.elevation ?? [])
+            roadAhead.follow(route, as: r, key: RefuelPlanModel.key(route), elevation: sky?.elevation ?? [],
+                             stopsAlongM: snap.trip.ahead.compactMap { $0.alongM.map(r.routeMetres(fromPolylineM:)) })
             let fuelCard = refuelFlow?.dashCue(now: mono, turnInM: snap.progress?.upcomingTurn?.distanceFromRiderM).map { $0.look != .chip } ?? false
             roadAhead.update(snap, doneM: done, speedMps: max(0, ride.lastFix?.speedMps ?? 0), fuelCard: fuelCard,
                              rainWaiting: rainCard.map { $0.since == nil } ?? false, sky: sky, insights: insights)

@@ -15161,6 +15161,16 @@
         }
       }
     },
+    "due out %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "salías %@"
+          }
+        }
+      }
+    },
     "failed": {
       "localizations": {
         "es": {
@@ -15307,6 +15317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "km"
+          }
+        }
+      }
+    },
+    "leave at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sales %@"
           }
         }
       }
@@ -15551,32 +15571,12 @@
         }
       }
     },
-    "you leave at %@": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sales %@"
-          }
-        }
-      }
-    },
     "you make it": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "te alcanza"
-          }
-        }
-      }
-    },
-    "you were leaving at %@": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "salías %@"
           }
         }
       }

@@ -201,7 +201,7 @@ private struct DeckRouteHeader: View {
                 DeckHeadStat(label: Text("Arrive"), u: u) {
                     DeckBigNumber(text: clock(next.arriveAt), u: u)
                 } sub: {
-                    (next.leaveAt.map { Text("you leave at \(clock($0))") } ?? Text(verbatim: " ")).foregroundStyle(DeckRouteStyle.sub)
+                    (next.leaveAt.map { Text("leave at \(clock($0))") } ?? Text(verbatim: " ")).foregroundStyle(DeckRouteStyle.sub)
                 }
                 .layoutPriority(1)
                 DeckHeadStat(label: next.endIsHome ? Text("Back home") : Text("Arrival"), u: u) {
@@ -253,7 +253,7 @@ private struct DeckRouteHeader: View {
     /// «128 km · 2 h 18».
     private func left(_ units: MapUnits, _ snap: NavSnapshot) -> String {
         var parts: [String] = []
-        if let m = snap.progress?.remainM { parts.append(DeckFormat.distance(m, units)) }
+        if let m = snap.progress?.remainM { parts.append(HomeText.distance(m, units)) }
         if let s = snap.tripSecLeft(now: .now) { parts.append(DeckFormat.duration(s)) }
         return parts.isEmpty ? " " : parts.joined(separator: " · ")
     }

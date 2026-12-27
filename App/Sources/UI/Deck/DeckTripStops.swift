@@ -493,13 +493,14 @@ struct DeckStayView: View {
                     .font(.system(size: 14.5 * u, weight: .semibold))
                 Text(verbatim: number)
                     .font(.system(size: (isShort ? 76 : 44) * u, weight: .heavy))
-                    .tracking(-3 * u)
+                    .tracking((isShort ? -3 : -1) * u)
                     .monospacedDigit()
                     .contentTransition(.numericText(countsDown: !isOver && left != nil))
                     .foregroundStyle(isOver ? Theme.brand : Theme.text)
                     .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: number)
                 caption(isShort, isOver)
                     .font(.system(size: 15 * u, weight: .semibold))
+                    .padding(.horizontal, 8 * u)
             }
             .foregroundStyle(DeckRouteStyle.sub)
             .lineLimit(1)
@@ -515,7 +516,7 @@ struct DeckStayView: View {
         let unit = Text(verbatim: isShort ? "min · " : "")
         if let leave = info.stay.leaveAt {
             let clock = DashEcoFormat.clock(leave, timeZone: .current)
-            return unit + (isOver ? Text("you were leaving at \(clock)") : Text("you leave at \(clock)"))
+            return unit + (isOver ? Text("due out \(clock)") : Text("leave at \(clock)"))
         }
         return unit + Text("since \(DeckFormat.clock(Double(info.stay.sinceMs) / 1000))")
     }

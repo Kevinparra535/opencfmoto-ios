@@ -1832,8 +1832,8 @@ Code: `Core/Nav/Follow/RoadAhead.swift` (reading the road), `Core/Nav/Trip/TripS
 
 Once per route, from what is already on the phone; nothing is asked on the way.
 
-- **Sharp curve**: the heading turns ≥ 60° in under 120 m, away from the router's own turns (40 m before to 60 m after
-  one is the turn). Curves less than 150 m apart are one alert («5 seguidas»).
+- **Sharp curve**: the heading turns ≥ 60° in under 120 m, away from the router's own turns and from the stops of the
+  trip (40 m before to 60 m after one it is the turn, or the way in and out of the stop). Curves less than 150 m apart are one alert («5 seguidas»).
 - **Only what stands out**: a curve is announced when the last 500 m had none, or when it turns 50° more than the
   sharpest of the last 2 km. In the middle of a mountain pass every curve is sharp and the rider knows it.
 - **Long climb / descent**: ≥ 200 m of height at ≥ 5 % on average, dips under 40 m allowed. The altitude is the trip

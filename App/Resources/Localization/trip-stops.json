@@ -1,7 +1,7 @@
 {
   "Next stop": "Próxima parada",
-  "you leave at %@": "sales %@",
-  "you were leaving at %@": "salías %@",
+  "leave at %@": "sales %@",
+  "due out %@": "salías %@",
   "Back home": "A casa",
   "Climbing": "Subiendo",
   "Climb in %@": "Subida en %@",

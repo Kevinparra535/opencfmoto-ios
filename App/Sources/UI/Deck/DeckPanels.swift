@@ -166,6 +166,8 @@ private struct DeckGlanceStrip: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Text("Next: \(cue.distanceText), \(cue.text)"))
+                // «183 km» whole; the speed shrinks first.
+                .layoutPriority(1)
             }
         }
         .frame(height: 40)
@@ -230,10 +232,14 @@ private struct DeckTripStrip: View {
                     Text(verbatim: destination)
                         .font(.system(size: 21, weight: .bold))
                         .foregroundStyle(Theme.text)
-                    Text(verbatim: line(units))
-                        .font(.system(size: 15, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.textSecondary)
+                    // Little room: the hour it ends says more than the time it takes.
+                    ViewThatFits(in: .horizontal) {
+                        Text(verbatim: line(units))
+                        Text(verbatim: line(units, short: true))
+                    }
+                    .font(.system(size: 15, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -254,11 +260,11 @@ private struct DeckTripStrip: View {
     }
 
     /// «34 km · 52 min · llegas 15:40».
-    private func line(_ units: MapUnits) -> String {
+    private func line(_ units: MapUnits, short: Bool = false) -> String {
         var parts: [String] = []
-        if let m = progress?.remainM { parts.append(DeckFormat.distance(m, units)) }
+        if let m = progress?.remainM { parts.append(HomeText.distance(m, units)) }
         if let s = model.navigation.snapshot.tripSecLeft(now: .now) {
-            parts.append(DeckFormat.duration(s))
+            if !short { parts.append(DeckFormat.duration(s)) }
             parts.append(String(localized: "arrive \(NavFormat.formatArrival(s))"))
         }
         return parts.joined(separator: " · ")

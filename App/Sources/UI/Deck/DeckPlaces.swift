@@ -54,7 +54,7 @@ private struct DeckPlacesTrip: View {
                 }
                 .padding(.top, 8)
                 HStack(spacing: 10) {
-                    DeckTripStat(label: Text("Remaining"), value: trip.remainingM.map { DeckFormat.distance($0, units) } ?? "—")
+                    DeckTripStat(label: Text("Remaining"), value: trip.remainingM.map { HomeText.distance($0, units) } ?? "—")
                     DeckTripStat(label: Text("Time"), value: trip.etaSec.map { DeckFormat.duration($0) } ?? "—")
                     DeckTripStat(label: Text("Arrive"), value: NavFormat.formatArrival(trip.etaSec), tint: Theme.brand)
                 }

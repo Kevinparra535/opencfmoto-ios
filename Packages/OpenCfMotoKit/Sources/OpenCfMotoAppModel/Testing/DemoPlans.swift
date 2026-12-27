@@ -41,15 +41,15 @@ public enum DemoPlans {
         for (a, b) in zip(chain, chain.dropFirst()) {
             let hairpins = GeoMath.haversineM(a, lookout(.es).point) < 300 && GeoMath.haversineM(b, lake(.es).point) < 300
             let dLat = b.lat - a.lat, dLon = b.lon - a.lon
-            // Hairpins going down from the lookout, too small to see on the plan's map.
-            if hairpins {
-                for j in 1 ... 4 { points.append(TrackPoint(lat: a.lat - 0.0003 * Double(j), lon: a.lon + (j % 2 == 0 ? 0.0 : 0.0006))) }
-            }
             for k in 1 ... 60 {
                 let t = Double(k) / 60
                 // Bends that vanish at both ends, so the line passes through every stop.
                 let bend = sin(.pi * t) * (0.055 * sin(9 * t + a.lat * 40) + 0.03 * sin(23 * t + a.lon * 30))
                 points.append(TrackPoint(lat: a.lat + dLat * t - dLon * bend, lon: a.lon + dLon * t + dLat * bend))
+                // Hairpins on the way down from the lookout, too small to see on the plan's map.
+                if hairpins, k == 9, let p = points.last {
+                    for j in 1 ... 5 { points.append(TrackPoint(lat: p.lat - 0.0003 * Double(j), lon: p.lon + (j % 2 == 0 ? 0.0 : 0.0006))) }
+                }
             }
         }
         let l = zip(chain, chain.dropFirst()).map { leg($0, $1) }
