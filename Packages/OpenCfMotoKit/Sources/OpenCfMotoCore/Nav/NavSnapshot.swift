@@ -151,6 +151,8 @@ public struct NavSnapshot: Sendable, Equatable {
     public var guidancePaused: Bool
     /// The stops on the way to the destination, in riding order, each until the rider gets there.
     public var stops: [Place]
+    /// The same stops with what the plan says about them, the ones done and the stay at the one the rider is at.
+    public var trip: TripStops
     /// The plan's own avoids while it is ridden (nil: the rider's usual ones).
     public var tripOptions: RouteOptions?
     /// The next stop.
@@ -163,12 +165,12 @@ public struct NavSnapshot: Sendable, Equatable {
                 cue: HudCue? = nil, metrics: HudMetrics = HudMetrics(), preview: RoutePreview? = nil, arrival: ArrivalCard? = nil,
                 showStraightLineToDestination: Bool = false, puck: GeoPoint? = nil, puckBearingDeg: Double = 0,
                 speedLimit: SpeedLimit? = nil, pins: [Place] = [], revision: UInt64 = 0, guidancePaused: Bool = false,
-                stops: [Place] = [], tripOptions: RouteOptions? = nil) {
+                stops: [Place] = [], tripOptions: RouteOptions? = nil, trip: TripStops = TripStops()) {
         self.mode = mode; self.destination = destination; self.route = route; self.progress = progress
         self.cue = cue; self.metrics = metrics; self.preview = preview; self.arrival = arrival
         self.showStraightLineToDestination = showStraightLineToDestination; self.puck = puck
         self.puckBearingDeg = puckBearingDeg; self.speedLimit = speedLimit; self.pins = pins; self.revision = revision
-        self.guidancePaused = guidancePaused; self.stops = stops; self.tripOptions = tripOptions
+        self.guidancePaused = guidancePaused; self.stops = stops; self.tripOptions = tripOptions; self.trip = trip
     }
 }
 

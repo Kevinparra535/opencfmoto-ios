@@ -2,7 +2,9 @@
 // «Ruta viva» (docs/spec/deck.md §«Ruta viva»): the altitude profile and the weather along the route, fetched ONCE
 // when the trip starts (with the trip pack) and read offline for the rest of the ride.
 //
-// - Elevation: up to 100 points along the route, one Open-Meteo elevation request (Copernicus DEM GLO-90).
+// - Elevation: up to 100 points along the route, one Open-Meteo elevation request (Copernicus DEM GLO-90). The trip
+//   then asks for the points in between (≤ 297, three requests, spaced out: Open-Meteo counts each point), so the
+//   long climbs and descents are where they are (RoadAhead). Until all of them are in, the coarse profile stays.
 // - Weather: one point every ~10 km (≤ 40), one Open-Meteo forecast request with the hourly temperature, rain and
 //   weather code for two days. Each point is read at the hour the rider is expected there.
 // - Coordinates are rounded to 3 decimals (~110 m) before they leave the phone; nothing here is logged with
@@ -53,12 +55,23 @@ public struct RouteSky: Sendable, Equatable, Codable {
     public var weather: [RouteSkyPoint]
     /// When the forecast was fetched (seconds since 1970).
     public var fetchedAt: TimeInterval
+    /// `isFine` (missing in a file from build 18).
+    var fine: Bool?
 
-    public init(elevation: [RouteSkyElevation] = [], weather: [RouteSkyPoint] = [], fetchedAt: TimeInterval = 0) {
+    public init(elevation: [RouteSkyElevation] = [], weather: [RouteSkyPoint] = [], fetchedAt: TimeInterval = 0, isFine: Bool = false) {
         self.elevation = elevation; self.weather = weather; self.fetchedAt = fetchedAt
+        fine = isFine ? true : nil
+    }
+
+    /// The profile with the points between the coarse ones.
+    public mutating func refine(with more: [RouteSkyElevation]) {
+        elevation = (elevation + more).sorted { $0.alongM < $1.alongM }
+        fine = true
     }
 
     public var hasElevation: Bool { elevation.count >= 2 }
+    /// The points between the coarse ones were asked for (a road the server knows badly may stay with fewer).
+    public var isFine: Bool { fine ?? false }
     public var hasWeather: Bool { weather.contains { !$0.hours.isEmpty } }
 }
 
@@ -97,6 +110,36 @@ public enum RouteSkyPlanner {
 
     public static func elevationSamples(_ route: RefuelRoute) -> [RouteSkySample] {
         samples(route, maxPoints: maxElevationPoints, minSpacingM: 500)
+    }
+
+    /// A finer profile has a point at least every this many metres…
+    public static let fineSpacingM = 300.0
+    /// … with at most this many points for each coarse one.
+    public static let maxFineFactor = 4
+
+    /// The points between the coarse ones, in requests of at most `maxElevationPoints`; empty when `coarse` is
+    /// already as fine as it gets.
+    public static func fineElevationSamples(_ route: RefuelRoute, coarse: [RouteSkyElevation]) -> [[RouteSkySample]] {
+        let factor = fineFactor(lengthM: route.lengthM, points: coarse.count)
+        guard factor > 1 else { return [] }
+        var between: [RouteSkySample] = []
+        for (a, b) in zip(coarse, coarse.dropFirst()) {
+            for k in 1 ..< factor {
+                let m = a.alongM + (b.alongM - a.alongM) * Double(k) / Double(factor)
+                let p = RefuelPlanner.point(route, at: m)
+                guard GeoMath.isValidCoordinate(lat: p.lat, lon: p.lon) else { continue }
+                between.append(RouteSkySample(alongM: m, lat: p.lat, lon: p.lon))
+            }
+        }
+        return stride(from: 0, to: between.count, by: maxElevationPoints).map {
+            Array(between[$0 ..< min($0 + maxElevationPoints, between.count)])
+        }
+    }
+
+    /// How many parts each stretch between two coarse points is cut in (1: fine enough, or already refined).
+    static func fineFactor(lengthM: Double, points: Int) -> Int {
+        guard points >= 2, points <= maxElevationPoints, lengthM.isFinite, lengthM > 0 else { return 1 }
+        return min(maxFineFactor, max(1, Int((lengthM / Double(points - 1) / fineSpacingM).rounded(.down))))
     }
 
     public static func weatherSamples(_ route: RefuelRoute) -> [RouteSkySample] {
@@ -244,10 +287,12 @@ public struct RouteSkyInsights: Sendable, Equatable {
     /// When this was read (Unix seconds) and the pace it assumes ahead (m/s): `time(atAlongM:)`.
     public var now: TimeInterval = 0
     public var speedMps: Double = 0
+    /// Where the rider stays a while on the way.
+    public var stays: [RouteSkyStay] = []
 
     /// When the rider gets to `m` (router metres) at the pace ahead; `now` for a point already behind.
     public func time(atAlongM m: Double) -> TimeInterval {
-        now + max(0, m - doneM) / max(speedMps, 0.5)
+        now + max(0, m - doneM) / max(speedMps, 0.5) + stays.stoodSec(before: m)
     }
 
     /// Worth a card on the dash: noticeably colder ahead (≥ 4 °C below now, or ≤ 8 °C).
@@ -272,6 +317,17 @@ public struct RouteSkyProfilePoint: Sendable, Equatable {
     public var wet: Bool
 }
 
+/// The rider stands still for `sec` at `alongM` (router metres).
+public struct RouteSkyStay: Sendable, Equatable {
+    public var alongM: Double
+    public var sec: TimeInterval
+    public init(alongM: Double, sec: TimeInterval) { self.alongM = alongM; self.sec = sec }
+}
+
+extension [RouteSkyStay] {
+    func stoodSec(before m: Double) -> TimeInterval { reduce(0) { $1.alongM < m - 1 ? $0 + $1.sec : $0 } }
+}
+
 public enum RouteSkyReader {
     /// Rain from 0.3 mm/h, or a rain / shower / thunder code.
     public static func isWet(_ h: RouteSkyHour) -> Bool {
@@ -286,8 +342,9 @@ public enum RouteSkyReader {
     ///   - doneM: router metres done (RefuelRoute.routeMetres).
     ///   - remainSec: the navigation's ETA (nil: the route's own speed).
     ///   - gpsAltitudeM: the phone's altitude, preferred over the profile's.
+    ///   - stays: the stops ahead where the rider stays a while: everything after them is met later.
     public static func read(_ sky: RouteSky, lengthM: Double, durationSec: Double, doneM rawDone: Double, now: TimeInterval,
-                            remainSec: Double?, gpsAltitudeM: Double? = nil) -> RouteSkyInsights {
+                            remainSec: Double?, gpsAltitudeM: Double? = nil, stays: [RouteSkyStay] = []) -> RouteSkyInsights {
         let length = lengthM.isFinite && lengthM > 0 ? lengthM : (sky.elevation.last?.alongM ?? 0)
         let doneM = max(0, min(rawDone.isFinite ? rawDone : 0, length))
         let remainM = max(length - doneM, 1)
@@ -296,7 +353,7 @@ public enum RouteSkyReader {
             if durationSec.isFinite, durationSec > 0, length > 0 { return length / durationSec }
             return 60_000.0 / 3600 // 60 km/h
         }()
-        func time(at m: Double) -> TimeInterval { now + max(0, m - doneM) / max(speed, 0.5) }
+        func time(at m: Double) -> TimeInterval { now + max(0, m - doneM) / max(speed, 0.5) + stays.stoodSec(before: m) }
 
         // Weather at each point, read at the hour the rider gets there.
         let read: [(m: Double, hour: RouteSkyHour)] = sky.weather.compactMap { p in
@@ -346,7 +403,7 @@ public enum RouteSkyReader {
             routeLengthM: length, doneM: doneM, altitudeM: gps ?? elevation(sky.elevation, at: doneM),
             tempNowC: here?.hour.tempC, codeNow: here?.hour.code, rainingNow: here.map { isWet($0.hour) } ?? false,
             rain: rain, coldest: coldest, warmest: warmest, highest: highest, profile: profile, hasWeather: !read.isEmpty,
-            now: now, speedMps: speed)
+            now: now, speedMps: speed, stays: stays)
     }
 
     /// Linear between profile points (nil: no profile).

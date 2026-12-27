@@ -298,7 +298,8 @@ public final class PlansModel {
         sawTrip = false
         store.startRiding(p.id, at: now.timeIntervalSince1970, end: trip.destination.point)
         Log.i("PLAN", "riding a plan: \(trip.stops.count) stop(s) on the way, road \(road == nil ? "to ask" : "drawn")")
-        core.navigation.startPlan(name: p.title ?? "", stops: trip.stops, to: trip.destination, route: road, options: p.options())
+        core.navigation.startPlan(name: p.title ?? "", stops: trip.stops, to: trip.destination, route: road, options: p.options(),
+                                  planned: p.stops)
         refresh()
         // Without a bike paired the phone guides alone.
         if !connection.isSessionActive, core.garage.selected != nil { connection.connect() }

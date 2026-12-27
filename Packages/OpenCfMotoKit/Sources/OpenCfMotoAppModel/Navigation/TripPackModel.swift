@@ -9,7 +9,9 @@
 // - Fuel stations along the whole route (one Overpass query per RefuelPlanner query span), seeded into
 //   RefuelPlanModel: the refuel plan works offline.
 // - The altitude profile and the weather along the route («Ruta viva», RouteSky): one Open-Meteo elevation request
-//   and one forecast request, read offline by RouteSkyModel for the deck and the dash.
+//   and one forecast request, read offline by RouteSkyModel for the deck and the dash. Once the rest is stored, the
+//   altitudes in between (`refineAltitude`, ≤ 3 requests, 20 s apart), so the long climbs and descents are where they
+//   are; all of them or none, and tried again later.
 // - Limits, stations and the sky are saved in `<support>/active-trip/trip-pack.json` (positions: never logged or
 //   exported) so a trip resumed after iOS ended the app (§15 «Trip continuity») needs no network; tiles are
 //   already on disk. The file goes when the trip ends or another route starts.
@@ -82,6 +84,8 @@ public final class TripPackModel {
     @ObservationIgnored var elevationQuery: @Sendable ([RouteSkySample]) async throws -> [RouteSkyElevation]
     @ObservationIgnored var forecastQuery: @Sendable ([RouteSkySample]) async throws -> [RouteSkyPoint]
     @ObservationIgnored var retryAfter: TimeInterval = 60
+    /// Before each request of the finer profile: Open-Meteo counts every point, 600 a minute.
+    @ObservationIgnored var finePause: TimeInterval = 20
     @ObservationIgnored var store: TripPackStore
 
     // MARK: Private
@@ -96,10 +100,13 @@ public final class TripPackModel {
         var tilesComplete = false
         var failures = 0
         var nextTry: TimeInterval = 0
+        var fineFailures = 0
+        var nextFine: TimeInterval = 0
     }
 
     @ObservationIgnored private var job: Job?
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var fineTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
     /// The sky Home already fetched for a route the rider was looking at (`seedSky`).
     @ObservationIgnored private var seeded: (key: String, sky: RouteSky)?
@@ -147,12 +154,15 @@ public final class TripPackModel {
         let key = RefuelPlanModel.key(route)
         if job?.key != key { begin(route, key: key) }
         resumeIfDue()
+        refineIfDue()
     }
 
     /// The trip ended: drop the pack (memory and file).
     private func end() {
         task?.cancel()
         task = nil
+        fineTask?.cancel()
+        fineTask = nil
         core.services.projection.cancelTilePack()
         core.navigation.speedLimits.clearPacked()
         store.clear()
@@ -168,6 +178,8 @@ public final class TripPackModel {
     private func begin(_ route: Route, key: String) {
         task?.cancel()
         task = nil
+        fineTask?.cancel()
+        fineTask = nil
         core.services.projection.cancelTilePack()
         core.navigation.speedLimits.clearPacked()
         let lengthM = RefuelRoute(route).lengthM
@@ -279,6 +291,39 @@ public final class TripPackModel {
             guard !Task.isCancelled else { return }
             self?.finish(key: key, tiles: t, overpassGaps: gaps)
         }
+    }
+
+    /// The altitudes between the ones already stored, once everything else is.
+    private func refineIfDue() {
+        guard task == nil, fineTask == nil, let j = job, let sky = j.saved.sky, sky.hasElevation, !sky.isFine,
+              core.services.clock.now() >= j.nextFine else { return }
+        let key = j.key
+        let requests = RouteSkyPlanner.fineElevationSamples(RefuelRoute(j.route), coarse: sky.elevation)
+        let query = elevationQuery, pause = finePause
+        fineTask = Task { [weak self] in
+            var more: [RouteSkyElevation]? = []
+            for samples in requests {
+                if pause > 0 { try? await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000)) }
+                if Task.isCancelled { return }
+                guard let part = try? await query(samples) else { more = nil; break }
+                more?.append(contentsOf: part)
+            }
+            guard !Task.isCancelled else { return }
+            self?.refined(more, key: key)
+        }
+    }
+
+    private func refined(_ more: [RouteSkyElevation]?, key: String) {
+        fineTask = nil
+        guard var j = job, j.key == key else { return }
+        guard let more, var sky = j.saved.sky else {
+            j.fineFailures += 1
+            j.nextFine = core.services.clock.now() + min(600, retryAfter * pow(2, Double(min(j.fineFailures, 6) - 1)))
+            job = j
+            return
+        }
+        sky.refine(with: more)
+        storeSky(sky, key: key)
     }
 
     /// No network: the rest of the queries would fail the same way.

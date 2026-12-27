@@ -47,10 +47,16 @@ public struct ActiveTrip: Sendable, Equatable, Codable {
     public var stops: [Place]?
     /// The plan's own avoids, for a reroute after resuming (nil: the rider's usual ones).
     public var options: RouteOptions?
+    /// What the plan says about the stops left, the stops done, and the stay when the bike was switched off at one
+    /// (nil in a file from build 18).
+    public var planned: [PlannedStop]?
+    public var stopsDone: [StopDone]?
+    public var stay: StopStay?
 
     public init(target: Target, route: Route?, doneM: Double = 0, startedAtMs: Int64, savedAtMs: Int64,
                 lastPoint: GeoPoint? = nil, refuelStop: Place? = nil, pausedAtMs: Int64? = nil, stop: Place? = nil,
-                stops: [Place]? = nil, options: RouteOptions? = nil) {
+                stops: [Place]? = nil, options: RouteOptions? = nil, planned: [PlannedStop]? = nil, stopsDone: [StopDone]? = nil,
+                stay: StopStay? = nil) {
         schema = Self.schemaVersion
         self.target = target; self.route = route; self.doneM = doneM; self.startedAtMs = startedAtMs
         self.savedAtMs = savedAtMs; self.lastPoint = lastPoint; self.refuelStop = refuelStop; self.pausedAtMs = pausedAtMs
@@ -58,6 +64,7 @@ public struct ActiveTrip: Sendable, Equatable, Codable {
         self.stops = all
         self.stop = all?.first ?? stop
         self.options = options
+        self.planned = planned; self.stopsDone = stopsDone; self.stay = stay
     }
 
     /// The trip's stops in riding order, from either field.

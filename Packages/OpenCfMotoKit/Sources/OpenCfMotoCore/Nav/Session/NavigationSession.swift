@@ -85,6 +85,15 @@ public final class NavigationSession: @unchecked Sendable {
     // MARK: State
 
     enum RouteReason { case start, recalc }
+    /// What a change of stops does when there is no internet for its road.
+    enum OfflineChange {
+        /// Straight lines through the stops, as for any trip.
+        case straightLines
+        /// The road ridden now still serves (one stop fewer).
+        case keepRoad
+        /// It does not: the stops the rider had come back.
+        case goBack(stops: [Place], planned: [PlannedStop])
+    }
 
     struct State {
         var prefs: MapPreferences
@@ -100,6 +109,13 @@ public final class NavigationSession: @unchecked Sendable {
         var stopsAlongM: [Double?] = []
         /// The stop that is the refuel flow's station (`setStop`), so a new station replaces it.
         var fuelStop: Place?
+        /// What the plan says about the stops ahead, the stops done, and the one the rider is at (TripStops).
+        var plannedStops: [PlannedStop] = []
+        var stopsDone: [StopDone] = []
+        var stopHere: StopHere?
+        var stopStay: StopStay?
+        /// A stop was ridden past: metres ridden then, while the way back is offered.
+        var returnOfferedAtM: Double?
         /// The avoids of the plan being ridden («Mis rutas»), over the rider's own while the trip lasts.
         var tripOptions: RouteOptions?
         var overlays: [Place] = []
@@ -386,7 +402,8 @@ public final class NavigationSession: @unchecked Sendable {
                            showStraightLineToDestination: isNavTo && s.follower == nil && s.lastFix != nil,
                            puck: s.puck, puckBearingDeg: s.puckBearing, speedLimit: limit, pins: s.pins,
                            revision: s.revision, guidancePaused: s.pausedSince != nil && navigating,
-                           stops: isNavTo ? s.stops : [], tripOptions: isNavTo ? s.tripOptions : nil)
+                           stops: isNavTo ? s.stops : [], tripOptions: isNavTo ? s.tripOptions : nil,
+                           trip: tripStopsLocked())
     }
 
     /// Seeded maneuver row while navigating without content yet: arrive icon, "GPS", "To <name>".
@@ -706,7 +723,7 @@ public final class NavigationSession: @unchecked Sendable {
         }
         if let p = prog, s.follower != nil {
             s.metrics.time = NavFormat.formatEta(p.etaSec)
-            s.metrics.arrive = NavFormat.formatArrival(p.etaSec, now: now, timeZone: timeZone)
+            s.metrics.arrive = arrivalLocked(p.etaSec, now: now)
             s.metrics.left = str.distance(p.remainM, units)
             s.metrics.alt = altitudeTextLocked(p.altitudeM, fix)
             s.metrics.statusWarning = p.offTrackM > 80
@@ -744,7 +761,7 @@ public final class NavigationSession: @unchecked Sendable {
             let next = s.stops.first ?? dest
             let eta = NavFormat.etaSeconds(remainM: dM, speedMps: speed)
             s.metrics.time = NavFormat.formatEta(eta)
-            s.metrics.arrive = NavFormat.formatArrival(eta, now: now, timeZone: timeZone)
+            s.metrics.arrive = arrivalLocked(eta, now: now)
             s.metrics.left = str.distance(dM, units)
             s.metrics.alt = altitudeTextLocked(nil, fix)
             s.metrics.statusWarning = false
@@ -890,7 +907,7 @@ public final class NavigationSession: @unchecked Sendable {
     // MARK: - Routing
 
     /// `requestOsrm`: single best route from `fix` to the destination; stale results are dropped.
-    func requestRouteLocked(from fix: LocationFix, reason: RouteReason) {
+    func requestRouteLocked(from fix: LocationFix, reason: RouteReason, offline: OfflineChange = .straightLines) {
         guard let dest = s.destination, isNavTo else { return }
         statusLocked(.routing)
         s.routeToken &+= 1
@@ -905,6 +922,7 @@ public final class NavigationSession: @unchecked Sendable {
             self.mutate {
                 guard self.s.routeToken == token, self.s.navGeneration == gen, self.isNavTo,
                       self.s.destination == dest else { return }
+                if route.isDirectFallback, self.keepsRoadLocked(offline) { return }
                 self.applyRoadRouteLocked(route, name: dest.name)
                 self.statusLocked(.routeSummary(self.strings.distance(route.distanceM, self.units)))
                 if route.distanceM >= 150 {
@@ -1006,8 +1024,32 @@ extension NavigationSession {
         return out
     }
 
+    /// No internet for the changed stops while a road is being ridden: it stays (true).
+    func keepsRoadLocked(_ change: OfflineChange) -> Bool {
+        guard let road = s.route, s.follower != nil, !road.isDirectFallback else { return false }
+        switch change {
+        case .straightLines: return false
+        case .keepRoad: break
+        case let .goBack(stops, planned):
+            s.stops = stops
+            s.plannedStops = planned
+            s.pinsRevision = nil
+        }
+        s.stopsAlongM = Self.stopsAlongM(road, stops: s.stops.map(\.point))
+        Log.i("NAV", "[GPX] no internet: the road stays")
+        statusLocked(.noInternetSameRoad)
+        if let fix = s.lastFix { refreshNavigationLocked(fix: fix) }
+        s.dirty = true
+        return true
+    }
+
     func clearStopsLocked() {
         s.stops = []
+        s.plannedStops = []
+        s.stopsDone = []
+        s.stopHere = nil
+        s.stopStay = nil
+        s.returnOfferedAtM = nil
         s.stopsAlongM = []
         s.fuelStop = nil
         s.tripOptions = nil
@@ -1016,17 +1058,16 @@ extension NavigationSession {
     /// The next stop is reached within 50 m, or passed once the route behind the rider runs 40 m beyond it: it is
     /// announced and dropped; the route on to the next stop or the destination stays as it is.
     func checkStopLocked(_ prog: RouteProgress?, fix: LocationFix) {
-        guard isNavTo, let stop = s.stops.first, let dest = s.destination else { return }
+        guard isNavTo, let dest = s.destination else { return }
+        noteStopLocked(fix)
+        guard let stop = s.stops.first else { return }
         let near = GeoMath.haversineM(fix.lat, fix.lon, stop.lat, stop.lon) <= Self.stopReachedM
         var passed = false
         if let p = prog, let along = s.stopsAlongM.first ?? nil, s.follower != nil, p.offTrackM < RouteFollower.offRouteGuideM {
             passed = p.doneM > along + 40
         }
         guard near || passed else { return }
-        s.stops.removeFirst()
-        if !s.stopsAlongM.isEmpty { s.stopsAlongM.removeFirst() }
-        if let f = s.fuelStop, f.isSameLocation(as: stop) { s.fuelStop = nil }
-        s.pinsRevision = nil
+        if near { reachNextStopLocked(at: fix.point) } else { _ = finishNextStopLocked(.passed) }
         Log.i("NAV", "[GPX] stop \(near ? "reached" : "passed") (\(s.stops.count) left)")
         if near { speakLocked(.stopReached(stop.name, then: s.stops.first?.name ?? dest.name)) }
         s.dirty = true

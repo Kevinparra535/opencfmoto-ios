@@ -11,7 +11,7 @@ import Foundation
 /// Every fixed message the navigation engine speaks or shows (status line / toast / cards).
 public enum NavPhrase: Sendable, Equatable {
     // Voice (docs/spec/navigation-dash.md §5.3)
-    case routeUpdated, routeReady, arrived, navigationFinished, typeSearchOnPhone
+    case routeUpdated, routeReady, noInternetSameRoad, arrived, navigationFinished, typeSearchOnPhone
     case navigatingTo(String)
     /// Trip continuity: the guidance goes on after the bike was switched off, or a saved trip is resumed.
     case resumingTo(String)
@@ -426,6 +426,7 @@ public struct NavStrings: Sendable, Equatable {
 
     public func phrase(_ p: NavPhrase) -> String {
         switch p {
+        case .noInternetSameRoad: return es ? "Sin internet: sigue la misma ruta" : "No internet: same route"
         case .routeUpdated: return es ? "Ruta actualizada" : "Route updated"
         case .routeReady: return es ? "Ruta lista" : "Route ready"
         case .arrived: return es ? "Llegaste" : "Arrived"
