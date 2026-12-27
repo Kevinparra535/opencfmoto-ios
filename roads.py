@@ -2,8 +2,6 @@
 import base64, gzip, json, math, time, urllib.request
 UA = {"User-Agent": "road-geometry-test/1.0", "Content-Type": "application/json"}
 ROADS = {
-    "stelvio": [(46.4679, 10.3702), (46.6202, 10.5966)],       # Bormio - Prato: hairpins
-    "letras": [(5.2010, -74.8890), (5.0670, -75.5174)],        # Mariquita - Manizales: long climb
     "linea": [(4.4389, -75.2322), (4.5339, -75.6811)],         # Ibague - Armenia: mountain trunk road
     "teide": [(28.4142, -16.5480), (28.0994, -16.6810)],       # La Orotava - Arona: volcano road
     "meseta": [(40.4168, -3.7038), (41.6488, -0.8891)],        # Madrid - Zaragoza: motorway
@@ -58,11 +56,11 @@ for name, ends in ROADS.items():
             u = "https://api.open-meteo.com/v1/elevation?latitude=%s&longitude=%s" % (
                 ",".join("%.3f" % p[0] for p in part), ",".join("%.3f" % p[1] for p in part))
             ele += json.loads(get(u))["elevation"]
-            time.sleep(1)
+            time.sleep(16)
         blob = json.dumps({"route": json.loads(raw), "along": want, "elevation": ele}, separators=(",", ":")).encode()
         text = base64.b64encode(gzip.compress(blob, 9)).decode()
         print("MAP road %s km=%.0f points=%d altitudes=%d" % (name, cum[-1] / 1000, len(pts), len(ele)))
         for at in range(0, len(text), 3000): print("MAPD %s %s" % (name, text[at:at + 3000]))
     except Exception as e:
-        print("MAP road %s failed: %s" % (name, type(e).__name__), getattr(e, "code", ""))
+        print("MAP road %s failed: %s" % (name, type(e).__name__), getattr(e, "code", ""), getattr(e, "url", "")[:40])
     time.sleep(2)
