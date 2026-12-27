@@ -59,11 +59,11 @@ public enum DemoPlans {
 
     /// The road as the plan asks for it. The Sunday loop with more curves, off motorways and off unpaved roads is the one
     /// of the design; the quickest saves 26 min and 12 km, and without keeping off anything there are 45 km of motorway
-    /// and 9 km unpaved.
+    /// and 9 km unpaved. Around town there is one way, with 4 km of toll road.
     static func road(_ chain: [GeoPoint], _ options: RouteOptions) -> Route {
         var r = road(chain)
         guard r.distanceM > 200_000 else {
-            r.roadUse = RouteRoadUse(motorway: .absent, toll: .absent, unpaved: .absent, ferry: .absent)
+            r.roadUse = RouteRoadUse(motorway: .absent, toll: .metres(4_000), unpaved: .absent, ferry: .absent)
             return r
         }
         let off = options.avoids
@@ -148,7 +148,10 @@ public extension AppModel {
     /// `-demoSeed`: the plans of the design, their roads and their sky, made up.
     func useDemoPlans() {
         let now = core.services.now
-        plans.roadQuery = { chain, options in (DemoPlans.road(chain, options), true) }
+        plans.roadQuery = { chain, options in
+            let r = DemoPlans.road(chain, options)
+            return (r, !options.avoids.contains { r.roadUse?[$0] != .absent })
+        }
         plans.useQuery = { $0.roadUse ?? RouteRoadUse() }
         plans.tableQuery = { DemoPlans.table($0) }
         plans.elevationQuery = { DemoSky.elevation($0, baseM: 2_560) }

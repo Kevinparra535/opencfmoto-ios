@@ -127,7 +127,7 @@ shoot es_home_landscape_raw 7 "${DEMO[@]}" -uiScreen homeready -uiOrientation la
 # «Mis rutas» (docs/spec/rutas.md) with the demo's plans, their roads and their sky made up: the list, a new plan, the
 # plan, the planner before and after the best order, a stop, the start, touching the map, its sheets, and what a search
 # finds along the road, in a town, and when it finds nothing.
-for p in "" new empty detail edit stop start touch road date place search town nothing; do
+for p in "" new empty detail edit stop start touch road noway nowayedit date place search town nothing; do
   shoot "es_plans${p:+_$p}" 8 "${DEMO[@]}" -uiScreen "plans$p" "${ES[@]}"
 done
 shoot es_plans_order 6 "${DEMO[@]}" -uiScreen plansorder "${ES[@]}"

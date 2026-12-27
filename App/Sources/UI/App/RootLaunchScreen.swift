@@ -68,7 +68,7 @@ enum RootLaunchScreen: Equatable {
     case plans(PlansPage)
 
     /// `plans` + the page: `plans` (the list), `plansedit`, `plansorder`…
-    enum PlansPage: String, CaseIterable { case list = "", empty, new, detail, edit, order, stop, start, touch, road, date, place, search, town, nothing }
+    enum PlansPage: String, CaseIterable { case list = "", empty, new, detail, edit, order, stop, start, touch, road, noway, nowayedit, date, place, search, town, nothing }
 
     /// `home` + the moment: `homedestination`, `homejoining`, `homefailed`, `homelinked`, `homeriding`, `homepaused`…
     static let homeMoments = Dictionary(uniqueKeysWithValues: HomeMoment.allCases.map { ("home" + $0.rawValue.lowercased(), $0) })

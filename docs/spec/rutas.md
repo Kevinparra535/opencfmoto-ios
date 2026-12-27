@@ -96,5 +96,5 @@ new one (the dropped row still where the finger left it). It did not happen agai
 under load, so nothing works around it; `PlanGestureTests` still checks it on every full run.
 
 Demo and pictures: `-demo -demoSeed -uiScreen plans` + `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`,
-`touch`, `road`, `date`, `place`; `hometoday` for Home; `deckahead`, `deckstops`, `deckstay`, `deckmissed` for the same
+`touch`, `road`, `noway` and `nowayedit` (no road without tolls), `date`, `place`; `hometoday` for Home; `deckahead`, `deckstops`, `deckstay`, `deckmissed` for the same
 loop being ridden (`DemoRide`). Their roads and sky are made up (`DemoPlans`).

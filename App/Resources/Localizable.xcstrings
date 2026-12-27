@@ -71,16 +71,6 @@
         }
       }
     },
-    "%@ if you go alone": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ si vas solo"
-          }
-        }
-      }
-    },
     "%@ left, %@ on average": {
       "localizations": {
         "es": {
@@ -207,6 +197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ en marcha"
+          }
+        }
+      }
+    },
+    "%@ riding alone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ si vas solo"
           }
         }
       }

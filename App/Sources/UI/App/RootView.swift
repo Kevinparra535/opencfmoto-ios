@@ -264,8 +264,16 @@ struct RootView: View {
             return
         }
         let stop = plan.plan.stops[min(2, plan.plan.stops.count - 1)].id
+        if page == .noway || page == .nowayedit {
+            // Around town there is no road without tolls: «Cómo ir» and the planner say so.
+            guard let errand = plans.routes.first(where: { $0.stops.count == 2 && $0.timesRidden > 0 }), let plan = plans.open(errand.id) else { return }
+            plan.setAvoids(.toll, true)
+            router.path = [.trips, .planEditor(plan.id)] + (page == .noway ? [.planRoad(plan.id)] : [])
+            Log.i("UI", "-uiScreen plans: \(page.rawValue)")
+            return
+        }
         switch page {
-        case .list, .new, .empty: break
+        case .list, .new, .empty, .noway, .nowayedit: break
         case .detail: router.path = [.trips, .plan(plan.id)]
         case .edit, .order:
             // The station before the café: 61 km more.

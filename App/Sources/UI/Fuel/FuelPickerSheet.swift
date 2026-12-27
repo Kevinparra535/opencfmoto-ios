@@ -254,6 +254,7 @@ struct FuelPickerSheet: View {
                 if let entry { path.append(.catalog(entry.id)) }
             }
             .disabled(entry == nil || !canLog)
+            .background(.black, in: RoundedRectangle(cornerRadius: 28, style: .continuous)) // turned off, it lets nothing through
             .padding(.horizontal, HomeStyle.side)
             .padding(.top, 10)
             .padding(.bottom, 6)

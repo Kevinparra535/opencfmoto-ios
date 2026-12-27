@@ -23,26 +23,30 @@ struct PlanRoadScreen: View {
             .padding(.horizontal, HomeStyle.side)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    figures.padding(.top, 14).padding(.bottom, 10)
+                    figures.padding(.top, 12).padding(.bottom, 6)
                     PlanWayPicker(plan: plan)
-                    HomeCaption(Text("Avoid")).padding(.leading, 2).padding(.top, 12)
+                    HomeCaption(Text("Avoid")).padding(.leading, 2).padding(.top, 8)
                     grid
                     notes
                     if let reach = plan.reach {
                         HomeCaption(Text("How you go this time")).padding(.leading, 2).padding(.top, 10)
                         load(reach)
                     }
-                    if let fuel = PlanFuelLine(plan, units: model.fuel.units), !fuel.isEnough { short(fuel) }
+                    if typeSize.isAccessibilitySize { short }
                 }
                 .padding(.horizontal, HomeStyle.side)
                 .padding(.bottom, 12)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
-            HomePrimaryButton(symbol: "checkmark", title: Text("Use this route")) { dismiss() }
-                .padding(.horizontal, HomeStyle.side)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
+            VStack(spacing: 8) {
+                // Always in sight, unless the text is so large that it would take the page.
+                if !typeSize.isAccessibilitySize { short }
+                HomePrimaryButton(symbol: "checkmark", title: Text("Use this route")) { dismiss() }
+            }
+            .padding(.horizontal, HomeStyle.side)
+            .padding(.top, 8)
+            .padding(.bottom, 6)
         }
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity)
@@ -83,7 +87,7 @@ struct PlanRoadScreen: View {
             if let reach = plan.reach {
                 let km = HomeFigure(PlanText.km(reach.km, units))
                 HomeMetric(label: Text("Fuel range"), value: km.value, unit: km.unit, tint: Theme.brand, size: 38) {
-                    if plan.load != .solo { Text("\(PlanText.km(reach.soloKm, units)) if you go alone") }
+                    if plan.load != .solo { Text("\(HomeFigure(PlanText.km(reach.soloKm, units)).value) riding alone") }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -158,7 +162,12 @@ struct PlanRoadScreen: View {
     }
 
     /// The fuel does not last this way: a station goes into the plan from here.
-    private func short(_ fuel: PlanFuelLine) -> some View {
+    @ViewBuilder
+    private var short: some View {
+        if let fuel = PlanFuelLine(plan, units: units), !fuel.isEnough { shortRow(fuel) }
+    }
+
+    private func shortRow(_ fuel: PlanFuelLine) -> some View {
         HomeRow(tone: .coral, symbol: "fuelpump.fill", title: fuel.missing.map { Text("Like this you are \($0) short") } ?? fuel.text, detail: fuel.advice) {
             if !plan.plan.isFull {
                 HomeRowButton(title: Text("Add")) {
@@ -288,6 +297,11 @@ enum PlanRoadText {
     /// A toll is a gate more often than a stretch of road: its metres say nothing.
     private static let gateM = 1_000.0
 
+    /// «9 km», «45 km»: how much road there is of something, never to the decimal; below one, as any distance.
+    static func length(_ m: Double, _ units: MapUnits) -> String {
+        m >= (units == .imperial ? 1_609.344 : 1_000) ? FuelFormat.distance(m / 1000, units: units) : DeckFormat.distance(m, units)
+    }
+
     static func name(_ kind: RoadKind) -> Text {
         switch kind {
         case .motorway: return Text("Motorways")
@@ -298,7 +312,7 @@ enum PlanRoadText {
     }
 
     static func caption(_ note: AvoidNote?, _ kind: RoadKind, isBusy: Bool, _ units: MapUnits) -> Text {
-        func far(_ m: Double?) -> String? { m.flatMap { kind == .toll && $0 < gateM ? nil : HomeText.distance($0, units) } }
+        func far(_ m: Double?) -> String? { m.flatMap { kind == .toll && $0 < gateM ? nil : length($0, units) } }
         switch note {
         case nil:
             return isBusy ? Text("Looking at the road…") : Text("Not known yet")
@@ -324,7 +338,7 @@ enum PlanRoadText {
         guard !left.isEmpty else { return Text("Another road could not be looked for now: this one may have some of what you avoid") }
         let list = left.map { kind, amount -> String in
             var far: String?
-            if case let .metres(m) = amount, kind != .toll || m >= gateM { far = HomeText.distance(m, units) }
+            if case let .metres(m) = amount, kind != .toll || m >= gateM { far = length(m, units) }
             switch kind {
             case .motorway: return far.map { String(localized: "\($0) of motorway") } ?? String(localized: "motorway")
             case .toll: return far.map { String(localized: "\($0) of toll road") } ?? String(localized: "tolls")
