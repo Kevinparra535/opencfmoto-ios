@@ -66,6 +66,10 @@ eight stops. A plan counts as done, and loses its date, only when the trip arriv
 Pages carry the id and take the model from `PlansModel.open`; RootView closes a plan when no page of it is left.
 Home's «Hoy» (`HomeMoment.today`, app-features.md §16.1) shows the plan of the day until it is ridden or put away with ✕.
 
+Open: once, on a slow CI simulator, the list stayed with the old order after a drag while the map and the hours had the
+new one (the dropped row still where the finger left it). It did not happen again in about 300 drags in a row, calm or
+under load, so nothing works around it; `PlanGestureTests` still checks it on every full run.
+
 Demo and pictures: `-demo -demoSeed -uiScreen plans` + `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`,
 `touch`, `road`, `date`, `place`; `hometoday` for Home; `deckahead`, `deckstops`, `deckstay`, `deckmissed` for the same
 loop being ridden (`DemoRide`). Their roads and sky are made up (`DemoPlans`).

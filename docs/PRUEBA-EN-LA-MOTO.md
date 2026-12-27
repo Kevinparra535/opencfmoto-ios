@@ -371,6 +371,8 @@ Con una ruta de **Mis rutas** que tenga dos o tres paradas y algo de montaña:
    queda: prueba **10 min más** y **Seguir ahora**. Apaga la moto allí y enciéndela: debe seguir hacia la siguiente.
 5. **Pasa de largo una parada**: el deck pregunta si vuelves; el tablero no dice nada.
 6. **Paradas** (moto detenida): arrastra una por los puntos de la izquierda y prueba **Mejor orden**.
+7. **En el planificador del iPhone**, mueve varias paradas seguidas. La lista, los números del mapa y las horas deben
+   decir siempre lo mismo; si la lista se queda con el orden viejo, haz una captura.
 
 ## Autonomía (combustible)
 
