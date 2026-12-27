@@ -114,6 +114,9 @@ public struct FuelCatalogEntry: Sendable, Equatable, Hashable, Identifiable {
     /// "CFMOTO 450MT".
     public var displayName: String { "\(brand.displayName) \(model)" }
 
+    /// Kilometres of a full tank down to the usual reserve, riding alone («~315 km» in the catalogue).
+    public var fullRangeKm: Double { tankL * (1 - Double(FuelProfile.defaultReservePct) / 100) * seedKmPerL }
+
     /// The weakest of the two kinds (official > published > estimate).
     public var confidence: FuelSourceKind {
         tankKind.strength <= consumptionKind.strength ? tankKind : consumptionKind

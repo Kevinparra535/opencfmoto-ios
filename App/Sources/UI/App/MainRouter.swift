@@ -22,6 +22,8 @@ enum MainRoute: Hashable {
     case mirror
     /// A Garage bike's detail by bike id, scrolled to «Combustible» (`-uiScreen fuel`).
     case garageBike(String)
+    /// The Garage's other bikes (`-uiScreen garagebikes`).
+    case garageBikes
     /// «Mis rutas» (docs/spec/rutas.md): a saved plan, the planner, one of its stops, where and when it starts, and
     /// adding stops by touching the map.
     case plan(UUID)

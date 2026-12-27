@@ -59,6 +59,9 @@ done
 # then shows the moving lock («Detente para registrar la carga»).
 shoot fuel 6 "${DEMO[@]}" -uiScreen fuel
 shoot es_fuel 6 "${DEMO[@]}" -uiScreen fuel -AppleLanguages "(es)" -AppleLocale es_ES
+# The Garage with two bikes, going with a passenger and luggage, and the list of bikes (docs/spec/rutas.md «Cómo vas»).
+shoot es_garage 6 "${DEMO[@]}" -uiScreen garageload -AppleLanguages "(es)" -AppleLocale es_ES
+shoot es_garage_bikes 5 "${DEMO[@]}" -uiScreen garagebikes -AppleLanguages "(es)" -AppleLocale es_ES
 shoot refuel 5 "${DEMO[@]}" -uiScreen refuel
 shoot es_refuel 5 "${DEMO[@]}" -uiScreen refuel -AppleLanguages "(es)" -AppleLocale es_ES
 shoot fuel_picker 5 "${DEMO[@]}" -demoFuel setup -uiScreen fuelpicker
@@ -86,6 +89,7 @@ shoot es_co_fuel_picker 5 "${DEMO[@]}" -demoFuel setup -uiScreen fuelpicker -App
 AX=(-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL)
 shoot es_home_fuel_low_ax 5 "${DEMO[@]}" -demoFuel low -demoStill "${AX[@]}" -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_fuel_picker_ax 5 "${DEMO[@]}" -demoFuel setup -uiScreen fuelpicker "${AX[@]}" -AppleLanguages "(es)" -AppleLocale es_ES
+shoot es_garage_ax 6 "${DEMO[@]}" -uiScreen garageload "${AX[@]}" -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_route_verdict_reserve 12 "${DEMO[@]}" -demoFuel reserve -uiScreen routeverdict -AppleLanguages "(es)" -AppleLocale es_ES
 # An opened GPX track shown as a preview over a running route (UI/UX P0, UX-17).
 shoot gpx_preview 9 "${DEMO[@]}" -uiScreen gpx

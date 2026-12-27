@@ -116,7 +116,9 @@ final class AppPlatform {
             // The Simulator has no music library: a fake Music app (seeded: three songs with covers).
             services.music = options.demoSeed ? DemoSeed.music(clock: clock, store: services.keyValueStore)
                 : DemoSeed.emptyMusic(clock: clock)
-            if options.demoSeed { DemoSeed.apply(to: services, fuelMode: options.demoFuel) }
+            if options.demoSeed {
+                DemoSeed.apply(to: services, fuelMode: options.demoFuel, twoBikes: options.uiScreen.map(RootLaunchScreen.twoBikes.contains) ?? false)
+            }
             let demoModel = AppModel(services: services)
             // The route sky (altitude + weather) is made up in the demo: the screenshots never ask Open-Meteo.
             if options.demoSeed {

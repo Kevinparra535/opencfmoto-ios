@@ -111,6 +111,16 @@
         }
       }
     },
+    "%@ onwards": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ en adelante"
+          }
+        }
+      }
+    },
     "%@ places": {
       "localizations": {
         "es": {
@@ -147,6 +157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ quieto"
+          }
+        }
+      }
+    },
+    "%@ to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a %@"
           }
         }
       }
@@ -317,6 +337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld models from %lld brands": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld modelos de %lld marcas"
           }
         }
       }
@@ -761,16 +791,6 @@
         }
       }
     },
-    "Active bike · tap to edit": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Moto activa · toca para editar"
-          }
-        }
-      }
-    },
     "Active: %@": {
       "localizations": {
         "es": {
@@ -817,6 +837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añadir moto"
+          }
+        }
+      }
+    },
+    "Add another bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir otra moto"
           }
         }
       }
@@ -971,6 +1001,16 @@
         }
       }
     },
+    "All of them": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas"
+          }
+        }
+      }
+    },
     "All received messages had empty bodies.": {
       "localizations": {
         "es": {
@@ -1027,6 +1067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permitido"
+          }
+        }
+      }
+    },
+    "Alone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo"
           }
         }
       }
@@ -1147,6 +1197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Y abre MotoPlay en el tablero: tiene que estar a la vista"
+          }
+        }
+      }
+    },
+    "And what the app learned about its dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y lo que la app sabe de su tablero"
           }
         }
       }
@@ -2071,6 +2131,16 @@
         }
       }
     },
+    "Brand or model": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca o modelo"
+          }
+        }
+      }
+    },
     "Bring": {
       "localizations": {
         "es": {
@@ -2317,6 +2387,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo catálogo"
+          }
+        }
+      }
+    },
+    "Change": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar"
+          }
+        }
+      }
+    },
+    "Change bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar de moto"
           }
         }
       }
@@ -2617,6 +2707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elige qué hace cada gesto del manillar en el tablero. Los cambios se aplican en la siguiente pulsación; no hace falta volver a conectar. ▲/▼ solo funcionan con los botones de volumen activados."
+          }
+        }
+      }
+    },
+    "Choose yours": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige la tuya"
           }
         }
       }
@@ -3481,6 +3581,16 @@
         }
       }
     },
+    "Details of %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles de %@"
+          }
+        }
+      }
+    },
     "Details unavailable": {
       "localizations": {
         "es": {
@@ -3851,12 +3961,12 @@
         }
       }
     },
-    "Each bike keeps its own name, photo, video quality, screen fit, power mode and button mapping. Tap a bike to make it active or edit it.": {
+    "Each bike keeps its own name, photo, video quality, screen fit, power mode, buttons and fuel.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada moto mantiene su propio nombre, foto, calidad de video, ajuste de pantalla, modo de energía y asignación de botones. Toca una moto para activarla o editarla."
+            "value": "Cada moto guarda su nombre, su foto, su calidad de video, su ajuste de pantalla, su modo de energía, sus botones y su gasolina."
           }
         }
       }
@@ -4031,16 +4141,6 @@
         }
       }
     },
-    "Enter by hand": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingresar a mano"
-          }
-        }
-      }
-    },
     "Entered by hand": {
       "localizations": {
         "es": {
@@ -4127,16 +4227,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimado: se ajusta con tus cargas"
-          }
-        }
-      }
-    },
-    "Estimated economy": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rendimiento estimado"
           }
         }
       }
@@ -4417,6 +4507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustar: sin recorte (barras negras)"
+          }
+        }
+      }
+    },
+    "Fits your dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por lo que dice tu tablero"
           }
         }
       }
@@ -5211,6 +5311,16 @@
         }
       }
     },
+    "How you ride most of the time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo vas casi siempre"
+          }
+        }
+      }
+    },
     "I have fuel": {
       "localizations": {
         "es": {
@@ -5587,6 +5697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sale más o menos una semana antes"
+          }
+        }
+      }
+    },
+    "It corrects itself": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se corrige sola"
           }
         }
       }
@@ -6847,6 +6967,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Millas desde que cargaste"
+          }
+        }
+      }
+    },
+    "Mine is not here. I will type it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No está la mía. La escribo yo"
+          }
+        }
+      }
+    },
+    "Mine is the %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es una %@"
           }
         }
       }
@@ -8871,6 +9011,16 @@
         }
       }
     },
+    "Passenger": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasajero"
+          }
+        }
+      }
+    },
     "Password": {
       "localizations": {
         "es": {
@@ -8987,6 +9137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mando multimedia del teléfono"
+          }
+        }
+      }
+    },
+    "Photo, name and Wi-Fi": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto, nombre y Wi-Fi"
           }
         }
       }
@@ -9357,6 +9517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dato publicado · %@"
+          }
+        }
+      }
+    },
+    "Published figures, or an estimate where it says so: nobody measured them on your bike. Yours is corrected with your refuels.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son cifras publicadas, o un estimado donde lo dice: nadie las midió en tu moto. La tuya se corrige con tus cargas."
           }
         }
       }
@@ -9907,6 +10077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si cargas ahí te sobran %@"
+          }
+        }
+      }
+    },
+    "Refuels, tank and reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargas, tanque y reserva"
           }
         }
       }
@@ -12861,16 +13041,6 @@
         }
       }
     },
-    "This forgets its pairing, photo and settings. You can re-scan the dash QR or enter Wi-Fi again later.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se olvidan su emparejamiento, su foto y sus ajustes. Puedes volver a escanear el QR o introducir el Wi-Fi más tarde."
-          }
-        }
-      }
-    },
     "This forgets its pairing, photo, settings and fuel log. You can re-scan the dash QR or enter Wi-Fi again later.": {
       "localizations": {
         "es": {
@@ -13177,6 +13347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tocar el mapa"
+          }
+        }
+      }
+    },
+    "Touch the way you almost always ride: the range counts on it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca cómo vas casi siempre: la autonomía se calcula así."
           }
         }
       }
@@ -13931,16 +14111,6 @@
         }
       }
     },
-    "We couldn't tell the model from the dash. Search for it or enter it by hand.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No pudimos saber el modelo por el tablero. Búscalo o ingrésalo a mano."
-          }
-        }
-      }
-    },
     "We skip jumps and gaps over 2.5 s. Coverage compares usable time with moving time and gaps between moving fixes.": {
       "localizations": {
         "es": {
@@ -14051,6 +14221,16 @@
         }
       }
     },
+    "What it takes from the range": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué le quita a la autonomía"
+          }
+        }
+      }
+    },
     "What the lab checked": {
       "localizations": {
         "es": {
@@ -14127,6 +14307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al abrir la app, conecta automáticamente con la moto activa. iOS no puede buscar redes Wi-Fi, así que simplemente lo intenta una vez."
+          }
+        }
+      }
+    },
+    "When you take one": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando llevas"
           }
         }
       }
@@ -14311,6 +14501,46 @@
         }
       }
     },
+    "With a passenger": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con pasajero"
+          }
+        }
+      }
+    },
+    "With both": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con los dos"
+          }
+        }
+      }
+    },
+    "With every refuel it uses your real consumption, and allows for how loaded you were": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con cada carga de gasolina usa tu consumo real, y ajusta según lo que llevabas"
+          }
+        }
+      }
+    },
+    "With luggage": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con maletas"
+          }
+        }
+      }
+    },
     "With the bike parked, start here and connect to MotoPlay. The lab only listens to messages the dash sends to this app.": {
       "localizations": {
         "es": {
@@ -14327,6 +14557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con la gasolina de hoy te sobran %@"
+          }
+        }
+      }
+    },
+    "With your gear": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con tu equipo"
           }
         }
       }
@@ -14751,6 +14991,16 @@
         }
       }
     },
+    "Your bikes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus motos"
+          }
+        }
+      }
+    },
     "Your iPhone's screen": {
       "localizations": {
         "es": {
@@ -14857,6 +15107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu posición"
+          }
+        }
+      }
+    },
+    "Your refuel history, and the figures it starts from": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu historial y las cifras de las que parte"
           }
         }
       }
@@ -14977,6 +15237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "a los %@"
+          }
+        }
+      }
+    },
+    "alone, no luggage": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vas solo y sin maletas"
           }
         }
       }
@@ -15171,6 +15441,16 @@
         }
       }
     },
+    "estimated range": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "autonomía estimada"
+          }
+        }
+      }
+    },
     "failed": {
       "localizations": {
         "es": {
@@ -15187,6 +15467,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "desde %@"
+          }
+        }
+      }
+    },
+    "from %lld refuels": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %lld cargas"
+          }
+        }
+      }
+    },
+    "from 1 refuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de 1 carga"
           }
         }
       }
@@ -15521,6 +15821,16 @@
         }
       }
     },
+    "still estimated": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aún es un estimado"
+          }
+        }
+      }
+    },
     "then on to %@": {
       "localizations": {
         "es": {
@@ -15557,6 +15867,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "mojado"
+          }
+        }
+      }
+    },
+    "with a passenger": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "con pasajero"
+          }
+        }
+      }
+    },
+    "with a passenger and luggage": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "con pasajero y maletas"
+          }
+        }
+      }
+    },
+    "with luggage": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "con maletas"
           }
         }
       }

@@ -19,11 +19,15 @@ enum DemoSeed {
     /// A CFDL16 dash (675 SR-R) pairing QR with a display name.
     static let bikeQR = "http://www.carbit.com.cn/downsdk/657/658/_sdk?modelid=37416&sn=Demo&action=1&ssid=CFMOTO-6GUV675&pwd=demo-only-password&auth=wpa2-psk&name=675%20SR-R"
 
-    static func apply(to services: AppServices, now: Date = Date(), fuelMode: DemoFuel.Mode = .ok) {
+    /// Another one, for the Garage with two.
+    static let secondBikeQR = "http://www.carbit.com.cn/downsdk/657/658/_sdk?modelid=37416&sn=Demo2&action=1&ssid=CFMOTO-DEMO450&pwd=demo-only-password&auth=wpa2-psk&name=450MT"
+
+    static func apply(to services: AppServices, now: Date = Date(), fuelMode: DemoFuel.Mode = .ok, twoBikes: Bool = false) {
         let store = services.keyValueStore
         store.set(true, forKey: "onboarding_done") // PermissionsModel.onboardingDoneKey
 
         let garage = Garage(store: store, secrets: services.secretStore)
+        if twoBikes, let qr = BikeQR.parse(secondBikeQR) { _ = garage.save(qr) }
         if let qr = BikeQR.parse(bikeQR) {
             let bike = garage.save(qr)
             garage.select(bike.id)

@@ -317,4 +317,12 @@ final class FuelCatalogTests: XCTestCase {
         }
         XCTAssertEqual(BikeCandidates.familyTable[.legacy]?.first, "cfmoto-450mt")
     }
+
+    func testAFullTankInTheCatalogueIsTheOneOfTheProfileMadeFromIt() throws {
+        let e = try XCTUnwrap(FuelCatalog.entry(id: "cfmoto-450mt"))
+        let profile = FuelProfile.from(e, nowMs: 0)
+        XCTAssertEqual(e.fullRangeKm, try XCTUnwrap(RangeEstimator.fullRangeKm(profile: profile, stats: FuelStats.compute(log: [], seedKmPerL: profile.seedKmPerL, tankL: profile.tankL))),
+                       accuracy: 0.001)
+        for e in FuelCatalog.all { XCTAssert((100 ... 700).contains(e.fullRangeKm), "\(e.id): \(e.fullRangeKm)") }
+    }
 }

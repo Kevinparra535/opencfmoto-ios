@@ -187,6 +187,14 @@ struct RootView: View {
             }
             Log.i("UI", "-uiScreen fuel")
             router.path = [.garage, .garageBike(id)]
+        case .garageBikes:
+            Log.i("UI", "-uiScreen garagebikes")
+            router.path = [.garage, .garageBikes]
+        case .garageLoad:
+            guard let id = model.garage.selected?.id else { return }
+            Log.i("UI", "-uiScreen garageload")
+            model.fuel.setUsualLoad(RideLoad(passenger: true, luggage: true), for: id)
+            router.path = [.garage]
         case .refuel, .fuelPicker, .fuelEdit, .fuelLevel:
             guard let id = model.garage.selected?.id else {
                 Log.w("UI", "-uiScreen \(screen): no bike in the garage")
@@ -508,6 +516,7 @@ struct RootView: View {
         case .about: AboutScreen()
         case .mirror: MirrorScreen()
         case let .garageBike(id): GarageBikeDetailView(bikeID: id, scrollAnchor: GarageFuelSection.anchorID)
+        case .garageBikes: GarageBikesScreen()
         case let .plan(id): PlanHost(id: id) { PlanDetailScreen(plan: $0) }
         case let .planEditor(id): PlanHost(id: id) { PlanEditorScreen(plan: $0) }
         case let .planStop(id, stop): PlanHost(id: id) { PlanStopScreen(plan: $0, stopID: stop) }

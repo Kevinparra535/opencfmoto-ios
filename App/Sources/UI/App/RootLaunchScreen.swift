@@ -25,6 +25,8 @@ enum RootLaunchScreen: Equatable {
     case pocketOffer
     /// Fuel MVP: the Garage detail of the selected bike scrolled to «Combustible».
     case fuel
+    /// The Garage with two demo bikes: the page of the one in use, going with passenger and luggage, and the list.
+    case garageLoad, garageBikes
     /// Fuel MVP: Home with «Cargué gasolina» open.
     case refuel
     /// Fuel MVP: Home with «¿Cuál es tu moto?» open (use with `-demoFuel setup`).
@@ -72,14 +74,17 @@ enum RootLaunchScreen: Equatable {
     static let homeMoments = Dictionary(uniqueKeysWithValues: HomeMoment.allCases.map { ("home" + $0.rawValue.lowercased(), $0) })
 
     /// The names accepted by `-uiScreen` (lower-case).
-    static let names = PlansPage.allCases.map { "plans" + $0.rawValue } + homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "about",
+    static let names = PlansPage.allCases.map { "plans" + $0.rawValue } + homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "garageload", "garagebikes", "about",
                         "mirror", "onboarding", "scan", "ride", "gpx", "pocketoffer", "fuel", "refuel", "fuelpicker",
                         "routeverdict", "fueledit", "fuellevel", "fuelmoving", "deck", "deckroute", "deckpreview",
                         "deckmusic", "deckride", "deckplaces", "deckstop", "dashroute"] + DemoRideStage.allCases.map { "deck" + $0.rawValue }
 
     /// The screens that need the rider stopped (a fuel sheet refuses to open while moving): they imply
     /// `-demoStill` (AppLaunchOptions).
-    static let stillNames: Set<String> = ["fuel", "refuel", "fuelpicker", "fuel_picker", "fueledit", "fuellevel"]
+    static let stillNames: Set<String> = ["garage", "garageload", "garagebikes", "fuel", "refuel", "fuelpicker", "fuel_picker", "fueledit", "fuellevel"]
+
+    /// The ones that show the Garage with a second bike (DemoSeed).
+    static let twoBikes: Set<String> = ["garageload", "garagebikes"]
 
     init?(name: String?) {
         guard let name else { return nil }
@@ -92,6 +97,8 @@ enum RootLaunchScreen: Equatable {
         case "controls": self = .route(.controls)
         case "logs": self = .route(.logs)
         case "garage": self = .route(.garage)
+        case "garageload": self = .garageLoad
+        case "garagebikes": self = .garageBikes
         case "about": self = .route(.about)
         case "mirror": self = .route(.mirror)
         case "onboarding": self = .onboarding

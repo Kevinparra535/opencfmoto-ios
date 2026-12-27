@@ -30,6 +30,33 @@ enum FuelUIText {
         FuelFormat.economy(kmPerL, units: units, decimalSeparator: decimalSeparator)
     }
 
+    /// "78 kg" | "172 lb".
+    static func weight(_ kg: Int, _ units: MapUnits) -> String {
+        units == .metric ? "\(kg) kg" : "\(Int((Double(kg) * 2.2046).rounded())) lb"
+    }
+
+    // MARK: How they go
+
+    /// The row of a way of going: «Con pasajero».
+    static func loadName(_ load: RideLoad) -> Text {
+        switch (load.passenger, load.luggage) {
+        case (false, false): return Text("Alone")
+        case (true, false): return Text("With a passenger")
+        case (false, true): return Text("With luggage")
+        case (true, true): return Text("With both")
+        }
+    }
+
+    /// Under a range: whom and what it counts on.
+    static func riding(_ load: RideLoad) -> Text {
+        switch (load.passenger, load.luggage) {
+        case (false, false): return Text("alone, no luggage")
+        case (true, false): return Text("with a passenger")
+        case (false, true): return Text("with luggage")
+        case (true, true): return Text("with a passenger and luggage")
+        }
+    }
+
     /// The value an editable field starts with: 1 decimal, a trailing ",0" dropped ("17,5", "14").
     static func fieldNumber(_ v: Double) -> String {
         guard v.isFinite, v > 0 else { return "" }
@@ -326,23 +353,5 @@ struct FuelPrimaryButtonStyle: ButtonStyle {
                             in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .opacity(isEnabled ? 1 : 0.45)
         }
-    }
-}
-
-/// A small filled badge with dark words (orange «Autonomía baja», red «En reserva», «Tanque oficial»). It wraps
-/// instead of running past its row at large text sizes.
-struct FuelBadge: View {
-    let text: Text
-    let tint: Color
-
-    var body: some View {
-        text
-            .font(.caption.weight(.bold))
-            .foregroundStyle(Theme.onAccent)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(tint, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 }

@@ -116,7 +116,7 @@ struct GarageFuelSection: View {
         }
 
         FuelStackedRow(title: "Measured") {
-            measuredLine(profile: profile, stats: stats, units: units)
+            measuredLine(profile: profile, stats: stats, weights: state.weights, units: units)
         }
 
         if stats.learnedKmPerL != nil {
@@ -150,9 +150,9 @@ struct GarageFuelSection: View {
     /// «Medido ~22,1 km/L de tus cargas (3)»: the km/L the range uses — with one interval, capped at seed × 1.15
     /// until the second refuel, and it says so (the raw single interval could read higher than Home's figure).
     @ViewBuilder
-    private func measuredLine(profile: FuelProfile, stats: FuelStats, units: MapUnits) -> some View {
+    private func measuredLine(profile: FuelProfile, stats: FuelStats, weights: RiderWeights, units: MapUnits) -> some View {
         if stats.learnedKmPerL != nil, stats.learnedIntervalCount > 0 {
-            let (k, source) = Self.usedKmPerL(profile, stats)
+            let (k, source) = Self.usedKmPerL(profile, stats, weights)
             let economy = FuelUIText.economy(k, units)
             let n = stats.learnedIntervalCount
             Group {
@@ -173,10 +173,10 @@ struct GarageFuelSection: View {
     }
 
     /// The km/L the range uses once «Usar el rendimiento medido» is on (the single-interval cap applied).
-    private static func usedKmPerL(_ profile: FuelProfile, _ stats: FuelStats) -> (Double, FuelKmPerLSource) {
+    private static func usedKmPerL(_ profile: FuelProfile, _ stats: FuelStats, _ weights: RiderWeights) -> (Double, FuelKmPerLSource) {
         var p = profile
         p.preferLearned = true
-        return RangeEstimator.effectiveKmPerL(profile: p, stats: stats)
+        return RangeEstimator.effectiveKmPerL(profile: p, stats: stats, seedFactor: LoadRule.seedFactor(weights))
     }
 
     /// The range, why it is unsure, and the actions.
