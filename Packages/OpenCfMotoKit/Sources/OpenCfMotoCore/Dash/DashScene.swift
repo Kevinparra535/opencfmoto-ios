@@ -248,7 +248,8 @@ struct DashSceneBuilder {
         var tile: DashMusicTileLayout?
         var lane: [DashRect] = []
         if input.sheet == .none {
-            let clock = model.showClock ? clockChip(fabs) : nil
+            // A card of the road takes the corner (DashRoadCard): the clock waits.
+            let clock = model.showClock && !(model.eco?.roadTakesTheCorner ?? false) ? clockChip(fabs) : nil
             if model.music != nil, buttons {
                 let cards = [metrics?.frame, speed.frame, preview?.frame, arrive?.frame, lapFrame].compactMap { $0 }
                 tile = DashLayout.musicTile(c, fabs: fabs, clock: clock?.rect, avoiding: cards)
@@ -506,6 +507,21 @@ struct DashSceneBuilder {
                                     widthDp: DashEcoDraw.routeRainWidth, dash: DashEcoDraw.routeRainDash)
                     }
                 }
+                // The stop coming up: the road beyond it waits, dimmed.
+                if let beyond = m.eco?.road?.stopCard?.routeIndex, beyond >= k, beyond < route.points.count - 1 {
+                    strokeRoute(route.points[beyond...], proj: proj, cull: cull, color: DashEcoDraw.routeBeyondStop,
+                                widthDp: DashPalette.routeRemainWidth, casing: casing, casingWidthDp: DashPalette.routeCasingWidth)
+                }
+                // The sharp curves being announced: their stretch thick in coral, arrowheads along it.
+                if let bend = m.eco?.road?.curveCard?.routePoints {
+                    let a = max(bend.lowerBound, k), b = min(bend.upperBound, route.points.count - 1)
+                    if b > a {
+                        strokeRoute(route.points[a ... b], proj: proj, cull: cull, color: DashEcoDraw.curveInk,
+                                    widthDp: DashPalette.routeRemainWidth * 1.4, casing: casing,
+                                    casingWidthDp: DashPalette.routeCasingWidth * 1.25)
+                        scene.commands += DashEcoDraw.chevrons(route.points[a ... b].map { proj.mapLocal($0.point) }, c: c)
+                    }
+                }
             } else {
                 strokeRoute(route.points[...], proj: proj, cull: cull, color: remain,
                             widthDp: DashPalette.routeRemainWidth, casing: casing, casingWidthDp: DashPalette.routeCasingWidth)
@@ -546,6 +562,10 @@ struct DashSceneBuilder {
         for (i, st) in stops.enumerated().reversed() where !(st.lat == 0 && st.lon == 0) {
             let s = proj.screenPoint(st.point)
             guard screen.contains(s) else { continue }
+            if i == 0, m.nav.preview == nil, let next = m.eco?.road?.stopCard, next.place == st.point {
+                scene.commands += DashEcoDraw.stopDisc(at: s, kind: next.kind, c: c)
+                continue
+            }
             let big = previewed.map { $0.isSameLocation(as: st) } ?? (i == 0)
             let k = big ? 1.0 : 0.72
             scene.commands.append(.fill(DashPath.circle(center: s, radius: c.dp(12 * k)), .black, .nonZero))
@@ -712,10 +732,19 @@ struct DashSceneBuilder {
     /// The metrics card / bar for a navigating model (shared with the camera's look-ahead cap). Its right edge
     /// never depends on the speed limit: the chip's limit room is always reserved (P0, D19).
     static func metricsLayout(_ model: DashModel, _ c: DashLayoutContext) -> DashMetricsLayout {
-        let mt = model.nav.metrics
+        var mt = model.nav.metrics
         if model.horizon {
+            // The stop coming up: when the rider gets there and how far it is, instead of the whole trip.
+            var label: String?
+            if let road = model.eco?.road, let stop = road.stopCard, let at = stop.arriveAt {
+                let left = DashRoadText.countdown(road.inM, imperial: model.preferences.units == .imperial, model.language)
+                mt.arrive = DashEcoFormat.clock(at, timeZone: model.timeZone)
+                mt.left = "\(left.value) \(left.unit)"
+                mt.time = "—"
+                label = DashRoadText.arrive(model.language)
+            }
             return DashLayout.horizonTripLine(c, metrics: mt, language: model.language,
-                                              maxRight: c.safe.maxX - c.dp(DashDimens.fabLane))
+                                              maxRight: c.safe.maxX - c.dp(DashDimens.fabLane), label: label)
         }
         var maxRight = c.safe.maxX - c.dp(DashDimens.fabLane)
         if c.isLandscape && !stacksSpeedChip(model, c) {

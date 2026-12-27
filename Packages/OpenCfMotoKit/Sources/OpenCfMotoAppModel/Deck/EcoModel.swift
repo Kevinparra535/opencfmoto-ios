@@ -65,6 +65,8 @@ public final class EcoModel {
     @ObservationIgnored let music: MusicModel
     @ObservationIgnored let continuity: TripContinuityModel
     @ObservationIgnored let refuel: RefuelPlanModel
+    /// The curves, climbs and descents of the route, and the alert on the dash.
+    public let roadAhead: RoadAheadModel
     /// The refuel flow (its stage drives the dash's fuel chip / card / toast and the deck's Gasolina view).
     @ObservationIgnored var refuelFlow: RefuelFlowModel?
 
@@ -96,7 +98,8 @@ public final class EcoModel {
     @ObservationIgnored private var songCardAt: TimeInterval?
     @ObservationIgnored private var songSkipAt: TimeInterval?
     @ObservationIgnored private var lastTrackID: String?
-    @ObservationIgnored private var rainCard: (key: Int, since: TimeInterval)?
+    /// The wet stretch being told and since when its card shows (nil: it waits for its turn, RoadAlertPicker).
+    @ObservationIgnored private var rainCard: (key: Int, since: TimeInterval?)?
     @ObservationIgnored private var routeCache: (key: String, route: RefuelRoute)?
     @ObservationIgnored private var stop = StopDetector(stopped: true)
     @ObservationIgnored private var lyricsTrackID: String?
@@ -120,6 +123,7 @@ public final class EcoModel {
         self.music = music
         self.continuity = continuity
         self.refuel = refuel
+        roadAhead = RoadAheadModel(core: core)
     }
 
     private var mono: TimeInterval { core.services.clock.now() }
@@ -173,24 +177,48 @@ public final class EcoModel {
     private func read() {
         lastReadAt = mono
         let snap = navigation.snapshot
-        guard snap.mode.isNavigating, let route = snap.route, route.points.count >= 2, let sky = tripPack.sky,
-              sky.hasElevation || sky.hasWeather else {
+        guard snap.mode.isNavigating, let route = snap.route, route.points.count >= 2 else {
             if insights != nil { insights = nil }
             if showsProfileOnDash { showsProfileOnDash = false }
             routeCache = nil
             updateRainCard(nil)
+            roadAhead.clear()
             ride.setNeedsModelUpdate()
             return
         }
         let r = refuelRoute(route)
         let done = r.routeMetres(fromPolylineM: snap.progress?.doneM ?? 0)
-        let remainSec = snap.progress?.etaSec.map(Double.init)
-        let next = RouteSkyReader.read(sky, lengthM: r.lengthM, durationSec: route.durationSec, doneM: done,
-                                       now: core.services.now().timeIntervalSince1970, remainSec: remainSec,
-                                       gpsAltitudeM: ride.lastFix?.altitudeM)
-        if next != insights { insights = next }
-        if next.profile.count < 2, showsProfileOnDash { showsProfileOnDash = false }
-        updateRainCard(next.rain.flatMap { $0.inM <= rainDashRangeM ? $0 : nil })
+        let sky = tripPack.sky.flatMap { $0.hasElevation || $0.hasWeather ? $0 : nil }
+        if let sky {
+            let wall = core.services.now()
+            var stays = snap.trip.ahead.compactMap { s -> RouteSkyStay? in
+                guard let along = s.alongM, let min = s.stayMin, min > 0 else { return nil }
+                return RouteSkyStay(alongM: r.routeMetres(fromPolylineM: along), sec: Double(min) * 60)
+            }
+            if let left = snap.trip.stay?.leftSec(now: wall), left > 0 { stays.insert(RouteSkyStay(alongM: done, sec: left), at: 0) }
+            let next = RouteSkyReader.read(sky, lengthM: r.lengthM, durationSec: route.durationSec, doneM: done,
+                                           now: wall.timeIntervalSince1970, remainSec: snap.progress?.etaSec.map(Double.init),
+                                           gpsAltitudeM: ride.lastFix?.altitudeM, stays: stays)
+            if next != insights { insights = next }
+        } else if insights != nil {
+            insights = nil
+        }
+        if (insights?.profile.count ?? 0) < 2, showsProfileOnDash { showsProfileOnDash = false }
+        updateRainCard(insights?.rain.flatMap { $0.inM <= rainDashRangeM ? $0 : nil })
+        if !r.isStraightLine {
+            roadAhead.follow(route, as: r, key: RefuelPlanModel.key(route), elevation: sky?.elevation ?? [])
+            let fuelCard = refuelFlow?.dashCue(now: mono, turnInM: snap.progress?.upcomingTurn?.distanceFromRiderM).map { $0.look != .chip } ?? false
+            roadAhead.update(snap, doneM: done, speedMps: max(0, ride.lastFix?.speedMps ?? 0), fuelCard: fuelCard,
+                             rainWaiting: rainCard.map { $0.since == nil } ?? false, sky: sky, insights: insights)
+            if let since = roadAhead.rainSince, let card = rainCard, card.since == nil {
+                rainCard = (card.key, since)
+                Log.i("DECK", "rain ahead on the dash")
+            }
+        } else {
+            // A straight line has no road to read: the rain needs no turn.
+            roadAhead.clear()
+            if let card = rainCard, card.since == nil { rainCard = (card.key, mono) }
+        }
         ride.setNeedsModelUpdate()
     }
 
@@ -202,7 +230,7 @@ public final class EcoModel {
         return r
     }
 
-    /// A new wet stretch (a different start, to the kilometre) shows the card again; the same one keeps its time.
+    /// A new wet stretch (a different start, to the kilometre) asks for its card again; the same one keeps its time.
     private func updateRainCard(_ rain: RouteSkyRain?) {
         guard let rain else {
             if rainCard != nil { rainCard = nil }
@@ -211,8 +239,7 @@ public final class EcoModel {
         // The stretch's start along the route; raining here is one stretch however far the rider goes in it.
         let key = rain.inM <= 0 ? -1 : Int(rain.startM / 1000)
         if rainCard?.key != key {
-            rainCard = (key, mono)
-            Log.i("DECK", "rain ahead on the dash")
+            rainCard = (key, nil)
         }
     }
 
@@ -271,6 +298,7 @@ public final class EcoModel {
                                     coldAfterC: cold, routePoints: Self.vertices(r, from: rain.startM, to: rain.endM),
                                     cardSince: card.since)
         }
+        eco.road = roadAhead.dashCard(now: now)
         if showsProfileOnDash, let profile = chartProfile { eco.profile = profile }
         // The refuel flow: chip, card or toast at the right lane (RefuelFlowText.dashCue).
         eco.fuel = refuelFlow?.dashCue(now: now, turnInM: snap.progress?.upcomingTurn?.distanceFromRiderM)
@@ -287,7 +315,7 @@ public final class EcoModel {
         // «Canción nueva»: the song card takes the cover's colour.
         if let id = track, id == coverTintTrackID { eco.songTint = coverTint }
         let empty = !eco.deckLinked && eco.pulseAt == nil && eco.songCardAt == nil && eco.rain == nil && eco.profile == nil
-            && eco.turnPassedAt == nil && eco.resumedAt == nil && eco.fuel == nil
+            && eco.turnPassedAt == nil && eco.resumedAt == nil && eco.fuel == nil && eco.road == nil
         lastEco = empty ? nil : eco
         return lastEco
     }
@@ -297,7 +325,7 @@ public final class EcoModel {
     public var chartProfile: DashEco.Profile? {
         guard let i = insights else { return nil }
         let now = core.services.now()
-        return Self.profile(i, now: now, arrival: navigation.snapshot.progress?.etaSec.map { now.addingTimeInterval(Double($0)) },
+        return Self.profile(i, now: now, arrival: navigation.snapshot.tripSecLeft(now: now).map { now.addingTimeInterval(Double($0)) },
                             fuelM: refuel.plan.need?.pick?.station.alongM)
     }
 

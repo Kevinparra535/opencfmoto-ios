@@ -1358,7 +1358,7 @@ public final class DashUIController: @unchecked Sendable {
         // the thread stays.
         if let eco = model.eco {
             var shown = eco
-            if sheet != .none { shown.rain = nil; shown.profile = nil; shown.songCardAt = nil }
+            if sheet != .none { shown.rain = nil; shown.road = nil; shown.profile = nil; shown.songCardAt = nil }
             var drawn = model
             drawn.music = shownMusic
             // The profile rises in each time it comes back over the map.

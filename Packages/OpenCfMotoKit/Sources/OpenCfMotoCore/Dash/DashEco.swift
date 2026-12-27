@@ -9,6 +9,7 @@
 //   faster as the turn comes (1 s, 0.6 s under 150 m, 0.35 s under 60 m); taking it sweeps the card once (450 ms).
 // - «Apagas y enciendes»: when the trip resumes the route ahead draws itself again from the rider (900 ms, 18 steps:
 //   DashSceneBuilder, DashUIController.redrawFrame).
+// - What the road brings (DashRoadCard): a sharp curve, a long climb or descent, the stop coming up.
 // - Rain ahead: a blue card slides in (360 ms, small overshoot) for 12 s, then folds into a chip with the distance;
 //   the wet stretch of the route is drawn blue on the map (DashSceneBuilder.drawMap).
 // - A song changed from the deck: a card unfolds from its top edge (380 ms) with a ring flash, in the cover's colour
@@ -43,13 +44,15 @@ public struct DashEco: Sendable, Equatable {
 
     /// The refuel flow (RefuelFlowText.dashCue): a chip, a card or a toast over the map's bottom-right corner.
     public var fuel: Fuel?
+    /// What the road brings (DashRoadCard): a sharp curve, a long climb or descent, the stop coming up.
+    public var road: Road?
 
     public init(deckLinked: Bool = false, pulseAt: TimeInterval? = nil, songCardAt: TimeInterval? = nil, rain: Rain? = nil,
                 profile: Profile? = nil, turnInM: Double? = nil, turnPassedAt: TimeInterval? = nil,
-                resumedAt: TimeInterval? = nil, songTint: UInt32? = nil, fuel: Fuel? = nil) {
+                resumedAt: TimeInterval? = nil, songTint: UInt32? = nil, fuel: Fuel? = nil, road: Road? = nil) {
         self.deckLinked = deckLinked; self.pulseAt = pulseAt; self.songCardAt = songCardAt; self.rain = rain
         self.profile = profile; self.turnInM = turnInM; self.turnPassedAt = turnPassedAt; self.resumedAt = resumedAt
-        self.songTint = songTint; self.fuel = fuel
+        self.songTint = songTint; self.fuel = fuel; self.road = road
     }
 
     /// The refuel flow on the dash (design «Flujo de tanqueo»): a border = a suggestion, filled = the rider's stop,
@@ -91,11 +94,12 @@ public struct DashEco: Sendable, Equatable {
         public var coldAfterC: Double?
         /// Route vertices of the wet stretch (drawn blue on the map).
         public var routePoints: ClosedRange<Int>?
-        /// When the card appeared (DashUIController's clock); 12 s later it folds into a chip.
-        public var cardSince: TimeInterval
+        /// When the card appeared (DashUIController's clock); 12 s later it folds into a chip. nil: it waits for its
+        /// turn (RoadAlertPicker), only the map shows the wet stretch.
+        public var cardSince: TimeInterval?
 
         public init(inM: Double, start: Date, durationMin: Int, intensity: RouteSkyRain.Intensity, coldAfterC: Double? = nil,
-                    routePoints: ClosedRange<Int>? = nil, cardSince: TimeInterval) {
+                    routePoints: ClosedRange<Int>? = nil, cardSince: TimeInterval?) {
             self.inM = inM; self.start = start; self.durationMin = durationMin; self.intensity = intensity
             self.coldAfterC = coldAfterC; self.routePoints = routePoints; self.cardSince = cardSince
         }
@@ -313,8 +317,9 @@ public enum DashEcoDraw {
         if let t = eco.resumedAt.map({ now - $0 }), t >= 0, t < DashEco.redrawDuration { return true }
         if let t = eco.songCardAt.map({ now - $0 }), t >= 0, t < DashEco.songCardDuration { return true }
         if let f = eco.fuel, now - f.since >= 0, now - f.since < 0.4 { return true }
-        if let r = eco.rain {
-            let t = now - r.cardSince
+        if let r = eco.road, r.isAnimating(at: now) { return true }
+        if let since = eco.rain?.cardSince {
+            let t = now - since
             if t >= 0, t < 0.4 || (t > DashEco.rainCardDuration - 0.4 && t < DashEco.rainCardDuration + 0.4) { return true }
         }
         return false
@@ -343,12 +348,15 @@ public enum DashEcoDraw {
         } else {
             // The refuel flow takes the corner first; rain moves to its left.
             var rainRight = right
-            if let f = eco.fuel {
+            // What the road brings has the corner for itself; only the refuel card talks over it.
+            let road = eco.road.flatMap { $0.isShown(at: now) && (eco.fuel.map { $0.look == .chip } ?? true) ? $0 : nil }
+            if let road { out += DashEcoDraw.road(road, model: model, c: c, right: right, avoid: avoid, topY: topY, now: now) }
+            if let f = eco.fuel, road == nil {
                 let drawn = fuel(f, model: model, c: c, right: right, avoid: avoid, now: now)
                 out += drawn.commands
                 if let frame = drawn.frame { rainRight = frame.minX - c.dp(10) }
             }
-            if let r = eco.rain { out += rain(r, model: model, c: c, right: rainRight, avoid: avoid, now: now) }
+            if let r = eco.rain, road == nil { out += rain(r, model: model, c: c, right: rainRight, avoid: avoid, now: now) }
         }
         // «Giro cerca»: the turn card beats from 300 m; a sweep when the rider takes the turn.
         var beat = 0.0
@@ -451,7 +459,8 @@ public enum DashEcoDraw {
         func bottomEdge(_ x0: Double, _ x1: Double) -> Double { cardBottom(x0, x1, avoid: avoid, c: c) }
         let L = model.language
         let imperial = model.preferences.units == .imperial
-        let t = now - r.cardSince
+        guard let since = r.cardSince else { return [] }
+        let t = now - since
         let dist = DashEcoFormat.distance(r.inM, imperial: imperial, language: L)
         var out: [DashDrawCommand] = []
         if t >= 0, t < DashEco.rainCardDuration {

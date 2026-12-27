@@ -385,6 +385,19 @@ public struct RoadAlertPicker: Sendable, Equatable {
         restUntil = -.infinity
     }
 
+    /// The slopes were read again from a finer profile: what was said stays said.
+    public mutating func slopesChanged(from old: [RoadSlope], to new: [RoadSlope]) {
+        func same(_ i: Int) -> Set<Int> {
+            guard old.indices.contains(i) else { return [] }
+            let o = old[i]
+            return Set(new.indices.filter { new[$0].isClimb == o.isClimb && new[$0].startM < o.endM && new[$0].endM > o.startM })
+        }
+        if case let .slope(i)? = current?.kind {
+            if let k = same(i).min() { current?.kind = .slope(k) } else { current = nil }
+        }
+        saidSlopes = saidSlopes.reduce(into: []) { $0.formUnion(same($1)) }
+    }
+
     /// The alert to show now (nil: none).
     @discardableResult
     public mutating func update(_ x: RoadAlertInput, road: RoadAhead) -> RoadAlert? {

@@ -411,4 +411,78 @@ final class DashEcoTests: XCTestCase {
         XCTAssertGreaterThan(hot.red, hot.blue)
         XCTAssertNotEqual(mild, cold)
     }
+
+    // MARK: What the road brings (DashRoadCard)
+
+    private func road(_ card: DashEco.Road.Card, inM: Double = 350, since: TimeInterval = 90) -> DashEco.Road {
+        DashEco.Road(card: card, inM: inM, at: 100, speedMps: 20, since: since)
+    }
+
+    private var twoCurves: DashEco.Road.Card {
+        .curves(.init(count: 2, toTheRight: false, shape: [DashPoint(0, 0), DashPoint(0, -50), DashPoint(-40, -80)], announcedM: 400))
+    }
+
+    func testTheRoadTextsInBothLanguages() {
+        XCTAssertEqual(DashRoadText.curve(toTheRight: false, count: 2, .es), "A la izquierda, y una más")
+        XCTAssertEqual(DashRoadText.curve(toTheRight: true, count: 5, .es), "A la derecha, y 4 más")
+        XCTAssertEqual(DashRoadText.curve(toTheRight: true, count: 1, .en), "To the right")
+        XCTAssertEqual(DashRoadText.curve(toTheRight: false, count: 3, .en), "To the left, 2 more")
+        XCTAssertEqual(DashRoadText.countdown(347, imperial: false, .es).value, "350")
+        XCTAssertEqual(DashRoadText.countdown(1_240, imperial: false, .es).unit, "km")
+        XCTAssertEqual(DashRoadText.countdown(100, imperial: true, .en).value, "350")
+        XCTAssertEqual(DashRoadText.countdown(100, imperial: true, .en).unit, "ft")
+        XCTAssertEqual(DashRoadText.height(1_104, imperial: false, .es).value, "1.100")
+        XCTAssertEqual(DashRoadText.duration(30), "30 min")
+        XCTAssertEqual(DashRoadText.duration(60), "1 h")
+        XCTAssertEqual(DashRoadText.duration(90), "1 h 30")
+    }
+
+    func testTheCurveCountsDownBetweenTwoFixes() {
+        let r = road(twoCurves)
+        XCTAssertEqual(r.metresLeft(at: 100), 350)
+        XCTAssertEqual(r.metresLeft(at: 101), 330)
+        XCTAssertEqual(r.metresLeft(at: 110), 310, "never more than two seconds ahead of the GPS")
+        XCTAssertTrue(r.isAnimating(at: 101))
+        XCTAssertFalse(r.isAnimating(at: 103), "no fix, no movement")
+    }
+
+    func testARoadCardTakesTheCornerAndTheFuelCardTalksOverIt() {
+        let canvas = DashSize(width: 800, height: 384)
+        var m = DashModel(canvas: canvas)
+        m.language = .es
+        let c = DashLayoutContext(model: m, measurer: ApproximateTextMeasurer())
+        func texts(_ e: DashEco) -> [String] {
+            DashEcoDraw.commands(e, model: m, c: c, avoid: [], fabs: [], topY: 70, now: 100, profileSince: nil, navCard: nil).compactMap {
+                if case let .text(s, _, _) = $0 { return s } else { return nil }
+            }
+        }
+        var e = DashEco(deckLinked: true, rain: DashEco.Rain(inM: 8_000, start: Date(timeIntervalSince1970: 1_793_003_600), durationMin: 40, intensity: .moderate, cardSince: 95), road: road(twoCurves))
+        XCTAssertTrue(e.roadTakesTheCorner)
+        XCTAssertTrue(texts(e).contains("CURVA CERRADA"))
+        XCTAssertFalse(texts(e).contains { $0.lowercased().contains("lluvia") }, "one at a time")
+        e.fuel = RefuelFlowText.dashCue(.near(RefuelTarget(place: Place(name: "Estación La Curva", lat: 0, lon: 0), inM: 3_200, onRoute: true), more: 0),
+                                        since: 99, now: 100, turnInM: nil, kmToReserve: 42, language: .es, imperial: false)
+        XCTAssertFalse(e.roadTakesTheCorner)
+        XCTAssertFalse(texts(e).contains("CURVA CERRADA"))
+        // The rain waits for its turn: no card, no chip.
+        XCTAssertTrue(texts(DashEco(deckLinked: true, rain: DashEco.Rain(inM: 8_000, start: Date(timeIntervalSince1970: 1_793_003_600), durationMin: 40, intensity: .moderate, cardSince: nil))).isEmpty)
+    }
+
+    func testTheStopCardLeavesOutWhatItDoesNotKnow() {
+        var m = DashModel(canvas: DashSize(width: 800, height: 384))
+        m.language = .es
+        let c = DashLayoutContext(model: m, measurer: ApproximateTextMeasurer())
+        func texts(_ s: DashEco.Road.Stop) -> [String] {
+            DashEcoDraw.road(road(.stop(s), inM: 600), model: m, c: c, right: 790, avoid: [], topY: 70, now: 100).compactMap {
+                if case let .text(s, _, _) = $0 { return s } else { return nil }
+            }
+        }
+        let at = Date(timeIntervalSince1970: 1_793_003_600), place = GeoPoint(lat: 0, lon: 0)
+        let all = texts(.init(place: place, name: "Mirador", kind: .photo, arriveAt: at, stayMin: 20, nextM: 42_000))
+        XCTAssertTrue(all.contains("te quedas") && all.contains("sales") && all.contains("la siguiente"), "\(all)")
+        let pass = texts(.init(place: place, name: "Mirador", kind: .photo, arriveAt: at, stayMin: 0, nextM: 42_000, nextIsEnd: true))
+        XCTAssertFalse(pass.contains("te quedas") || pass.contains("sales"), "\(pass)")
+        XCTAssertTrue(pass.contains("llegas") && pass.contains("hasta el final"), "\(pass)")
+        XCTAssertEqual(texts(.init(place: place, name: "Mirador", kind: .photo)), ["TU PARADA", "Mirador"])
+    }
 }

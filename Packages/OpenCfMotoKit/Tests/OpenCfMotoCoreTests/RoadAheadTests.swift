@@ -229,6 +229,19 @@ final class RoadAheadTests: XCTestCase {
         XCTAssertEqual(p.update(input(20, at: 1_420), road: r)?.kind, .curves(2))
     }
 
+    func testAFinerProfileDoesNotSayTheSameSlopeAgain() {
+        let climb = RoadSlope(startM: 5_000, endM: 12_000, heightM: 450, isClimb: true)
+        let coarse = RoadAhead(slopes: [climb])
+        var p = RoadAlertPicker()
+        XCTAssertEqual(p.update(input(0, at: 4_800), road: coarse)?.kind, .slope(0))
+        let fine = RoadAhead(slopes: [RoadSlope(startM: 1_000, endM: 4_000, heightM: 210, isClimb: true),
+                                      RoadSlope(startM: 5_200, endM: 11_800, heightM: 460, isClimb: true)])
+        p.slopesChanged(from: coarse.slopes, to: fine.slopes)
+        XCTAssertEqual(p.update(input(2, at: 4_850), road: fine)?.kind, .slope(1), "still the same card")
+        XCTAssertNil(p.update(input(14, at: 5_100), road: fine))
+        XCTAssertNil(p.update(input(40, at: 5_600), road: fine), "said")
+    }
+
     func testUnderThirtyThereIsNoCurveAlertAndTooLateNeither() {
         var p = RoadAlertPicker()
         XCTAssertNil(p.update(input(0, at: 4_900, kmh: 25), road: road))

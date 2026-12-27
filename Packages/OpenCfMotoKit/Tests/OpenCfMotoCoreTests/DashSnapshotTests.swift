@@ -581,6 +581,55 @@ final class DashSnapshotTests: XCTestCase {
                                              now: 95))
     }
 
+    // MARK: What the road brings (DashRoadCard)
+
+    /// The rider going up a road that turns back on itself twice: straight ahead, a hairpin to the left, one to the right.
+    private static let bends: [GeoPoint] = {
+        let o = DashFixtures.rider
+        let k = 1 / GeoMath.metresPerDegree, kx = k / cos(o.lat * .pi / 180)
+        let path: [(Double, Double)] = [(0, -120), (0, 0), (4, 60), (10, 120), (30, 170), (70, 200), (110, 225), (128, 262), (112, 300), (70, 312),
+                                        (20, 306), (-30, 318), (-60, 352), (-66, 400), (-60, 520), (-50, 700)]
+        return path.map { GeoPoint(lat: o.lat + $0.1 * k, lon: o.lon + $0.0 * kx) }
+    }()
+
+    private func roadModel(_ card: DashEco.Road.Card, inM: Double, _ canvas: DashSize = DashFixtures.land, language: DashLanguage = .es,
+                           leavingAt: TimeInterval? = nil) -> DashModel {
+        var m = eco(DashEco(deckLinked: true, road: DashEco.Road(card: card, inM: inM, at: 100, speedMps: 16, since: 95, leavingAt: leavingAt)), canvas)
+        m.language = language
+        m.look = .horizon
+        m.isNight = true
+        m.nav.puck = Self.bends[1]
+        m.nav.puckBearingDeg = 0
+        m.fix = DashFixtures.fix(Self.bends[1], kmh: 58, course: 0)
+        m.compassHeadingDeg = 0
+        m.nav.metrics = HudMetrics(time: "3 h 12", arrive: "15:07", left: "246 km", alt: "412", altUnit: "m", status: "")
+        m.nav.route?.points = Self.bends.map { TrackPoint(lat: $0.lat, lon: $0.lon) }
+        m.nav.progress?.nearestIndex = 1
+        m.nav.cue = HudCue(dir: .right, distanceText: "4,2 km", text: "Vía al Páramo", distanceM: 4_200)
+        return m
+    }
+
+    private static let bendShape: [DashPoint] = [(0, 0), (4, -60), (10, -120), (30, -170), (70, -200), (110, -225), (128, -262), (112, -300),
+                                                 (70, -312), (20, -306), (-30, -318), (-60, -352)].map { DashPoint($0.0, $0.1) }
+
+    func testRoadCards() {
+        let curve = DashEco.Road.Card.curves(.init(count: 2, toTheRight: false, shape: Self.bendShape, announcedM: 400, routePoints: 3 ... 12))
+        snapshot("road-curve", frame(roadModel(curve, inM: 350), now: 100))
+        snapshot("road-curve-en-1280", frame(roadModel(curve, inM: 150, DashSize(width: 1280, height: 480), language: .en), now: 100))
+        let up = (0 ... 36).map { i -> Double in let x = min(1, Double(i) / 29); return 1_900 + 640 * (0.8 * x + 0.2 * x * x) }
+        let climb = DashEco.Road.Card.slope(.init(isClimb: true, heightM: 640, lengthM: 9_000, gradePct: 7.1, endTempC: 7, profile: up))
+        snapshot("road-climb", frame(roadModel(climb, inM: 0), now: 100))
+        let descent = DashEco.Road.Card.slope(.init(isClimb: false, heightM: 1_100, lengthM: 14_000, gradePct: 7.9, profile: up.map { 4_440 - $0 }))
+        snapshot("road-descent", frame(roadModel(descent, inM: 0), now: 100))
+        snapshot("road-descent-en", frame(roadModel(descent, inM: 0, language: .en), now: 95.9))
+        let stop = DashEco.Road.Card.stop(.init(place: Self.bends[6], name: "Café La Curva", kind: .food,
+                                                arriveAt: Date(timeIntervalSince1970: 1_793_003_600), stayMin: 30, nextM: 42_000, routeIndex: 6))
+        var m = roadModel(stop, inM: 600)
+        m.nav.stops = [Place(name: "Café La Curva", lat: Self.bends[6].lat, lon: Self.bends[6].lon)]
+        snapshot("road-stop", frame(m, now: 100))
+        snapshot("road-leaving", frame(roadModel(climb, inM: 0, leavingAt: 99.9), now: 100))
+    }
+
     // MARK: The refuel flow on the dash (RefuelFlowText.dashCue)
 
     private static func fuelCue(_ stage: RefuelStage, since: TimeInterval = 99, now: TimeInterval = 100, turnInM: Double? = nil,

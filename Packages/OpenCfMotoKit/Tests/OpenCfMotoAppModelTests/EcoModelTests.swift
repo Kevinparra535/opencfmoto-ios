@@ -47,6 +47,12 @@ final class EcoModelTests: XCTestCase {
         }
     }
 
+    /// A fix on the straight road, `m` metres after its start.
+    private func ride(_ env: FuelTestEnv, at m: Double, later: Int64 = 1) {
+        env.emit([LocationFix(lat: Self.base.lat + m / Self.mPerDegLat, lon: Self.base.lon, speedMps: 15, accuracyM: 5,
+                              timeMs: env.nowMs + later * 1_000)])
+    }
+
     private func startTrip(_ env: FuelTestEnv) async -> Bool {
         fakeSky(env)
         env.core.navigation.resumeTrip(trip(env))
@@ -124,8 +130,13 @@ final class EcoModelTests: XCTestCase {
         XCTAssertTrue((9 ... 10).contains(dash?.routePoints?.lowerBound ?? -1), "\(String(describing: dash?.routePoints))")
         XCTAssertTrue((50 ... 51).contains(dash?.routePoints?.upperBound ?? -1), "\(String(describing: dash?.routePoints))")
         XCTAssertEqual(eco.rainVertices, dash?.routePoints, "the deck's map marks the same stretch")
+        XCTAssertNil(dash?.cardSince, "no position yet: only the map's stretch")
+        ride(env, at: 100)
+        let shown = await eventually { eco.dashEco()?.rain?.cardSince != nil }
+        XCTAssertTrue(shown, "its turn")
         // The card keeps its time while the same rain stays ahead.
-        let since = dash?.cardSince
+        let since = eco.dashEco()?.rain?.cardSince
+        ride(env, at: 160, later: 5)
         eco.snapshotChanged()
         XCTAssertEqual(eco.dashEco()?.rain?.cardSince, since)
     }
@@ -372,6 +383,8 @@ final class EcoModelTests: XCTestCase {
         env.ride.enterDeck()
         env.model.deck.select(.route)
         env.model.deck.perform(.dashProfile)
+        ride(env, at: 100)
+        _ = await eventually { env.model.deck.eco.dashEco()?.rain?.cardSince != nil }
         capture.stop()
         let lines = capture.all.filter { ["DECK", "PACK"].contains($0.tag) }.map(\.message)
         XCTAssertTrue(lines.contains("dash profile on"), "\(lines)")

@@ -155,7 +155,7 @@ public extension DashLayout {
     /// «14:31 llegada · 103 km · 2 h 03» on one line when it fits, else on two («14:31 llegada» / «103 km · 2 h 03»).
     /// Off route, the status line («OFF 95 m»…) goes above it in the warning colour.
     static func horizonTripLine(_ c: DashLayoutContext, metrics mt: HudMetrics, language: DashLanguage,
-                                maxRight: Double) -> DashMetricsLayout {
+                                maxRight: Double, label own: String? = nil) -> DashMetricsLayout {
         let padX = c.dp(12), padY = c.dp(8)
         let x = c.safe.minX + c.dp(DashDimens.edge)
         let bottom = c.safe.maxY - c.dp(DashDimens.edge)
@@ -164,7 +164,7 @@ public extension DashLayout {
         let bigFont = c.font(22, .bold, digits: true), smallFont = c.font(15, .bold)
         let bigH = c.lineHeight(bigFont), smallH = c.lineHeight(smallFont)
         let arrive = mt.arrive == "—" ? nil : mt.arrive
-        let label = language == .es ? "llegada" : "arrival"
+        let label = own ?? (language == .es ? "llegada" : "arrival")
         let rest = [mt.left, mt.time].filter { $0 != "—" && !$0.isEmpty }.joined(separator: " · ")
         let head = arrive == nil ? rest : " " + label + (rest.isEmpty ? "" : " · " + rest)
         // One line: [arrive (big)][ label · left · time (small)].
