@@ -65,12 +65,11 @@ final class PlanGestureTests: XCTestCase {
         see(button("Best order"), "the best order is offered")
         XCTAssertEqual(order().prefix(2), ["Estación Norte", "Café La Curva"])
 
+        // «Undo» goes away by itself after 7 s, and a busy machine takes that long to read the screen: touched first.
         button("Best order").tap()
-        see(button("It is the best order"), "it says it is the best order")
-        see(text("You save"), "what it saves")
-        XCTAssertEqual(order().prefix(2), ["Café La Curva", "Estación Norte"])
-
-        app.buttons["Undo"].tap()
+        let undo = app.buttons["Undo"]
+        see(undo, "the way back")
+        undo.tap()
         eventually("undo brings the rider's order back") { order().first == "Estación Norte" }
 
         // By the handle.
@@ -80,6 +79,15 @@ final class PlanGestureTests: XCTestCase {
         from.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 1, thenDragTo: under, withVelocity: .slow, thenHoldForDuration: 1)
         eventually("the station moved under the café") { order().prefix(2) == ["Café La Curva", "Estación Norte"] }
+    }
+
+    func testTheBestOrderSaysWhatItSaves() {
+        launch("plansedit")
+        see(button("Best order"), "the best order is offered")
+        button("Best order").tap()
+        see(text("You save"), "what it saves")
+        see(button("It is the best order"), "it says it is the best order")
+        XCTAssertEqual(order().prefix(2), ["Café La Curva", "Estación Norte"])
     }
 
     func testTheStayMenuAndTheStop() {
