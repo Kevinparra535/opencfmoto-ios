@@ -126,23 +126,35 @@ enum DeckFormat {
 private struct DeckGlanceStrip: View {
     @Environment(AppModel.self) private var model
 
+    /// Speed and next turn, both always whole: when a long distance does not fit, the pair steps down together.
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row(speed: 34, turn: 26)
+            row(speed: 30, turn: 23)
+            row(speed: 26, turn: 20)
+            row(speed: 22, turn: 17)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 40)
+    }
+
+    private func row(speed: CGFloat, turn: CGFloat) -> some View {
         let connection = model.connection
         let ride = model.ride
-        HStack(alignment: .center, spacing: 12) {
+        return HStack(alignment: .center, spacing: 0) {
             Circle()
                 .fill(MainStrings.statusTint(connection))
                 .frame(width: 10, height: 10)
+                .padding(.trailing, 12)
                 .accessibilityLabel(Text(MainStrings.statusLabel(connection)))
             if !ride.speedText.isEmpty {
                 Text(verbatim: ride.speedText)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.system(size: speed, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    // The speed is never cut: next to «183,0 km» it is the distance that shrinks.
                     .layoutPriority(1)
             } else {
                 Text(MainStrings.statusLabel(connection))
@@ -151,26 +163,32 @@ private struct DeckGlanceStrip: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 14)
             if let cue = model.navigation.snapshot.cue {
-                HStack(spacing: 8) {
+                HStack(spacing: 7) {
                     Image(systemName: MainStrings.turnSymbol(cue.dir))
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.system(size: turn - 2, weight: .bold))
                         .foregroundStyle(Theme.brand)
                         .contentTransition(.symbolEffect(.replace))
                         .accessibilityHidden(true)
-                    Text(verbatim: cue.distanceText)
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                    Text(verbatim: distance(cue))
+                        .font(.system(size: turn, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.45)
+                        .minimumScaleFactor(0.6)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Text("Next: \(cue.distanceText), \(cue.text)"))
             }
         }
-        .frame(height: 40)
+    }
+
+    /// «183 km», not «183,0 km»: from 100 km on, the decimal says nothing at a glance.
+    private func distance(_ cue: HudCue) -> String {
+        let metres = cue.distanceM ?? (cue.dir == .arrive ? model.navigation.snapshot.progress?.remainM : nil)
+        guard let metres, metres >= 100_000, cue.distanceText.contains(where: \.isNumber) else { return cue.distanceText }
+        return HomeText.distance(metres, model.fuel.units)
     }
 }
 
