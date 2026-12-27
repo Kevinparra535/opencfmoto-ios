@@ -78,6 +78,8 @@ public final class ObdModel {
     @ObservationIgnored public var makeTransport: (() -> ObdTransport?)?
     @ObservationIgnored var onLevel: ((String, Double?) -> Void)?
     @ObservationIgnored var retryAfter: TimeInterval = 30
+    /// How long to wait for the adapter to appear.
+    @ObservationIgnored var connectWait: TimeInterval = 20
     /// Waits scaled down by the tests.
     @ObservationIgnored var timeScale = 1.0
 
@@ -216,7 +218,13 @@ public final class ObdModel {
         guard transport != nil else { return }
         switch event {
         case .ready:
-            if let target { transport?.connect(target.id) } else { transport?.search() }
+            guard let target else {
+                transport?.search()
+                return
+            }
+            // iOS waits for a device for ever.
+            after(connectWait) { [weak self] in self?.receive(.failed(.lost)) }
+            transport?.connect(target.id)
         case let .found(a):
             guard phase == .searching, !found.contains(where: { $0.id == a.id }), found.count < 12 else { return }
             found.append(a)

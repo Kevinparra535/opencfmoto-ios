@@ -156,7 +156,7 @@ struct GarageFuelSection: View {
             let economy = FuelUIText.economy(k, units)
             let n = stats.learnedIntervalCount
             Group {
-                if source == .learnedCapped {
+                if case .learnedCapped = source {
                     Text("~\(economy) from your refuels (\(n)) · capped until your second refuel")
                         .accessibilityLabel(Text("About \(economy) from your refuels (\(n)), capped until your second refuel"))
                 } else {
@@ -301,7 +301,7 @@ private struct FuelHistoryRow: View {
     var body: some View {
         let volumeUnit = model.fuel.volumeUnit
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: entry.kind == .level ? "gauge.with.dots.needle.50percent" : "fuelpump.fill")
+            Image(systemName: entry.kind.isRefuel ? "fuelpump.fill" : "gauge.with.dots.needle.50percent")
                 .foregroundStyle(entry.kind == .full ? Theme.brand : Theme.textSecondary)
                 .frame(width: 24)
                 .accessibilityHidden(true)
@@ -344,7 +344,8 @@ private struct FuelHistoryRow: View {
                 Label("Delete", systemImage: "trash")
             }
         }
-        .confirmationDialog(entry.kind == .level ? Text("Delete this level correction?") : Text("Delete this refuel?"),
+        .confirmationDialog(entry.kind.isRefuel ? Text("Delete this refuel?") : entry.kind == .level ? Text("Delete this level correction?")
+                                : Text("Delete this reading?"),
                             isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 model.fuel.deleteRefuel(id: entry.id, for: bikeID)
@@ -353,9 +354,11 @@ private struct FuelHistoryRow: View {
         }
     }
 
-    /// "12,0 L · 4,25 /L · 51" — litres, the price per volume unit, the money spent (currency-free).
+    /// "12,0 L · 4,25 /L · 51" — litres, the price per volume unit, the money spent (currency-free); what the bike showed.
     private func detailLine(_ volumeUnit: FuelVolumeUnit) -> String? {
         var parts: [String] = []
+        if let km = entry.shownRangeKm { parts.append(String(localized: "The bike showed \(FuelUIText.distance(km, units))")) }
+        if let k = entry.shownKmPerL { parts.append(FuelUIText.economy(k, units)) }
         if let litres = entry.litres { parts.append(FuelUIText.volume(litres, volumeUnit)) }
         if let ppl = entry.pricePerLitre {
             let shown = FuelFormat.displayPrice(pricePerLitre: ppl, unit: volumeUnit)
@@ -363,6 +366,9 @@ private struct FuelHistoryRow: View {
         }
         if let cost = entry.cost {
             parts.append(String(localized: "Total \(FuelUIText.amount(cost))"))
+        }
+        if let g = entry.grade, entry.kind.isRefuel {
+            parts.append(g == .premium ? String(localized: "Premium fuel") : String(localized: "Regular fuel"))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
     }

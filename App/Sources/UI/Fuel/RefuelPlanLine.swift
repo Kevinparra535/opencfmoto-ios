@@ -31,7 +31,7 @@ struct RefuelPlanLine: View {
         let units = model.fuel.units
         if let pick = need.pick {
             let name = Self.name(pick.station.place)
-            Text(need.early ? "Refuel early at \(name)" : "Refuel at \(name)")
+            title(need, name)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -40,11 +40,15 @@ struct RefuelPlanLine: View {
                 .monospacedDigit()
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if need.early {
+            if need.early, need.point == .reserve {
                 Text("No station known closer to the reserve")
                     .font(.footnote)
                     .foregroundStyle(Theme.busy)
-            } else if pick.lastChance {
+            } else if need.late {
+                Text("None known before \(FuelUIText.pointWords(need.point))")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            } else if pick.isLastKnown, !need.advised {
                 Text("The last one known before the reserve")
                     .font(.footnote)
                     .foregroundStyle(Theme.busy)
@@ -64,6 +68,11 @@ struct RefuelPlanLine: View {
             Text("Couldn't look for fuel stations. Check the internet connection.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.textSecondary)
+        } else if need.advised {
+            Text("No fuel station known on the way: refuel before you leave")
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         } else {
             Text("No fuel station known on the route before the reserve")
                 .font(.subheadline.weight(.semibold))
@@ -71,14 +80,20 @@ struct RefuelPlanLine: View {
         }
     }
 
+    private func title(_ need: RefuelNeed, _ name: String) -> Text {
+        if need.advised, !need.late { return Text("Refuel at \(name) to stay above \(FuelUIText.pointWords(need.point))") }
+        return need.early && need.point == .reserve ? Text("Refuel early at \(name)") : Text("Refuel at \(name)")
+    }
+
     /// «142 km along the route · 400 m detour» / «… · on the route».
     private func detail(_ option: RefuelOption, need: RefuelNeed, units: MapUnits) -> String {
         let where_ = along(option.station, need: need, units: units)
+        let grade = FuelUIText.gradeTag(option.station.place, wants: model.fuel.current?.profile?.grade)
         if option.station.detourM < 150 {
-            return String(localized: "\(where_) along the route · on the route")
+            return String(localized: "\(where_) along the route · on the route") + grade
         }
         let detour = NavFormat.formatDistance(option.station.detourM, units: units)
-        return String(localized: "\(where_) along the route · \(detour) detour")
+        return String(localized: "\(where_) along the route · \(detour) detour") + grade
     }
 
     /// OSM stations without a name or brand come as «Fuel» (OverpassClient.parseNearby).

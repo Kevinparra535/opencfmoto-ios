@@ -62,6 +62,11 @@ shoot es_fuel 6 "${DEMO[@]}" -uiScreen fuel -AppleLanguages "(es)" -AppleLocale 
 # The Garage with two bikes, going with a passenger and luggage, and the list of bikes (docs/spec/rutas.md «Cómo vas»).
 shoot es_garage 6 "${DEMO[@]}" -uiScreen garageload -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_garage_bikes 5 "${DEMO[@]}" -uiScreen garagebikes -AppleLanguages "(es)" -AppleLocale es_ES
+# «Autonomía y gasolina»: half a tank, extra, what the bike shows, and the demo's Bluetooth adapter.
+shoot garage_range 5 "${DEMO[@]}" -uiScreen garagerange
+shoot es_garage_range 5 "${DEMO[@]}" -uiScreen garagerange -AppleLanguages "(es)" -AppleLocale es_CO
+shoot es_garage_adapter 6 "${DEMO[@]}" -uiScreen garageadapter -AppleLanguages "(es)" -AppleLocale es_CO
+shoot es_fuel_reading 5 "${DEMO[@]}" -uiScreen fuelreading -AppleLanguages "(es)" -AppleLocale es_CO
 shoot refuel 5 "${DEMO[@]}" -uiScreen refuel
 shoot es_refuel 5 "${DEMO[@]}" -uiScreen refuel -AppleLanguages "(es)" -AppleLocale es_ES
 shoot fuel_picker 5 "${DEMO[@]}" -demoFuel setup -uiScreen fuelpicker
@@ -89,6 +94,7 @@ shoot es_co_fuel_picker 5 "${DEMO[@]}" -demoFuel setup -uiScreen fuelpicker -App
 AX=(-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL)
 shoot es_home_fuel_low_ax 5 "${DEMO[@]}" -demoFuel low -demoStill "${AX[@]}" -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_fuel_picker_ax 5 "${DEMO[@]}" -demoFuel setup -uiScreen fuelpicker "${AX[@]}" -AppleLanguages "(es)" -AppleLocale es_ES
+shoot es_garage_range_ax 5 "${DEMO[@]}" -uiScreen garagerange "${AX[@]}" -AppleLanguages "(es)" -AppleLocale es_CO
 shoot es_garage_ax 6 "${DEMO[@]}" -uiScreen garageload "${AX[@]}" -AppleLanguages "(es)" -AppleLocale es_ES
 shoot es_route_verdict_reserve 12 "${DEMO[@]}" -demoFuel reserve -uiScreen routeverdict -AppleLanguages "(es)" -AppleLocale es_ES
 # An opened GPX track shown as a preview over a running route (UI/UX P0, UX-17).

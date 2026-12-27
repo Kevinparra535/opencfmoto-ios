@@ -24,6 +24,9 @@ enum MainRoute: Hashable {
     case garageBike(String)
     /// The Garage's other bikes (`-uiScreen garagebikes`).
     case garageBikes
+    /// «Autonomía y gasolina» and «Nivel por Bluetooth» of a bike (`-uiScreen garagerange`, `garageadapter`).
+    case garageRange(String)
+    case garageAdapter(String)
     /// «Mis rutas» (docs/spec/rutas.md): a saved plan, the planner, one of its stops, where and when it starts, how to
     /// go, and adding stops by touching the map.
     case plan(UUID)

@@ -18,7 +18,7 @@ struct DeckFuelPanel: View {
         let units = model.fuel.units
         if let state = model.fuel.current, state.isSetUp {
             let stage = model.refuelFlow.stage
-            let info = DeckFuelInfo(stage: stage, estimate: state.estimate, units: units)
+            let info = DeckFuelInfo(stage: stage, estimate: state.estimate, units: units, wants: state.profile?.grade)
             VStack(alignment: .leading, spacing: 12) {
                 if let info {
                     DeckFuelCard(info: info)
@@ -97,21 +97,26 @@ struct DeckFuelInfo: Equatable {
         self.symbol = symbol
     }
 
-    init?(stage: RefuelStage, estimate: FuelEstimate, units: MapUnits) {
-        guard let info = Self.make(stage, units) else { return nil }
+    init?(stage: RefuelStage, estimate: FuelEstimate, units: MapUnits, wants: FuelGrade? = nil) {
+        guard let info = Self.make(stage, units, wants) else { return nil }
         self = info
     }
 
-    private static func make(_ stage: RefuelStage, _ units: MapUnits) -> DeckFuelInfo? {
+    private static func make(_ stage: RefuelStage, _ units: MapUnits, _ wants: FuelGrade?) -> DeckFuelInfo? {
         func dist(_ m: Double) -> String { DeckFormat.distance(m, units) }
         func name(_ t: RefuelTarget) -> String {
             let n = t.place.name.trimmingCharacters(in: .whitespacesAndNewlines)
             return n.isEmpty ? String(localized: "Fuel station") : n
         }
         func routeMeta(_ t: RefuelTarget) -> String {
-            guard t.onRoute else { return String(localized: "Off the route") }
-            guard let d = t.detourM else { return String(localized: "On the route") }
-            return String(localized: "On the route · \(dist(d)) detour")
+            let grade = FuelUIText.gradeTag(t.place, wants: wants)
+            guard t.onRoute else { return String(localized: "Off the route") + grade }
+            guard let d = t.detourM else { return String(localized: "On the route") + grade }
+            return String(localized: "On the route · \(dist(d)) detour") + grade
+        }
+        /// Advice: the destination is within reach.
+        func keeps(_ t: RefuelTarget) -> String? {
+            t.keeps.map { String(localized: "To stay above \(FuelUIText.pointWords($0))") }
         }
         func target(_ kicker: String, _ t: RefuelTarget, _ tone: Tone, symbol: String = "fuelpump.fill",
                     meta: String? = nil) -> DeckFuelInfo {
@@ -131,9 +136,9 @@ struct DeckFuelInfo: Equatable {
         case let .planned(t, _):
             return target(String(localized: "Planned refuel"), t, .calm, meta: String(localized: "I'll tell you when it's time"))
         case let .suggested(t, _):
-            return target(String(localized: "Suggested refuel"), t, .suggest)
+            return target(keeps(t) ?? String(localized: "Suggested refuel"), t, .suggest)
         case let .near(t, _):
-            return target(String(localized: "Suggested refuel · near"), t, .suggest)
+            return target(keeps(t) ?? String(localized: "Suggested refuel · near"), t, .suggest)
         case let .next(t, passed, _):
             return target(String(localized: "Next option"), t, .suggest, meta: passed.map { String(localized: "You passed \($0)") })
         case let .lastChance(t):
@@ -357,7 +362,11 @@ private struct DeckRangeChip: View {
             switch estimate.state {
             case let .ok(km), let .low(km):
                 Label {
-                    Text("About \(DeckFormat.distance(km * 1000, units)) to the reserve")
+                    if estimate.refuelAt != .reserve, let soft = estimate.kmToRefuel, soft >= 1 {
+                        Text("About \(DeckFormat.distance(soft * 1000, units)) to \(FuelUIText.pointWords(estimate.refuelAt)), \(DeckFormat.distance(km * 1000, units)) to the reserve")
+                    } else {
+                        Text("About \(DeckFormat.distance(km * 1000, units)) to the reserve")
+                    }
                 } icon: {
                     Image(systemName: "fuelpump.fill")
                 }
@@ -432,10 +441,12 @@ struct DeckRefuelPanel: View {
                 kicker(String(localized: "Stop · \(place)"))
                 title(Text("Did you fill up?"))
                 detail(Text("I'll work out your range again from this."))
+                DeckGradeChoice()
             case let .askAfter(place):
                 kicker(String(localized: "You left \(place)"))
                 title(Text("Did you refuel there?"))
                 detail(Text("Answer once so the range stays right."))
+                DeckGradeChoice()
             case .picker(.partial):
                 kicker(String(localized: "Partial refuel"))
                 title(Text("How full is the tank now?"))
@@ -487,6 +498,36 @@ struct DeckRefuelPanel: View {
         t.font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// «¿Con qué?» for a rider of extra: what they answer teaches the app which stations have it.
+private struct DeckGradeChoice: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let flow = model.refuelFlow
+        if model.fuel.current?.profile?.grade == .premium {
+            HStack(spacing: 8) {
+                ForEach(FuelGrade.allCases, id: \.self) { g in
+                    let isOn = flow.grade == g
+                    Button { flow.grade = g } label: {
+                        FuelUIText.grade(g)
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(isOn ? Theme.brand : Theme.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, minHeight: 60)
+                            .background(Theme.surfaceHigh, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(isOn ? Theme.brand : .clear, lineWidth: 2))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            .sensoryFeedback(.selection, trigger: flow.grade)
+            .padding(.top, 4)
+        }
     }
 }
 

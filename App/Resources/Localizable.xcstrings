@@ -721,6 +721,16 @@
         }
       }
     },
+    "A quarter": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cuarto"
+          }
+        }
+      }
+    },
     "A turn needs 20° of course change and two lean estimates of at least 12° in the same direction. Unless both reach 18°, we require a third at 7° or more. Short or slow turns may be missed.": {
       "localizations": {
         "es": {
@@ -787,6 +797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unos %@ más"
+          }
+        }
+      }
+    },
+    "About %@ to %@, %@ to the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unos %@ hasta %@, %@ hasta la reserva"
           }
         }
       }
@@ -1051,6 +1071,16 @@
         }
       }
     },
+    "After %@ you go below %@: add a station there": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A los %@ bajas de %@: agrega una gasolinera ahí"
+          }
+        }
+      }
+    },
     "Ahead of you": {
       "localizations": {
         "es": {
@@ -1137,6 +1167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permitir el acceso a Multimedia y Apple Music"
+          }
+        }
+      }
+    },
+    "Allow it in iPhone Settings, RoadTrip, Bluetooth": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actívalo en Ajustes del iPhone, RoadTrip, Bluetooth"
           }
         }
       }
@@ -1247,6 +1287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Siempre"
+          }
+        }
+      }
+    },
+    "An ELM327 adapter on the diagnostic port, under the seat, can read it. It must say Bluetooth LE or 4.0: the older ones do not work with an iPhone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un adaptador ELM327 en el puerto de diagnóstico, bajo el asiento, puede leerlo. Debe decir Bluetooth LE o 4.0: los más viejos no funcionan con iPhone."
           }
         }
       }
@@ -1607,6 +1657,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "El registro automático de viajes está desactivado (Ajustes ▸ Inicio y recuperación). Graba tus viajes a mano aquí."
+          }
+        }
+      }
+    },
+    "Average": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promedio"
+          }
+        }
+      }
+    },
+    "Average (optional)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promedio (opcional)"
           }
         }
       }
@@ -2181,6 +2251,16 @@
         }
       }
     },
+    "Bluetooth is off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Bluetooth está apagado"
+          }
+        }
+      }
+    },
     "Bluetooth operation canceled.": {
       "localizations": {
         "es": {
@@ -2651,6 +2731,16 @@
         }
       }
     },
+    "Check that it does not press against the seat or a cable before you ride.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de rodar, revisa que no quede apretado contra el asiento ni contra un cable."
+          }
+        }
+      }
+    },
     "Check the name against the dash. A matching name alone cannot verify a device.": {
       "localizations": {
         "es": {
@@ -3081,6 +3171,16 @@
         }
       }
     },
+    "Come closer: the app tries again by itself": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acércate: la app vuelve a intentarlo sola"
+          }
+        }
+      }
+    },
     "Compact turn card that grows near the turn, the arrival on one line, an amber route and no speed bubble: the bike shows the speed.": {
       "localizations": {
         "es": {
@@ -3391,6 +3491,16 @@
         }
       }
     },
+    "Counting on %@: ": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con %@: "
+          }
+        }
+      }
+    },
     "Counts only cover usable segments. A dash means there is too little data or no sustained angle to show.": {
       "localizations": {
         "es": {
@@ -3647,6 +3757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Eliminar este ajuste de nivel?"
+          }
+        }
+      }
+    },
+    "Delete this reading?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar esta lectura?"
           }
         }
       }
@@ -3937,6 +4057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hacer nada"
+          }
+        }
+      }
+    },
+    "Does it match your bike's gauge?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Coincide con el indicador de tu moto?"
           }
         }
       }
@@ -4421,6 +4551,16 @@
         }
       }
     },
+    "Experimental: it has not been tried on every bike. The app only reads, it never changes anything in the bike.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental: no se ha probado en todas las motos. La app solo lee, nunca cambia nada en la moto."
+          }
+        }
+      }
+    },
     "Explore without a bike": {
       "localizations": {
         "es": {
@@ -4727,6 +4867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bosque"
+          }
+        }
+      }
+    },
+    "Forget this adapter": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvidar este adaptador"
           }
         }
       }
@@ -5107,6 +5257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bajando"
+          }
+        }
+      }
+    },
+    "Half": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mitad"
           }
         }
       }
@@ -5881,6 +6041,16 @@
         }
       }
     },
+    "It doesn't": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No coincide"
+          }
+        }
+      }
+    },
     "It is %@ behind you": {
       "localizations": {
         "es": {
@@ -5927,6 +6097,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sale desde"
+          }
+        }
+      }
+    },
+    "It takes a few seconds": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarda unos segundos"
+          }
+        }
+      }
+    },
+    "Its manual asks for %lld octane (RON).": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su manual pide %lld octanos (RON)."
+          }
+        }
+      }
+    },
+    "Its range in km: the app learns how far to trust it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su autonomía en km: la app aprende cuánto creerle"
           }
         }
       }
@@ -6351,6 +6551,16 @@
         }
       }
     },
+    "Level over Bluetooth": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivel por Bluetooth"
+          }
+        }
+      }
+    },
     "License": {
       "localizations": {
         "es": {
@@ -6681,6 +6891,26 @@
         }
       }
     },
+    "Look for one that says ELM327 and Bluetooth LE": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca uno que diga ELM327 y Bluetooth LE"
+          }
+        }
+      }
+    },
+    "Look for the adapter": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar el adaptador"
+          }
+        }
+      }
+    },
     "Looking at the road…": {
       "localizations": {
         "es": {
@@ -6697,6 +6927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscando una estación…"
+          }
+        }
+      }
+    },
+    "Looking for adapters nearby": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando adaptadores cerca"
           }
         }
       }
@@ -7067,6 +7307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medido"
+          }
+        }
+      }
+    },
+    "Measured: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medido: %@"
           }
         }
       }
@@ -7811,6 +8061,16 @@
         }
       }
     },
+    "No fuel station known on the way: refuel before you leave": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se conoce ninguna gasolinera en el camino: carga antes de salir"
+          }
+        }
+      }
+    },
     "No log lines yet.": {
       "localizations": {
         "es": {
@@ -8081,6 +8341,16 @@
         }
       }
     },
+    "None known before %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se conoce ninguna antes de %@"
+          }
+        }
+      }
+    },
     "None on this route": {
       "localizations": {
         "es": {
@@ -8291,6 +8561,16 @@
         }
       }
     },
+    "Now: at %@. And how to make the range exact": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora: en %@. Y cómo afinar la autonomía"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "es": {
@@ -8471,6 +8751,16 @@
         }
       }
     },
+    "On the 450MT it is on the second information screen, with the average.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la 450MT está en la segunda pantalla de información, junto al promedio."
+          }
+        }
+      }
+    },
     "On the bike": {
       "localizations": {
         "es": {
@@ -8617,6 +8907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un día, ida y vuelta, sin autopistas"
+          }
+        }
+      }
+    },
+    "One more in 30 km or so, and the app knows how exact it is": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con otra en unos 30 km, la app sabrá qué tan exacta es"
           }
         }
       }
@@ -9441,6 +9741,16 @@
         }
       }
     },
+    "Plug it in and switch the ignition on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conéctalo y abre el contacto"
+          }
+        }
+      }
+    },
     "Pocket": {
       "localizations": {
         "es": {
@@ -9557,6 +9867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La ubicación exacta está desactivada: actívala en Ajustes para una navegación giro a giro precisa."
+          }
+        }
+      }
+    },
+    "Premium fuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra"
           }
         }
       }
@@ -9901,6 +10221,16 @@
         }
       }
     },
+    "Range": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autonomía"
+          }
+        }
+      }
+    },
     "Range %@": {
       "localizations": {
         "es": {
@@ -9911,12 +10241,42 @@
         }
       }
     },
+    "Range and fuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autonomía y gasolina"
+          }
+        }
+      }
+    },
+    "Range it shows now (optional)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autonomía que marca ahora (opcional)"
+          }
+        }
+      }
+    },
     "Range not calculated: your last refuel has no liters.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Autonomía sin calcular: tu última carga no tiene litros."
+          }
+        }
+      }
+    },
+    "Range on the dash": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autonomía en el tablero"
           }
         }
       }
@@ -9977,6 +10337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mira el indicador: esto corrige la autonomía, no es una carga."
+          }
+        }
+      }
+    },
+    "Read the level over Bluetooth": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer el nivel por Bluetooth"
           }
         }
       }
@@ -10201,6 +10571,16 @@
         }
       }
     },
+    "Refuel at %@ to stay above %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga en %@ para no bajar de %@"
+          }
+        }
+      }
+    },
     "Refuel before %@ too": {
       "localizations": {
         "es": {
@@ -10327,6 +10707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cargas, tanque y reserva"
+          }
+        }
+      }
+    },
+    "Regular fuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corriente"
           }
         }
       }
@@ -10857,6 +11247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datos de mapa de RoadTrip"
+          }
+        }
+      }
+    },
+    "RoadTrip may not use Bluetooth": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RoadTrip no tiene permiso para usar Bluetooth"
           }
         }
       }
@@ -11417,6 +11817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver el registro"
+          }
+        }
+      }
+    },
+    "See the manual": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver el manual"
           }
         }
       }
@@ -12371,6 +12781,16 @@
         }
       }
     },
+    "Stop to set it up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detente para configurarlo"
+          }
+        }
+      }
+    },
     "Stop · %@": {
       "localizations": {
         "es": {
@@ -12611,6 +13031,16 @@
         }
       }
     },
+    "Switch the ignition on. If it is on, press the adapter firmly into the port": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el contacto. Si ya está abierto, aprieta bien el adaptador en el puerto"
+          }
+        }
+      }
+    },
     "Takes off %@": {
       "localizations": {
         "es": {
@@ -12627,6 +13057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quita %@ sin asfalto"
+          }
+        }
+      }
+    },
+    "Talking to the adapter": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hablando con el adaptador"
           }
         }
       }
@@ -12667,6 +13107,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tanque (%@)"
+          }
+        }
+      }
+    },
+    "Tank at %@, counted from the last level the bike gave": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanque al %@, contado desde el último nivel que dio la moto"
+          }
+        }
+      }
+    },
+    "Tank at %@, counted from the level you set": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanque al %@, contado desde el nivel que pusiste"
+          }
+        }
+      }
+    },
+    "Tank at %@, counted from what the bike showed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanque al %@, contado desde lo que marcó la moto"
+          }
+        }
+      }
+    },
+    "Tank at %@, counted from your last refuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanque al %@, contado desde tu última carga"
+          }
+        }
+      }
+    },
+    "Tank at %@: the bike says so": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanque al %@: lo dice la moto"
           }
         }
       }
@@ -12751,12 +13241,32 @@
         }
       }
     },
+    "That is not an adapter the app knows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese no es un adaptador que la app conozca"
+          }
+        }
+      }
+    },
     "That is the most stops a route can have": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Son las paradas que caben en una ruta"
+          }
+        }
+      }
+    },
+    "The adapter went away": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se perdió el adaptador"
           }
         }
       }
@@ -12787,6 +13297,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "La app no pudo medir los km (sin GPS preciso). Revisa el indicador de la moto."
+          }
+        }
+      }
+    },
+    "The app leaves for last the stations it knows have none, and learns from where you refuel.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app deja de últimas las gasolineras que sabe que no tienen, y aprende de dónde cargas."
+          }
+        }
+      }
+    },
+    "The app offers you a station every %@ or less. The pump is cooled by the fuel around it: riding on a low tank can wear it out.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app te propone una gasolinera cada %@ o menos. La bomba se enfría con la gasolina que la rodea: rodar con el tanque bajo puede desgastarla."
+          }
+        }
+      }
+    },
+    "The app only tells you when the reserve is near.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app solo te avisa cuando se acerca la reserva."
+          }
+        }
+      }
+    },
+    "The bike does not answer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La moto no responde"
+          }
+        }
+      }
+    },
+    "The bike says": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La moto dice"
+          }
+        }
+      }
+    },
+    "The bike showed %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La moto marcaba %@"
           }
         }
       }
@@ -13101,6 +13671,16 @@
         }
       }
     },
+    "The most exact way: the app measures your real consumption": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La forma más exacta: la app mide tu consumo real"
+          }
+        }
+      }
+    },
     "The nearest · off the route": {
       "localizations": {
         "es": {
@@ -13137,6 +13717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La autonomía se cuenta hasta este nivel, nunca hasta vaciar el tanque."
+          }
+        }
+      }
+    },
+    "The range on its dash. With a couple of them the app learns how far to trust it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La autonomía que sale en su tablero. Con un par de lecturas la app aprende cuánto creerle."
           }
         }
       }
@@ -13281,6 +13871,16 @@
         }
       }
     },
+    "This bike does not give its level here": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta moto no da su nivel por aquí"
+          }
+        }
+      }
+    },
     "This bike is no longer in the garage.": {
       "localizations": {
         "es": {
@@ -13327,6 +13927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este iPhone no permite el acceso a la cámara (Tiempo de uso o un perfil). Importa el QR desde una foto o introduce el Wi-Fi manualmente."
+          }
+        }
+      }
+    },
+    "This iPhone has no Bluetooth to use": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone no tiene Bluetooth disponible"
           }
         }
       }
@@ -13431,6 +14041,16 @@
         }
       }
     },
+    "To %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta %@"
+          }
+        }
+      }
+    },
     "To come back with one tap": {
       "localizations": {
         "es": {
@@ -13467,6 +14087,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faltan"
+          }
+        }
+      }
+    },
+    "To make it exact": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para que sea exacta"
+          }
+        }
+      }
+    },
+    "To stay above %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para no bajar de %@"
           }
         }
       }
@@ -13811,6 +14451,16 @@
         }
       }
     },
+    "Turn it on in the Control Center": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enciéndelo en el Centro de control"
+          }
+        }
+      }
+    },
     "Turn it on, open MotoPlay on the dash and point the phone at the QR code. Only once.": {
       "localizations": {
         "es": {
@@ -13951,6 +14601,16 @@
         }
       }
     },
+    "Two full tanks with their liters": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos tanques llenos con sus litros"
+          }
+        }
+      }
+    },
     "Type a place name": {
       "localizations": {
         "es": {
@@ -13977,6 +14637,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escribir los datos a mano"
+          }
+        }
+      }
+    },
+    "Type them again after 30 km or more: the app compares what the bike promised with what you rode.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escríbelos otra vez después de 30 km o más: la app compara lo que prometió la moto con lo que rodaste."
+          }
+        }
+      }
+    },
+    "Type what its dash shows instead: that works on every bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe mejor lo que marca su tablero: eso sirve en cualquier moto"
+          }
+        }
+      }
+    },
+    "Type what the bike shows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe lo que marca la moto"
           }
         }
       }
@@ -14057,6 +14747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Destapado"
+          }
+        }
+      }
+    },
+    "Unplug it when you park for days: it keeps using the battery.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconéctalo si vas a dejar la moto varios días: sigue gastando batería."
           }
         }
       }
@@ -14147,6 +14847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Úsalo bajo tu propia responsabilidad. Fija la ruta antes de salir y nunca toques el teléfono ni el tablero mientras manejas."
+          }
+        }
+      }
+    },
+    "Use it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usarlo"
           }
         }
       }
@@ -14531,6 +15241,16 @@
         }
       }
     },
+    "What the bike shows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que marca la moto"
+          }
+        }
+      }
+    },
     "What the lab checked": {
       "localizations": {
         "es": {
@@ -14591,6 +15311,16 @@
         }
       }
     },
+    "When and with what to refuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo y con qué cargar"
+          }
+        }
+      }
+    },
     "When do you leave?": {
       "localizations": {
         "es": {
@@ -14607,6 +15337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al abrir la app, conecta automáticamente con la moto activa. iOS no puede buscar redes Wi-Fi, así que simplemente lo intenta una vez."
+          }
+        }
+      }
+    },
+    "When to refuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo cargar"
           }
         }
       }
@@ -14811,6 +15551,16 @@
         }
       }
     },
+    "With an adapter on its diagnostic port. Experimental": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con un adaptador en su puerto de diagnóstico. Experimental"
+          }
+        }
+      }
+    },
     "With both": {
       "localizations": {
         "es": {
@@ -14857,6 +15607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con la gasolina de hoy te sobran %@"
+          }
+        }
+      }
+    },
+    "With what": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con qué"
           }
         }
       }
@@ -14957,6 +15717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sí, está lleno"
+          }
+        }
+      }
+    },
+    "Yes, use it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sí, usarlo"
           }
         }
       }
@@ -15101,6 +15871,16 @@
         }
       }
     },
+    "You leave below %@: better to refuel first": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sales por debajo de %@: mejor carga primero"
+          }
+        }
+      }
+    },
     "You left %@": {
       "localizations": {
         "es": {
@@ -15167,6 +15947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llegas con ~%@ antes de la reserva"
+          }
+        }
+      }
+    },
+    "You reach it, but below %@: better to refuel on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegas, pero por debajo de %@: mejor carga en el camino"
           }
         }
       }
@@ -15247,6 +16037,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todo listo"
+          }
+        }
+      }
+    },
+    "Your bike gives %lld%% more than it promises": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu moto rinde un %lld%% más de lo que promete"
+          }
+        }
+      }
+    },
+    "Your bike is right about its range": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu moto acierta con su autonomía"
+          }
+        }
+      }
+    },
+    "Your bike keeps its fuel level to itself: its own Bluetooth only takes orders, and does not send it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu moto no comparte su nivel de gasolina: su propio Bluetooth solo recibe órdenes y no lo envía."
+          }
+        }
+      }
+    },
+    "Your bike promises %lld%% more than it gives": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu moto promete un %lld%% más de lo que rinde"
           }
         }
       }
@@ -15511,6 +16341,16 @@
         }
       }
     },
+    "a quarter tank": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "un cuarto de tanque"
+          }
+        }
+      }
+    },
     "a quick tap of the OK / ★ start button": {
       "localizations": {
         "es": {
@@ -15627,6 +16467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "de vuelta en casa"
+          }
+        }
+      }
+    },
+    "below %@: refuel soon": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "por debajo de %@: carga pronto"
           }
         }
       }
@@ -15811,12 +16661,32 @@
         }
       }
     },
+    "from what your bike shows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "según lo que marca tu moto"
+          }
+        }
+      }
+    },
     "from where you are": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "desde donde estás"
+          }
+        }
+      }
+    },
+    "half a tank": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "medio tanque"
           }
         }
       }
@@ -15961,6 +16831,16 @@
         }
       }
     },
+    "measured with your refuels": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "medido con tus cargas"
+          }
+        }
+      }
+    },
     "moderate": {
       "localizations": {
         "es": {
@@ -16001,6 +16881,16 @@
         }
       }
     },
+    "no premium": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin extra"
+          }
+        }
+      }
+    },
     "not enough": {
       "localizations": {
         "es": {
@@ -16017,6 +16907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "de %@"
+          }
+        }
+      }
+    },
+    "of the tank": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "del tanque"
           }
         }
       }
@@ -16111,6 +17011,16 @@
         }
       }
     },
+    "refuel in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carga en %@"
+          }
+        }
+      }
+    },
     "reserve": {
       "localizations": {
         "es": {
@@ -16147,6 +17057,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "aún es un estimado"
+          }
+        }
+      }
+    },
+    "the range counts on it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la autonomía lo usa"
+          }
+        }
+      }
+    },
+    "the reserve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la reserva"
           }
         }
       }

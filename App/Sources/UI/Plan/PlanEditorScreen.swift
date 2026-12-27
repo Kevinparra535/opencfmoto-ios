@@ -174,6 +174,7 @@ struct PlanEditorScreen: View {
             }
             if let fuel = PlanFuelLine(plan, units: model.fuel.units) {
                 note(fuel.isEnough ? "checkmark" : "fuelpump.fill", fuel.text, fuel.isEnough ? HomeStyle.mint : HomeStyle.coral)
+                if let under = fuel.goesUnder { note("fuelpump.fill", under, Theme.brand) }
             }
             if let ignored = PlanRoadText.ignored(plan, model.fuel.units) { note("exclamationmark.triangle.fill", ignored, Theme.brand) }
             if plan.timeline?.isEstimate == true, !plan.isMeasuring {

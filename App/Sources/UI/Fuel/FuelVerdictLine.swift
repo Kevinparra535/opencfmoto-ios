@@ -2,7 +2,7 @@
 // Fuel MVP: «¿Llego?» under the route chips of the Map hub's route preview (NavigatePreviewCard), from
 // `FuelModel.previewVerdict` against the selected route. Nothing without a preview, a route, a profile, or
 // for a straight-line / offline fallback (its chord under-states the road). «Llegas» needs ≥ 25 km to
-// spare on a trustworthy estimate; an aged estimate never says «Llegas». A tap on the unknown lines opens
+// spare on a trustworthy estimate (with a word about the rider's refuel point when the tank goes below it); an aged estimate never says «Llegas». A tap on the unknown lines opens
 // the refuel sheet (disabled while the bike moves).
 
 import SwiftUI
@@ -75,6 +75,9 @@ struct FuelVerdictLine: View {
             let d = FuelFormat.range(margin, units: units)
             return Line(text: Text("You reach it with ~\(d.number) before the reserve"), icon: Theme.live, words: Theme.text,
                         spoken: Text("You reach it with about \(d.number) before the reserve"))
+        case let .reachesUnder(_, point):
+            return Line(text: Text("You reach it, but below \(FuelUIText.pointWords(point)): better to refuel on the way"),
+                        icon: Theme.brand, words: Theme.text)
         case .tight:
             return Line(text: Text("Tight: refuel before you leave"), icon: Theme.busy, words: Theme.busy)
         case let .needsRefuel(stops):

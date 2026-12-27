@@ -15,13 +15,18 @@ private final class FakeAdapter: ObdTransport {
     var fuel = "412F99\r"
     /// false: the bike is off.
     var bikeOn = true
+    /// Out of reach: iOS says nothing.
+    var isFar = false
 
     func open(_ receive: @escaping @MainActor (ObdModel.Event) -> Void) {
         self.receive = receive
         receive(.ready)
     }
     func search() { for a in nearby { receive?(.found(a)) } }
-    func connect(_ id: UUID) { connects.append(id); receive?(.connected) }
+    func connect(_ id: UUID) {
+        connects.append(id)
+        if !isFar { receive?(.connected) }
+    }
     func send(_ line: String) {
         sent.append(line)
         let reply: String
@@ -136,6 +141,41 @@ final class ObdModelTests: XCTestCase {
         XCTAssertNil(m.level)
         let again = await eventually { m.phase == .live && all().count == count + 1 }
         XCTAssertTrue(again)
+        m.close()
+    }
+
+    func testAnAdapterOutOfReachIsSaidSoAndTriedAgain() async {
+        let env = FuelTestEnv()
+        env.setUp450MT()
+        var far = true
+        let (m, all) = make(env) { $0.isFar = far }
+        m.open(bikeId: env.bike.id)
+        m.search()
+        m.choose(one)
+        XCTAssertEqual(m.phase, .connecting)
+        let lost = await eventually { m.phase == .failed(.lost) }
+        XCTAssertTrue(lost)
+        far = false
+        let live = await eventually { m.phase == .live }
+        XCTAssertTrue(live)
+        XCTAssertEqual(all().count, 3, "the search, the first try and the second")
+        m.close()
+    }
+
+    func testTheDemosAdapterGivesALevelToCompare() async {
+        let env = FuelTestEnv()
+        env.setUp450MT()
+        let m = env.model.obd
+        m.timeScale = 0.002
+        m.makeTransport = { DemoObd() }
+        m.open(bikeId: env.bike.id)
+        m.search()
+        XCTAssertEqual(m.found.count, 1)
+        m.choose(m.found[0])
+        let live = await eventually { m.phase == .live }
+        XCTAssertTrue(live)
+        XCTAssertEqual(m.level ?? 0, 62, accuracy: 0.5)
+        XCTAssertEqual(m.saved?.trusted, false)
         m.close()
     }
 

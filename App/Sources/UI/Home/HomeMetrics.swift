@@ -70,8 +70,12 @@ struct HomeRangeMetric: View {
             Text("check your bike's gauge")
         } else if case .reserve = e.state {
             Text("refuel as soon as you can")
+        } else if e.refuelAt != .reserve, let km = e.kmToRefuel, km < 1 {
+            Text("below \(FuelUIText.pointWords(e.refuelAt)): refuel soon").foregroundStyle(Theme.brand)
         } else if let percent = e.bikePercent {
             Text("bike level \("\(Int(percent.rounded()))%")")
+        } else if e.refuelAt != .reserve, let km = e.kmToRefuel {
+            Text("refuel in \(FuelFormat.range(km, units: model.fuel.units).text)")
         } else {
             Text("to the reserve")
         }

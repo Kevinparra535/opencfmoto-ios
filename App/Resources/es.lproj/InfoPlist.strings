@@ -15,4 +15,4 @@
 "NSAppleMusicUsageDescription" = "RoadTrip muestra en el tablero de tu moto la canción que suena en la app Música (título, artista y portada) y te deja reproducirla, pausarla y saltarla desde allí. No recopila ni comparte tus datos de música.";
 
 /* Optional Bluetooth lab, requested only on Start. */
-"NSBluetoothAlwaysUsageDescription" = "RoadTrip usa Bluetooth para encontrar tu CFMOTO y consultar sus servicios. Si lo autorizas, lee su batería u observa lecturas y avisos durante 20 segundos.";
+"NSBluetoothAlwaysUsageDescription" = "RoadTrip usa Bluetooth para encontrar tu CFMOTO y consultar sus servicios. Si lo autorizas, lee su batería u observa lecturas y avisos durante 20 segundos. Si usas un adaptador en el puerto de diagnóstico de la moto, lee el nivel de gasolina.";

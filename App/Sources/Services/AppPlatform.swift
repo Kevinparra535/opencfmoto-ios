@@ -120,6 +120,7 @@ final class AppPlatform {
                 DemoSeed.apply(to: services, fuelMode: options.demoFuel, twoBikes: options.uiScreen.map(RootLaunchScreen.twoBikes.contains) ?? false)
             }
             let demoModel = AppModel(services: services)
+            demoModel.obd.makeTransport = { DemoObd() }
             // The route sky (altitude + weather) is made up in the demo: the screenshots never ask Open-Meteo.
             if options.demoSeed {
                 demoModel.useDemoSky()
@@ -136,6 +137,7 @@ final class AppPlatform {
                 : "demo mode: simulated bike, Wi-Fi and GPS (route loop at 45 km/h)")
         } else {
             model = AppModel(services: Self.realServices(flavor: flavor, clock: clock, http: http, projection: projection))
+            model.obd.makeTransport = { ObdBluetoothAdapter() }
             demoPlayer = nil
             e2eHarness = nil
         }

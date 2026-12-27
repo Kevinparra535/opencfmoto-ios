@@ -81,6 +81,37 @@ enum FuelUIText {
         }
     }
 
+    // MARK: The rider's habits
+
+    /// The choices of «¿Cuándo cargar?».
+    static func point(_ p: RefuelPoint) -> Text {
+        switch p {
+        case .half: return Text("Half")
+        case .quarter: return Text("A quarter")
+        case .reserve: return Text("Reserve")
+        }
+    }
+
+    /// «medio tanque» inside a sentence.
+    static func pointWords(_ p: RefuelPoint) -> String {
+        switch p {
+        case .half: return String(localized: "half a tank")
+        case .quarter: return String(localized: "a quarter tank")
+        case .reserve: return String(localized: "the reserve")
+        }
+    }
+
+    /// «Extra» | «Corriente».
+    static func grade(_ g: FuelGrade) -> Text {
+        g == .premium ? Text("Premium fuel") : Text("Regular fuel")
+    }
+
+    /// « · Extra» after a station, when it is known; nothing for a rider of regular.
+    static func gradeTag(_ place: Place, wants: FuelGrade?) -> String {
+        guard wants == .premium, let has = place.hasPremium else { return "" }
+        return " \u{00B7} " + (has ? String(localized: "Premium fuel") : String(localized: "no premium"))
+    }
+
     /// «Reserva» | "1/4" | "1/2" | "3/4": the titles of the level choices (plain digits stay legible at any
     /// size; the ¼ ½ ¾ glyphs come out a few points tall in a segmented control).
     static func levelSegment(_ l: TankLevel) -> Text {
@@ -161,11 +192,11 @@ enum FuelUIText {
     /// «Desde tu última carga: …», or «Desde tu último registro: …» when the last entry is a level correction
     /// (not a refuel).
     static func sinceLine(_ detail: String, lastEntry: RefuelEntry?) -> Text {
-        lastEntry?.kind == .level ? Text("Since your last entry: \(detail)") : Text("Since your last refuel: \(detail)")
+        lastEntry?.kind.isRefuel == false ? Text("Since your last entry: \(detail)") : Text("Since your last refuel: \(detail)")
     }
 
     static func sinceSpoken(_ detail: String, lastEntry: RefuelEntry?) -> String {
-        lastEntry?.kind == .level ? String(localized: "Since your last entry: \(detail)")
+        lastEntry?.kind.isRefuel == false ? String(localized: "Since your last entry: \(detail)")
             : String(localized: "Since your last refuel: \(detail)")
     }
 
@@ -276,6 +307,8 @@ enum FuelUIText {
         case .level:
             if let l = e.levelAfter { return Text("Level correction · \(level(l))") }
             return Text("Level correction")
+        case .reading:
+            return Text("What the bike shows")
         }
     }
 

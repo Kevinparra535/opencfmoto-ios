@@ -16,7 +16,7 @@ struct FuelUndoBar: View {
 
     var body: some View {
         if let offer = model.fuel.undoOffer, offer.bikeId == bikeId {
-            let isLevel = model.fuel.state(for: bikeId).log.last(where: { $0.id == offer.entryId })?.kind == .level
+            let isLevel = model.fuel.state(for: bikeId).log.last(where: { $0.id == offer.entryId })?.kind.isRefuel == false
             HStack(spacing: 10) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(Theme.live)

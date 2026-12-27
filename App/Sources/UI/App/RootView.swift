@@ -195,7 +195,17 @@ struct RootView: View {
             Log.i("UI", "-uiScreen garageload")
             model.fuel.setUsualLoad(RideLoad(passenger: true, luggage: true), for: id)
             router.path = [.garage]
-        case .refuel, .fuelPicker, .fuelEdit, .fuelLevel:
+        case .garageRange, .garageAdapter:
+            guard let id = model.garage.selected?.id else { return }
+            Log.i("UI", "-uiScreen \(screen)")
+            if screen == .garageAdapter {
+                // The demo's adapter, already chosen: its level waits for the rider's word.
+                model.obd.open(bikeId: id)
+                model.obd.search()
+                if let a = model.obd.found.first { model.obd.choose(a) }
+            }
+            router.path = [.garage, screen == .garageRange ? .garageRange(id) : .garageAdapter(id)]
+        case .refuel, .fuelPicker, .fuelEdit, .fuelLevel, .fuelReading:
             guard let id = model.garage.selected?.id else {
                 Log.w("UI", "-uiScreen \(screen): no bike in the garage")
                 return
@@ -205,6 +215,7 @@ struct RootView: View {
             case .fuelPicker: sheet = .picker(bikeId: id, fromPrompt: true)
             case .fuelEdit: sheet = .editProfile(bikeId: id)
             case .fuelLevel: sheet = .level(bikeId: id)
+            case .fuelReading: sheet = .reading(bikeId: id)
             default: sheet = .refuel(bikeId: id, late: false)
             }
             let outcome = model.fuel.present(sheet) ? "opened" : "refused while moving"
@@ -529,6 +540,8 @@ struct RootView: View {
         case .mirror: MirrorScreen()
         case let .garageBike(id): GarageBikeDetailView(bikeID: id, scrollAnchor: GarageFuelSection.anchorID)
         case .garageBikes: GarageBikesScreen()
+        case let .garageRange(id): GarageRangeScreen(bikeID: id)
+        case let .garageAdapter(id): GarageAdapterScreen(bikeID: id)
         case let .plan(id): PlanHost(id: id) { PlanDetailScreen(plan: $0) }
         case let .planEditor(id): PlanHost(id: id) { PlanEditorScreen(plan: $0) }
         case let .planStop(id, stop): PlanHost(id: id) { PlanStopScreen(plan: $0, stopID: stop) }

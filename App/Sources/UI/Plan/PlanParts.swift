@@ -91,6 +91,8 @@ struct PlanFuelLine {
     /// How far it falls short, and what to do about it.
     var missing: String?
     var advice: Text?
+    /// It is enough, but the tank goes below the rider's refuel point on the way.
+    var goesUnder: Text?
 
     @MainActor
     init?(_ m: PlanModel, units: MapUnits) {
@@ -102,6 +104,11 @@ struct PlanFuelLine {
             text = refuels > 0 ? Text("Refueling there, you have \(left) to spare")
                 : m.fuelIsToday ? Text("With today's fuel you have \(left) to spare") : Text("On one tank you have \(left) to spare")
             isEnough = true
+            if let a = m.fuelAdvice {
+                let point = FuelUIText.pointWords(a.point)
+                goesUnder = a.atKm < 1 ? Text("You leave below \(point): better to refuel first")
+                    : Text("After \(PlanText.km(a.atKm, units)) you go below \(point): add a station there")
+            }
         case let .shortOfStation(i, missing):
             let name = m.plan.stops.indices.contains(i) ? m.plan.stops[i].place.name : ""
             text = Text("You do not make it to \(name): \(PlanText.km(missing, units)) short")

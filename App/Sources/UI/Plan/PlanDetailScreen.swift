@@ -171,6 +171,11 @@ struct PlanNotices: View {
                                        detail: stations.count > 1 ? Text("and \(stations.count - 1) more on the way") : PlanFuelLine(plan, units: units)?.text))
             }
             guard let line = PlanFuelLine(plan, units: units) else { return nil }
+            if let under = line.goesUnder {
+                return AnyView(HomeRow(tone: .amber, symbol: "fuelpump.fill", title: Text("Refuel on the way"), detail: under) {
+                    HomeRowButton(title: Text("Edit")) { router?.open(.planEditor(plan.id)) }
+                })
+            }
             return AnyView(HomeRow(tone: .mint, symbol: "fuelpump.fill", title: Text("The fuel is enough"), detail: line.text))
         }
     }

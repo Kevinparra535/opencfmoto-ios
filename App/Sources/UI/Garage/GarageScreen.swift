@@ -147,6 +147,18 @@ private struct GarageBikePage: View {
 
     private func links(_ state: FuelBikeState) -> some View {
         VStack(spacing: 0) {
+            if let profile = state.profile {
+                NavigationLink {
+                    GarageRangeScreen(bikeID: bike.id)
+                } label: {
+                    GarageLinkRow(title: Text("When and with what to refuel"),
+                                  detail: Text("Now: at \(FuelUIText.pointWords(profile.refuelAt)). And how to make the range exact")) {
+                        Image(systemName: "gauge.with.dots.needle.50percent").font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.brand)
+                    }
+                }
+                .buttonStyle(HomePressStyle())
+                HomeStyle.line.frame(height: 1).padding(.horizontal, 14)
+            }
             if state.isSetUp {
                 NavigationLink {
                     GarageBikeDetailView(bikeID: bike.id, scrollAnchor: GarageFuelSection.anchorID)
@@ -231,6 +243,7 @@ private struct GarageFigures: View {
         switch s {
         case .seed: return Text("still estimated")
         case .learned, .learnedCapped: return n == 1 ? Text("from 1 refuel") : Text("from \(n) refuels")
+        case .dash: return Text("from what your bike shows")
         }
     }
 }
