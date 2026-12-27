@@ -53,8 +53,8 @@ private struct DeckPlacesTrip: View {
                         .minimumScaleFactor(0.55)
                 }
                 .padding(.top, 8)
-                HStack(spacing: 10) {
-                    DeckTripStat(label: Text("Remaining"), value: trip.remainingM.map { HomeText.distance($0, units) } ?? "—")
+                HStack(spacing: 8) {
+                    DeckTripStat(label: Text("To go"), value: trip.remainingM.map { HomeText.distance($0, units) } ?? "—")
                     DeckTripStat(label: Text("Time"), value: trip.etaSec.map { DeckFormat.duration($0) } ?? "—")
                     DeckTripStat(label: Text("Arrive"), value: NavFormat.formatArrival(trip.etaSec), tint: Theme.brand)
                 }
@@ -166,17 +166,19 @@ private struct DeckTripStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             label
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 11.5, weight: .semibold))
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.textSecondary)
+            // Three of them in a third of the deck: «183 km» and «5 h 10» whole before big.
             Text(verbatim: value)
-                .font(.system(size: 30, weight: .bold))
+                .font(.system(size: 25, weight: .bold))
+                .tracking(-0.5)
                 .monospacedDigit()
                 .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
         }
-        .padding(.horizontal, 14)
+        .lineLimit(1)
+        .minimumScaleFactor(0.45)
+        .padding(.horizontal, 9)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(hex: 0x11151A), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
