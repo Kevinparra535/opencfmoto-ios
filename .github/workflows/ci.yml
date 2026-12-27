@@ -18,7 +18,12 @@ jobs:
     name: Gestures (iOS Simulator, «Mis rutas»)
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/wip/gestures'))
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [testLoopDrags, testLoopUndo]
+        load: [0, 3]
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -36,11 +41,13 @@ jobs:
       - name: Run the gestures
         run: |
           set -o pipefail
+          (sleep 240; for ((i = 0; i < ${{ matrix.load }}; i++)); do yes & done; wait) > /dev/null 2>&1 &
           xcodebuild test -project OpenCfMotoGestures.xcodeproj -scheme Gestures \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -parallel-testing-enabled NO \
-            -only-testing:OpenCfMotoUITests/PlanDragProbe -test-iterations 5 \
+            -only-testing:OpenCfMotoUITests/PlanDragProbe/${{ matrix.test }} \
             -derivedDataPath build/gestures CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             > "$RUNNER_TEMP/gestures.log" 2>&1 || st=$?
+          pkill yes || true
           grep -E "PROBE|error:|Test Case|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/gestures.log" || true
           sed -n '/^SCREEN OF/,/^END OF THE SCREEN/p' "$RUNNER_TEMP/gestures.log" | cut -c1-220 | head -1500
           exit "${st:-0}"

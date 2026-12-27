@@ -28,7 +28,6 @@ final class PlanDragProbe: XCTestCase {
     private func drag(_ i: Int, under j: Int) {
         let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'"))
         let a = handles.element(boundBy: i), b = handles.element(boundBy: j)
-        print("PROBE drag '\(a.label)' under '\(b.label)'")
         a.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 1, thenDragTo: b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)), withVelocity: .slow, thenHoldForDuration: 1)
     }
@@ -45,19 +44,40 @@ final class PlanDragProbe: XCTestCase {
         XCTFail("PROBE \(what): the list is not the plan's")
     }
 
-    func testAFresh() { launch(); drag(0, under: 1); check("fresh") }
-    func testBUndoQuick() {
-        launch(); button("Best order").tap()
-        let u = app.buttons["Undo"]; XCTAssertTrue(u.waitForExistence(timeout: 5)); u.tap()
-        check("undone"); drag(0, under: 1); check("undo quick")
+    private var wrong = 0, done = 0
+    /// Three readings, 1 s apart, the same wrong picture: stuck.
+    private func look(_ what: String) {
+        done += 1
+        var last = ""
+        for n in 0 ..< 4 {
+            if n > 0 { sleep(1) }
+            let r = rows(), hours = r.map(\.2), y = r.map { Int($0.1.rounded()) }
+            let even = zip(y, y.dropFirst()).allSatisfy { abs($1 - $0 - 57) <= 2 }
+            last = r.map { "\($0.0.prefix(4))@\(Int($0.1)) \($0.2)" }.joined(separator: " | ")
+            if hours == hours.sorted(), even { return }
+        }
+        wrong += 1
+        print("PROBE WRONG \(what) #\(done): \(last)")
     }
-    func testCUndoLate() {
-        launch(); button("Best order").tap(); sleep(4)
-        app.buttons["Undo"].tap(); sleep(3)
-        check("undone late"); drag(0, under: 1); check("undo late")
-    }
-    func testDThreeDrags() {
+    private func finish(_ what: String) { print("PROBE TOTAL \(what): \(wrong) wrong of \(done)") }
+
+    func testLoopDrags() {
         launch()
-        drag(2, under: 3); check("first"); drag(0, under: 1); check("second"); drag(1, under: 2); check("third")
+        let end = Date().addingTimeInterval(840)
+        while Date() < end { drag(0, under: 1); look("drag") }
+        finish("drags")
+    }
+    func testLoopUndo() {
+        launch()
+        let end = Date().addingTimeInterval(840)
+        while Date() < end {
+            button("Best order").tap()
+            let u = app.buttons["Undo"]
+            if u.waitForExistence(timeout: 5) { u.tap() }
+            look("undo")
+            drag(0, under: 1); look("drag after undo")
+            drag(0, under: 1); look("drag back")
+        }
+        finish("undo and drag")
     }
 }
