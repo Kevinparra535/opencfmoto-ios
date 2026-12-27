@@ -142,6 +142,8 @@ private struct DeckGlanceStrip: View {
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    // The speed is never cut: next to «183,0 km» it is the distance that shrinks.
+                    .layoutPriority(1)
             } else {
                 Text(MainStrings.statusLabel(connection))
                     .font(.subheadline.weight(.semibold))
@@ -162,12 +164,10 @@ private struct DeckGlanceStrip: View {
                         .monospacedDigit()
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.45)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Text("Next: \(cue.distanceText), \(cue.text)"))
-                // «183 km» whole; the speed shrinks first.
-                .layoutPriority(1)
             }
         }
         .frame(height: 40)
@@ -236,6 +236,7 @@ private struct DeckTripStrip: View {
                     ViewThatFits(in: .horizontal) {
                         Text(verbatim: line(units))
                         Text(verbatim: line(units, short: true))
+                        Text(verbatim: line(units, short: true, bare: true))
                     }
                     .font(.system(size: 15, weight: .semibold))
                     .monospacedDigit()
@@ -260,12 +261,13 @@ private struct DeckTripStrip: View {
     }
 
     /// «34 km · 52 min · llegas 15:40».
-    private func line(_ units: MapUnits, short: Bool = false) -> String {
+    private func line(_ units: MapUnits, short: Bool = false, bare: Bool = false) -> String {
         var parts: [String] = []
         if let m = progress?.remainM { parts.append(HomeText.distance(m, units)) }
         if let s = model.navigation.snapshot.tripSecLeft(now: .now) {
             if !short { parts.append(DeckFormat.duration(s)) }
-            parts.append(String(localized: "arrive \(NavFormat.formatArrival(s))"))
+            let clock = NavFormat.formatArrival(s)
+            parts.append(bare ? clock : String(localized: "arrive \(clock)"))
         }
         return parts.joined(separator: " · ")
     }

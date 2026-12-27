@@ -198,6 +198,7 @@ private struct DeckTripButton: View {
                 .foregroundStyle(caution ? Theme.error : Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(caution ? Theme.error.opacity(0.16) : Color(hex: 0x11151A),
                             in: RoundedRectangle(cornerRadius: 20, style: .continuous))
