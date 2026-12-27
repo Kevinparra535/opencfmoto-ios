@@ -34,7 +34,8 @@ final class FuelStoreTests: XCTestCase {
             XCTAssertNil(store.profile(bikeId: bad))
         }
         XCTAssertEqual(kv.allKeys(), [], "nothing written for an odd id — never the bare base")
-        XCTAssertEqual(FuelStore.Keys.all, ["fuel_profile_v1", "fuel_log_v1", "fuel_odo_v1", "fuel_alert_v1", "fuel_setup_later_v1"])
+        XCTAssertEqual(FuelStore.Keys.all, ["fuel_profile_v1", "fuel_log_v1", "fuel_odo_v1", "fuel_alert_v1", "fuel_setup_later_v1",
+                                             "fuel_load_v1"])
     }
 
     func testRoundTrips() {

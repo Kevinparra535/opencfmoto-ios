@@ -60,6 +60,8 @@ public final class PlansModel {
     @ObservationIgnored private var held: Set<UUID> = []
     /// The plan's trip was seen running in this session.
     @ObservationIgnored private var sawTrip = false
+    /// How the rider goes on the plan being ridden (nil: as usual, or none).
+    @ObservationIgnored private var ridingLoad: RideLoad?
 
     static let dismissedKey = "ios.plans.today_dismissed"
     /// Rider within this distance of where the drawn road starts: it is the road to ride.
@@ -85,6 +87,9 @@ public final class PlansModel {
         forecastQuery = { try await sky.forecast($0, days: $1) }
         ridingID = store.ridingNow?.id
         routes = sorted()
+        ridingLoad = ridingID.flatMap { store.route($0)?.load }
+        fuel.planLoadProvider = { [weak self] in self?.ridingLoad }
+        if ridingLoad != nil { fuel.planLoadChanged() }
     }
 
     /// `<support>/plans/`, next to the trips folder.
@@ -105,6 +110,11 @@ public final class PlansModel {
         if next != routes { routes = next }
         for m in opened.values { m.storeChanged(store.route(m.id)) }
         if ridingID != store.ridingNow?.id { ridingID = store.ridingNow?.id }
+        let load = ridingID.flatMap { store.route($0)?.load }
+        if load != ridingLoad {
+            ridingLoad = load
+            fuel.planLoadChanged()
+        }
         refreshToday()
     }
 
@@ -206,7 +216,7 @@ public final class PlansModel {
     // MARK: Read by PlanModel
 
     var herePlace: Place? { hereProvider().map { Place(name: text.startingPoint, lat: $0.lat, lon: $0.lon) } }
-    var fuelEstimate: FuelEstimate? { fuel.current?.estimate }
+    var bikeFuel: FuelBikeState? { fuel.current }
     /// The hours move by whole minutes.
     func minute(_ t: TimeInterval) -> TimeInterval { (t / 60).rounded(.down) * 60 }
 

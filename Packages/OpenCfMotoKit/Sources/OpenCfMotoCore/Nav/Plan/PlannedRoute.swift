@@ -160,6 +160,8 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
     public var avoidHighways: Bool
     /// Minutes for a new stop, from the idea the plan began with (nil: the usual of its kind).
     public var usualStayMin: Int?
+    /// «Cómo vas esta vez»; nil: as almost always on that bike.
+    public var load: RideLoad?
     /// Left unfinished: kept so nothing is lost, listed first.
     public var isDraft: Bool
     public var createdAt: TimeInterval
@@ -171,17 +173,18 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
 
     public init(id: UUID = UUID(), name: String = "", start: PlanStart = .here, departAt: TimeInterval? = nil,
                 stops: [PlannedStop] = [], roundTrip: Bool = false, avoidTolls: Bool = false, avoidHighways: Bool = false,
-                usualStayMin: Int? = nil, isDraft: Bool = true, createdAt: TimeInterval, updatedAt: TimeInterval? = nil,
+                usualStayMin: Int? = nil, load: RideLoad? = nil, isDraft: Bool = true, createdAt: TimeInterval, updatedAt: TimeInterval? = nil,
                 timesRidden: Int = 0, lastRiddenAt: TimeInterval? = nil, outline: PlanOutline? = nil) {
         self.id = id; self.name = name; self.start = start; self.departAt = departAt
         self.stops = Array(stops.prefix(Self.maxStops)); self.roundTrip = roundTrip
         self.avoidTolls = avoidTolls; self.avoidHighways = avoidHighways; self.usualStayMin = usualStayMin
+        self.load = load
         self.isDraft = isDraft; self.createdAt = createdAt; self.updatedAt = updatedAt ?? createdAt
         self.timesRidden = timesRidden; self.lastRiddenAt = lastRiddenAt; self.outline = outline
     }
 
     private enum Key: String, CodingKey {
-        case id, name, start, departAt, stops, roundTrip, avoidTolls, avoidHighways, usualStayMin, isDraft
+        case id, name, start, departAt, stops, roundTrip, avoidTolls, avoidHighways, usualStayMin, load, isDraft
         case createdAt, updatedAt, timesRidden, lastRiddenAt, outline
     }
 
@@ -199,6 +202,7 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
                   avoidTolls: try c.decodeIfPresent(Bool.self, forKey: .avoidTolls) ?? false,
                   avoidHighways: try c.decodeIfPresent(Bool.self, forKey: .avoidHighways) ?? false,
                   usualStayMin: try c.decodeIfPresent(Int.self, forKey: .usualStayMin),
+                  load: try? c.decodeIfPresent(RideLoad.self, forKey: .load),
                   isDraft: try c.decodeIfPresent(Bool.self, forKey: .isDraft) ?? false,
                   createdAt: created,
                   updatedAt: try c.decodeIfPresent(TimeInterval.self, forKey: .updatedAt),

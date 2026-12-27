@@ -22,12 +22,18 @@ public final class FuelStore: @unchecked Sendable {
         public static let alert = "fuel_alert_v1"
         /// Bool true («Luego»).
         public static let setupDeferred = "fuel_setup_later_v1"
-        public static let all = [profile, log, odometer, alert, setupDeferred]
+        /// RideLoad JSON: how the rider almost always goes (absent = alone).
+        public static let load = "fuel_load_v1"
+        public static let all = [profile, log, odometer, alert, setupDeferred, load]
     }
 
     /// The pump's volume unit (String "L" | "gal"): ONE global preference, not bike data (no tank, log or
     /// position), iOS-prefixed, never exported, kept when a bike is removed.
     public static let volumeUnitKey = "ios_fuel_volume_unit_v1"
+
+    /// RiderWeights JSON: the rider's and the passenger's weight, the same for every bike. Personal: never exported,
+    /// never logged.
+    public static let weightsKey = "ios_fuel_weights_v1"
 
     private let store: KeyValueStore
     private let lock = NSLock()
@@ -110,7 +116,17 @@ public final class FuelStore: @unchecked Sendable {
         if on { store.set(true, forKey: key) } else { store.removeValue(forKey: key) }
     }
 
-    /// Deletes the bike's five fuel keys (Garage.remove does it too, through the `#<id>` suffix).
+    /// How the rider almost always goes on that bike; alone when absent.
+    public func usualLoad(bikeId: String) -> RideLoad {
+        read(RideLoad.self, Keys.load, bikeId) ?? .solo
+    }
+
+    /// Alone removes the key.
+    public func setUsualLoad(_ l: RideLoad, bikeId: String) {
+        write(l == .solo ? nil : l, Keys.load, bikeId)
+    }
+
+    /// Deletes the bike's fuel keys (Garage.remove does it too, through the `#<id>` suffix).
     public func removeAll(bikeId: String) {
         for base in Keys.all {
             if let key = Self.key(base, bikeId: bikeId) { store.removeValue(forKey: key) }
@@ -126,6 +142,21 @@ public final class FuelStore: @unchecked Sendable {
 
     public func setVolumeUnit(_ u: FuelVolumeUnit) {
         store.set(u.rawValue, forKey: Self.volumeUnitKey)
+    }
+
+    // MARK: The weights (global, personal)
+
+    public func weights() -> RiderWeights {
+        store.data(forKey: Self.weightsKey).flatMap { try? JSONDecoder().decode(RiderWeights.self, from: $0) } ?? .usual
+    }
+
+    /// The usual ones remove the key.
+    public func setWeights(_ w: RiderWeights) {
+        guard w != .usual, let data = try? JSONEncoder().encode(w) else {
+            store.removeValue(forKey: Self.weightsKey)
+            return
+        }
+        store.set(data, forKey: Self.weightsKey)
     }
 
     // MARK: Private

@@ -17,9 +17,15 @@ public struct FuelBikeState: Sendable, Equatable {
     /// The app's km counter for this bike.
     public var odometerKm: Double
     public var isSetupDeferred: Bool
+    /// How the rider almost always goes on this bike.
+    public var usualLoad: RideLoad
+    /// How they go now: the plan being ridden may say otherwise.
+    public var load: RideLoad
+    public var weights: RiderWeights
 
     public init(bikeId: String, profile: FuelProfile?, entry: FuelCatalogEntry?, log: [RefuelEntry], stats: FuelStats,
-                estimate: FuelEstimate, odometerKm: Double, isSetupDeferred: Bool) {
+                estimate: FuelEstimate, odometerKm: Double, isSetupDeferred: Bool, usualLoad: RideLoad = .solo,
+                load: RideLoad = .solo, weights: RiderWeights = .usual) {
         self.bikeId = bikeId
         self.profile = profile
         self.entry = entry
@@ -28,6 +34,30 @@ public struct FuelBikeState: Sendable, Equatable {
         self.estimate = estimate
         self.odometerKm = odometerKm
         self.isSetupDeferred = isSetupDeferred
+        self.usualLoad = usualLoad
+        self.load = load
+        self.weights = weights
+    }
+
+    /// Kilometres of a full tank down to the reserve going with `load`; it needs no refuel logged.
+    public func fullRangeKm(_ load: RideLoad) -> Double? {
+        profile.flatMap {
+            RangeEstimator.fullRangeKm(profile: $0, stats: stats, loadFactor: LoadRule.factor(load, weights: weights),
+                                       seedFactor: LoadRule.seedFactor(weights))
+        }
+    }
+
+    /// What the load takes from a full tank, in km (0 = alone).
+    public func lossKm(_ load: RideLoad) -> Double? {
+        fullRangeKm(.solo).flatMap { solo in fullRangeKm(load).map { solo - $0 } }
+    }
+
+    /// The consumption the ranges start from, riding alone, and where it comes from.
+    public var soloKmPerL: (value: Double, source: FuelKmPerLSource)? {
+        profile.map {
+            let (k, source) = RangeEstimator.effectiveKmPerL(profile: $0, stats: stats, seedFactor: LoadRule.seedFactor(weights))
+            return (k, source)
+        }
     }
 
     /// A profile or at least one refuel: the bike counts km («Combustible» set up).

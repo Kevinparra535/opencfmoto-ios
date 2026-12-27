@@ -37,6 +37,8 @@ public final class PlanModel: Identifiable {
     public private(set) var fuel: PlanFuelCheck = .unknown
     /// The fuel was checked with what is in the tank today (false: leaving with it full).
     public private(set) var fuelIsToday = false
+    /// «Autonomía» with how the rider goes this time; nil without a bike set up.
+    public private(set) var reach: FuelReach?
     public private(set) var order: Order = .none
     public private(set) var undo: Undo?
     /// The sky on the way, at the hours of the plan.
@@ -47,6 +49,15 @@ public final class PlanModel: Identifiable {
     public private(set) var isBeyondForecast = false
     /// The named points of the GPX it came from that did not fit.
     public internal(set) var droppedPoints = 0
+
+    /// Kilometres of a full tank down to the reserve.
+    public struct FuelReach: Sendable, Equatable {
+        public var km: Double
+        public var soloKm: Double
+        /// What a passenger takes away, and the luggage.
+        public var passengerKm: Double
+        public var luggageKm: Double
+    }
 
     public enum Order: Sendable, Equatable {
         /// Nothing to put in order.
@@ -248,6 +259,19 @@ public final class PlanModel: Identifiable {
         }
     }
 
+    /// «Cómo vas esta vez»: this plan's, else how the rider almost always goes on the bike.
+    public var load: RideLoad { plan.load ?? usualLoad }
+    private var usualLoad: RideLoad { plans.bikeFuel?.usualLoad ?? .solo }
+
+    /// The same as almost always is nothing to keep in the plan: it follows the bike.
+    public func setLoad(passenger: Bool? = nil, luggage: Bool? = nil) {
+        var l = load
+        if let passenger { l.passenger = passenger }
+        if let luggage { l.luggage = luggage }
+        let usual = usualLoad
+        edit(keepsUndo: true) { $0.load = l == usual ? nil : l }
+    }
+
     /// «Mejor orden»: the stops in the order offered; `undo` goes back.
     public func applyBetterOrder() {
         guard case let .better(offer) = order, offer.stops.sorted() == Array(plan.stops.indices) else { return }
@@ -435,11 +459,20 @@ public final class PlanModel: Identifiable {
     private func rebuild() {
         let next = start.flatMap { PlanTimeline.build(plan, from: $0.point, route: road, departAt: departAt) }
         if next != timeline { timeline = next }
-        let estimate = plans.fuelEstimate
+        let bike = plans.bikeFuel, load = self.load, estimate = bike?.estimate
+        let full = bike?.fullRangeKm(load)
         // What is in the tank says something only about a trip of today.
         let today = plans.calendar.isDate(Date(timeIntervalSince1970: departAt), inSameDayAs: Date(timeIntervalSince1970: wall))
-        let leaving = today ? estimate.flatMap { $0.isTrustworthy ? $0.kmToReserve : nil } : nil
-        let check = next.map { PlanFuelCheck.check(plan, timeline: $0, fullRangeKm: estimate?.fullRangeToReserveKm, leavingKm: leaving) }
+        let leaving = today ? estimate.flatMap { e in
+            // The tank as it is, ridden the way this plan says.
+            e.isTrustworthy ? e.kmToReserve.map { $0 * LoadRule.factor(load, weights: bike?.weights ?? .usual) / e.loadFactor } : nil
+        } : nil
+        let check = next.map { PlanFuelCheck.check(plan, timeline: $0, fullRangeKm: full, leavingKm: leaving) }
+        let shown = bike.flatMap { b in
+            full.map { FuelReach(km: $0, soloKm: b.fullRangeKm(.solo) ?? $0, passengerKm: b.lossKm(RideLoad(passenger: true)) ?? 0,
+                                 luggageKm: b.lossKm(RideLoad(luggage: true)) ?? 0) }
+        }
+        if shown != reach { reach = shown }
         if check != fuel { fuel = check ?? .unknown }
         if fuelIsToday != (leaving != nil) { fuelIsToday.toggle() }
         readSky()

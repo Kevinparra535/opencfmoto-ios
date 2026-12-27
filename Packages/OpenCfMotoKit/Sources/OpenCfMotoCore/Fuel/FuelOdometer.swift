@@ -49,6 +49,8 @@ public struct FuelOdometerState: Sendable, Equatable, Codable {
     public var v: Int
     /// Monotonic per bike, never reset.
     public var totalKm: Double
+    /// What the km ridden loaded count besides themselves (`LoadRule`): 0 for a rider who always goes alone.
+    public var extraKm: Double
     /// Last accepted fix (rounded).
     public var last: FuelOdometerAnchor?
     /// Fix times of gaps that age the estimate (rule G), oldest first, ≤ 20.
@@ -63,6 +65,7 @@ public struct FuelOdometerState: Sendable, Equatable, Codable {
     public init() {
         v = Self.version
         totalKm = 0
+        extraKm = 0
         last = nil
         gapsMs = []
         gapKm = 0
@@ -70,12 +73,27 @@ public struct FuelOdometerState: Sendable, Equatable, Codable {
         openBlindSinceMs = nil
     }
 
+    /// The kilometres riding alone would have done with the same fuel.
+    public var soloKm: Double { totalKm + extraKm }
     public var lastGapAtMs: Int64? { gapsMs.last }
     public var lastNoGpsAtMs: Int64? { noGpsMs.last }
     /// The newest gap or closed noGps mark (refuel entries are stamped with it).
     public var lastUnseenAtMs: Int64? { [lastGapAtMs, lastNoGpsAtMs].compactMap { $0 }.max() }
 
-    enum CodingKeys: String, CodingKey { case v, totalKm, last, gapsMs, gapKm, noGpsMs, openBlindSinceMs }
+    enum CodingKeys: String, CodingKey { case v, totalKm, extraKm, last, gapsMs, gapKm, noGpsMs, openBlindSinceMs }
+
+    /// `extraKm` only once there is some: the document of a rider who always goes alone is the one of before.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(v, forKey: .v)
+        try c.encode(totalKm, forKey: .totalKm)
+        if extraKm > 0 { try c.encode(extraKm, forKey: .extraKm) }
+        try c.encodeIfPresent(last, forKey: .last)
+        try c.encode(gapsMs, forKey: .gapsMs)
+        try c.encode(gapKm, forKey: .gapKm)
+        try c.encode(noGpsMs, forKey: .noGpsMs)
+        try c.encodeIfPresent(openBlindSinceMs, forKey: .openBlindSinceMs)
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -84,6 +102,8 @@ public struct FuelOdometerState: Sendable, Equatable, Codable {
             throw DecodingError.dataCorruptedError(forKey: .v, in: c, debugDescription: "unsupported fuel odometer version \(v)")
         }
         totalKm = try c.decode(Double.self, forKey: .totalKm)
+        let extra = try c.decodeIfPresent(Double.self, forKey: .extraKm) ?? 0
+        extraKm = extra.isFinite ? max(0, extra) : 0
         last = try c.decodeIfPresent(FuelOdometerAnchor.self, forKey: .last)
         gapsMs = try c.decodeIfPresent([Int64].self, forKey: .gapsMs) ?? []
         gapKm = try c.decodeIfPresent(Double.self, forKey: .gapKm) ?? 0
@@ -141,6 +161,8 @@ public struct FuelOdometer: Sendable, Equatable {
     public static let persistIntervalMs: Int64 = 15_000
 
     public private(set) var state: FuelOdometerState
+    /// How the bike goes now (`LoadRule.factor`): the km added from here on count by it.
+    public var loadFactor = 1.0
     /// The previous accepted fix of the current stream (in memory only).
     private var previous: LocationFix?
     /// Consecutive outOfOrder / implausibleJump rejections (the 3-strike re-anchor).
@@ -252,6 +274,7 @@ public struct FuelOdometer: Sendable, Equatable {
     private mutating func add(_ metres: Double) {
         guard metres.isFinite, metres > 0 else { return }
         state.totalKm += metres / 1000
+        state.extraKm += LoadRule.extraKm(metres / 1000, factor: loadFactor)
     }
 
     private mutating func accept(_ fix: LocationFix) {
@@ -291,9 +314,10 @@ public struct FuelOdometer: Sendable, Equatable {
 
     /// Raises the total (counter consistency on load: never below the newest refuel entry) and records a gap
     /// at `atMs`, so the estimate shows aged instead of a silently full tank.
-    public mutating func raiseTotal(to km: Double, gapAtMs atMs: Int64) {
+    public mutating func raiseTotal(to km: Double, extraKm: Double = 0, gapAtMs atMs: Int64) {
         guard km.isFinite, km > state.totalKm else { return }
         state.totalKm = km
+        if extraKm.isFinite { state.extraKm = max(state.extraKm, extraKm) }
         appendGap(atMs)
     }
 
@@ -302,6 +326,7 @@ public struct FuelOdometer: Sendable, Equatable {
     /// number, so the estimate stays trustworthy.
     public mutating func raiseTotalUnmarked(to km: Double) {
         guard km.isFinite, km > state.totalKm else { return }
+        state.extraKm += LoadRule.extraKm(km - state.totalKm, factor: loadFactor)
         state.totalKm = km
     }
 

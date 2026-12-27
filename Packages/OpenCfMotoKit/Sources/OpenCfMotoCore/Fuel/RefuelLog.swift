@@ -50,10 +50,12 @@ public struct RefuelEntry: Sendable, Equatable, Codable, Identifiable {
     /// Stamped at log time: the odometer recorded a gap or a noGps spell after the previous entry (or one is
     /// still open). nil = false. FuelStats reads THIS, not the odometer's capped lists.
     public var unseenSincePrev: Bool?
+    /// The counter's `extraKm` at the real refuel, ≥ the previous entry's; nil = 0 (always alone so far).
+    public var extraKm: Double?
 
     public init(id: String, atMs: Int64, kind: RefuelKind, litres: Double? = nil, levelAfter: TankLevel? = nil,
                 pricePerLitre: Double? = nil, totalPrice: Double? = nil, tripMeterKm: Double? = nil,
-                lateKm: Double? = nil, odometerKm: Double, unseenSincePrev: Bool? = nil) {
+                lateKm: Double? = nil, odometerKm: Double, unseenSincePrev: Bool? = nil, extraKm: Double? = nil) {
         self.id = id
         self.atMs = atMs
         self.kind = kind
@@ -65,7 +67,11 @@ public struct RefuelEntry: Sendable, Equatable, Codable, Identifiable {
         self.lateKm = lateKm
         self.odometerKm = odometerKm
         self.unseenSincePrev = unseenSincePrev
+        self.extraKm = extraKm
     }
+
+    /// Where the refuel stands in kilometres ridden alone (`FuelOdometerState.soloKm`).
+    var soloKm: Double { odometerKm + (extraKm.map { $0.isFinite ? max(0, $0) : 0 } ?? 0) }
 
     /// The money spent, when computable: totalPrice ?? (litres × pricePerLitre).
     public var cost: Double? {
@@ -151,16 +157,18 @@ public struct RefuelLog: Sendable, Equatable, Codable {
     /// `odometerKm = max(lastEntry.odometerKm, odometerKm − (lateKm ?? 0))` (≥ 0; FuelModel first raises the
     /// counter when `lateKm` exceeds what it counted since the last entry, so the rider's km are kept); `levelAfter` is dropped for a
     /// full entry, litres / prices / trip meter for a level entry; `unseenSincePrev = unseen ? true : nil`.
+    /// `extraKm` / `loadFactor`: the counter's, now; the late km were ridden with that load.
     /// Returns the entry. The input must be valid (`invalidField() == nil`).
     @discardableResult
-    public mutating func add(_ input: RefuelInput, nowMs: Int64, odometerKm: Double, unseen: Bool,
-                             id: String = UUID().uuidString) -> RefuelEntry {
+    public mutating func add(_ input: RefuelInput, nowMs: Int64, odometerKm: Double, unseen: Bool, extraKm: Double = 0,
+                             loadFactor: Double = 1, id: String = UUID().uuidString) -> RefuelEntry {
         let floor = entries.last?.odometerKm ?? 0
         let real = odometerKm - (input.lateKm ?? 0)
+        let extra = max(entries.last?.extraKm ?? 0, extraKm - LoadRule.extraKm(input.lateKm ?? 0, factor: loadFactor))
         var e = RefuelEntry(id: id, atMs: nowMs, kind: input.kind, litres: input.litres, levelAfter: input.levelAfter,
                             pricePerLitre: input.pricePerLitre, totalPrice: input.totalPrice, tripMeterKm: input.tripMeterKm,
                             lateKm: input.lateKm, odometerKm: max(floor, real.isFinite ? real : floor),
-                            unseenSincePrev: unseen ? true : nil)
+                            unseenSincePrev: unseen ? true : nil, extraKm: extra > 0 ? extra : nil)
         switch input.kind {
         case .full:
             e.levelAfter = nil

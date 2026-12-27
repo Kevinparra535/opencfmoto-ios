@@ -13,7 +13,9 @@
 //   (`canLogNow`); single taps (reserve, «Usar el rendimiento medido», «Deshacer», delete, «Luego») stay.
 // - The dash alert: once per crossing into low and once at the reserve (FuelAlertPolicy), from `ingest` only;
 //   RideModel defers and delivers it (toast + voice).
-// Logs never carry positions, litres, prices, costs or trip-meter values (LogRedactor has no rule for them).
+// - «Cómo vas» (Core LoadProfile.swift): each bike has its usual load; the plan being ridden may say another one
+//   (`planLoadProvider`), and then the bike it is ridden on counts by that.
+// Logs never carry positions, litres, prices, costs, trip-meter values or weights (LogRedactor has no rule for them).
 
 import Foundation
 import Observation
@@ -45,6 +47,8 @@ public final class FuelModel {
     private var lockRecheck: UInt64 = 0
     /// The pump's unit the rider chose (nil = never chosen: the default applies).
     private var chosenVolumeUnit: FuelVolumeUnit?
+    /// The rider with their gear and the passenger they usually take; the same on every bike.
+    public private(set) var weights: RiderWeights
 
     /// Distance / economy units (Settings ▸ Map units).
     public var units: MapUnits { settings.current.map.units }
@@ -89,6 +93,8 @@ public final class FuelModel {
     @ObservationIgnored var sessionBikeProvider: (() -> String?)?
     @ObservationIgnored var isCountableProvider: (() -> Bool)?
     @ObservationIgnored var liveDashInfoProvider: (() -> DashInfo?)?
+    /// How the rider goes on the plan being ridden; nil: no plan, or it says nothing (the usual).
+    @ObservationIgnored var planLoadProvider: (() -> RideLoad?)?
     @ObservationIgnored var lastFixProvider: (() -> LocationFix?)?
     @ObservationIgnored var onDashAlert: ((FuelDashAlert) -> Void)?
     @ObservationIgnored var onDashAlertCancel: (() -> Void)?
@@ -118,6 +124,7 @@ public final class FuelModel {
         var alert: FuelAlertLevel?
         var deferred: Bool
         var stats: FuelStats
+        var usualLoad: RideLoad
         /// Fix time of the last odometer write.
         var lastPersistFixMs: Int64?
         /// The counter changed since the last write.
@@ -167,6 +174,7 @@ public final class FuelModel {
         self.navigation = navigation
         store = FuelStore(store: core.services.keyValueStore)
         chosenVolumeUnit = store.volumeUnit()
+        weights = store.weights()
         garage.observeSelection { [weak self] _ in self?.refreshCurrentBike() }
         refreshCurrentBike()
     }
@@ -182,7 +190,7 @@ public final class FuelModel {
         let c = cache(bikeId)
         return FuelBikeState(bikeId: bikeId, profile: c.profile, entry: c.profile?.catalogId.flatMap(FuelCatalog.entry(id:)),
                              log: c.log.entries, stats: c.stats, estimate: estimate(c, bikeId), odometerKm: c.odometer.state.totalKm,
-                             isSetupDeferred: c.deferred)
+                             isSetupDeferred: c.deferred, usualLoad: c.usualLoad, load: load(c, bikeId), weights: weights)
     }
 
     public func candidates(for bikeId: String) -> BikeCandidateList {
@@ -285,6 +293,8 @@ public final class FuelModel {
         guard canLogNow || tapping else { return .refusedWhileMoving }
         if let field = input.invalidField() { return .invalid(field) }
         var c = cache(bikeId)
+        let factor = loadFactor(c, bikeId)
+        c.odometer.loadFactor = factor
         // A partial larger than the tank (a missed comma, gallons typed as litres) would read as a full tank.
         if input.kind == .partial, let l = input.litres, let t = c.profile?.tankL, l > t * Self.maxFillOverTank {
             return .invalid(.litres)
@@ -304,7 +314,7 @@ public final class FuelModel {
         var unseen = (state.lastUnseenAtMs ?? .min) > (c.log.entries.last?.atMs ?? .min)
             || (spellCounts && (state.openBlindSinceMs.map { now - $0 >= FuelOdometer.blindAfterMs } ?? false))
         if raisedForLate, !c.log.entries.isEmpty { unseen = true } // the interval before it missed km
-        let entry = c.log.add(input, nowMs: now, odometerKm: state.totalKm, unseen: unseen)
+        let entry = c.log.add(input, nowMs: now, odometerKm: state.totalKm, unseen: unseen, extraKm: state.extraKm, loadFactor: factor)
         var splitSpell = false
         if entry.isAnchor, c.odometer.state.openBlindSinceMs != nil {
             // The spell's part before the anchor belongs to the previous tank; the new tank ages by its own.
@@ -354,6 +364,28 @@ public final class FuelModel {
         p.reservePct = clamped
         p.updatedAtMs = nowMs
         updateProfile(p, bikeId)
+    }
+
+    /// «Cómo vas casi siempre» on that bike.
+    public func setUsualLoad(_ load: RideLoad, for bikeId: String) {
+        guard knows(bikeId) else { return }
+        var c = cache(bikeId)
+        guard c.usualLoad != load else { return }
+        c.usualLoad = load
+        caches[bikeId] = c
+        store.setUsualLoad(load, bikeId: bikeId)
+        Log.i(Self.tag, "usual load: passenger=\(Self.yesNo(load.passenger)), luggage=\(Self.yesNo(load.luggage))")
+        rearm(bikeId)
+        changed(bikeId)
+    }
+
+    public func setWeights(_ w: RiderWeights) {
+        guard w != weights else { return }
+        weights = w
+        store.setWeights(w)
+        if let id = currentBikeId { rearm(id) }
+        revision &+= 1
+        rebuildCurrent()
     }
 
     /// «Luego»: hides «¿Cuál es tu moto?» for that bike for good (the Garage still offers «Elegir moto»).
@@ -443,6 +475,7 @@ public final class FuelModel {
         let approximate = !location.permission.isAuthorized || !location.isPrecise
         if approximate { c.odometer.noteBlind(atMs: nowMs) }
         let anchorBefore = c.odometer.state.last
+        c.odometer.loadFactor = loadFactor(c, bikeId)
         var step = c.odometer.ingest(fix)
         if case .rejected(.inaccurate) = step { c.odometer.noteBlind(atMs: fix.timeMs) }
         if c.odometer.state.totalKm != before { c.odometerDirty = true }
@@ -494,6 +527,13 @@ public final class FuelModel {
             streamBikeId = nil
         }
         refreshCurrentBike()
+    }
+
+    /// The plan being ridden changed, or how the rider goes on it: the km from here on count by it.
+    func planLoadChanged() {
+        guard let id = currentBikeId, cache(id).isSetUp else { return }
+        rearm(id)
+        changed(id)
     }
 
     /// ConnectionModel.isFuelCountable changed (parked / waiting for the bike / error → false).
@@ -580,10 +620,11 @@ public final class FuelModel {
         var odometer = FuelOdometer(state: store.odometer(bikeId: bikeId))
         let locked = store.isUnreadable(FuelStore.Keys.odometer, bikeId: bikeId)
         var c = BikeCache(profile: profile, log: log, odometer: odometer, alert: store.alertLevel(bikeId: bikeId),
-                          deferred: store.isSetupDeferred(bikeId: bikeId), stats: .empty, odometerLocked: locked)
+                          deferred: store.isSetupDeferred(bikeId: bikeId), stats: .empty,
+                          usualLoad: store.usualLoad(bikeId: bikeId), odometerLocked: locked)
         if let newest = log.entries.last, odometer.state.totalKm < newest.odometerKm {
             // A lost / unreadable / older counter would restart below the log and look like a full tank.
-            odometer.raiseTotal(to: newest.odometerKm, gapAtMs: nowMs)
+            odometer.raiseTotal(to: newest.odometerKm, extraKm: newest.extraKm ?? 0, gapAtMs: nowMs)
             c.odometer = odometer
             c.odometerDirty = true
             Log.w(Self.tag, "km counter behind the refuel log \u{2014} raised to it and marked aged")
@@ -606,8 +647,17 @@ public final class FuelModel {
 
     private func estimate(_ c: BikeCache, _ bikeId: String) -> FuelEstimate {
         RangeEstimator.estimate(profile: c.profile, log: c.log.entries, odometer: c.odometer.state, stats: c.stats, nowMs: nowMs,
-                                bike: bikeFuel?.bikeId == bikeId ? bikeFuel?.reading : nil)
+                                bike: bikeFuel?.bikeId == bikeId ? bikeFuel?.reading : nil,
+                                loadFactor: loadFactor(c, bikeId), seedFactor: LoadRule.seedFactor(weights))
     }
+
+    /// How the rider goes on that bike now: the plan being ridden rules on the bike it is ridden on.
+    private func load(_ c: BikeCache, _ bikeId: String) -> RideLoad {
+        guard bikeId == (streamBikeId ?? currentBikeId), let planned = planLoadProvider?() else { return c.usualLoad }
+        return planned
+    }
+
+    private func loadFactor(_ c: BikeCache, _ bikeId: String) -> Double { LoadRule.factor(load(c, bikeId), weights: weights) }
 
     // MARK: The bike's own fuel level (BikeTelemetry)
 
@@ -785,6 +835,8 @@ public final class FuelModel {
               let last = c.log.entries.last, last.id == pending.entryId else { return false }
         var e = last
         e.odometerKm = max(e.odometerKm, c.odometer.state.totalKm - (e.lateKm ?? 0))
+        let extra = max(e.extraKm ?? 0, c.odometer.state.extraKm - LoadRule.extraKm(e.lateKm ?? 0, factor: loadFactor(c, bikeId)))
+        e.extraKm = extra > 0 ? extra : nil
         if isGap {
             e.unseenSincePrev = true
             c.odometer.removeGapMark(atMs: fix.timeMs)
