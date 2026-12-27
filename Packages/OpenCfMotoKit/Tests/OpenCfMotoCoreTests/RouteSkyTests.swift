@@ -224,4 +224,49 @@ final class RouteSkyTests: XCTestCase {
         XCTAssertFalse(s.update(speedKmh: 0, now: 14.5))
         XCTAssertTrue(s.update(speedKmh: 0, now: 15))
     }
+
+    // MARK: The finer altitude, the stays
+
+    func testTheFinerAltitudeCutsEachStretchInEvenParts() throws {
+        let r = RefuelRoute(Self.route(km: 212))
+        var sky = RouteSky(elevation: RouteSkyPlanner.elevationSamples(r).map { RouteSkyElevation(alongM: $0.alongM, elevationM: 1_000 + $0.alongM / 100) })
+        XCTAssertFalse(sky.isFine)
+        let more = RouteSkyPlanner.fineElevationSamples(r, coarse: sky.elevation)
+        XCTAssertEqual(more.map(\.count), [100, 100, 97], "three points between each two, no request over the server's limit")
+        sky.refine(with: more.reversed().joined().map { RouteSkyElevation(alongM: $0.alongM, elevationM: 1_000 + $0.alongM / 100) })
+        XCTAssertTrue(sky.isFine)
+        XCTAssertEqual(sky.elevation.count, 397)
+        let gaps = zip(sky.elevation, sky.elevation.dropFirst()).map { $1.alongM - $0.alongM }
+        XCTAssertGreaterThan(gaps.min() ?? 0, 0, "in riding order")
+        XCTAssertLessThan((gaps.max() ?? 0) - (gaps.min() ?? 0), 0.01)
+        XCTAssertTrue(RouteSkyPlanner.fineElevationSamples(r, coarse: sky.elevation).isEmpty, "only once")
+        // 40 km already has a point every 500 m.
+        let short = RefuelRoute(Self.route(km: 40))
+        XCTAssertTrue(RouteSkyPlanner.fineElevationSamples(short, coarse: RouteSkyPlanner.elevationSamples(short)
+            .map { RouteSkyElevation(alongM: $0.alongM, elevationM: 0) }).isEmpty)
+        // Saved and read back; a file from before has no `fine`.
+        let back = try JSONDecoder().decode(RouteSky.self, from: JSONEncoder().encode(sky))
+        XCTAssertEqual(back, sky)
+        let old = try JSONDecoder().decode(RouteSky.self, from: JSONEncoder().encode(RouteSky(elevation: Array(sky.elevation.prefix(3)))))
+        XCTAssertFalse(old.isFine)
+    }
+
+    func testTheTimeAtTheStopsMovesTheHoursAfterThem() {
+        let now = 1_790_000_000.0
+        // 60 km at 60 km/h: the rain of the second hour at 45 km, where the rider gets in 45 minutes…
+        let hours = { (wet: Bool) in
+            (0 ..< 5).map { RouteSkyHour(time: now + Double($0) * 3600, tempC: 15, precipMm: wet && $0 >= 1 ? 2 : 0, code: wet && $0 >= 1 ? 61 : 1) }
+        }
+        let sky = RouteSky(elevation: [RouteSkyElevation(alongM: 0, elevationM: 1_000), RouteSkyElevation(alongM: 60_000, elevationM: 1_000)],
+                           weather: stride(from: 0.0, through: 60_000, by: 10_000).map { RouteSkyPoint(alongM: $0, hours: hours($0 >= 40_000)) })
+        func read(_ stays: [RouteSkyStay]) -> RouteSkyInsights {
+            RouteSkyReader.read(sky, lengthM: 60_000, durationSec: 3_600, doneM: 0, now: now, remainSec: nil, stays: stays)
+        }
+        let straight = read([]), rested = read([RouteSkyStay(alongM: 20_000, sec: 3_600)])
+        XCTAssertEqual(straight.time(atAlongM: 30_000), now + 1_800, accuracy: 1)
+        XCTAssertEqual(rested.time(atAlongM: 10_000), now + 600, accuracy: 1, "before the stop nothing changes")
+        XCTAssertEqual(rested.time(atAlongM: 30_000), now + 5_400, accuracy: 1)
+        XCTAssertNotNil(rested.rain, "an hour at the café: the rain is there by then")
+        XCTAssertGreaterThan(rested.rain?.startTime ?? 0, now + 5_400)
+    }
 }

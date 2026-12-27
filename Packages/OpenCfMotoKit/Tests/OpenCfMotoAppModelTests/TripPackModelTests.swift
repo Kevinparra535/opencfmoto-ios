@@ -281,4 +281,50 @@ final class TripPackModelTests: XCTestCase {
         XCTAssertNil(store.load())
         try? FileManager.default.removeItem(at: dir)
     }
+
+    // MARK: The finer altitude
+
+    /// 120 km: a point every 1.2 km first, then the ones between them (the climbs need them), once and stored.
+    func testALongRouteGetsItsFinerAltitudeOnceAndKeepsIt() async {
+        let env = FuelTestEnv()
+        let calls = fake(env)
+        let pack = env.model.tripPack
+        pack.finePause = 0
+        let end = Place(name: "Far town", lat: Self.base.lat + 120_000 / Self.mPerDegLat, lon: Self.base.lon, category: "city")
+        env.core.navigation.resumeTrip(ActiveTrip(target: .place(end), route: Self.route(km: 120), doneM: 0, startedAtMs: env.nowMs,
+                                                  savedAtMs: env.nowMs, lastPoint: Self.base, pausedAtMs: nil))
+        let coarse = await eventually { pack.sky?.hasElevation == true && pack.sky?.hasWeather == true }
+        XCTAssertTrue(coarse)
+        let fine = await eventually { env.clock.jump(5); pack.snapshotChanged(); return pack.sky?.isFine == true }
+        XCTAssertTrue(fine)
+        XCTAssertEqual(pack.sky?.elevation.count, 99 * 4 + 1)
+        XCTAssertEqual(pack.store.load()?.sky?.isFine, true)
+        XCTAssertTrue(pack.sky?.hasWeather ?? false, "the forecast stays")
+        let asked = calls.sky.current
+        for _ in 0 ..< 5 { env.clock.jump(60); pack.snapshotChanged() }
+        await settle(0.05)
+        XCTAssertEqual(calls.sky.current, asked, "nothing is asked twice")
+    }
+
+    func testWithoutSignalTheFinerAltitudeWaitsAndTheRestIsReady() async {
+        let env = FuelTestEnv()
+        _ = fake(env)
+        let pack = env.model.tripPack
+        pack.finePause = 0
+        let down = Locked(true)
+        pack.elevationQuery = { samples in
+            // The first request gets through; the finer ones find no signal at first.
+            if samples.first?.alongM != 0, down.current { throw HTTPClientError.noNetwork }
+            return samples.map { RouteSkyElevation(alongM: $0.alongM, elevationM: 1_000) }
+        }
+        let end = Place(name: "Far town", lat: Self.base.lat + 120_000 / Self.mPerDegLat, lon: Self.base.lon, category: "city")
+        env.core.navigation.resumeTrip(ActiveTrip(target: .place(end), route: Self.route(km: 120), doneM: 0, startedAtMs: env.nowMs,
+                                                  savedAtMs: env.nowMs, lastPoint: Self.base, pausedAtMs: nil))
+        let ready = await eventually { env.clock.jump(1); pack.snapshotChanged(); return pack.status == .ready }
+        XCTAssertTrue(ready, "\(pack.status)")
+        XCTAssertEqual(pack.sky?.isFine, false)
+        down.withLock { $0 = false }
+        let fine = await eventually { env.clock.jump(60); pack.snapshotChanged(); return pack.sky?.isFine == true }
+        XCTAssertTrue(fine)
+    }
 }

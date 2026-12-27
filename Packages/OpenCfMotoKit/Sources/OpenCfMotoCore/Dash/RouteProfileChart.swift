@@ -4,7 +4,7 @@
 //
 // Top row: «Tú» over the rider, the rain chip (drop + start time) over the wet stretch. The plot: a smoothed line
 // (and the area under it) coloured by the temperature expected when the rider gets there, the part already ridden
-// dimmed, the wet stretch as a band, the coldest and the warmest points ahead as pills on the line, the refuel pick
+// dimmed, the wet stretch as a band, the stops of the trip numbered and the sharp curves in coral (deck only), the coldest and the warmest points ahead as pills on the line, the refuel pick
 // as a ring, the flag at the end, dashed altitude levels. Under it the time axis: now (at the rider), the cold, the
 // refuel, the warm point, the arrival — a label that would touch another one is left out.
 //
@@ -42,6 +42,13 @@ public enum RouteProfileChart {
         public var tempC: Double?
     }
 
+    /// A stop of the trip on the line (its number in a disc of radius `stopRadius`).
+    public struct Numbered: Sendable, Equatable {
+        public var number: Int
+        public var at: DashPoint
+    }
+    public static let stopRadius = 12.0
+
     public struct Layout: Sendable, Equatable {
         /// The line's area: the area under the line closes on `plot.maxY`.
         public var plot: DashRect
@@ -55,6 +62,9 @@ public enum RouteProfileChart {
         public var grid: [GridLine]
         public var pills: [Pill]
         public var fuel: DashPoint?
+        public var tripStops: [Numbered] = []
+        /// The parts of the line with sharp curves.
+        public var bends: [[DashPoint]] = []
         public var flag: DashPoint?
         public var times: [TimeLabel]
         /// The y of the time axis' text centre (nil: no axis).
@@ -173,7 +183,31 @@ public enum RouteProfileChart {
                 pills.append(Pill(kind: .rain, text: text, rect: rect, anchor: nil))
             }
         }
+        // The stops of the trip (the deck's chart): the later one gives way when two would touch.
+        var stopMarks: [Numbered] = []
+        if style.labels {
+            for s in p.stops where s.fraction > done {
+                let at = onCurve(x(s.fraction))
+                if at.x - rider.x < 16 * u || stopMarks.contains(where: { at.x - $0.at.x < 2 * stopRadius * u }) { continue }
+                stopMarks.append(Numbered(number: s.number, at: at))
+            }
+        }
+        // The sharp curves: each stretch at least a few units long, the ones that touch as one.
+        var bends: [[DashPoint]] = []
+        if style.labels {
+            var spans: [ClosedRange<Double>] = []
+            for c in p.curves where c.upperBound > done {
+                var a = max(doneX, x(max(c.lowerBound, done))), b = x(c.upperBound)
+                if b - a < 5 * u { let mid = (a + b) / 2; a = max(doneX, mid - 2.5 * u); b = min(x1, mid + 2.5 * u) }
+                if let last = spans.last, a - last.upperBound < 3 * u {
+                    spans[spans.count - 1] = last.lowerBound ... max(last.upperBound, b)
+                } else if b > a { spans.append(a ... b) }
+            }
+            bends = spans.map { s in [onCurve(s.lowerBound)] + curve.filter { $0.x > s.lowerBound && $0.x < s.upperBound } + [onCurve(s.upperBound)] }
+        }
+        // A refuel that is one of the stops has its number already.
         let fuel = p.fuel.flatMap { $0.fraction > done ? onCurve(x($0.fraction)) : nil }
+            .flatMap { f in stopMarks.contains { abs($0.at.x - f.x) < 20 * u } ? nil : f }
         let flag = curve.last
         // What a temperature pill never covers: the rider, the flag at the end, the refuel mark.
         var marks = [DashRect(x: rider.x - 8 * u, y: rider.y - 8 * u, width: 16 * u, height: 16 * u)]
@@ -185,6 +219,11 @@ public enum RouteProfileChart {
         if let fuel {
             let fr = style.fuelRadius * u
             marks.append(DashRect(x: fuel.x - fr, y: fuel.y - fr, width: 2 * fr, height: 2 * fr))
+        }
+
+        for s in stopMarks {
+            let sr = (stopRadius + 2) * u
+            marks.append(DashRect(x: s.at.x - sr, y: s.at.y - sr, width: 2 * sr, height: 2 * sr))
         }
 
         // The warm pill only when it is worth telling apart from the cold one.
@@ -244,12 +283,13 @@ public enum RouteProfileChart {
             }
             place(doneX, clock(now), now: true)
             if let arrival = p.arrival { place(x1, clock(arrival), trailing: true) }
+            for s in stopMarks { if let t = p.stops.first(where: { $0.number == s.number })?.time { place(s.at.x, clock(t)) } }
             for (_, mark) in temps { if let t = mark.time { place(x(mark.fraction), clock(t)) } }
             if let f = p.fuel, f.fraction > done, let t = f.time { place(x(f.fraction), clock(t)) }
         }
 
         return Layout(plot: plot, curve: curve, stops: stops, doneX: doneX, rider: rider, rainBand: band, grid: grid,
-                      pills: pills, fuel: fuel, flag: flag, times: times, timesY: timesY)
+                      pills: pills, fuel: fuel, tripStops: stopMarks, bends: bends, flag: flag, times: times, timesY: timesY)
     }
 
     // MARK: Geometry

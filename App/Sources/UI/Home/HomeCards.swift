@@ -147,7 +147,7 @@ private struct HomePausedHead: View {
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                if let s = snap.progress?.etaSec {
+                if let s = snap.tripSecLeft(now: context.date) {
                     Text("Arrival \(DashEcoFormat.clock(context.date.addingTimeInterval(Double(s)), timeZone: .current)) if you leave now")
                         .homeFont(15)
                         .foregroundStyle(HomeStyle.soft)

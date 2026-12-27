@@ -144,6 +144,13 @@ shoot es_deck_ride_raw 14 "${DEMO[@]}" -uiScreen deckride -uiOrientation landsca
 shoot es_deck_places_raw 14 "${DEMO[@]}" -uiScreen deckplaces -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
 # A favourite picked on that ride: a stop on the way, or the new destination.
 shoot es_deck_stop_raw 20 "${DEMO[@]}" -uiScreen deckstop -uiOrientation landscape -AppleLanguages "(es)" -AppleLocale es_ES
+# The Sunday loop being ridden: the road ahead with its stops, «Tus paradas», «En la parada», and a stop ridden past.
+shoot es_deck_ahead_raw 18 "${DEMO[@]}" -uiScreen deckahead -uiOrientation landscape "${ES[@]}"
+shoot es_deck_stops_raw 36 "${DEMO[@]}" -uiScreen deckstops -uiOrientation landscape "${ES[@]}"
+shoot es_deck_stay_raw 22 "${DEMO[@]}" -uiScreen deckstay -uiOrientation landscape "${ES[@]}"
+shoot es_deck_missed_raw 16 "${DEMO[@]}" -uiScreen deckmissed -uiOrientation landscape "${ES[@]}"
+shoot deck_ahead_raw 18 "${DEMO[@]}" -uiScreen deckahead -uiOrientation landscape
+shoot deck_stay_raw 22 "${DEMO[@]}" -uiScreen deckstay -uiOrientation landscape
 # The profile on the dash, as the bike gets it (800 × 384, saved by the app): with the demo song, and without music.
 dash_route() {
   local prefix=$1 data

@@ -39,7 +39,12 @@ public enum DemoPlans {
         guard let first = chain.first, chain.count >= 2 else { return Route(points: [], distanceM: 0, durationSec: 0) }
         var points = [TrackPoint(lat: first.lat, lon: first.lon)]
         for (a, b) in zip(chain, chain.dropFirst()) {
+            let hairpins = GeoMath.haversineM(a, lookout(.es).point) < 300 && GeoMath.haversineM(b, lake(.es).point) < 300
             let dLat = b.lat - a.lat, dLon = b.lon - a.lon
+            // Hairpins going down from the lookout, too small to see on the plan's map.
+            if hairpins {
+                for j in 1 ... 4 { points.append(TrackPoint(lat: a.lat - 0.0003 * Double(j), lon: a.lon + (j % 2 == 0 ? 0.0 : 0.0006))) }
+            }
             for k in 1 ... 60 {
                 let t = Double(k) / 60
                 // Bends that vanish at both ends, so the line passes through every stop.
@@ -60,7 +65,8 @@ public enum DemoPlans {
     /// «Domingo de páramo», in its best order or with the station first.
     public static func sunday(departAt: TimeInterval?, bestOrder: Bool = true, now: TimeInterval, language l: NavLanguage = .preferred) -> PlannedRoute {
         var stops = [
-            PlannedStop(place: cafe(l), kind: .food, stayMin: 30),
+            PlannedStop(place: cafe(l), kind: .food, stayMin: 30,
+                        note: l == .es ? "Pide las arepas. Aceptan tarjeta." : "Try the arepas. They take cards."),
             PlannedStop(place: station(l), kind: .fuel, stayMin: 10),
             PlannedStop(place: lookout(l), kind: .photo, stayMin: 20,
                         note: l == .es ? "La foto es mejor antes de las 10:30, después entra la niebla." : "The photo is better before 10:30; the fog comes in later."),

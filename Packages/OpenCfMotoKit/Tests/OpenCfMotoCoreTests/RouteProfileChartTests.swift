@@ -234,4 +234,24 @@ final class RouteProfileChartTests: XCTestCase {
             }
         }
     }
+
+    func testTheStopsAreNumberedAndTheCurvesMarked() throws {
+        var p = design()
+        p.stops = [DashEco.StopMark(number: 1, fraction: 0.2), DashEco.StopMark(number: 3, fraction: 0.62, time: t0.addingTimeInterval(50 * 60)),
+                   DashEco.StopMark(number: 4, fraction: 0.625), DashEco.StopMark(number: 5, fraction: 0.71, time: t0.addingTimeInterval(72 * 60))]
+        p.curves = [0.1 ... 0.12, 0.6 ... 0.6005, 0.602 ... 0.603, 0.8 ... 0.86]
+        let l = try XCTUnwrap(layout(p))
+        XCTAssertEqual(l.tripStops.map(\.number), [3, 5], "the ones ahead; two that would touch: the first")
+        for s in l.tripStops {
+            XCTAssertTrue(l.pills.allSatisfy { !$0.rect.intersects(DashRect(x: s.at.x - 12, y: s.at.y - 12, width: 24, height: 24)) }, "no pill over a number")
+        }
+        XCTAssertNil(l.fuel, "the refuel is one of the stops: its number says it")
+        XCTAssertEqual(l.bends.count, 2, "close curves are one stretch, the ones behind are gone")
+        for b in l.bends { XCTAssertGreaterThanOrEqual(b.last!.x - b.first!.x, 4.9) }
+        XCTAssertTrue(["15:03", "15:25"].allSatisfy { t in l.times.contains { $0.text == t } }, "the stops' hours on the axis: \(l.times.map(\.text))")
+        // The dash's own chart stays clean.
+        let dash = try XCTUnwrap(RouteProfileChart.layout(p, in: rect, unit: 1, style: .dash, showTimes: false, imperial: false, you: "", clock: { _ in "" },
+                                                          temperature: { _ in "" }, altitude: { _ in "" }, textWidth: { _, _ in 0 }))
+        XCTAssertTrue(dash.tripStops.isEmpty && dash.bends.isEmpty)
+    }
 }

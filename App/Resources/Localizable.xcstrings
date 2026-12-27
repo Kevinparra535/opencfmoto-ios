@@ -71,6 +71,36 @@
         }
       }
     },
+    "%@ left, %@ on average": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan %@, al %@ de media"
+          }
+        }
+      }
+    },
+    "%@ left, use the engine brake": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan %@, frena con el motor"
+          }
+        }
+      }
+    },
+    "%@ less": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ menos"
+          }
+        }
+      }
+    },
     "%@ lines": {
       "localizations": {
         "es": {
@@ -261,6 +291,16 @@
         }
       }
     },
+    "%lld in a row": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld seguidas"
+          }
+        }
+      }
+    },
     "%lld messages with a body": {
       "localizations": {
         "es": {
@@ -277,6 +317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld more min": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min más"
           }
         }
       }
@@ -1461,6 +1511,16 @@
         }
       }
     },
+    "Back home": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A casa"
+          }
+        }
+      }
+    },
     "Back to the map": {
       "localizations": {
         "es": {
@@ -1607,6 +1667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detrás de ti"
+          }
+        }
+      }
+    },
+    "Best order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejor orden"
           }
         }
       }
@@ -2671,6 +2741,36 @@
         }
       }
     },
+    "Climb in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subida en %@"
+          }
+        }
+      }
+    },
+    "Climbing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subiendo"
+          }
+        }
+      }
+    },
+    "Climbs %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube %@"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "es": {
@@ -3091,6 +3191,16 @@
         }
       }
     },
+    "Curves in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curvas en %@"
+          }
+        }
+      }
+    },
     "Cycling measurement": {
       "localizations": {
         "es": {
@@ -3347,6 +3457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Denegado"
+          }
+        }
+      }
+    },
+    "Descent in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajada en %@"
           }
         }
       }
@@ -3661,6 +3781,16 @@
         }
       }
     },
+    "Drops %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baja %@"
+          }
+        }
+      }
+    },
     "Dry": {
       "localizations": {
         "es": {
@@ -3807,6 +3937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminar"
+          }
+        }
+      }
+    },
+    "End here": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar aquí"
           }
         }
       }
@@ -4097,6 +4237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportar datos de mapa…"
+          }
+        }
+      }
+    },
+    "Extra time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo extra"
           }
         }
       }
@@ -4491,6 +4641,16 @@
         }
       }
     },
+    "Full tank, %@ to spare": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanque lleno, te sobran %@"
+          }
+        }
+      }
+    },
     "Fun": {
       "localizations": {
         "es": {
@@ -4611,6 +4771,26 @@
         }
       }
     },
+    "Go back": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver"
+          }
+        }
+      }
+    },
+    "Go back to %@?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Volvemos a %@?"
+          }
+        }
+      }
+    },
     "Go home": {
       "localizations": {
         "es": {
@@ -4627,6 +4807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seguir"
+          }
+        }
+      }
+    },
+    "Go on now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir ahora"
           }
         }
       }
@@ -4657,6 +4847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ir allí"
+          }
+        }
+      }
+    },
+    "Going down": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajando"
           }
         }
       }
@@ -4747,6 +4947,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayuda"
+          }
+        }
+      }
+    },
+    "Here": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí"
+          }
+        }
+      }
+    },
+    "Here for": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llevas"
           }
         }
       }
@@ -5381,6 +5601,16 @@
         }
       }
     },
+    "It is %@ behind you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedó %@ atrás"
+          }
+        }
+      }
+    },
     "It is raining here": {
       "localizations": {
         "es": {
@@ -5497,6 +5727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seguir editando"
+          }
+        }
+      }
+    },
+    "Keep going": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir"
           }
         }
       }
@@ -6791,12 +7031,32 @@
         }
       }
     },
+    "Move down": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajar"
+          }
+        }
+      }
+    },
     "Move the map to the point": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Mueve el mapa hasta el punto"
+          }
+        }
+      }
+    },
+    "Move up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subir"
           }
         }
       }
@@ -7007,6 +7267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Siguiente periodo con viajes"
+          }
+        }
+      }
+    },
+    "Next stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próxima parada"
           }
         }
       }
@@ -7387,6 +7657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se detectó el inicio de sesión. Inicia la próxima captura antes de conectar."
+          }
+        }
+      }
+    },
+    "No signal to compare": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin señal para comparar"
           }
         }
       }
@@ -7891,6 +8171,16 @@
         }
       }
     },
+    "On the way down": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la bajada"
+          }
+        }
+      }
+    },
     "On the way to": {
       "localizations": {
         "es": {
@@ -7907,6 +8197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En ruta a %@"
+          }
+        }
+      }
+    },
+    "On the way up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la subida"
           }
         }
       }
@@ -8381,6 +8681,36 @@
         }
       }
     },
+    "Over %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %@"
+          }
+        }
+      }
+    },
+    "Over %@, %@ on average": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %@, al %@ de media"
+          }
+        }
+      }
+    },
+    "Over %@, use the engine brake": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %@, frena con el motor"
+          }
+        }
+      }
+    },
     "Over 4 KiB": {
       "localizations": {
         "es": {
@@ -8517,6 +8847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Algo nublado"
+          }
+        }
+      }
+    },
+    "Passed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasada"
           }
         }
       }
@@ -9127,6 +9467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lluvia hasta las %@"
+          }
+        }
+      }
+    },
+    "Raining": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lloviendo"
           }
         }
       }
@@ -10921,6 +11271,16 @@
         }
       }
     },
+    "Sharp curve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curva cerrada"
+          }
+        }
+      }
+    },
     "Sharper": {
       "localizations": {
         "es": {
@@ -11061,6 +11421,26 @@
         }
       }
     },
+    "Skip the next one": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saltar la siguiente"
+          }
+        }
+      }
+    },
+    "Skipped": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saltada"
+          }
+        }
+      }
+    },
     "Slate": {
       "localizations": {
         "es": {
@@ -11077,6 +11457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dormir"
+          }
+        }
+      }
+    },
+    "Slow down": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baja la velocidad"
           }
         }
       }
@@ -11441,6 +11831,16 @@
         }
       }
     },
+    "Stop %lld of %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parada %lld de %lld"
+          }
+        }
+      }
+    },
     "Stop %lld · %@ from home": {
       "localizations": {
         "es": {
@@ -11497,6 +11897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detén la moto para usar el laboratorio."
+          }
+        }
+      }
+    },
+    "Stop to change the order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detente para cambiar el orden"
           }
         }
       }
@@ -12247,6 +12657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La operación no estaba disponible."
+          }
+        }
+      }
+    },
+    "The order locks when you ride off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al arrancar se bloquea el orden"
           }
         }
       }
@@ -13361,6 +13781,16 @@
         }
       }
     },
+    "Visited": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecha"
+          }
+        }
+      }
+    },
     "Voice muted": {
       "localizations": {
         "es": {
@@ -13557,6 +13987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Te damos la bienvenida a RoadTrip"
+          }
+        }
+      }
+    },
+    "What comes next": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que sigue"
           }
         }
       }
@@ -14061,12 +14501,52 @@
         }
       }
     },
+    "You get home at": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegas a casa"
+          }
+        }
+      }
+    },
+    "You get to %@ at": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegas a %@"
+          }
+        }
+      }
+    },
+    "You have %@ to spare": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te sobran %@"
+          }
+        }
+      }
+    },
     "You have arrived": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Has llegado"
+          }
+        }
+      }
+    },
+    "You have left": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te quedan"
           }
         }
       }
@@ -14141,6 +14621,26 @@
         }
       }
     },
+    "You refuel at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanqueas en %@"
+          }
+        }
+      }
+    },
+    "You refuel there": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanqueas allá"
+          }
+        }
+      }
+    },
     "You save %@": {
       "localizations": {
         "es": {
@@ -14157,6 +14657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ahorras %@ y %@"
+          }
+        }
+      }
+    },
+    "You will need to refuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vas a tener que tanquear"
           }
         }
       }
@@ -14347,6 +14857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu ruta"
+          }
+        }
+      }
+    },
+    "Your stops": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus paradas"
           }
         }
       }
@@ -14951,6 +15471,16 @@
         }
       }
     },
+    "since %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "desde las %@"
+          }
+        }
+      }
+    },
     "then on to %@": {
       "localizations": {
         "es": {
@@ -15001,12 +15531,32 @@
         }
       }
     },
+    "you leave at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sales %@"
+          }
+        }
+      }
+    },
     "you make it": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "te alcanza"
+          }
+        }
+      }
+    },
+    "you were leaving at %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "salías %@"
           }
         }
       }
@@ -15057,6 +15607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "© 2026 los colaboradores de RoadTrip · OpenCfMoto © 2026 Alexandru"
+          }
+        }
+      }
+    },
+    "“%@”": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@»"
           }
         }
       }

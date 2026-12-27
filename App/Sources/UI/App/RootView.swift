@@ -229,6 +229,11 @@ struct RootView: View {
             await openDeckRide(places: screen == .deckPlaces, stop: screen == .deckStop)
         case .dashRoute:
             await openDashRoute()
+        case let .deckTrip(stage):
+            MainDeck.enter(model.ride)
+            model.ride.startLocationPreview()
+            await model.rideDemoPlan(stage) { AppPlatform.shared.demoStand(at: $0) }
+            Log.i("UI", "-uiScreen deck\(stage.rawValue)")
         case let .homeMoment(moment):
             await openHome(moment)
         case let .plans(page):

@@ -77,6 +77,12 @@ public enum DeckAction: Hashable, Sendable {
     case stopOption(Int)
     /// «Lugares»: drop stop `index` of the trip (DeckPlaces.Trip.stops); the route is asked again through the others.
     case removeStop(Int)
+    /// «Tus paradas»: open / close it; the stops ahead in the best order; skip the next one.
+    case stops, closeStops, bestOrder, skipNextStop
+    /// «En la parada»: ten minutes more / go on now.
+    case stayMore, leaveStop
+    /// A stop ridden past: go back to it / go on.
+    case returnToStop, forgetStop
     /// The refuel flow (§15.12): «Ir a cargar» to the offer / to option `index` of «Ver opciones»; «Ahora no»;
     /// «Quitar parada»; «Ver opciones» / back; «Tanqueé» (a full tank) / «Parcial» (the ¼ ½ ¾ picker) and a level
     /// from it; «Todavía no»; «Tengo gasolina» (the level picker); «No tanqueé»; «Reintentar».
@@ -181,6 +187,12 @@ public enum DeckPage: Sendable, Equatable {
     case places(DeckPlaces, tiles: [DeckTile])
     /// A place picked while navigating: on the way, as a stop, or instead of the destination.
     case stopChoice(DeckStopChoice, tiles: [DeckTile])
+    /// «Tus paradas»: the ones done, where the rider is, the ones ahead.
+    case stops(DeckTripStops, tiles: [DeckTile])
+    /// «En la parada»: the time left and what comes next.
+    case atStop(DeckStay, tiles: [DeckTile])
+    /// A stop was ridden past: go back?
+    case missedStop(DeckMissedStop, tiles: [DeckTile])
     /// The refuel flow takes the deck: «¿Tanqueaste?» at the pump or after leaving it, the ¼ ½ ¾ picker, the
     /// stations to choose from, the refuel confirmation.
     case refuel(DeckRefuel, tiles: [DeckTile])
@@ -188,7 +200,8 @@ public enum DeckPage: Sendable, Equatable {
     public var tiles: [DeckTile] {
         switch self {
         case let .main(_, tiles), let .preview(_, _, tiles), let .confirm(_, tiles), let .arrival(_, tiles),
-             let .paused(_, tiles), let .places(_, tiles), let .stopChoice(_, tiles), let .refuel(_, tiles): return tiles
+             let .paused(_, tiles), let .places(_, tiles), let .stopChoice(_, tiles), let .refuel(_, tiles),
+             let .stops(_, tiles), let .atStop(_, tiles), let .missedStop(_, tiles): return tiles
         }
     }
 }
@@ -245,6 +258,7 @@ public struct DeckPlaces: Sendable, Equatable {
     public struct Trip: Sendable, Equatable {
         public let destination: String
         public let remainingM: Double?
+        /// Seconds to the end, the time at the stops counted.
         public let etaSec: Int?
         /// The stops on the way, in riding order (the next one first).
         public var stops: [Place] = []
@@ -286,10 +300,24 @@ public final class DeckModel {
     public static let placesResults = 6
     /// The nearby chips in «Lugares»: Fuel, Food, Cafe (PlaceSearch.poiChips indices).
     public static let nearbyChips = [0, 2, 1]
+    /// «10 min más».
+    public static let stayStepMin = 10
 
     /// «Lugares» is open (and which list it shows).
     public private(set) var placesOpen = false
     public private(set) var placesList: DeckPlaces.List = .saved
+
+    /// «Tus paradas» is open.
+    public var stopsOpen: Bool { stopsOpenFor != nil && stopsOpenFor == navigation.snapshot.destination }
+    /// The trip it was opened for: another one does not find it open.
+    private var stopsOpenFor: Place?
+    /// What «Mejor orden» found.
+    public internal(set) var stopOrder: DeckTripStops.Order = .idle
+    @ObservationIgnored var orderTask: Task<Void, Never>?
+    /// Travel times between points for «Mejor orden» (AppModel wires it; nil: straight lines).
+    @ObservationIgnored var tableQuery: (@Sendable ([GeoPoint]) async throws -> TravelMatrix)?
+    /// The stay the rider left for another tab: «Ruta» brings it back.
+    private var hiddenStay: Int64?
 
     /// The view the rider last picked with the selector.
     public private(set) var chosen: DeckView = .map
@@ -371,7 +399,8 @@ public final class DeckModel {
                 DeckTile(.arrivalPark, rows: 2),
             ])
         }
-        if let pause = eco.pauseInfo {
+        // At a stop of the trip «En la parada» says it better than the pause does.
+        if let pause = eco.pauseInfo, snap.trip.stay == nil {
             return .paused(pause, tiles: [
                 DeckTile(.resumeTrip, style: .primary, columns: 2, rows: 2),
                 DeckTile(.endRoute, style: .caution, rows: 2),
@@ -390,7 +419,22 @@ public final class DeckModel {
             tiles += places.nearbyChips.indices.map { DeckTile(.nearby($0)) }
             return .places(places, tiles: tiles)
         }
+        if stopsOpen, snap.mode.isNavigating, !snap.trip.isEmpty {
+            let stops = tripStops(snap)
+            return .stops(stops, tiles: [
+                DeckTile(.places), DeckTile(.bestOrder, isEnabled: stops.canReorder && stops.order != .checking),
+                DeckTile(.skipNextStop, isEnabled: !snap.trip.ahead.isEmpty), DeckTile(.endRoute, style: .caution), DeckTile(.closeStops),
+            ])
+        }
+        if let stay = stayInfo(snap), hiddenStay != stay.stay.sinceMs {
+            return .atStop(stay, tiles: [DeckTile(.stayMore), DeckTile(.leaveStop, style: .primary, columns: 2), DeckTile(.stops)])
+        }
         let view = self.view
+        if view == .map || view == .route, let missed = missedStop(snap) {
+            return .missedStop(missed, tiles: [
+                DeckTile(.returnToStop, style: .primary, columns: 2, rows: 2), DeckTile(.forgetStop, rows: 2),
+            ])
+        }
         return .main(view: view, tiles: tiles(for: view, navigating: snap.mode.isNavigating, headingUp: dash.camera.headingUp))
     }
 
@@ -408,8 +452,8 @@ public final class DeckModel {
             let favorites = navigation.favorites
             if navigating {
                 // The profile takes the whole deck (`panelOnly`): its header carries these two.
-                return [DeckTile(.dashProfile, isOn: eco.showsProfileOnDash, isEnabled: eco.canShowProfile),
-                        DeckTile(.places)]
+                let both = [DeckTile(.dashProfile, isOn: eco.showsProfileOnDash, isEnabled: eco.canShowProfile), DeckTile(.places)]
+                return navigation.snapshot.trip.isEmpty ? both : both + [DeckTile(.stops)]
             }
             var tiles = [DeckTile(.home, isEnabled: navigation.home != nil)]
             for i in favorites.indices.prefix(Self.destinationSlots) { tiles.append(DeckTile(.favorite(i), title: favorites[i].name)) }
@@ -534,8 +578,8 @@ public final class DeckModel {
         }
     }
 
-    /// «Ruta» while navigating: the panel takes the whole deck and draws its own two buttons (the profile on the
-    /// dash, «Lugares»); `page.tiles` still lists them, so `perform` takes them.
+    /// «Ruta» while navigating: the panel takes the whole deck and draws its own buttons (the profile on the
+    /// dash, «Lugares» or «Paradas»); `page.tiles` still lists them, so `perform` takes them.
     public var panelOnly: Bool {
         if case .main(.route, _) = page, navigation.snapshot.mode.isNavigating { return true }
         return false
@@ -550,7 +594,8 @@ public final class DeckModel {
         }
         let trip = snap.mode.isNavigating
             ? DeckPlaces.Trip(destination: snap.destination?.name ?? "", remainingM: snap.progress?.remainM,
-                              etaSec: snap.progress?.etaSec, stops: snap.stops)
+                              etaSec: snap.tripSecLeft(now: eco.core.services.now()),
+                              stops: snap.stops)
             : nil
         let favorites = navigation.favorites
         var rows: [DeckPlaces.Row] = []
@@ -576,6 +621,11 @@ public final class DeckModel {
         placesList = .saved
     }
 
+    private func closeStops() {
+        stopsOpenFor = nil
+        forgetStopOrder()
+    }
+
     // MARK: Actions
 
     /// The refuel flow wants the rider's eyes (a station within 5 km, the last one, none on the route, low range in
@@ -591,6 +641,8 @@ public final class DeckModel {
         chosen = view
         if view == .fuel { eco.refuelFlow?.clearBadge() }
         if placesOpen { closePlacesState() }
+        closeStops()
+        hiddenStay = view == .route ? nil : navigation.snapshot.trip.stay?.sinceMs
         let sheetOpen = ride.dashUIState.sheet != .none
         switch view {
         case .map:
@@ -640,6 +692,7 @@ public final class DeckModel {
             closePlacesState()
             navigation.previewStop(place) // navigating elsewhere: as a stop or the new destination
         case .places:
+            closeStops()
             placesOpen = true
             placesList = .saved
         case .closePlaces:
@@ -701,6 +754,20 @@ public final class DeckModel {
             // The profile stands over a still map: the overview, not the follow camera.
             if eco.showsProfileOnDash, ride.dashUIState.camera.follow { ride.performDashIntent(.routeOverview) }
         case .resumeTrip: continuity.resumeNow()
+        case .stops:
+            closePlacesState()
+            stopsOpenFor = navigation.snapshot.destination
+        case .closeStops: closeStops()
+        case .bestOrder: findBestOrder()
+        case .skipNextStop:
+            forgetStopOrder()
+            eco.core.navigation.skipNextStop()
+        case .stayMore: eco.core.navigation.extendStay(minutes: Self.stayStepMin)
+        case .leaveStop:
+            eco.core.navigation.endStay()
+            if continuity.pausedSince != nil { continuity.resumeNow() }
+        case .returnToStop: eco.core.navigation.returnToMissedStop()
+        case .forgetStop: eco.core.navigation.forgetMissedStop()
         case .refuelGo, .refuelOption, .refuelNotNow, .refuelRemoveStop, .refuelOptions, .refuelBack, .refuelFull,
              .refuelPartial, .refuelLevel, .refuelNotYet, .refuelHaveFuel, .refuelDidNot, .refuelRetry:
             refuelPerform(action)

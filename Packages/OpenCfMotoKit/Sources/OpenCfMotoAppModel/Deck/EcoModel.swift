@@ -222,7 +222,7 @@ public final class EcoModel {
         ride.setNeedsModelUpdate()
     }
 
-    private func refuelRoute(_ route: Route) -> RefuelRoute {
+    func refuelRoute(_ route: Route) -> RefuelRoute {
         let key = RefuelPlanModel.key(route)
         if let c = routeCache, c.key == key { return c.route }
         let r = RefuelRoute(route)
@@ -325,12 +325,27 @@ public final class EcoModel {
     public var chartProfile: DashEco.Profile? {
         guard let i = insights else { return nil }
         let now = core.services.now()
+        let snap = navigation.snapshot
+        let hours = snap.schedule(now: now)
+        let scale = snap.route.map { refuelRoute($0).scale } ?? 1
+        let stops = snap.trip.ahead.enumerated().compactMap { k, s -> DashEco.StopMark? in
+            guard let along = s.alongM, i.routeLengthM > 0 else { return nil }
+            return DashEco.StopMark(number: snap.trip.done.count + k + 1, fraction: max(0, min(1, along * scale / i.routeLengthM)),
+                                    time: hours.flatMap { $0.stops.indices.contains(k) ? $0.stops[k].arriveAt : nil })
+        }
+        let road = roadAhead.road
+        let bends = road.curves.indices.compactMap { k -> ClosedRange<Double>? in
+            let c = road.curves[k]
+            guard i.routeLengthM > 0, c.endM > i.doneM, c.endM <= i.routeLengthM * 1.001, road.standsOut(k) else { return nil }
+            return max(c.startM, i.doneM) / i.routeLengthM ... c.endM / i.routeLengthM
+        }
         return Self.profile(i, now: now, arrival: navigation.snapshot.tripSecLeft(now: now).map { now.addingTimeInterval(Double($0)) },
-                            fuelM: refuel.plan.need?.pick?.station.alongM)
+                            fuelM: refuel.plan.need?.pick?.station.alongM, stops: stops, curves: bends)
     }
 
     /// The chart of a road's sky. `now` is when the rider is at `doneM`; `arrival` nil: at the pace of `i`.
-    nonisolated static func profile(_ i: RouteSkyInsights, now: Date, arrival: Date?, fuelM: Double?) -> DashEco.Profile? {
+    nonisolated static func profile(_ i: RouteSkyInsights, now: Date, arrival: Date?, fuelM: Double?,
+                                    stops: [DashEco.StopMark] = [], curves: [ClosedRange<Double>] = []) -> DashEco.Profile? {
         guard i.profile.count >= 2, i.routeLengthM > 0 else { return nil }
         let length = i.routeLengthM
         func f(_ m: Double) -> Double { max(0, min(1, m / length)) }
@@ -350,7 +365,7 @@ public final class EcoModel {
             cold: i.coldest.map(mark), warm: i.warmest.map(mark),
             fuel: fuelM.map { DashEco.Mark(fraction: f($0), time: date(i.time(atAlongM: $0))) },
             now: now, arrival: arrival ?? date(i.time(atAlongM: length)), codeNow: i.codeNow, rainingNow: i.rainingNow,
-            climbsToM: i.climbsTo?.elevationM)
+            climbsToM: i.climbsTo?.elevationM, stops: stops, curves: curves)
     }
 
     /// Route vertices between two router metres (one vertex of margin each side).

@@ -39,8 +39,9 @@ struct DeckScreen: View {
         let page = model.deck.page
         let isPlaces: Bool = { if case .places = page { return true } else { return false } }()
         let isStopChoice: Bool = { if case .stopChoice = page { return true } else { return false } }()
+        let isStops: Bool = { switch page { case .stops, .atStop: return true; default: return false } }()
         // «Ruta» while navigating: the profile takes the whole width and carries its own two buttons.
-        let showsButtons = !page.tiles.isEmpty && !model.deck.panelOnly && !isPlaces
+        let showsButtons = !page.tiles.isEmpty && !model.deck.panelOnly && !isPlaces && !isStops
         GeometryReader { proxy in
             // Gloves: the buttons get the larger share; the living panel takes what is left. Stop or destination:
             // the panel's names and arrival times come first, «Añadir parada» stays a large target.
@@ -53,6 +54,12 @@ struct DeckScreen: View {
                 if case let .places(places, _) = page {
                     DeckPlacesView(places: places, listWidth: buttons)
                         .transition(.opacity.combined(with: .offset(x: 24)))
+                } else if case let .stops(stops, _) = page {
+                    DeckTripStopsView(stops: stops)
+                        .transition(.opacity.combined(with: .offset(x: 24)))
+                } else if case let .atStop(info, _) = page {
+                    DeckStayView(info: info)
+                        .transition(.opacity)
                 } else {
                     DeckLivePanel(page: page)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -67,6 +74,7 @@ struct DeckScreen: View {
             .padding(.horizontal, 6)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: showsButtons)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: isPlaces)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: isStops)
         }
         .overlay(alignment: .top) { DeckThread(pulse: model.deck.eco.pulse, dimmed: model.deck.eco.pauseInfo != nil) }
         .overlay(alignment: .leading) { DeckTurnEdge().ignoresSafeArea() }
@@ -165,7 +173,11 @@ private struct DeckRail: View {
     /// «Lugares» the view under it stays lit, and a tab leaves «Lugares».
     private var activeView: DeckView? {
         if case let .main(view, _) = page { return view }
-        if case .places = page { return model.deck.view }
+        switch page {
+        case .places, .missedStop: return model.deck.view
+        case .stops, .atStop: return .route
+        default: break
+        }
         if case .refuel = page { return .fuel }
         return nil
     }
@@ -370,8 +382,8 @@ private struct DeckControls: View {
 
     private var hasBanner: Bool {
         switch page {
-        case .preview, .confirm, .arrival: return true
-        case .main, .paused, .places, .stopChoice, .refuel: return false
+        case .preview, .confirm, .arrival, .missedStop: return true
+        case .main, .paused, .places, .stopChoice, .refuel, .stops, .atStop: return false
         }
     }
 
@@ -383,12 +395,19 @@ private struct DeckControls: View {
 
 /// What the dash is asking (a route preview, the confirm card, the arrival).
 private struct DeckHeader: View {
+    @Environment(AppModel.self) private var model
     let page: DeckPage
 
     var body: some View {
         switch page {
-        case .main, .paused, .places, .stopChoice, .refuel:
+        case .main, .paused, .places, .stopChoice, .refuel, .stops, .atStop:
             EmptyView()
+        case let .missedStop(missed, _):
+            DeckBanner(symbol: PlanText.symbol(missed.kind), tint: Theme.brand) {
+                Text("Go back to \(missed.name)?")
+            } detail: {
+                if let m = missed.behindM { Text("It is \(DeckFormat.distance(m, model.fuel.units)) behind you") }
+            }
         case let .preview(place, meta, _):
             DeckBanner(symbol: "mappin.circle.fill", tint: Theme.brand) {
                 Text(verbatim: place)

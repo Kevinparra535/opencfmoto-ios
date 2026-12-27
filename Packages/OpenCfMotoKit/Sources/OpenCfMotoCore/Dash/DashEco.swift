@@ -128,16 +128,29 @@ public struct DashEco: Sendable, Equatable {
         public var rainingNow: Bool
         /// The highest point ahead when the road climbs noticeably («sube a 3.120 m»).
         public var climbsToM: Double?
+        /// The stops ahead with their number in the trip, and the sharp curves worth telling (fractions of the route).
+        public var stops: [StopMark]
+        public var curves: [ClosedRange<Double>]
 
         public init(altitudeM: Double?, tempNowC: Double?, coldC: Double?, coldInMin: Int?, points: [ProfilePoint],
                     doneFraction: Double, rain: ClosedRange<Double>? = nil, rainStart: Date? = nil, cold: Mark? = nil,
                     warm: Mark? = nil, fuel: Mark? = nil, now: Date? = nil, arrival: Date? = nil, codeNow: Int? = nil,
-                    rainingNow: Bool = false, climbsToM: Double? = nil) {
+                    rainingNow: Bool = false, climbsToM: Double? = nil, stops: [StopMark] = [], curves: [ClosedRange<Double>] = []) {
             self.altitudeM = altitudeM; self.tempNowC = tempNowC; self.coldC = coldC; self.coldInMin = coldInMin
             self.points = points; self.doneFraction = doneFraction
             self.rain = rain; self.rainStart = rainStart; self.cold = cold; self.warm = warm; self.fuel = fuel
             self.now = now; self.arrival = arrival; self.codeNow = codeNow; self.rainingNow = rainingNow
-            self.climbsToM = climbsToM
+            self.climbsToM = climbsToM; self.stops = stops; self.curves = curves
+        }
+    }
+
+    /// A stop of the trip on the profile.
+    public struct StopMark: Sendable, Equatable {
+        public var number: Int
+        public var fraction: Double
+        public var time: Date?
+        public init(number: Int, fraction: Double, time: Date? = nil) {
+            self.number = number; self.fraction = fraction; self.time = time
         }
     }
 

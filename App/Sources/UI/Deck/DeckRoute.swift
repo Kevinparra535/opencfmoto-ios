@@ -6,6 +6,9 @@
 // the rider gets there, drawn in on entry (1.8 s); what is behind dimmed; the wet stretch with falling drops; the
 // coldest and the warmest points as pills; the refuel ring; the flag; the rider breathing on the line («Tú»); the
 // clock times under it. Three cards rise one after the other: the rain, the coldest, the warmest.
+// Following a trip with stops the header is the next stop's (PRÓXIMA PARADA, LLEGAS, A CASA, «Paradas»; design
+// «DeckViene»), the stops are numbered on the line, the sharp curves are coral and the cards start with what the road
+// does next: the climb, the curves, the descent.
 // Reduce Motion: no draw-in, still drops, no pulse, no rise.
 
 import SwiftUI
@@ -14,7 +17,7 @@ import OpenCfMotoAppModel
 import OpenCfMotoCore
 
 /// The design's sizes are for a 702 × 384-pt panel; `u` scales them to the deck.
-private enum DeckRouteStyle {
+enum DeckRouteStyle {
     static let label = Color(hex: 0x8A919C)
     static let faint = Color(hex: 0x5D646E)
     static let sub = Color(hex: 0xA3A9B3)
@@ -34,6 +37,11 @@ private enum DeckRouteStyle {
     static let warmCard = Color(hex: 0x1A1208)
     static let chipFill = Color(hex: 0x0B1A2E)
     static let button = Color(hex: 0x11151A)
+    static let amberCard = Color(hex: 0x17130A)
+    static let amberLabel = Color(hex: 0xFFCF74)
+    static let coral = Color(hex: 0xFF6A62)
+    static let coralCard = Color(hex: 0x1C0F0E)
+    static let coralLabel = Color(hex: 0xFF9A94)
 
     static func unit(_ size: CGSize) -> CGFloat {
         min(max(min(size.width / 702, size.height / 384), 0.78), 1.3)
@@ -47,6 +55,7 @@ struct DeckRouteView: View {
         let eco = model.deck.eco
         let insights = eco.insights
         let profile = eco.chartProfile
+        let cards = eco.roadCards
         GeometryReader { proxy in
             let u = DeckRouteStyle.unit(proxy.size)
             VStack(alignment: .leading, spacing: 0) {
@@ -57,7 +66,7 @@ struct DeckRouteView: View {
                         .frame(maxHeight: .infinity)
                         .accessibilityElement()
                         .accessibilityLabel(Text("Altitude profile of the route, coloured by the expected temperature"))
-                    DeckRouteCards(insights: insights, u: u)
+                    DeckRouteCards(cards: cards, insights: insights, u: u)
                         .frame(height: 94 * u)
                         .padding(.top, 6 * u)
                     if insights.hasWeather {
@@ -71,6 +80,10 @@ struct DeckRouteView: View {
                     DeckEmptyState(symbol: "cloud.sun", title: Text("No altitude or weather for this route yet"),
                                    detail: Text("They come with the trip pack when there is signal."))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // The curves need no altitude.
+                    if !cards.isEmpty {
+                        DeckRouteCards(cards: cards, insights: nil, u: u).frame(height: 94 * u)
+                    }
                 }
             }
         }
@@ -90,6 +103,7 @@ private struct DeckRouteHeader: View {
         let imperial = units == .imperial
         let deck = model.deck
         let snap = model.navigation.snapshot
+        if let next = deck.nextStop { stopHeader(next, units) } else {
         // The three figures keep their room (never «sube a 3.1…»); the gap before the buttons gives first.
         HStack(alignment: .bottom, spacing: 0) {
             HStack(alignment: .bottom, spacing: 30 * u) {
@@ -144,7 +158,7 @@ private struct DeckRouteHeader: View {
                 // LLEGADA · the clock time, then distance and time left.
                 DeckHeadStat(label: Text("Arrival"), u: u) {
                     DeckBigNumber(text: profile?.arrival.map { DashEcoFormat.clock($0, timeZone: .current) }
-                        ?? NavFormat.formatArrival(snap.progress?.etaSec), u: u)
+                        ?? NavFormat.formatArrival(snap.tripSecLeft(now: .now)), u: u)
                 } sub: {
                     Text(verbatim: left(units, snap))
                         .foregroundStyle(DeckRouteStyle.sub)
@@ -157,6 +171,60 @@ private struct DeckRouteHeader: View {
                 DeckProfileToggle(isOn: deck.eco.showsProfileOnDash, isEnabled: deck.eco.canShowProfile, u: u) {
                     act(.dashProfile)
                 }
+            }
+        }
+        }
+    }
+
+    /// «PRÓXIMA PARADA · LLEGAS · A CASA» and «Paradas» (design «DeckViene»); the profile's switch keeps only its symbol.
+    private func stopHeader(_ next: DeckNextStop, _ units: MapUnits) -> some View {
+        func figure(_ m: Double?) -> HomeFigure { m.map { HomeFigure(HomeText.distance($0, units)) } ?? HomeFigure("—") }
+        func clock(_ d: Date?) -> String { d.map { DashEcoFormat.clock($0, timeZone: .current) } ?? "—" }
+        let deck = model.deck
+        return HStack(alignment: .bottom, spacing: 0) {
+            HStack(alignment: .bottom, spacing: 30 * u) {
+                DeckHeadStat(label: Text("Next stop"), u: u) {
+                    let f = figure(next.inM)
+                    HStack(alignment: .firstTextBaseline, spacing: 6 * u) {
+                        DeckBigNumber(text: f.value, u: u)
+                        Text(verbatim: f.unit).font(.system(size: 18 * u, weight: .semibold)).foregroundStyle(DeckRouteStyle.sub)
+                    }
+                } sub: {
+                    // A long name gives way, never the time the plan stays.
+                    HStack(spacing: 0) {
+                        Text(verbatim: next.name)
+                        if let min = next.stayMin { Text(verbatim: " · " + PlanText.stay(min)).fixedSize() }
+                    }
+                    .foregroundStyle(DeckRouteStyle.sub)
+                }
+                .frame(maxWidth: 190 * u, alignment: .leading)
+                DeckHeadStat(label: Text("Arrive"), u: u) {
+                    DeckBigNumber(text: clock(next.arriveAt), u: u)
+                } sub: {
+                    (next.leaveAt.map { Text("you leave at \(clock($0))") } ?? Text(verbatim: " ")).foregroundStyle(DeckRouteStyle.sub)
+                }
+                .layoutPriority(1)
+                DeckHeadStat(label: next.endIsHome ? Text("Back home") : Text("Arrival"), u: u) {
+                    DeckBigNumber(text: clock(next.endAt), u: u)
+                } sub: {
+                    Text(verbatim: next.endM.map { HomeText.distance($0, units) } ?? " ").foregroundStyle(DeckRouteStyle.sub)
+                }
+                .layoutPriority(1)
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 12 * u)
+            HStack(spacing: 10 * u) {
+                DeckProfileToggle(isOn: deck.eco.showsProfileOnDash, isEnabled: deck.eco.canShowProfile, isCompact: true, u: u) { act(.dashProfile) }
+                Button { act(.stops) } label: {
+                    HStack(spacing: 9 * u) {
+                        Image(systemName: "arrow.up.arrow.down").font(.system(size: 17 * u, weight: .bold)).foregroundStyle(DeckRouteStyle.soft)
+                        Text("Stops").font(.system(size: 15 * u, weight: .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(width: 124 * u, height: 66 * u)
+                    .background(DeckRouteStyle.button, in: RoundedRectangle(cornerRadius: 20 * u, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20 * u, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                }
+                .buttonStyle(DeckRoutePressStyle())
             }
         }
     }
@@ -186,7 +254,7 @@ private struct DeckRouteHeader: View {
     private func left(_ units: MapUnits, _ snap: NavSnapshot) -> String {
         var parts: [String] = []
         if let m = snap.progress?.remainM { parts.append(DeckFormat.distance(m, units)) }
-        if let s = snap.progress?.etaSec { parts.append(DeckFormat.duration(s)) }
+        if let s = snap.tripSecLeft(now: .now) { parts.append(DeckFormat.duration(s)) }
         return parts.isEmpty ? " " : parts.joined(separator: " · ")
     }
 }
@@ -240,6 +308,8 @@ private struct DeckTightLabelStyle: LabelStyle {
 private struct DeckProfileToggle: View {
     let isOn: Bool
     let isEnabled: Bool
+    /// Only the screen: the words give their room to the next stop.
+    var isCompact = false
     let u: CGFloat
     let action: () -> Void
 
@@ -249,7 +319,7 @@ private struct DeckProfileToggle: View {
                 Image(systemName: "display")
                     .font(.system(size: 24 * u, weight: .semibold))
                     .foregroundStyle(isOn ? Theme.brand : DeckRouteStyle.sub)
-                VStack(alignment: .leading, spacing: 2 * u) {
+                if !isCompact { VStack(alignment: .leading, spacing: 2 * u) {
                     Text("On the bike")
                         .font(.system(size: 14 * u, weight: .bold))
                         .foregroundStyle(Theme.text)
@@ -258,10 +328,10 @@ private struct DeckProfileToggle: View {
                         .foregroundStyle(isOn ? Theme.brand : DeckRouteStyle.sub)
                 }
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.8) }
             }
-            .padding(.horizontal, 16 * u)
-            .frame(width: 150 * u, height: 66 * u, alignment: .leading)
+            .padding(.horizontal, isCompact ? 0 : 16 * u)
+            .frame(width: (isCompact ? 62 : 150) * u, height: 66 * u, alignment: isCompact ? .center : .leading)
             .background(isOn ? Theme.brand.opacity(0.08) : DeckRouteStyle.button,
                         in: RoundedRectangle(cornerRadius: 20 * u, style: .continuous))
             .overlay {
@@ -304,7 +374,7 @@ private struct DeckPlacesButton: View {
     }
 }
 
-private struct DeckRoutePressStyle: ButtonStyle {
+struct DeckRoutePressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .brightness(configuration.isPressed ? -0.12 : 0)
@@ -465,6 +535,12 @@ private enum DeckChartPaint {
                 layer.stroke(line, with: .color(.black), style: StrokeStyle(lineWidth: 5 * u, lineCap: .round, lineJoin: .round))
             }
         }
+        // The sharp curves ahead.
+        for bend in l.bends {
+            var line = Path()
+            line.addLines(bend.map(cg))
+            ctx.stroke(line, with: .color(DeckRouteStyle.coral), style: StrokeStyle(lineWidth: 7 * u, lineCap: .round, lineJoin: .round))
+        }
         // Rain falling in the wet band.
         if let band = l.rainBand { drops(ctx, cg(band), u: u, t: t) }
         // Altitude levels.
@@ -502,6 +578,14 @@ private enum DeckChartPaint {
             var icon = ctx.resolve(Image(systemName: "fuelpump.fill"))
             icon.shading = .color(Theme.brand)
             ctx.draw(icon, in: CGRect(x: f.x - 7 * u, y: f.y - 7 * u, width: 14 * u, height: 14 * u))
+        }
+        // The stops of the trip, with their number.
+        for s in l.tripStops {
+            let c = cg(s.at), r = RouteProfileChart.stopRadius * u
+            let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            ctx.stroke(disc, with: .color(.black), lineWidth: 4 * u)
+            ctx.fill(disc, with: .color(Theme.text))
+            ctx.draw(Text(verbatim: "\(s.number)").font(.system(size: 14 * u, weight: .heavy)).foregroundStyle(.black), at: c, anchor: .center)
         }
         // The flag at the end.
         if let flag = l.flag {
@@ -598,25 +682,62 @@ private enum DeckChartPaint {
 private struct DeckRouteCards: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let insights: RouteSkyInsights
+    /// What the road does next, then the weather (EcoModel.roadCards).
+    let cards: [DeckRoadCard]
+    let insights: RouteSkyInsights?
     let u: CGFloat
     @State private var shown = false
 
     var body: some View {
         let units = model.fuel.units
         HStack(spacing: 12 * u) {
-            rainCard(units).modifier(DeckRise(shown: shown, delay: 0.2, u: u, reduceMotion: reduceMotion))
-            if insights.hasWeather {
-                coldCard(units).modifier(DeckRise(shown: shown, delay: 0.3, u: u, reduceMotion: reduceMotion))
-                warmCard(units).modifier(DeckRise(shown: shown, delay: 0.4, u: u, reduceMotion: reduceMotion))
-            } else {
-                highCard(units).modifier(DeckRise(shown: shown, delay: 0.3, u: u, reduceMotion: reduceMotion))
+            ForEach(Array(cards.enumerated()), id: \.offset) { i, card in
+                self.card(card, units).modifier(DeckRise(shown: shown, delay: 0.2 + 0.1 * Double(i), u: u, reduceMotion: reduceMotion))
             }
         }
         .onAppear { shown = true }
     }
 
-    @ViewBuilder private func rainCard(_ units: MapUnits) -> some View {
+    @ViewBuilder private func card(_ card: DeckRoadCard, _ units: MapUnits) -> some View {
+        switch card {
+        case let .slope(isClimb, inM, heightM, lengthM, gradePct):
+            slopeCard(isClimb, inM, heightM, lengthM, gradePct, units)
+        case let .curves(inM, count, lengthM, on):
+            curvesCard(inM, count, lengthM, on, units)
+        case .rain: if let insights { rainCard(insights, units) }
+        case .cold: if let insights { coldCard(insights, units) }
+        case .warm: if let insights { warmCard(insights, units) }
+        case .high: if let insights { highCard(insights, units) }
+        }
+    }
+
+    /// «SUBIDA EN 4 KM · 640 m · En 9 km, al 7 % de media»; on it, what is left.
+    private func slopeCard(_ isClimb: Bool, _ inM: Double, _ heightM: Double, _ lengthM: Double, _ gradePct: Double, _ units: MapUnits) -> some View {
+        let isOn = inM <= 0
+        let away = HomeText.distance(inM, units), length = HomeText.distance(lengthM, units)
+        let h = DashEcoFormat.altitude((heightM / 10).rounded() * 10, imperial: units == .imperial, language: DeckFormat.language)
+        let grade = "\(Int(abs(gradePct).rounded()))" + (DeckFormat.language == .es ? " %" : "%")
+        let title = isClimb ? (isOn ? Text("Climbing") : Text("Climb in \(away)")) : (isOn ? Text("Going down") : Text("Descent in \(away)"))
+        let sub = isClimb ? (isOn ? Text("\(length) left, \(grade) on average") : Text("Over \(length), \(grade) on average"))
+            : (isOn ? Text("\(length) left, use the engine brake") : Text("Over \(length), use the engine brake"))
+        return DeckRouteCard(title: title, glyph: isClimb ? .climb : .descent, iconTint: DeckRouteStyle.amberLabel, labelTint: DeckRouteStyle.amberLabel,
+                             fill: DeckRouteStyle.amberCard, stroke: Theme.brand.opacity(0.4), u: u) {
+            Text(verbatim: "\(h.value) \(h.unit)").modifier(DeckCardValue(u: u))
+            sub.modifier(DeckCardSub(u: u))
+        }
+    }
+
+    /// «CURVAS EN 39 KM · 5 seguidas · En la bajada».
+    private func curvesCard(_ inM: Double, _ count: Int, _ lengthM: Double, _ on: Bool?, _ units: MapUnits) -> some View {
+        DeckRouteCard(title: Text("Curves in \(HomeText.distance(inM, units))"), glyph: .curves, iconTint: DeckRouteStyle.coralLabel,
+                      labelTint: DeckRouteStyle.coralLabel, fill: DeckRouteStyle.coralCard, stroke: DeckRouteStyle.coral.opacity(0.45), u: u) {
+            (count > 1 ? Text("\(count) in a row") : Text("Sharp curve")).modifier(DeckCardValue(u: u))
+            (on.map { $0 ? Text("On the way up") : Text("On the way down") } ?? (count > 1 ? Text("Over \(HomeText.distance(lengthM, units))") : Text("Slow down")))
+                .modifier(DeckCardSub(u: u))
+        }
+    }
+
+    @ViewBuilder private func rainCard(_ insights: RouteSkyInsights, _ units: MapUnits) -> some View {
         if let rain = insights.rain {
             DeckRouteCard(title: Text("Rain"), icon: "drop.fill", iconTint: DeckRouteStyle.drop, labelTint: DeckRouteStyle.coldLabel,
                           fill: DeckRouteStyle.blueCard, stroke: DeckRouteStyle.rain.opacity(0.35), u: u) {
@@ -646,7 +767,7 @@ private struct DeckRouteCards: View {
         }
     }
 
-    @ViewBuilder private func coldCard(_ units: MapUnits) -> some View {
+    @ViewBuilder private func coldCard(_ insights: RouteSkyInsights, _ units: MapUnits) -> some View {
         DeckRouteCard(title: Text("Coldest"), icon: "thermometer.low", iconTint: DeckRouteStyle.cold,
                       labelTint: DeckRouteStyle.coldLabel, fill: DeckRouteStyle.blueCard,
                       stroke: DeckRouteStyle.cold.opacity(0.35), u: u) {
@@ -664,7 +785,7 @@ private struct DeckRouteCards: View {
         }
     }
 
-    @ViewBuilder private func warmCard(_ units: MapUnits) -> some View {
+    @ViewBuilder private func warmCard(_ insights: RouteSkyInsights, _ units: MapUnits) -> some View {
         DeckRouteCard(title: Text("Warmest"), icon: "sun.max.fill", iconTint: DeckRouteStyle.warm,
                       labelTint: DeckRouteStyle.warmLabel, fill: DeckRouteStyle.warmCard,
                       stroke: DeckRouteStyle.warm.opacity(0.35), u: u) {
@@ -683,7 +804,7 @@ private struct DeckRouteCards: View {
     }
 
     /// Without a forecast: the highest point ahead.
-    @ViewBuilder private func highCard(_ units: MapUnits) -> some View {
+    @ViewBuilder private func highCard(_ insights: RouteSkyInsights, _ units: MapUnits) -> some View {
         DeckRouteCard(title: Text("Highest"), icon: "mountain.2.fill", iconTint: DeckRouteStyle.soft,
                       labelTint: DeckRouteStyle.label, fill: DeckRouteStyle.button, stroke: Color.white.opacity(0.06), u: u) {
             if let spot = insights.highest, let e = spot.elevationM {
@@ -699,7 +820,9 @@ private struct DeckRouteCards: View {
 
 private struct DeckRouteCard<Content: View>: View {
     let title: Text
-    let icon: String
+    var icon = ""
+    /// One of the design's own icons instead of an SF Symbol.
+    var glyph: DeckGlyph.Kind?
     let iconTint: Color
     let labelTint: Color
     let fill: Color
@@ -710,15 +833,20 @@ private struct DeckRouteCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6 * u) {
             HStack(spacing: 7 * u) {
-                Image(systemName: icon)
-                    .font(.system(size: 13 * u, weight: .bold))
-                    .foregroundStyle(iconTint)
+                if let glyph {
+                    DeckGlyph(kind: glyph, size: 15 * u).foregroundStyle(iconTint)
+                } else {
+                    Image(systemName: icon)
+                        .font(.system(size: 13 * u, weight: .bold))
+                        .foregroundStyle(iconTint)
+                }
                 title
                     .font(.system(size: 11 * u, weight: .bold, design: .monospaced))
                     .tracking(1.5 * u)
                     .textCase(.uppercase)
                     .foregroundStyle(labelTint)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             content()
         }

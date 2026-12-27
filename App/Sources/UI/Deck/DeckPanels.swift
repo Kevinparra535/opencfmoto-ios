@@ -54,6 +54,8 @@ struct DeckLivePanel: View {
             DeckPausePanel(info: info)
         case let .refuel(refuel, _):
             DeckRefuelPanel(refuel: refuel)
+        case .missedStop:
+            DeckMapPanel()
         default:
             switch model.deck.view {
             case .map: DeckMapPanel()
@@ -66,6 +68,7 @@ struct DeckLivePanel: View {
 
     private var contentID: String {
         if case .paused = page { return "paused" }
+        if case .missedStop = page { return DeckView.map.rawValue }
         if case let .refuel(refuel, _) = page {
             switch refuel {
             case .ask: return "refuel-ask"
@@ -254,7 +257,7 @@ private struct DeckTripStrip: View {
     private func line(_ units: MapUnits) -> String {
         var parts: [String] = []
         if let m = progress?.remainM { parts.append(DeckFormat.distance(m, units)) }
-        if let s = progress?.etaSec {
+        if let s = model.navigation.snapshot.tripSecLeft(now: .now) {
             parts.append(DeckFormat.duration(s))
             parts.append(String(localized: "arrive \(NavFormat.formatArrival(s))"))
         }

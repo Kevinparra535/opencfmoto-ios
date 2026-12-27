@@ -332,6 +332,10 @@ public final class AppModel {
             home?.ingest(fix)
             plans?.positionChanged()
         }
+        deck.tableQuery = { [weak plans] points in
+            guard let query = await plans?.tableQuery else { throw CancellationError() }
+            return try await query(points)
+        }
         plans.hereProvider = { [weak home] in home?.here }
         plans.requestPosition = { [weak home] in home?.locate() }
         plans.lastFixProvider = { [weak ride] in ride?.lastFix }

@@ -145,14 +145,17 @@ struct HomeTripMetrics: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let p = model.navigation.snapshot.progress
+        let snap = model.navigation.snapshot
+        let p = snap.progress
+        // The time standing at the stops counts.
+        let sec = snap.tripSecLeft(now: .now)
         let units = model.fuel.units
         let size: CGFloat = 38
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
         layout {
-            HomeMetric(label: Text("Arrival"), value: arrival(p), size: size) {
-                if let s = p?.etaSec { Text("in \(DeckFormat.duration(s))") }
+            HomeMetric(label: Text("Arrival"), value: arrival(sec), size: size) {
+                if let s = sec { Text("in \(DeckFormat.duration(s))") }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             let left = p.map { HomeFigure(HomeText.distance($0.remainM, units)) }
@@ -166,8 +169,8 @@ struct HomeTripMetrics: View {
         .padding(.horizontal, 2)
     }
 
-    private func arrival(_ p: RouteProgress?) -> String {
-        guard let s = p?.etaSec else { return "—" }
+    private func arrival(_ sec: Int?) -> String {
+        guard let s = sec else { return "—" }
         return DashEcoFormat.clock(Date().addingTimeInterval(Double(s)), timeZone: .current)
     }
 }

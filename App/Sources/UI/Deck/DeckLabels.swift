@@ -60,6 +60,14 @@ enum DeckLabels {
         case .changeDestination: return String(localized: "Change destination")
         case .stopOption: return ""
         case .removeStop: return String(localized: "Remove stop")
+        case .stops: return String(localized: "Stops")
+        case .closeStops: return String(localized: "Back")
+        case .bestOrder: return String(localized: "Best order")
+        case .skipNextStop: return String(localized: "Skip the next one")
+        case .stayMore: return String(localized: "\(DeckModel.stayStepMin) more min")
+        case .leaveStop: return String(localized: "Go on now")
+        case .returnToStop: return String(localized: "Go back")
+        case .forgetStop: return String(localized: "Keep going")
         case .refuelGo: return String(localized: "Go refuel")
         case .refuelOption: return ""
         case .refuelNotNow: return String(localized: "Not now")
@@ -150,6 +158,12 @@ enum DeckLabels {
         case let .stopOption(i): return i == 0 ? "mappin.and.ellipse" : "arrow.left.arrow.right"
         case .removeStop: return "mappin.slash"
         case let .nearby(i): return nearbySymbol(i)
+        case .stops, .bestOrder: return "arrow.up.arrow.down"
+        case .closeStops: return "chevron.backward"
+        case .skipNextStop: return "forward.end.fill"
+        case .stayMore: return "plus"
+        case .leaveStop, .forgetStop: return "location.north.fill"
+        case .returnToStop: return "arrow.uturn.backward"
         case .refuelGo, .refuelOption: return "fuelpump.fill"
         case .refuelNotNow, .refuelNotYet: return "clock"
         case .refuelRemoveStop: return "mappin.slash"
