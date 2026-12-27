@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// «Avisos en marcha» (docs/spec/navigation-dash.md §16): what the road does ahead — sharp curves from the shape of
+// «Avisos en marcha» (docs/spec/navigation-dash.md §17): what the road does ahead — sharp curves from the shape of
 // the route, long climbs and descents from its altitude profile — and which one alert the dash shows now.
 //
 // - A sharp curve turns 60° or more within 120 m. Curves less than 150 m apart are one alert («5 seguidas»). A curve

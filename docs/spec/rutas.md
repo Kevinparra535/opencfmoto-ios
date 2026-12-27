@@ -5,8 +5,8 @@ is for, how long and a note — and whether it comes back. It is prepared with t
 one tap rides it.
 
 Phase 1, this document: the list, the planner, the hours, the fuel check, the best order, ideas, GPX in, Home's «Hoy»
-and riding a plan. Not here yet: sharing, trips of several days, curves and climbs ahead, the stop's note on the deck,
-groups, photos, iCloud.
+and riding a plan. What the road brings and the stops while riding are in
+navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: sharing, trips of several days, groups, photos, iCloud.
 
 ## 1. The plan (`Core/Nav/Plan`)
 
@@ -67,4 +67,5 @@ Pages carry the id and take the model from `PlansModel.open`; RootView closes a 
 Home's «Hoy» (`HomeMoment.today`, app-features.md §16.1) shows the plan of the day until it is ridden or put away with ✕.
 
 Demo and pictures: `-demo -demoSeed -uiScreen plans` + `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`,
-`touch`, `road`, `date`, `place`; `hometoday` for Home. Their roads and sky are made up (`DemoPlans`).
+`touch`, `road`, `date`, `place`; `hometoday` for Home; `deckahead`, `deckstops`, `deckstay`, `deckmissed` for the same
+loop being ridden (`DemoRide`). Their roads and sky are made up (`DemoPlans`).

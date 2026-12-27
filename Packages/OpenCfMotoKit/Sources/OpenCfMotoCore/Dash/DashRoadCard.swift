@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What the road brings, on the dash (docs/spec/navigation-dash.md §16; design «DashCurva», «DashSubida», «DashBajada»,
+// What the road brings, on the dash (docs/spec/navigation-dash.md §17; design «DashCurva», «DashSubida», «DashBajada»,
 // «DashParada»): one card at a time in the bottom-right corner, over the map. RoadAlertPicker says which and when.
 //
 // - Sharp curve (coral): the metres left counting down, the side and how many follow, the curve as it really is

@@ -358,6 +358,20 @@ Con el iPhone en el soporte, en horizontal, y la moto parada:
 7. Dinos si los botones se aciertan con guantes, si algo se lee mal a pleno sol y qué botones
    cambiarías.
 
+## Avisos en marcha y paradas
+
+Con una ruta de **Mis rutas** que tenga dos o tres paradas y algo de montaña:
+
+1. **Al salir**, con señal, espera un minuto en el deck ▸ **Ruta**: arriba la próxima parada, a qué hora llegas y a qué
+   hora sales; en la gráfica, las paradas con su número y las curvas cerradas en rojo.
+2. **Curvas**: el tablero avisa unos 12 segundos antes de una curva que sorprende. En medio de un puerto, donde todo son
+   curvas, no avisa de cada una: solo de las que cierran mucho más. Dinos si te faltó alguna o si sobraron.
+3. **Subidas y bajadas largas**: una tarjeta de 12 segundos al empezar.
+4. **Al acercarte a una parada**, la tarjeta «Tu parada». Quieto unos segundos en ella, el deck cuenta el tiempo que te
+   queda: prueba **10 min más** y **Seguir ahora**. Apaga la moto allí y enciéndela: debe seguir hacia la siguiente.
+5. **Pasa de largo una parada**: el deck pregunta si vuelves; el tablero no dice nada.
+6. **Paradas** (moto detenida): arrastra una por los puntos de la izquierda y prueba **Mejor orden**.
+
 ## Autonomía (combustible)
 
 La moto no le envía a la app ningún dato de gasolina: la app **estima** la autonomía con el tanque de tu

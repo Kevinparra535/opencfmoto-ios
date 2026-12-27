@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // «Avisos en marcha»: the curves and the long slopes of made-up roads, and which alert shows when
-// (docs/spec/navigation-dash.md §16).
+// (docs/spec/navigation-dash.md §17).
 
 import XCTest
 @testable import OpenCfMotoCore

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The alerts of the road on a real trip (RoadAheadModel): the engine follows fixes along a made-up road and the dash
-// gets the right card, one at a time (docs/spec/navigation-dash.md §16).
+// gets the right card, one at a time (docs/spec/navigation-dash.md §17).
 
 import Foundation
 import XCTest

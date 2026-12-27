@@ -125,6 +125,12 @@ struct AboutScreen: View {
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.busy)
+            // The notice Apple asks of apps that guide in real time; the curves, slopes and rain ahead are no better than their data.
+            Text("Your use of this real time route guidance application is at your sole risk. Location data may not be accurate.")
+                .textCase(.uppercase)
+                .aboutBody()
+            Text("Curve, slope, rain and fuel alerts are worked out from map, altitude and weather data that can be wrong or missing. The road always decides.")
+                .aboutBody()
         }
     }
 }

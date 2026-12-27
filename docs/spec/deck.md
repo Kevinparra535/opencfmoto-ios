@@ -80,6 +80,27 @@ renderer — and the deck paints it in layers:
 The three cards rise one after the other (0.6 s, delays 0.2 / 0.3 / 0.4 s). **Reduce Motion**: no
 draw-in, still drops, no pulse, no rise.
 
+### Lo que viene: a trip with stops (designs «DeckViene», «DeckParadas», «DeckEnParada»)
+
+- **«Ruta» with stops ahead**: the header is the next stop's — PRÓXIMA PARADA («42 km», the name, «20 min»), LLEGAS (the
+  hour, «sales 10:34»), A CASA or LLEGADA — with the profile's switch (only its symbol) and **Paradas**. On the profile the
+  stops carry their number and their hour, and the sharp curves are drawn in coral. The three cards are what the road does
+  next: the climb, the descent and the curves ahead, each once and the nearest first; the weather's cards fill the places
+  left (`EcoModel.roadCards`). Without altitude the curves still show.
+- **«Tus paradas»** (`DeckTripStops`): the ones done, passed or skipped, where the rider is («Aquí», which goes back to «En
+  la parada») and the ones ahead. Stopped, a stop is dragged by its handle (or moved with VoiceOver's actions) and the
+  route is asked again; riding, the order is locked. **Mejor orden** compares the orders with the router's times and
+  says how much it saves, or «Es el mejor orden» when nothing moves. With no signal it goes by straight lines: it may still
+  change the order (without a saving), and when it finds nothing better it says «Sin señal para comparar». The refuel flow's
+  station, and the stops before it, never move. **Saltar la siguiente**, **Terminar aquí** (it asks on the dash). Under them, when
+  the trip ends, what is left, and the fuel: «te sobran», «tanqueas en» or that it is not enough.
+- **«En la parada»** (`DeckStay`), once the rider stands at a stop: the time left in a ring, the note of the plan, what the
+  leg to the next stop brings (dry or rain at an hour, how much it climbs or drops, whether there is fuel there), **10 min
+  más** and **Seguir ahora**. Past the time it counts «+12» and the arrival moves. Without a time in the plan it counts how
+  long the rider has been there. Any other tab puts it away for that stop; «Aquí» brings it back.
+- **«¿Volvemos a…?»**: a stop ridden past, over the map: **Volver** or **Seguir** (navigation-dash.md §17.3).
+- **Reduce Motion**: the ring does not draw in, the numbers do not roll, the rows do not slide.
+
 ## Lugares (change where the ride goes)
 
 «Lugares» (on «Mapa», on «Ruta» and from the map's trip strip) takes the panel and the buttons:

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What the road brings (docs/spec/navigation-dash.md §16): reads the route being ridden once (sharp curves, long climbs
+// What the road brings (docs/spec/navigation-dash.md §17): reads the route being ridden once (sharp curves, long climbs
 // and descents; again when the finer altitude arrives), and on each navigation snapshot asks RoadAlertPicker what to
 // say. The dash gets a card (DashEco.Road), the deck the same road as «Lo que viene». No request, no place in the log.
 

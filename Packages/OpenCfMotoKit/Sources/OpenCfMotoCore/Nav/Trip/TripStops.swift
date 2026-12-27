@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The stops of the trip being ridden (docs/spec/navigation-dash.md §16, docs/spec/deck.md «Tus paradas»): the ones
+// The stops of the trip being ridden (docs/spec/navigation-dash.md §17, docs/spec/deck.md «Tus paradas»): the ones
 // ahead with what the plan says about each, the ones done, the stay at the one the rider is at, and the hours that
 // follow from all of it — the same on the dash («Tu parada», the arrival) and on the deck.
 //

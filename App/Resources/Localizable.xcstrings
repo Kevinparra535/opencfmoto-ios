@@ -3191,6 +3191,16 @@
         }
       }
     },
+    "Curve, slope, rain and fuel alerts are worked out from map, altitude and weather data that can be wrong or missing. The road always decides.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los avisos de curvas, subidas, bajadas, lluvia y gasolina se calculan con datos de mapa, altitud y clima que pueden fallar o faltar. La carretera siempre manda."
+          }
+        }
+      }
+    },
     "Curves in %@": {
       "localizations": {
         "es": {
@@ -14867,6 +14877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tus paradas"
+          }
+        }
+      }
+    },
+    "Your use of this real time route guidance application is at your sole risk. Location data may not be accurate.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El uso de esta aplicación de guía de ruta en tiempo real es bajo tu exclusiva responsabilidad. Los datos de ubicación pueden no ser exactos."
           }
         }
       }

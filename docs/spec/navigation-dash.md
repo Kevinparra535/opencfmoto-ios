@@ -1821,3 +1821,58 @@ canvas.
 * **R11 — Off-dash pan.** Android has no pan-suspends-follow; dash panning is effectively unusable while moving. UX decision for iOS.
 * **R12 — Screen margins / pull-down zones.** The built-in map ignores the per-bike screen margins used for AA (e.g. 800NK Advanced's MotoPlay pull-down area); top-edge controls (search pill) may conflict with the dash's own gestures.
 * **R13 — Locale.** Android output mixes device-locale decimals with English phrases; iOS must choose a consistent policy (and keep wire formats POSIX).
+
+## 17. What the road brings: curves, slopes and the rider's stops
+
+Code: `Core/Nav/Follow/RoadAhead.swift` (reading the road), `Core/Nav/Trip/TripStops.swift` and
+`NavigationSession+Stops.swift` (the stops), `Core/Dash/DashRoadCard.swift` (the cards),
+`AppModel/Deck/RoadAheadModel.swift` (what to say now). Every number is in `RoadAheadPolicy`.
+
+### 17.1 Reading the road
+
+Once per route, from what is already on the phone; nothing is asked on the way.
+
+- **Sharp curve**: the heading turns ≥ 60° in under 120 m, away from the router's own turns (40 m before to 60 m after
+  one is the turn). Curves less than 150 m apart are one alert («5 seguidas»).
+- **Only what stands out**: a curve is announced when the last 500 m had none, or when it turns 50° more than the
+  sharpest of the last 2 km. In the middle of a mountain pass every curve is sharp and the rider knows it.
+- **Long climb / descent**: ≥ 200 m of height at ≥ 5 % on average, dips under 40 m allowed. The altitude is the trip
+  pack's, asked again for the points between the first ones (every ≥ 300 m, at most four times as many) once the rest of
+  the pack is stored. Without altitude, or with points more than 1.5 km apart, there are no slope alerts.
+
+Measured on six real roads with that rule (without it, the passes would give 98 to 124 curve alerts per 100 km):
+
+| Road | Curve alerts / 100 km | Slopes / 100 km | Time with a card up |
+|---|---|---|---|
+| Mountain pass 1 | 35 | 8 | 7 % |
+| Alpine pass | 45 | 4 | 7 % |
+| Mountain pass 2 | 37 | 4 | 6 % |
+| Volcano road | 3 | 2 | 1 % |
+| Motorway | 1 | 0 | 0 % |
+| City | 8 | 0 | 1 % |
+
+### 17.2 On the dash: one card at a time
+
+| Card | When | Until |
+|---|---|---|
+| Sharp curve | 12 s before, 150 to 400 m; never under 30 km/h, nor under 4 s away | the curve |
+| Long climb / descent | from 400 m before to 1 km into it | 12 s |
+| Your stop | 45 s before, 500 m to 1.2 km | reached or passed |
+| Rain ahead | docs/spec/deck.md «The road ahead» | 12 s, then a chip |
+
+The order when two want to speak: the turn, the fuel, the curve, the stop, the rain, the slope. A turn less than 300 m
+away hides them all, and there are ≥ 12 s between the end of one and the start of the next. No sound of their own.
+
+«Tu parada» says the name, how long the plan stays, when to leave and which stop comes next.
+
+### 17.3 The stops of a trip
+
+A stop is **reached** within 50 m and the rider is **at** it after two still fixes 10 s apart; leaving is 150 m. While
+at a stop: the time left counts down; past it, it counts the extra time and the arrival moves with it, without a sound.
+The bike switched off at the stop is the stop, not the end: on restart the trip goes on to the next one. Ridden past, the
+stop is offered again on the deck only («¿Volvemos a…?»); after 3 km more it is let go by itself.
+
+Every arrival the app shows counts the time still to stand at the stops ahead (`NavSnapshot.tripSecLeft`), and the
+forecast at each place is read for the hour the rider gets there with those stays.
+
+Logs say what kind of card showed, never a place, a height, an hour or a note.

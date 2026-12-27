@@ -233,5 +233,7 @@
   "Your own map and turn-by-turn guidance on Carbit / EasyConnect dashes (CFMoto MotoPlay and siblings).": "Tu propio mapa y navegación giro a giro en tableros Carbit/EasyConnect (CFMoto MotoPlay y hermanos).",
   "Zoom %@": "Zoom %@",
   "iOS will ask when you first connect": "iOS lo pedirá la primera vez que te conectes",
-  "© 2026 the RoadTrip contributors · OpenCfMoto © 2026 Alexandru": "© 2026 los colaboradores de RoadTrip · OpenCfMoto © 2026 Alexandru"
+  "© 2026 the RoadTrip contributors · OpenCfMoto © 2026 Alexandru": "© 2026 los colaboradores de RoadTrip · OpenCfMoto © 2026 Alexandru",
+  "Your use of this real time route guidance application is at your sole risk. Location data may not be accurate.": "El uso de esta aplicación de guía de ruta en tiempo real es bajo tu exclusiva responsabilidad. Los datos de ubicación pueden no ser exactos.",
+  "Curve, slope, rain and fuel alerts are worked out from map, altitude and weather data that can be wrong or missing. The road always decides.": "Los avisos de curvas, subidas, bajadas, lluvia y gasolina se calculan con datos de mapa, altitud y clima que pueden fallar o faltar. La carretera siempre manda."
 }

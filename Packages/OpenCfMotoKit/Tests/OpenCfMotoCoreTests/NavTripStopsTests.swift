@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The stops of the trip while it is ridden (docs/spec/navigation-dash.md §16): the stay, its hours, riding past a stop and
+// The stops of the trip while it is ridden (docs/spec/navigation-dash.md §17): the stay, its hours, riding past a stop and
 // going back, another order, skipping, all of it kept when iOS ends the app, and without internet. Made-up places.
 
 import XCTest
