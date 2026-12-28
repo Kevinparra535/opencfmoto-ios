@@ -298,7 +298,7 @@ Con la moto parada y navegando hacia un destino, con el mando multimedia del tel
    Ya no hay botón «Fin» en la tarjeta de abajo ni la columna ALT.
 2. **Dobles pulsaciones**: dos ★ rápidos cuentan como uno; más lentos, dos. Dos ▶ o dos ◀ mueven
    siempre dos pasos, rápidos o lentos: cada pulsación cuenta. Un doble nunca hace otra cosa. El texto del tablero (donde sale la canción) dice «< > mover  * elegir».
-3. **Terminar la ruta**: ▶ hasta el botón ⋮, ★ abre el menú en «Recentrar» (★ ahí solo recentra el
+3. **Terminar la ruta**: ★ sobre el mapa abre el menú en «Recentrar» (★ ahí solo recentra el
    mapa); baja hasta «Terminar la ruta…» (lo último de la sección Viaje, después de «Recalcular ruta»)
    y pulsa ★: sale «¿Terminar la ruta?» con
    **Seguir** marcado. ★ deja la ruta; ▶ ★ (Terminar) la termina. Sin tocar nada, la tarjeta se va
@@ -322,8 +322,13 @@ Con la moto parada y navegando hacia un destino, con el mando multimedia del tel
    dinos si prefieres el diseño **Clásico**.
 10. **Sin botones en el mapa** (Ajustes ▸ «Botones del mapa en el tablero», viene desactivado): en el
     tablero no hay barra de búsqueda, ni botones de zoom o menú, ni el recuadro de la canción; eso se
-    toca en el deck. ★, las flechas y la rueda no hacen nada sobre el mapa; HOME sigue abriendo el
-    menú (para terminar la ruta sin el teléfono). Dinos si echas algo de menos.
+    toca en el deck. Sobre el mapa, las flechas y la rueda no hacen nada y **★ abre el menú** en «Recentrar»
+    (para terminar la ruta sin el teléfono); si el deck muestra el perfil en el tablero, el primer ★ trae el
+    mapa y el segundo abre el menú. Dinos si echas algo de menos.
+11. **Qué ve la app de tus botones** (Ajustes ▸ Controles): con el mando multimedia activado, una línea dice si
+    RoadTrip tiene los botones o los tiene otra app que está sonando, y otra si ▲/▼ pueden llegar. Con los
+    audífonos o el intercomunicador sonando no llegan: iOS solo comparte el volumen de la salida en uso. En una
+    moto que solo envía ★ aparece «Usar solo ★»: ★ mueve, ★★ elige y, en el mapa, ★★ abre el menú.
 
 ## Inicio: el deck, puesto de pie
 

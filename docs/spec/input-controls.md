@@ -1325,7 +1325,7 @@ are kept. What only a double reached stays reachable with singles:
 - BACK (★★): every sheet and card has its own control — the menu's Close, the search sheet's ←, the Music
   sheet's ✕, the confirm card's «Keep going», the arrival card's Done, the preview's Cancel; on the map BACK
   did nothing;
-- HOME (▶▶): the map's Menu FAB (⋮), a few ◀ / ▶ from the default focus (over a preview or the arrival card,
+- HOME (▶▶): with the map's buttons off (the default), ★ on the map (deck.md); with them on, the map's Menu FAB (⋮), a few ◀ / ▶ from the default focus (over a preview or the arrival card,
   once Cancel / Go / Done put the map back); with the menu open, its Close (◀ from the menu's first item);
 - D-pad left (◀◀): two ◀ (focus −2), like before P0, without the D-pad step.
 
@@ -1375,6 +1375,21 @@ With the volume path **off** (the App-Store-safe default), only ★ is observabl
 In both options, rely on the on-phone pad, Lock Screen controls and a Live Activity for the rest.
 
 ---
+
+### 9.4 What the app can see (issues #1–#3, a 450NK 2026)
+
+- **▲/▼ change the volume of the bike's own Bluetooth sound.** iOS gives an app only `outputVolume`, the volume of
+  the output in use, so ▲/▼ can be seen only while the phone's sound goes to the bike. With headphones or a helmet
+  intercom playing, nothing arrives. `HandlebarSoundRoute.classify` tells the bike by its Bluetooth name (names are
+  compared, never logged or stored).
+- **The ~90 s rocker probe runs only while a press could be seen**: streaming, «Volume buttons» on, RoadTrip holding
+  Now Playing, and the sound on the bike. Before, a rocker was marked absent while the sound went elsewhere.
+- **The Controls screen says so**: who has ◀ ▶ ★ (RoadTrip, or another app that is playing) and whether ▲/▼ can arrive.
+- **★ only.** After four ★ with no other button ever seen from the bike, the Controls screen offers the «★ only» map
+  (`ControlsModel.suggestsSingleButton`): ★ moves, ★★ chooses, and ★★ on the map opens the menu.
+- **No key channel over MotoPlay is known.** `supportHID` in CLIENT_INFO is not documented, no button message has been
+  seen on the control or media connections (unknown commands are logged as `CFDL26 ctrl 0x…`), and a short ◀ that
+  leaves MotoPlay is handled by the dash (`supportBackDesktop`); the phone is not asked.
 
 ## 10. iOS implementation notes
 

@@ -188,8 +188,14 @@ public final class PreviewHandlebar: HandlebarRemoteProviding {
 
     public init() {}
 
-    public func enable() { isEnabled = true }
-    public func disable() { isEnabled = false }
+    public func enable() { isEnabled = true; onStatusChange?() }
+    public func disable() { isEnabled = false; onStatusChange?() }
+
+    /// ADDITION (issue #1): another app holds the buttons / where the sound goes (the bike by default).
+    public var buttonsTaken = false { didSet { onStatusChange?() } }
+    public var sound: HandlebarSoundRoute = .bike { didSet { onStatusChange?() } }
+    public var status: HandlebarStatus { HandlebarStatus(holdsButtons: isEnabled && !buttonsTaken, sound: sound) }
+    public var onStatusChange: (() -> Void)?
 
     /// ADDITION (music): `reclaimIfPossible()` calls so far, and what they answer while capture is
     /// enabled (`.refused` = "other audio is playing / app in the background").

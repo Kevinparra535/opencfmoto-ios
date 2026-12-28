@@ -271,6 +271,28 @@ public protocol HandlebarRemoteProviding: AnyObject {
     /// Music, then paused it with ★): claim it back NOW. Only in the foreground, never while other
     /// audio plays (that would pause the rider's music again). Default: `.refused`.
     func reclaimIfPossible() -> HandlebarReclaimResult
+    /// ADDITION (issue #1): who gets the buttons now and where the phone's sound goes. Default: the buttons are
+    /// ours while capture is on, the sound unknown.
+    var status: HandlebarStatus { get }
+    /// `status` changed (main actor).
+    var onStatusChange: (() -> Void)? { get set }
+}
+
+/// ADDITION (issue #1): what the app can know about the bars' buttons right now.
+public struct HandlebarStatus: Sendable, Equatable {
+    /// Capture holds Now Playing: ◀ ▶ ★ reach the app. False while another app's music has them.
+    public var holdsButtons: Bool
+    /// Where the phone's sound goes.
+    public var sound: HandlebarSoundRoute
+
+    public init(holdsButtons: Bool, sound: HandlebarSoundRoute) {
+        self.holdsButtons = holdsButtons
+        self.sound = sound
+    }
+
+    /// ▲/▼ change the volume of the bike's own Bluetooth sound. iOS tells an app only the volume of the output in
+    /// use, so they can be seen only while the phone's sound goes to the bike.
+    public var canSeeVolumeButtons: Bool { holdsButtons && sound == .bike }
 }
 
 /// ADDITION (music): what `HandlebarRemoteProviding.reclaimIfPossible()` did.
@@ -285,6 +307,11 @@ public enum HandlebarReclaimResult: String, Sendable, Equatable {
 
 public extension HandlebarRemoteProviding {
     func reclaimIfPossible() -> HandlebarReclaimResult { .refused }
+    var status: HandlebarStatus { HandlebarStatus(holdsButtons: isEnabled, sound: .unknown) }
+    var onStatusChange: (() -> Void)? {
+        get { nil }
+        set { _ = newValue }
+    }
 }
 
 // MARK: - Apple Music (the system Music app) — ADDITION (music)

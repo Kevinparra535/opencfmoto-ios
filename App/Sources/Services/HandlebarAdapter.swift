@@ -6,6 +6,10 @@
 // paused the Music app — foreground only (a non-mixable activation from the background fails with
 // cannotInterruptOthers), never while other audio plays (HandlebarRemote.reclaim refuses then).
 
+// Status (issue #1): who holds the buttons and whether the phone's sound goes to the bike; the outputs' names are
+// only compared (`HandlebarSoundRoute.classify`), never logged or stored.
+
+import AVFAudio
 import Foundation
 import UIKit
 import OpenCfMotoCore
@@ -16,8 +20,10 @@ import OpenCfMotoAppModel
 final class HandlebarAdapter: HandlebarRemoteProviding {
     private let remote: HandlebarRemote
     private var activeObserver: NSObjectProtocol?
+    private var routeObserver: NSObjectProtocol?
 
     var onSignal: ((HandlebarSignal) -> Void)?
+    var onStatusChange: (() -> Void)?
 
     init(clock: MonotonicClock) {
         remote = HandlebarRemote(clock: clock)
@@ -29,8 +35,23 @@ final class HandlebarAdapter: HandlebarRemoteProviding {
         activeObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reclaimIfNeeded() }
+            MainActor.assumeIsolated {
+                self?.reclaimIfNeeded()
+                self?.onStatusChange?()
+            }
         }
+        remote.onClaimChange = { [weak self] in self?.onStatusChange?() }
+        routeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.onStatusChange?() }
+        }
+    }
+
+    var status: HandlebarStatus {
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        return HandlebarStatus(holdsButtons: remote.isEnabled && remote.isClaimed,
+                               sound: .classify(outputs.map { (port: $0.portType.rawValue, name: $0.portName) }))
     }
 
     var isAvailable: Bool { true }

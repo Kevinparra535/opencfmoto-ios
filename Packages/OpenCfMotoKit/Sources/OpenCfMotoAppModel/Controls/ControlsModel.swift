@@ -47,6 +47,17 @@ public final class ControlsModel {
     /// Experimental ▲/▼ path (watch the phone volume): the rider's persisted choice
     /// (`ios.handlebar_volume_buttons`), mirrored from the handlebar port so views observe it.
     public private(set) var volumeButtonsEnabled = false
+    /// Who has the buttons and where the sound goes (Controls screen, issue #1).
+    public private(set) var status = HandlebarStatus(holdsButtons: false, sound: .unknown)
+    /// Only ★ has ever arrived from this bike and it still means Select: with it alone nothing can be moved, so
+    /// the Controls screen offers «★ only» (★ moves, ★★ chooses; issue #3).
+    public private(set) var suggestsSingleButton = false
+
+    /// ★ presses without any other button before `suggestsSingleButton`.
+    static let singleButtonEvidence = 4
+    /// Per bike: ★ presses seen so far, and whether any other button ever arrived.
+    static func starsSeenKey(_ bikeId: String?) -> String { "ios.handlebar_stars_seen#\(bikeId ?? "-")" }
+    static func othersSeenKey(_ bikeId: String?) -> String { "ios.handlebar_others_seen#\(bikeId ?? "-")" }
 
     /// KeyValueStore keys of the iOS-only opt-ins.
     static let remoteOptInKey = "ios.handlebar_remote"
@@ -58,7 +69,9 @@ public final class ControlsModel {
     /// follows the store only when the STORE changes (Teach / Reset / import), so an unrelated
     /// settings write can never revert a source the engine just learned but has not persisted yet.
     @ObservationIgnored private var syncedPresence: HandlebarPresence
-    /// The dash is pulling own-UI video (the volume-rocker probe window runs).
+    /// The dash is pulling own-UI video.
+    @ObservationIgnored private var dashStreaming = false
+    /// The volume-rocker probe window runs: the dash is streaming and a ▲/▼ press could be seen.
     @ObservationIgnored private var probeStreaming = false
     @ObservationIgnored private var sessionActive = false
     @ObservationIgnored private var mirrorMode = false
@@ -87,6 +100,9 @@ public final class ControlsModel {
         handlebar.volumeButtonsEnabled = kv.bool(forKey: Self.volumeButtonsKey) ?? false
         volumeButtonsEnabled = handlebar.volumeButtonsEnabled
         handlebar.onSignal = { [weak self] signal in self?.handle(signal) }
+        status = handlebar.status
+        handlebar.onStatusChange = { [weak self] in self?.statusChanged() }
+        updateSingleButtonSuggestion()
         engine.onPresenceChange = { [weak self] _ in
             Task { @MainActor [weak self] in self?.presenceChanged() }
         }
@@ -127,6 +143,7 @@ public final class ControlsModel {
         let effective = handlebar.volumeButtonsEnabled // what the port actually does
         if volumeButtonsEnabled != effective { volumeButtonsEnabled = effective }
         Log.i("BTN", "[BTN] volume buttons \u{25B2}/\u{25BC} \(effective ? "on" : "off")")
+        updateProbe()
     }
 
     // MARK: Model-to-model (internal)
@@ -193,13 +210,8 @@ public final class ControlsModel {
             mirrorMode = mirror
             if mirror { releaseForMirror() }
         }
-        probeStreaming = streaming && !mirror
-        if probeStreaming {
-            engine.streamingStarted()
-        } else {
-            engine.streamingStopped()
-        }
-        scheduleTick()
+        dashStreaming = streaming && !mirror
+        updateProbe()
     }
 
     /// ConnectionModel: a Connect / Mirror session started or ended.
@@ -213,8 +225,8 @@ public final class ControlsModel {
                 syncRemoteClaim()
             }
         } else {
-            probeStreaming = false
-            engine.streamingStopped()
+            dashStreaming = false
+            updateProbe()
             engine.reset()
             syncRemoteClaim() // released unless the rider claimed it explicitly
             tickTask?.cancel()
@@ -228,6 +240,7 @@ public final class ControlsModel {
         lastRawEvent = signal.steps > 1 ? "\(signal.event.rawValue) \u{00D7}\(signal.steps)" : signal.event.rawValue
         guard !mirrorMode else { return } // mirrored apps cannot be driven from the dash
         if core.garage.selected?.id != bikeId { reloadConfiguration() } // per-bike map / presence
+        noteButtonSeen(signal.event)
         deliver(engine.handle(signal.event, at: signal.time, steps: signal.steps))
         scheduleTick()
     }
@@ -259,10 +272,52 @@ public final class ControlsModel {
         }
     }
 
+    /// The rocker's ~90 s window runs only while a ▲/▼ press could be seen: the dash is streaming, the volume path
+    /// is on, the buttons are ours and the sound goes to the bike. Otherwise silence says nothing about the bike
+    /// (issue #1: it was marked absent while the sound went to headphones).
+    private func updateProbe() {
+        let wanted = dashStreaming && volumeButtonsEnabled && status.canSeeVolumeButtons
+        if wanted != probeStreaming {
+            probeStreaming = wanted
+            if wanted { engine.streamingStarted() } else { engine.streamingStopped() }
+        }
+        scheduleTick()
+    }
+
+    private func statusChanged() {
+        let new = core.services.handlebar.status
+        guard new != status else { return }
+        status = new
+        Log.i("BTN", "[BTN] buttons \(new.holdsButtons ? "ours" : "not ours"), sound to \(new.sound.rawValue)")
+        updateProbe()
+    }
+
+    private func noteButtonSeen(_ event: HandlebarRawEvent) {
+        let kv = core.services.keyValueStore
+        if event == .select {
+            let seen = kv.int(forKey: Self.starsSeenKey(bikeId)) ?? 0
+            guard seen < Self.singleButtonEvidence else { return }
+            kv.set(seen + 1, forKey: Self.starsSeenKey(bikeId))
+        } else {
+            guard kv.bool(forKey: Self.othersSeenKey(bikeId)) != true else { return }
+            kv.set(true, forKey: Self.othersSeenKey(bikeId))
+        }
+        updateSingleButtonSuggestion()
+    }
+
+    private func updateSingleButtonSuggestion() {
+        let kv = core.services.keyValueStore
+        let onlyStar = (kv.int(forKey: Self.starsSeenKey(bikeId)) ?? 0) >= Self.singleButtonEvidence
+            && kv.bool(forKey: Self.othersSeenKey(bikeId)) != true
+        let star = core.currentSettings.buttonMap[.selectPress] ?? .select
+        let suggests = onlyStar && star == .select
+        if suggests != suggestsSingleButton { suggestsSingleButton = suggests }
+    }
+
     private func releaseForMirror() {
         engine.reset()
-        probeStreaming = false
-        engine.streamingStopped()
+        dashStreaming = false
+        updateProbe()
         let handlebar = core.services.handlebar
         if handlebar.isEnabled {
             handlebar.disable()
@@ -303,11 +358,13 @@ public final class ControlsModel {
         let bike = core.garage.selected?.id
         engine.configuration = .init(settings: core.currentSettings, snappySingles: store.snappySingles)
         syncRemoteClaim() // capture switched on / off, or another bike selected
+        updateSingleButtonSuggestion()
         let stored = store.presence(forBike: bike)
         if bike != bikeId {
             bikeId = bike
             syncedPresence = stored
             engine.setPresence(stored)
+            updateSingleButtonSuggestion() // the evidence is per bike
         } else if stored != syncedPresence {
             // Taught on the Controls screen (Present / Absent / Unknown, Reset) or imported: the
             // live engine follows, like Android's refreshVolumePresencePolicy().

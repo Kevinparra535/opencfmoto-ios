@@ -124,14 +124,29 @@ enum ControlsLabels {
     static func summary(_ choice: PresetChoice) -> String {
         switch choice {
         case .preset(.fiveWay):
-            return String(localized: "◀/▶ = move the focus · ★ = Select. Singles fire at once; every ◀ or ▶ press moves once and a quick second ★ is ignored, so a double never does something else. The menu is the ⋮ button on the map.")
+            return String(localized: "◀/▶ = move the focus · ★ = Select. Singles fire at once; every ◀ or ▶ press moves once and a quick second ★ is ignored, so a double never does something else. On the map, ★ opens the menu.")
         case .preset(.modeEnt):
             return String(localized: "Same as 5-way: ◀/▶ move · ★ (ENT) selects. Every ◀ or ▶ press moves once; a quick second ★ is ignored: a double never does something else.")
         case .preset(.backSet):
             return String(localized: "Snappy singles. Discrete hold / Select ×2 usually don't exist; ▲/▼ only work with Volume buttons on (a hard ▲▲ / ▼▼ flick = Back / menu). Dash touch and the phone cover the rest.")
         case .singleButton:
-            return String(localized: "★ moves the focus once the double-tap delay is over and ★★ selects what is focused. For dashes where only ★ reaches the phone; works best with a long double-tap delay.")
+            return String(localized: "★ moves the focus once the double-tap delay is over and ★★ selects what is focused; on the map, ★★ opens the menu. For dashes where only ★ reaches the phone; works best with a long double-tap delay.")
         }
+    }
+
+    // MARK: What RoadTrip can see right now
+
+    static func buttonsStatus(_ status: HandlebarStatus) -> LocalizedStringKey {
+        status.holdsButtons ? "RoadTrip has the ◀ ▶ ★ buttons"
+            : "Another app is playing and has the ◀ ▶ ★ buttons. Pause it to get them back."
+    }
+
+    static func volumeStatus(_ status: HandlebarStatus) -> LocalizedStringKey {
+        guard status.sound == .bike else {
+            return "▲/▼ can't arrive: iOS shares only the volume of the output in use, and your sound isn't going to the bike."
+        }
+        return status.holdsButtons ? "The sound goes to the bike: ▲/▼ can arrive"
+            : "▲/▼ arrive again once RoadTrip has the buttons"
     }
 
     // MARK: Presence ("Teach my handlebar")

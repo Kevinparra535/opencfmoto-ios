@@ -362,6 +362,11 @@ final class DashEcoTests: XCTestCase {
         XCTAssertFalse(texts(bareMap).contains("ALTITUD"))
         XCTAssertFalse(bareMap.hitRegions.contains { $0.id == "fab.recenter" })
         XCTAssertTrue(texts(ui2.displayList(now: 109.1)).contains("ALTITUD"))
+        // With the map back, ★ opens the menu (nothing else to select there).
+        _ = ui2.handle(.key(.enter), now: 110)
+        XCTAssertEqual(ui2.state.sheet, .none)
+        _ = ui2.handle(.key(.enter), now: 111)
+        XCTAssertEqual(ui2.state.sheet, .menu)
         // A preview or the arrival card shows instead.
         var preview = m
         preview.nav.preview = DashFixtures.preview().nav.preview

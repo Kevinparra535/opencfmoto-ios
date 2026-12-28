@@ -29,6 +29,8 @@ enum RootLaunchScreen: Equatable {
     case garageLoad, garageBikes
     /// The page «Autonomía y gasolina», the one of the adapter with the demo's, and the sheet «Lo que marca la moto».
     case garageRange, garageAdapter, fuelReading
+    /// Controls on a bike that only sends ★, with the sound on other headphones (issues #1 and #3).
+    case controlsStar
     /// Fuel MVP: Home with «Cargué gasolina» open.
     case refuel
     /// Fuel MVP: Home with «¿Cuál es tu moto?» open (use with `-demoFuel setup`).
@@ -83,7 +85,7 @@ enum RootLaunchScreen: Equatable {
     static let homeMoments = Dictionary(uniqueKeysWithValues: HomeMoment.allCases.map { ("home" + $0.rawValue.lowercased(), $0) })
 
     /// The names accepted by `-uiScreen` (lower-case).
-    static let names = PlansPage.allCases.map { "plans" + $0.rawValue } + homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "logs", "garage", "garageload", "garagebikes", "about",
+    static let names = PlansPage.allCases.map { "plans" + $0.rawValue } + homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "controlsstar", "logs", "garage", "garageload", "garagebikes", "about",
                         "mirror", "onboarding", "scan", "ride", "gpx", "pocketoffer", "fuel", "refuel", "fuelpicker", "fuelreading", "garagerange", "garageadapter",
                         "routeverdict", "fueledit", "fuellevel", "fuelmoving", "deck", "deckroute", "deckpreview",
                         "deckmusic", "deckride", "deckplaces", "deckstop", "dashroute"] + DemoRideStage.allCases.map { "deck" + $0.rawValue }
@@ -104,6 +106,7 @@ enum RootLaunchScreen: Equatable {
         case "trips": self = .route(.trips)
         case "settings": self = .route(.settings)
         case "controls": self = .route(.controls)
+        case "controlsstar": self = .controlsStar
         case "logs": self = .route(.logs)
         case "garage": self = .route(.garage)
         case "garageload": self = .garageLoad

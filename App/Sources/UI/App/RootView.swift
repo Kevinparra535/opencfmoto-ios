@@ -195,6 +195,16 @@ struct RootView: View {
             Log.i("UI", "-uiScreen garageload")
             model.fuel.setUsualLoad(RideLoad(passenger: true, luggage: true), for: id)
             router.path = [.garage]
+        case .controlsStar:
+            Log.i("UI", "-uiScreen controlsstar")
+            if let bars = model.core.services.handlebar as? PreviewHandlebar {
+                model.controls.setRemoteEnabled(true)
+                model.controls.setVolumeButtonsEnabled(true)
+                bars.sound = .other
+                let now = model.core.services.clock.now()
+                for k in 0 ..< 4 { bars.emit(HandlebarSignal(event: .select, time: now + Double(k), steps: 1)) }
+            }
+            router.path = [.controls]
         case .garageRange, .garageAdapter:
             guard let id = model.garage.selected?.id else { return }
             Log.i("UI", "-uiScreen \(screen)")

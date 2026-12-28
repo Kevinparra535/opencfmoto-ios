@@ -223,12 +223,13 @@ export; `DashModel.mapButtons`) is **off** unless the rider turns it on. Off, th
 the FAB column or the now-playing tile, with or without the deck: on the road the dash only shows, and
 the deck (or the phone) is where search, zoom, the menu and music are touched.
 
-- No press or touch brings them back: ★, ◀ ▶ ▲ ▼ and the knob on the bare map act on nothing; a tap
+- No press or touch brings them back: ◀ ▶ ▲ ▼ and the knob on the bare map act on nothing; a tap
   where a button used to be opens nothing.
-- HOME still opens the menu and the assistant key the search (the way to end a route from the dash
-  alone); BACK on the map shows no buttons afterwards.
+- **★ opens the menu**, on Recenter (issue #3): nothing on the bare map can be selected, and neither the
+  default button map nor «★ only» has HOME, so a route could not be ended from the bars. HOME opens it too
+  and the assistant key opens the search; BACK on the map shows no buttons afterwards.
 - Cards keep their buttons (route preview, arrival, confirm, refuel).
-- Over the deck's profile, a press still brings the map back for 8 s, without buttons.
+- Over the deck's profile, a press still brings the map back for 8 s, without buttons; the next ★ opens the menu.
 - Horizonte's limit sign moves to the safe edge (no FAB lane to keep clear of).
 - On, the map behaves as described above (hidden only while the deck is up).
 

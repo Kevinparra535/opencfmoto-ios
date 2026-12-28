@@ -209,7 +209,7 @@ public final class DashUIController: @unchecked Sendable {
         if sheet == .music { musicActivityAt = max(musicActivityAt, now) } // any dash input keeps it open
         if sheet == .confirm { confirmActivityAt = max(confirmActivityAt, now) }
         // The map shows no buttons (they are off, or the deck is up): a press that would act on one acts on
-        // nothing; with the deck up it only shows them (they stay hidden when they are off).
+        // nothing; with the deck up it only shows them. When they are off they stay hidden and ★ opens the menu.
         let revealOnly = sheet == .none && !model.inPreview && !model.showsArrival && mapButtonsHidden(now: now)
         switch input {
         case let .touch(t):
@@ -223,6 +223,14 @@ public final class DashUIController: @unchecked Sendable {
             return apply(events, now: now)
         case let .key(k):
             lastKeyAt = now
+            if revealOnly, !model.mapButtons, k == .enter, !profileVisible(now: now) {
+                // Nothing on the map to select: ★ opens the menu, which starts on Recenter. Without this no button
+                // of the default map reaches it (HOME is a double there, and the doubles mean nothing), so a route
+                // could not be ended from the bars; a dash that only sends ★ could do nothing at all (issue #3).
+                // Over the deck's profile the first ★ only brings the map back, as any press.
+                mapButtonsShownAt = now
+                return handleKey(.home, now: now)
+            }
             if revealOnly, [.enter, .left, .right, .up, .down].contains(k) {
                 showMapButtons(now, focusDefault: true)
                 return []

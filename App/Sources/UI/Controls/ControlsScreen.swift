@@ -102,6 +102,14 @@ struct ControlsScreen: View {
                              isOn: Binding(get: { model.controls.volumeButtonsEnabled },
                                            set: { model.controls.setVolumeButtonsEnabled($0) }))
                 .disabled(!controls.isRemoteEnabled)
+            if controls.isRemoteEnabled {
+                StatusLine(ok: controls.status.holdsButtons,
+                           text: Text(ControlsLabels.buttonsStatus(controls.status)))
+                if controls.volumeButtonsEnabled {
+                    StatusLine(ok: controls.status.canSeeVolumeButtons,
+                               text: Text(ControlsLabels.volumeStatus(controls.status)))
+                }
+            }
         } header: {
             Text("Phone media remote")
         } footer: {
@@ -132,6 +140,17 @@ struct ControlsScreen: View {
                 Text("Last command")
             }
             .accessibilityAddTraits(.updatesFrequently)
+            if controls.suggestsSingleButton {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Only ★ has arrived from this bike")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.text)
+                    FeatureNote("With «★ only», ★ moves and ★★ chooses, so you can use the dash menu with one button.")
+                    Button("Use ★ only") { pendingPreset = .singleButton }
+                        .buttonStyle(.borderless)
+                }
+                .padding(.vertical, 4)
+            }
         } header: {
             Text("Button tester")
         } footer: {
@@ -345,9 +364,27 @@ struct ControlsScreen: View {
         } header: {
             Text("Teach my handlebar")
         } footer: {
-            FeatureNote("RoadTrip learns which buttons this bike sends: ◀/▶/★ track keys and, with Volume buttons on, ▲/▼. After about 90 s of streaming with no ▲/▼ the rocker is marked absent automatically.")
+            FeatureNote("RoadTrip learns which buttons this bike sends: ◀/▶/★ track keys and, with Volume buttons on, ▲/▼. After about 90 s of streaming with the sound on the bike and no ▲/▼, the rocker is marked absent automatically.")
         }
         .featureRowBackground()
+    }
+
+    /// One line of what RoadTrip can see right now: a check, or what is in the way.
+    private struct StatusLine: View {
+        let ok: Bool
+        let text: Text
+
+        var body: some View {
+            Label {
+                text
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(ok ? Theme.brand : Theme.busy)
+            }
+        }
     }
 
     // MARK: Mapping helpers

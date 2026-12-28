@@ -52,6 +52,9 @@ shoot navigate 9 "${DEMO[@]}" -uiScreen navigate
 for s in trips settings controls logs garage about mirror onboarding scan ride; do
   shoot "$s" 5 "${DEMO[@]}" -uiScreen "$s"
 done
+# A bike that only sends ★, with the sound on headphones: what the Controls screen says (issues #1 and #3).
+shoot controls_star 5 "${DEMO[@]}" -uiScreen controlsstar
+shoot es_controls_star 5 "${DEMO[@]}" -uiScreen controlsstar -AppleLanguages "(es)" -AppleLocale es_CO
 # Fuel MVP «Combustible» (-demoFuel ok|low|aged|setup; the fuel sheets refuse to open while moving, so
 # -uiScreen fuel / refuel / fuelpicker / fueledit / fuellevel imply -demoStill: the demo GPS player is not
 # started). On Home the demo GPS reports only while something needs it (a session, a route, the Map), so

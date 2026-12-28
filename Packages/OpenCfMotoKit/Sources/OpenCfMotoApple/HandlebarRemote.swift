@@ -174,6 +174,9 @@ public final class HandlebarRemote {
         didSet { publishSessionOwnership() }
     }
 
+    /// Called when `isEnabled` or `isClaimed` changes (main actor).
+    public var onClaimChange: (() -> Void)?
+
     /// Experimental ▲/▼: observe `AVAudioSession.outputVolume` while capturing. Off by default; it
     /// never changes the volume back (no re-pinning), so presses really change the rider's volume.
     public var volumeButtonsEnabled = false {
@@ -297,6 +300,7 @@ public final class HandlebarRemote {
     /// `cannotInterruptOthers` while locked so the prompt is never heard). Review finding IOS-1.
     private func publishSessionOwnership() {
         OCMAudioSessionCoordinator.shared.captureOwnsSession = isEnabled && isClaimed
+        onClaimChange?()
     }
 
     private func publishNowPlaying() {

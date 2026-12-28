@@ -221,6 +221,7 @@ final class ControlsModelTests: XCTestCase {
         XCTAssertEqual(h.core.settings.presence(forBike: bike.id), taught)
 
         // Streaming with the rocker marked absent: no probe. Back to Unknown: a fresh ~90 s window.
+        h.controls.setVolumeButtonsEnabled(true)
         h.controls.setRemoteEnabled(true)
         h.controls.linkStreamingChanged(true, mirror: false)
         XCTAssertNil(engine.nextDeadlineMs())
@@ -308,5 +309,77 @@ final class ControlsModelTests: XCTestCase {
         h.connection.startMirror()
         XCTAssertFalse(h.handlebar.isEnabled)
         h.connection.stop()
+    }
+
+    // MARK: Issues #1 and #3
+
+    /// The rocker is only judged while a ▲/▼ press could be seen. In the report the sound went to headphones and
+    /// the app marked it absent after 90 s.
+    @MainActor
+    func testTheRockerIsOnlyProbedWhileItCouldBeSeen() async {
+        let h = AppTestHarness()
+        h.addBike()
+        await settle()
+        let engine = h.controls.engine
+        h.controls.setRemoteEnabled(true)
+        h.controls.linkStreamingChanged(true, mirror: false)
+        XCTAssertNil(engine.nextDeadlineMs(), "the volume path is off: silence says nothing")
+
+        h.handlebar.sound = .other
+        h.controls.setVolumeButtonsEnabled(true)
+        XCTAssertNil(engine.nextDeadlineMs(), "the sound goes to headphones")
+        XCTAssertFalse(h.controls.status.canSeeVolumeButtons)
+
+        h.handlebar.sound = .bike
+        XCTAssertTrue(h.controls.status.canSeeVolumeButtons)
+        XCTAssertNotNil(engine.nextDeadlineMs(), "now a press would be seen")
+
+        h.handlebar.buttonsTaken = true // the rider's music app plays
+        XCTAssertFalse(h.controls.status.holdsButtons)
+        XCTAssertNil(engine.nextDeadlineMs())
+        h.handlebar.buttonsTaken = false
+        XCTAssertNotNil(engine.nextDeadlineMs())
+        h.controls.linkStreamingChanged(false, mirror: false)
+        XCTAssertNil(engine.nextDeadlineMs())
+        h.controls.setRemoteEnabled(false)
+        XCTAssertFalse(h.controls.status.holdsButtons)
+    }
+
+    @MainActor
+    func testABikeThatOnlySendsStarIsOfferedTheStarOnlyMap() async {
+        let h = AppTestHarness(dashMapButtons: nil)
+        let (bike, _) = h.addBike()
+        await settle()
+        h.controls.setRemoteEnabled(true)
+        for k in 0 ..< ControlsModel.singleButtonEvidence {
+            XCTAssertFalse(h.controls.suggestsSingleButton, "\(k)")
+            signal(h, .select, after: Double(k))
+        }
+        XCTAssertTrue(h.controls.suggestsSingleButton)
+        let kv = h.core.services.keyValueStore
+        XCTAssertEqual(kv.int(forKey: ControlsModel.starsSeenKey(bike.id)), ControlsModel.singleButtonEvidence)
+
+        // Taken: no longer offered, and ★★ opens the menu of the bare map while ★ alone moves in it.
+        for (gesture, action) in HandlebarPresets.iosSingleButtonMapping {
+            h.model.settings.setButtonAction(action, for: gesture)
+        }
+        XCTAssertFalse(h.controls.suggestsSingleButton)
+        h.ride.flushModel()
+        if h.ride.ui.state.sheet != .none { h.ride.handleDashInput(.key(.back)) }
+        let doubleTap = Double(h.core.currentSettings.buttonTiming.doubleTapMs) / 1000
+        signal(h, .select, after: 100)
+        signal(h, .select, after: 100 + doubleTap / 2)
+        XCTAssertEqual(h.ride.ui.state.sheet, .menu)
+        let first = h.ride.ui.state.focusedId
+        signal(h, .select, after: 110)
+        signal(h, .select, after: 112) // the first single has waited out its window: one step
+        XCTAssertEqual(h.ride.ui.state.sheet, .menu)
+        XCTAssertNotEqual(h.ride.ui.state.focusedId, first)
+
+        // Any other button ever seen from the bike: not a ★-only bike.
+        h.model.settings.resetButtonMap()
+        XCTAssertTrue(h.controls.suggestsSingleButton)
+        signal(h, .forward, after: 200)
+        XCTAssertFalse(h.controls.suggestsSingleButton)
     }
 }

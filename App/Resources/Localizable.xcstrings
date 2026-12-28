@@ -1511,6 +1511,16 @@
         }
       }
     },
+    "Another app is playing and has the ◀ ▶ ★ buttons. Pause it to get them back.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra app está sonando y tiene los botones ◀ ▶ ★. Ponla en pausa para recuperarlos."
+          }
+        }
+      }
+    },
     "Another order looks shorter": {
       "localizations": {
         "es": {
@@ -9111,12 +9121,12 @@
         }
       }
     },
-    "Off — the dash only shows; search, zoom, the menu and music are on the deck": {
+    "Off — the dash only shows; search, zoom and music are on the deck, and ★ opens the menu": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivado: el tablero solo muestra; la búsqueda, el zoom, el menú y la música están en el deck"
+            "value": "Desactivado: el tablero solo muestra; la búsqueda, el zoom y la música están en el deck, y ★ abre el menú"
           }
         }
       }
@@ -9477,6 +9487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo se comparten totales y estimaciones. El archivo omite las coordenadas, las fechas, las horas de inicio y los identificadores."
+          }
+        }
+      }
+    },
+    "Only ★ has arrived from this bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De esta moto solo ha llegado ★"
           }
         }
       }
@@ -11691,6 +11711,16 @@
         }
       }
     },
+    "RoadTrip has the ◀ ▶ ★ buttons": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RoadTrip tiene los botones ◀ ▶ ★"
+          }
+        }
+      }
+    },
     "RoadTrip is a port of OpenCfMoto for Android by Alexandru Popa (zanderp). The dash protocol, bike profiles, navigation, trip logging and settings formats come from that project and its community.": {
       "localizations": {
         "es": {
@@ -11731,12 +11761,12 @@
         }
       }
     },
-    "RoadTrip learns which buttons this bike sends: ◀/▶/★ track keys and, with Volume buttons on, ▲/▼. After about 90 s of streaming with no ▲/▼ the rocker is marked absent automatically.": {
+    "RoadTrip learns which buttons this bike sends: ◀/▶/★ track keys and, with Volume buttons on, ▲/▼. After about 90 s of streaming with the sound on the bike and no ▲/▼, the rocker is marked absent automatically.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "RoadTrip aprende qué botones envía esta moto: las teclas de pista ◀/▶/★ y, con los botones de volumen activados, ▲/▼. Tras unos 90 s proyectando sin ▲/▼, el balancín se marca como ausente automáticamente."
+            "value": "RoadTrip aprende qué botones envía esta moto: las teclas de pista ◀/▶/★ y, con los botones de volumen activados, ▲/▼. Tras unos 90 s proyectando con el sonido en la moto y sin ▲/▼, el balancín se marca como ausente automáticamente."
           }
         }
       }
@@ -14451,6 +14481,16 @@
         }
       }
     },
+    "The sound goes to the bike: ▲/▼ can arrive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sonido va a la moto: ▲/▼ pueden llegar"
+          }
+        }
+      }
+    },
     "The summary excludes readings, message bodies and bike identifiers.": {
       "localizations": {
         "es": {
@@ -15651,6 +15691,16 @@
         }
       }
     },
+    "Use ★ only": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar solo ★"
+          }
+        }
+      }
+    },
     "Using the key included in this build": {
       "localizations": {
         "es": {
@@ -16397,6 +16447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con tu equipo"
+          }
+        }
+      }
+    },
+    "With «★ only», ★ moves and ★★ chooses, so you can use the dash menu with one button.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con «Solo ★», ★ mueve y ★★ elige: así usas el menú del tablero con un solo botón."
           }
         }
       }
@@ -18141,6 +18201,26 @@
         }
       }
     },
+    "▲/▼ arrive again once RoadTrip has the buttons": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "▲/▼ vuelven a llegar cuando RoadTrip tenga los botones"
+          }
+        }
+      }
+    },
+    "▲/▼ can't arrive: iOS shares only the volume of the output in use, and your sound isn't going to the bike.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "▲/▼ no pueden llegar: iOS solo comparte el volumen de la salida en uso, y tu sonido no va a la moto."
+          }
+        }
+      }
+    },
     "▲/▼ volume rocker": {
       "localizations": {
         "es": {
@@ -18171,12 +18251,12 @@
         }
       }
     },
-    "◀/▶ = move the focus · ★ = Select. Singles fire at once; every ◀ or ▶ press moves once and a quick second ★ is ignored, so a double never does something else. The menu is the ⋮ button on the map.": {
+    "◀/▶ = move the focus · ★ = Select. Singles fire at once; every ◀ or ▶ press moves once and a quick second ★ is ignored, so a double never does something else. On the map, ★ opens the menu.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "◀/▶ = mover el foco · ★ = Elegir. Las pulsaciones simples actúan al instante; cada ◀ o ▶ mueve una vez y un segundo ★ rápido se ignora, así que un doble nunca hace otra cosa. El menú es el botón ⋮ del mapa."
+            "value": "◀/▶ = mover el foco · ★ = Elegir. Las pulsaciones simples actúan al instante; cada ◀ o ▶ mueve una vez y un segundo ★ rápido se ignora, así que un doble nunca hace otra cosa. En el mapa, ★ abre el menú."
           }
         }
       }
@@ -18201,12 +18281,12 @@
         }
       }
     },
-    "★ moves the focus once the double-tap delay is over and ★★ selects what is focused. For dashes where only ★ reaches the phone; works best with a long double-tap delay.": {
+    "★ moves the focus once the double-tap delay is over and ★★ selects what is focused; on the map, ★★ opens the menu. For dashes where only ★ reaches the phone; works best with a long double-tap delay.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "★ mueve el foco al terminar el retardo de doble pulsación y ★★ elige lo que tiene el foco. Para tableros en los que solo ★ llega al teléfono; funciona mejor con un retardo de doble pulsación largo."
+            "value": "★ mueve el foco al terminar el retardo de doble pulsación y ★★ elige lo que tiene el foco; en el mapa, ★★ abre el menú. Para tableros en los que solo ★ llega al teléfono; funciona mejor con un retardo de doble pulsación largo."
           }
         }
       }
