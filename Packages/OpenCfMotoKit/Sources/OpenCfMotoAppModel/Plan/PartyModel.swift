@@ -324,6 +324,9 @@ extension PlansModel {
         return cards
     }
 
+    /// What to say of a card that is damaged, cut short or of a newer app.
+    public var unreadableCard: String { words.unreadableCard }
+
     func remember(_ card: BikeCard) {
         // The same model with another range is the same bike, learned better.
         let rest = recentCards.filter { !($0.name == card.name && $0.load == card.load) }

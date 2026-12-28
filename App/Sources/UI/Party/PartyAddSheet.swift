@@ -272,7 +272,7 @@ private struct PartyScanPane: View {
         guard BikeCard.payload(in: text) != nil else {
             return reject(text, SharedRoute.payload(in: text) != nil ? Text("That is the code of a route, not of a bike") : Text("That code has no bike"))
         }
-        guard let card = BikeCard(link: text) else { return reject(text, Text(verbatim: model.plans.words.unreadableCard)) }
+        guard let card = BikeCard(link: text) else { return reject(text, Text(verbatim: model.plans.unreadableCard)) }
         hint = nil
         rejected = nil
         skipped = nil
