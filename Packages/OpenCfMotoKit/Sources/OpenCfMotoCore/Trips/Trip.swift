@@ -16,6 +16,8 @@ public struct TripPoint: Sendable, Equatable, Codable {
     public var timeMs: Int64
     /// m/s.
     public var speedMs: Float
+    /// Present only for fixes with calibrated, contemporaneous phone motion.
+    public var motion: RideMotionReading?
 
     public init(lat: Double, lon: Double, timeMs: Int64, speedMs: Float) {
         self.lat = lat

@@ -1,6 +1,6 @@
 # Análisis local de viajes
 
-En **Viajes → Análisis de viajes** puedes revisar el día de tu último viaje o elegir semana,
+En **Viajes → Hechos → Análisis de viajes** puedes revisar el día de tu último viaje o elegir semana,
 mes y año. Las flechas saltan al siguiente periodo que tenga viajes. Toca una barra para ver la
 distancia. Para analizar solo un trayecto, abre su ficha y elige **Análisis de viajes**.
 
@@ -12,10 +12,42 @@ Para guardar nuevos viajes se mantiene la grabación manual y el registro autom�
 proyección del mapa cuando esa opción está activa. Que iOS se conecte al Bluetooth de la moto, por sí
 solo, no inicia una grabación. No se consulta el historial de CFMOTO RIDE.
 
-Si la moto figura como dispositivo del iPhone, puedes elegirla en **Atajos → Automatización →
-Bluetooth** y añadir **Abrir app → RoadTrip**. Esta [automatización de iOS](https://support.apple.com/es-lamr/guide/shortcuts/apde31e9638b/ios)
-es opcional y puede requerir desbloquear el teléfono. Después de abrir RoadTrip, inicia la
-grabación o la proyección antes de salir. El disparador por sí solo no lee sensores de la moto.
+### Conexión al encender la moto
+
+Si la moto figura como dispositivo del iPhone, crea una [automatización de Bluetooth en Atajos](https://support.apple.com/es-lamr/guide/shortcuts/apde31e9638b/ios).
+Elige la moto y la acción **Iniciar viaje de RoadTrip**. Antes del primer uso autoriza la ubicación.
+La acción abre la app para activar el GPS sin necesitar la proyección. iOS puede requerir desbloquear
+el teléfono. Comprueba el indicador de grabación antes de salir. Una reconexión conserva el viaje en curso.
+
+Al terminar, usa **Finalizar viaje de RoadTrip** desde Atajos o detén la grabación en Viajes.
+La acción de cierre solo actúa sobre grabaciones iniciadas por Atajos. No se presupone que iOS ofrezca
+un disparador de desconexión. Una grabación iniciada con Atajos continúa si se pierde el Bluetooth.
+Se guardan tramos de al menos 100 m y 15 s en movimiento. El grabador puede separar tramos tras más
+de tres minutos de inactividad.
+
+### Sensores del iPhone
+
+1. En **Viajes → Hechos → Sensores del iPhone y atajos**, con la moto detenida y vertical, fija
+   el iPhone con la pantalla hacia ti y pulsa **Calibrar iPhone en el soporte**. Mantén el conjunto
+   quieto unos dos segundos. Una pantalla casi horizontal no permite determinar el eje de avance.
+2. Inicia la grabación antes de diez minutos o calibra durante una grabación con la moto detenida.
+   La calibración dura una grabación. Si cambias el soporte, desactiva los sensores y repite el proceso.
+   Si falla, el GPS sigue funcionando. Sin calibrar se conserva el flujo de los viajes anteriores.
+3. Después de parar, abre el viaje y **Análisis de viajes**. Selecciona velocidad, aceleración o
+   inclinación estimada por GPS. Si hay lecturas del teléfono, también aparecen inclinación,
+   aceleración longitudinal y velocidad de giro del iPhone. Los ángulos y giros positivos apuntan
+   a la derecha. Usa las flechas para recorrer eventos o toca la gráfica para ubicar una muestra.
+   El marcador indica la confirmación, que puede ser posterior al inicio de la maniobra.
+   El trazado se dibuja localmente. **Ver muestra en el mapa** abre MapKit y puede usar la red.
+
+[Core Motion](https://developer.apple.com/documentation/coremotion/cmdevicemotion) proporciona
+gravedad, aceleración sin gravedad y velocidad angular. Durante la calibración se obtiene la vertical
+y se proyecta la normal de la pantalla hacia delante sobre la horizontal. Se muestrea a unos 10 Hz.
+Cada punto GPS puede conservar la media de hasta 600 ms anteriores, con al menos tres muestras
+y separaciones máximas de 250 ms. Las muestras crudas se descartan. La extensión opcional
+`phoneMotionV1` del archivo local guarda índice del punto, grados, m/s² y grados/s. El GPX no cambia.
+Las interrupciones de iOS, el soporte, la aceleración lateral y las vibraciones afectan las estimaciones.
+Los sensores del iPhone no miden directamente el ángulo del chasis.
 
 ## Cómo interpretar los datos
 
@@ -35,7 +67,7 @@ grabación o la proyección antes de salir. El disparador por sí solo no lee se
   de cobertura de movimiento. No es una valoración de seguridad ni reproduce la puntuación de
   CFMOTO. Una desaceleración puede deberse al freno motor, a una pendiente o a los frenos.
 
-## Método de RoadTrip, versión 1
+## Método de RoadTrip, versión 2
 
 Los umbrales son elecciones de ingeniería ajustables. Falta contrastarlos en recorridos reales.
 
@@ -58,7 +90,10 @@ Los umbrales son elecciones de ingeniería ajustables. Falta contrastarlos en re
    El peralte, el cuerpo del piloto, la frecuencia del GPS y las curvas cortas afectan al resultado.
    El dato representa la trayectoria y no mide la inclinación del chasis.
 4. La cobertura de movimiento usa el tiempo de los intervalos aceptados en secuencias de dos
-   o más. Para cada viaje se toma como referencia el mayor entre el tiempo en movimiento guardado
+   o más. Solo se acredita el intervalo de un punto que termina en movimiento, igual que en el
+   grabador. Una frenada puede confirmarse al detenerse sin sumar tiempo parado. El porcentaje de
+   conducción suave conserva decimales y la pantalla evita redondearlo a 100 % si hubo cambios fuertes.
+   Para cada viaje se toma como referencia el mayor entre el tiempo en movimiento guardado
    y la duración observada de los intervalos en marcha, incluidos huecos entre posiciones en
    movimiento. La cobertura de velocidad no garantiza datos de rumbo. La pantalla informa por
    separado cuántos viajes tenían muestras para cada análisis.
@@ -66,9 +101,16 @@ Los umbrales son elecciones de ingeniería ajustables. Falta contrastarlos en re
 El cálculo se hace en memoria al abrir la pantalla. Se cancela al cambiar de periodo o salir.
 No modifica el registro, el GPX, la estimación de combustible ni los diagnósticos de Bluetooth.
 **Compartir resumen (JSON)** genera solo a petición del usuario un archivo de agregados con
-origen roadtrip.phone-gps.v1. Omite puntos, coordenadas, horas de inicio, fechas e identificadores.
+origen roadtrip.phone-gps.v2. Omite puntos, coordenadas, horas de inicio, fechas e identificadores.
 Contiene distancia, duraciones, velocidades y eventos. El GPX se comparte por separado y sí incluye
 la ruta. Eliminar el viaje lo excluye de futuros cálculos.
+
+**Compartir lecturas detalladas (JSON)** se ofrece por separado en cada viaje. El archivo
+`roadtrip-trace.json` incluye tiempo desde el primer punto válido, velocidades, aceleraciones, ángulos,
+lecturas disponibles del iPhone y eventos. Los campos `accelerationsAt2Mps2` y `turnsAt15Degrees`
+muestran cómo variarían los conteos con otros umbrales de entrada. No alteran el conteo normal.
+No contiene ruta, fecha, hora absoluta ni ID. La serie puede revelar hábitos de conducción.
+Para contrastar con CFMOTO RIDE, compara el mismo trayecto en ambas apps, no un día completo con un viaje.
 
 ## Fuentes estudiadas y alcance
 
@@ -84,7 +126,7 @@ la ruta. Eliminar el viaje lo excluye de futuros cálculos.
   dos nombres Bluetooth. La selección del dispositivo en el laboratorio sigue siendo manual.
   El enlace de cámara no documenta una interfaz para aplicaciones de iPhone.
 - [SwiftOBD2](https://github.com/kkonteh97/SwiftOBD2) depende de un adaptador ELM327.
-  Queda para una integración opcional si se verifica el hardware y los datos disponibles.
+  La lectura de combustible mediante adaptador es una función independiente del análisis de viajes.
 - [Data for Motorcycles](https://www.datamc.org/data-acquisition/gps-data-analysis/corner-g-and-lean-angle/)
   explica la relación física entre aceleración lateral e inclinación. El
   [estudio sobre dinámica de motocicletas con teléfonos](https://www.ifz.de/IMC/Session8/IMC2020-Session8-IFZ_2020_TUD_Paper_Smartphones_MotorcycleDynamics.pdf)
@@ -97,7 +139,7 @@ señales de la moto a partir de coincidencias numéricas.
 
 ## Verificación
 
-- Ejecutar swift test --package-path Packages/OpenCfMotoKit --filter RideAnalyticsTests y
+- Ejecutar swift test --package-path Packages/OpenCfMotoKit --filter Ride y
   swift test --package-path Packages/OpenCfMotoKit --filter TripsModelTests.
 - Con un viaje guardado, abrir el análisis sin red y comparar distancia, máxima y tiempo en
   movimiento con su ficha. Comparar los totales de un día con la suma de los viajes iniciados

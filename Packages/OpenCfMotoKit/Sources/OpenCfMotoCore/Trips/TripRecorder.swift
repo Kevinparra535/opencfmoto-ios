@@ -161,6 +161,11 @@ public final class TripRecorder: @unchecked Sendable {
     /// Feeds one GPS fix (`onLocationChanged`). Returns the leg saved by an idle split, if any.
     @discardableResult
     public func ingest(_ fix: LocationFix) -> Trip? {
+        ingest(fix, motion: nil)
+    }
+
+    @discardableResult
+    public func ingest(_ fix: LocationFix, motion: RideMotionReading?) -> Trip? {
         lock.lock()
         guard recordingFlag else { lock.unlock(); return nil }
         let now = fix.timeMs
@@ -195,7 +200,9 @@ public final class TripRecorder: @unchecked Sendable {
         curSpeedKmh = TripFormat.liveSpeedKmh(speedMs: speed)
         hasFix = true
         lastAccuracy = fix.accuracyM.map { Int(AppJavaNumber.f2i(Float($0))) } ?? 0
-        points.append(TripPoint(lat: fix.lat, lon: fix.lon, timeMs: now, speedMs: speed))
+        var point = TripPoint(lat: fix.lat, lon: fix.lon, timeMs: now, speedMs: speed)
+        point.motion = motion
+        points.append(point)
         lastFix = fix
         lastFixAt = now
         let (stats, cbs, logs) = (snapshotLocked(), callbacks, takeLogLocked())

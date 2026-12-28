@@ -110,7 +110,9 @@ usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift
 - **Viajes**: ordenador de viaje, registro automático de cada ruta mientras el tablero muestra el
   mapa, lista por días con miniaturas y exportación **GPX**. [Análisis de viajes](docs/ANALISIS-DE-VIAJES.md)
   calcula en el iPhone los totales, los cambios fuertes de velocidad y las curvas estimadas por GPS
-  por viaje, día, semana, mes o año.
+  por viaje, día, semana, mes o año. En **Viajes → Hechos** puedes calibrar el iPhone en el soporte,
+  recorrer gráficas y eventos en la ruta y compartir lecturas sin coordenadas. Atajos permite iniciar
+  la grabación al conectar el Bluetooth de la moto, sin proyectar el mapa.
 - **Autonomía estimada** (~km hasta la reserva) según tu moto, con tus cargas de gasolina: la app
   reconoce la familia del tablero por el QR, te pregunta una vez «¿Cuál es tu moto?» y cuenta con el
   GPS los km desde tu última carga; el rendimiento se ajusta con tus llenos y con la autonomía que
@@ -455,7 +457,9 @@ the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
 - **Trips**: trip computer, automatic logging of every ride while the dash shows the map, a
   by-day list with route thumbnails and **GPX** export. [Ride analysis](docs/ANALISIS-DE-VIAJES.md)
   uses saved phone GPS tracks on device for trip, daily, weekly, monthly and annual totals,
-  rapid speed changes and estimated turns.
+  rapid speed changes and estimated turns. In Trips, calibrate a mounted iPhone, explore charts
+  and events on the route, and share readings without coordinates. Shortcuts can start a recording
+  when the bike connects over Bluetooth without projecting the map.
 - **Estimated fuel range** (~km to the reserve) for your bike, from your refuels: the app recognises
   the dash family from the QR, asks once "Which bike is it?" and counts the GPS km since your last
   refuel; the fuel economy adjusts to your full tanks and to the range the bike shows, if you type it

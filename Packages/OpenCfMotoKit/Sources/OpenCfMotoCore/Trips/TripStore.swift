@@ -42,6 +42,15 @@ public final class TripStore: @unchecked Sendable {
         o.put("points", JSONValue.array(trip.points.map { p in
             .array([.double(p.lat), .double(p.lon), .int(p.timeMs), .double(Double(p.speedMs))])
         }))
+        // Optional extension keyed by original point index. No changes to Android's point tuples,
+        // no second file to orphan on discard/delete and byte-identical output for GPS-only trips.
+        let motion: [JSONValue] = trip.points.enumerated().compactMap { index, point in
+            guard let r = point.motion, r.rollDegrees.isFinite, r.forwardMps2.isFinite,
+                  r.yawDegreesPerSecond.isFinite else { return nil }
+            return .array([.int(Int64(index)), .double(r.rollDegrees), .double(r.forwardMps2),
+                           .double(r.yawDegreesPerSecond)])
+        }
+        if !motion.isEmpty { o.put("phoneMotionV1", JSONValue.array(motion)) }
         return AndroidOrgJSON.compact(.object(o))
     }
 
@@ -56,6 +65,16 @@ public final class TripStore: @unchecked Sendable {
             guard let a = arr.orgOptArray(i) else { continue }
             points.append(TripPoint(lat: a.orgOptDouble(0), lon: a.orgOptDouble(1), timeMs: a.orgOptLong(2),
                                     speedMs: Float(a.orgOptDouble(3))))
+        }
+        if points.count == arr.count, let rows = o.orgOptArray("phoneMotionV1"), rows.count <= points.count {
+            for row in rows.indices {
+                guard let fields = rows.orgOptArray(row), fields.count == 4,
+                      let i = Int(exactly: fields.orgOptDouble(0)), points.indices.contains(i),
+                      points[i].motion == nil else { continue }
+                points[i].motion = RideMotionReading(rollDegrees: fields.orgOptDouble(1),
+                                                     forwardMps2: fields.orgOptDouble(2),
+                                                     yawDegreesPerSecond: fields.orgOptDouble(3))
+            }
         }
         return Trip(id: o.orgOptString("id"), start: o.orgOptLong("start"), end: o.orgOptLong("end"),
                     distanceMeters: o.orgOptDouble("distanceMeters"), movingTimeMs: o.orgOptLong("movingTimeMs"),

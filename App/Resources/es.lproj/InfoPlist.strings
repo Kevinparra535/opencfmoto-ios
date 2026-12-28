@@ -16,3 +16,5 @@
 
 /* Optional Bluetooth lab, requested only on Start. */
 "NSBluetoothAlwaysUsageDescription" = "RoadTrip usa Bluetooth para encontrar tu CFMOTO y consultar sus servicios. Si lo autorizas, lee su batería u observa lecturas y avisos durante 20 segundos. Si usas un adaptador en el puerto de diagnóstico de la moto, lee el nivel de gasolina.";
+
+"NSMotionUsageDescription" = "Al calibrar el iPhone en el soporte, RoadTrip usa sus sensores para estimar inclinación, aceleración y giro durante el viaje. Las lecturas se quedan en tu iPhone salvo que las compartas.";

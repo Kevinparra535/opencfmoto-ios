@@ -4,7 +4,7 @@ import Foundation
 /// An aggregate with no route, dates, location, bike or trip identifiers.
 /// A missing count means there were too few usable samples to tell.
 public struct RideReport: Sendable, Equatable, Encodable {
-    public let source = "roadtrip.phone-gps.v1"
+    public let source = "roadtrip.phone-gps.v2"
     public let tripCount: Int
     public let distanceMeters: Double
     public let movingTimeMs: Int64
@@ -19,7 +19,10 @@ public struct RideReport: Sendable, Equatable, Encodable {
     public let analyzedTrips: Int
     public let analyzedMotionMs: Int64
     public let motionCoveragePercent: Int?
-    public let smoothTimePercent: Int?
+    public let smoothTimePercent: Double?
+    public let rapidChangeMs: Int64
+    public let phoneMotionFixes: Int
+    public let totalFixes: Int
     public let tripsWithCourse: Int
 
     public var turns: Int? {
@@ -47,6 +50,7 @@ public enum RideAnalytics {
         var usable: Int64 = 0, observed: Int64 = 0, abrupt: Int64 = 0
         var goodSpeed = 0, goodCourse = 0
         var peak: Double?
+        var phoneFixes = 0, fixes = 0
         for trip in trips {
             try Task.checkCancellation()
             if trip.distanceMeters.isFinite, trip.distanceMeters >= 0,
@@ -61,13 +65,16 @@ public enum RideAnalytics {
             var filter = RideDynamics()
             for (index, point) in trip.points.enumerated() {
                 if index.isMultiple(of: 512) { try Task.checkCancellation() }
+                fixes += 1
+                if point.motion != nil { phoneFixes += 1 }
                 filter.ingest(point)
             }
             observed = add(observed, max(trip.movingTimeMs, filter.observedMs))
-            guard filter.usableMs > 0 else { continue }
+            let credited = min(trip.movingTimeMs, filter.usableMs)
+            guard credited > 0 else { continue }
             goodSpeed += 1
-            usable = add(usable, filter.usableMs)
-            abrupt = add(abrupt, filter.abruptMs)
+            usable = add(usable, credited)
+            abrupt = add(abrupt, min(credited, filter.abruptMs))
             up += filter.accelerations
             down += filter.decelerations
             guard filter.turnWindows > 0 else { continue }
@@ -78,9 +85,9 @@ public enum RideAnalytics {
         }
         try Task.checkCancellation()
         let coverage = observed > 0 ? min(1, Double(usable) / Double(observed)) : nil
-        let smooth: Int?
+        let smooth: Double?
         if usable >= 60_000, (coverage ?? 0) >= 0.8 {
-            smooth = Int((100 * (1 - min(1, Double(abrupt) / Double(usable)))).rounded())
+            smooth = 100 * (1 - Double(abrupt) / Double(usable))
         } else {
             smooth = nil
         }
@@ -93,7 +100,8 @@ public enum RideAnalytics {
             estimatedPeakLeanDegrees: peak.map { Int($0.rounded()) },
             analyzedTrips: goodSpeed, analyzedMotionMs: usable,
             motionCoveragePercent: coverage.map { Int(($0 * 100).rounded(.down)) },
-            smoothTimePercent: smooth, tripsWithCourse: goodCourse)
+            smoothTimePercent: smooth, rapidChangeMs: abrupt, phoneMotionFixes: phoneFixes, totalFixes: fixes,
+            tripsWithCourse: goodCourse)
     }
 
     static func add(_ total: Int64, _ value: Int64) -> Int64 {

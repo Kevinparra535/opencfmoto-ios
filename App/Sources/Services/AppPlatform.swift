@@ -137,6 +137,7 @@ final class AppPlatform {
                 : "demo mode: simulated bike, Wi-Fi and GPS (route loop at 45 km/h)")
         } else {
             model = AppModel(services: Self.realServices(flavor: flavor, clock: clock, http: http, projection: projection))
+            model.trips.motion.makeSensor = { RideMotionAdapter() }
             model.obd.makeTransport = { ObdBluetoothAdapter() }
             demoPlayer = nil
             e2eHarness = nil

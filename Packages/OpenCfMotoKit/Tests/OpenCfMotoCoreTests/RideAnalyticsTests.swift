@@ -142,7 +142,7 @@ final class RideAnalyticsTests: XCTestCase {
         let report = try await RideAnalytics.analyze([good])
         XCTAssertEqual(report.rapidAccelerations, 1)
         XCTAssertEqual(report.analyzedMotionMs, 60_000)
-        XCTAssertEqual(report.smoothTimePercent, 97)
+        XCTAssertEqual(try XCTUnwrap(report.smoothTimePercent), 96.66667, accuracy: 0.0001)
         let partial = try await RideAnalytics.analyze([good, leg([], moving: 30_000)])
         XCTAssertEqual(partial.tripCount, 2)
         XCTAssertEqual(partial.analyzedTrips, 1)
@@ -172,13 +172,13 @@ final class RideAnalyticsTests: XCTestCase {
         let report = try await RideAnalytics.analyze([trip])
         let json = try report.exportJSON()
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: json) as? [String: Any])
-        XCTAssertEqual(object["source"] as? String, "roadtrip.phone-gps.v1")
+        XCTAssertEqual(object["source"] as? String, "roadtrip.phone-gps.v2")
         XCTAssertEqual(object["rightTurns"] as? Int, 1)
         XCTAssertTrue(Set(object.keys).isSubset(of: [
             "source", "tripCount", "distanceMeters", "movingTimeMs", "elapsedMs", "averageKmh",
             "maximumKmh", "rapidAccelerations", "rapidDecelerations", "leftTurns", "rightTurns",
             "estimatedPeakLeanDegrees", "analyzedTrips", "analyzedMotionMs", "motionCoveragePercent",
-            "smoothTimePercent", "tripsWithCourse"
+            "smoothTimePercent", "tripsWithCourse", "rapidChangeMs", "phoneMotionFixes", "totalFixes"
         ]))
         let text = String(decoding: json, as: UTF8.self)
         XCTAssertFalse(text.contains(trip.id))

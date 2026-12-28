@@ -16,3 +16,5 @@
 
 /* Optional Bluetooth lab, requested only on Start. */
 "NSBluetoothAlwaysUsageDescription" = "RoadTrip uses Bluetooth to find your CFMOTO and check its services. If you opt in, it reads the device battery or observes readings and updates for 20 seconds. If you use an adapter on the bike's diagnostic port, it reads the fuel level.";
+
+"NSMotionUsageDescription" = "RoadTrip uses motion sensors when you calibrate a mounted iPhone to estimate roll, acceleration and rotation during a ride. Readings stay on your iPhone unless you share them.";

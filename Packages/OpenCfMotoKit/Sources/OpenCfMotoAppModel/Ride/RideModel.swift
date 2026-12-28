@@ -690,6 +690,7 @@ public final class RideModel {
         let projection = core.services.projection
         let previous = scenePhase
         scenePhase = phase
+        if phase == .background, trips.motion.phase == .calibrating { trips.motion.disable() }
         // A countdown never runs out of sight (lock, app switcher, call): pocket mode needs the app open.
         if phase != .active { endPocketCountdown(reason: "the app left the foreground") }
         switch phase {
@@ -822,7 +823,7 @@ public final class RideModel {
     private func handleFix(_ fix: LocationFix) {
         lastFix = fix
         core.navigation.updateLocation(fix)
-        core.tripRecorder.ingest(fix) // no-op unless recording
+        core.tripRecorder.ingest(fix, motion: trips.motion.reading(at: fix))
         let units = cachedSettings.map.units
         let text = DashFormat.speed(mps: fix.speedMps ?? 0, units: units) + " " + DashFormat.speedUnit(units)
         if text != speedText { speedText = text }
@@ -1267,6 +1268,26 @@ public final class RideModel {
     }
 
     // MARK: - Location, screen, trips, encoder
+
+    public enum ShortcutResult: Equatable {
+        case started, stopped, alreadyRecording, noShortcutRide, needsLocation, needsForeground
+    }
+
+    /// A Bluetooth reconnect must never split a ride or take over the dash/manual recorder.
+    public func runRideShortcut(start: Bool) -> ShortcutResult {
+        guard scenePhase == .active else { return .needsForeground }
+        if start {
+            guard !core.tripRecorder.isRecording else { return .alreadyRecording }
+            guard core.services.location.permission.isAuthorized else { return .needsLocation }
+            trips.startByShortcut()
+        } else {
+            guard trips.isShortcutRecording, core.tripRecorder.isRecording else { return .noShortcutRide }
+            trips.stopRecording()
+        }
+        applyLocationPolicy()
+        setNeedsModelUpdate()
+        return start ? .started : .stopped
+    }
 
     private func applyLocationPolicy() {
         let loc = core.services.location

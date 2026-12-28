@@ -40,6 +40,8 @@ public final class TripsModel {
 
     /// Live trip computer (speed, distance, moving time, max speed, fix state).
     public private(set) var live: TripRecorder.Stats = TripRecorder.Stats()
+    public let motion = RideSensorModel()
+    public private(set) var isShortcutRecording = false
     public var isRecording: Bool { live.recording }
     /// A recording started by the rider (auto-log never stops it).
     public private(set) var isManualRecording = false
@@ -89,7 +91,14 @@ public final class TripsModel {
         lifetime.replace(Self.reloadSlot, with: task)
     }
 
+    func startByShortcut() {
+        guard !core.tripRecorder.isRecording else { return }
+        startRecording()
+        isShortcutRecording = core.tripRecorder.isRecording
+    }
+
     public func startRecording() {
+        isShortcutRecording = false
         let wasRecording = core.tripRecorder.isRecording
         core.tripRecorder.start()
         isManualRecording = true
@@ -219,6 +228,8 @@ public final class TripsModel {
     /// Mirrors the recorder's newest stats (the callbacks may arrive out of order).
     private func refreshLive() {
         let stats = core.tripRecorder.snapshot()
+        if stats.recording != live.recording { motion.recordingChanged(stats.recording) }
+        if !stats.recording { isShortcutRecording = false }
         if stats != live { live = stats }
         if !stats.recording && isManualRecording { isManualRecording = false }
     }

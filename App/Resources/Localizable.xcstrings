@@ -931,6 +931,16 @@
         }
       }
     },
+    "A ride is already recording.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya se está grabando un viaje."
+          }
+        }
+      }
+    },
     "A route for you": {
       "localizations": {
         "es": {
@@ -1401,6 +1411,16 @@
         }
       }
     },
+    "All GPS events": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los eventos por GPS"
+          }
+        }
+      }
+    },
     "All done": {
       "localizations": {
         "es": {
@@ -1497,6 +1517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permitir el acceso a la ubicación"
+          }
+        }
+      }
+    },
+    "Allow location access in RoadTrip before using this shortcut.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite el acceso a la ubicación en RoadTrip antes de usar este atajo."
           }
         }
       }
@@ -2301,6 +2331,16 @@
         }
       }
     },
+    "Between events": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entre eventos"
+          }
+        }
+      }
+    },
     "Bike": {
       "localizations": {
         "es": {
@@ -2857,6 +2897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cafetería"
+          }
+        }
+      }
+    },
+    "Calibrate mounted iPhone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrar iPhone en el soporte"
           }
         }
       }
@@ -3841,6 +3891,16 @@
         }
       }
     },
+    "Could not calibrate. Check the angle, stop moving and try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo calibrar. Revisa el ángulo y vuelve a intentarlo con la moto detenida."
+          }
+        }
+      }
+    },
     "Could not establish a Bluetooth connection.": {
       "localizations": {
         "es": {
@@ -4187,6 +4247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Día (claro)"
+          }
+        }
+      }
+    },
+    "Days ridden": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días con viajes"
           }
         }
       }
@@ -4791,6 +4861,16 @@
         }
       }
     },
+    "End RoadTrip ride": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finalizar viaje de RoadTrip"
+          }
+        }
+      }
+    },
     "End here": {
       "localizations": {
         "es": {
@@ -5027,6 +5107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Experimental: no se ha probado en todas las motos. La app solo lee, nunca cambia nada en la moto."
+          }
+        }
+      }
+    },
+    "Explore individual rides": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explorar viajes individuales"
           }
         }
       }
@@ -5601,12 +5691,32 @@
         }
       }
     },
+    "GPS acceleration": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceleración por GPS"
+          }
+        }
+      }
+    },
     "GPS estimates": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Estimaciones por GPS"
+          }
+        }
+      }
+    },
+    "GPS events": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eventos por GPS"
           }
         }
       }
@@ -5627,6 +5737,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "GPS fijado ±%@ m"
+          }
+        }
+      }
+    },
+    "GPS fixes with phone readings": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntos GPS con lecturas del teléfono"
+          }
+        }
+      }
+    },
+    "GPS lean estimate": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclinación estimada por GPS"
+          }
+        }
+      }
+    },
+    "GPS speed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad por GPS"
           }
         }
       }
@@ -6501,6 +6641,16 @@
         }
       }
     },
+    "In Shortcuts, create a Bluetooth automation for your bike and select Start RoadTrip ride. Use End RoadTrip ride to stop it. The iPhone may need to be unlocked. No dash projection required.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Atajos, crea una automatización de Bluetooth para tu moto y elige «Iniciar viaje de RoadTrip». Usa «Finalizar viaje de RoadTrip» al terminar. Quizá debas desbloquear el iPhone. Funciona sin proyectar al tablero."
+          }
+        }
+      }
+    },
     "In the iPhone's settings for RoadTrip": {
       "localizations": {
         "es": {
@@ -6977,6 +7127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mantener la pantalla encendida al proyectar"
+          }
+        }
+      }
+    },
+    "Keep the bike upright and still…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén la moto vertical e inmóvil…"
           }
         }
       }
@@ -8091,6 +8251,16 @@
         }
       }
     },
+    "Markers show where GPS confirmed each event. The maneuver can start earlier.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los marcadores indican dónde el GPS confirmó cada evento. La maniobra puede haber comenzado antes."
+          }
+        }
+      }
+    },
     "Match dash (recommended)": {
       "localizations": {
         "es": {
@@ -8377,6 +8547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cobertura del análisis"
+          }
+        }
+      }
+    },
+    "Motion data unavailable. You can still record with GPS.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay datos de movimiento. Puedes seguir grabando con GPS."
           }
         }
       }
@@ -8671,6 +8851,16 @@
         }
       }
     },
+    "Next event": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evento siguiente"
+          }
+        }
+      }
+    },
     "Next option": {
       "localizations": {
         "es": {
@@ -8737,6 +8927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noche (oscuro)"
+          }
+        }
+      }
+    },
+    "No GPS events confirmed for this ride.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El GPS no confirmó eventos en este viaje."
           }
         }
       }
@@ -9961,6 +10161,16 @@
         }
       }
     },
+    "Open RoadTrip and try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre RoadTrip e inténtalo de nuevo."
+          }
+        }
+      }
+    },
     "Open Settings": {
       "localizations": {
         "es": {
@@ -10127,6 +10337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si lo activas, la app solicitará avisos de inmediato y consultará los canales de solo lectura. El resumen incluye recuentos, tamaños, cambios y códigos de error."
+          }
+        }
+      }
+    },
+    "Optional. Without calibration the ride uses GPS only.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es opcional. Sin calibración el viaje usa solo el GPS."
           }
         }
       }
@@ -10561,6 +10781,16 @@
         }
       }
     },
+    "Per ride": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promedio por viaje"
+          }
+        }
+      }
+    },
     "Per-bike settings are saved for %@.": {
       "localizations": {
         "es": {
@@ -10587,6 +10817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permisos"
+          }
+        }
+      }
+    },
+    "Phone estimates depend on mount position, vibration and motion. Positive angles and turns point right.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La posición del soporte, la vibración y el movimiento afectan a las estimaciones del teléfono. Los ángulos y giros positivos indican la derecha."
           }
         }
       }
@@ -10931,6 +11171,16 @@
         }
       }
     },
+    "Previous event": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evento anterior"
+          }
+        }
+      }
+    },
     "Previous period with rides": {
       "localizations": {
         "es": {
@@ -11261,12 +11511,32 @@
         }
       }
     },
+    "Rapid acceleration": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceleración fuerte"
+          }
+        }
+      }
+    },
     "Rapid accelerations": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Aceleraciones fuertes"
+          }
+        }
+      }
+    },
+    "Rapid deceleration": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desaceleración fuerte"
           }
         }
       }
@@ -11341,6 +11611,16 @@
         }
       }
     },
+    "Reading": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lectura"
+          }
+        }
+      }
+    },
     "Reading the device battery…": {
       "localizations": {
         "es": {
@@ -11367,6 +11647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo"
+          }
+        }
+      }
+    },
+    "Ready for one recording. Start within 10 minutes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo para una grabación. Iníciala en los próximos 10 minutos."
           }
         }
       }
@@ -11477,6 +11767,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grabando"
+          }
+        }
+      }
+    },
+    "Recording ended. Only trips of at least 100 m and 15 seconds in motion are saved.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación finalizada. Solo se guardan viajes de al menos 100 m y 15 segundos en movimiento."
+          }
+        }
+      }
+    },
+    "Recording your ride with GPS.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabando tu viaje con GPS."
           }
         }
       }
@@ -12091,6 +12401,16 @@
         }
       }
     },
+    "Ride timeline": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evolución del viaje"
+          }
+        }
+      }
+    },
     "Rides are logged automatically while the dash shows the map (Settings ▸ Startup & recovery).": {
       "localizations": {
         "es": {
@@ -12621,6 +12941,16 @@
         }
       }
     },
+    "Saving phone readings with GPS when available.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardando las lecturas disponibles del teléfono con el GPS."
+          }
+        }
+      }
+    },
     "Saving the trip for offline use…": {
       "localizations": {
         "es": {
@@ -13001,6 +13331,16 @@
         }
       }
     },
+    "Selected sample": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra seleccionada"
+          }
+        }
+      }
+    },
     "Send it as a file": {
       "localizations": {
         "es": {
@@ -13187,6 +13527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compartir JSON"
+          }
+        }
+      }
+    },
+    "Share detailed readings (JSON)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir lecturas detalladas (JSON)"
           }
         }
       }
@@ -13501,6 +13851,16 @@
         }
       }
     },
+    "Slide on the chart to find a reading on the route. Gaps in the readings are left blank.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza sobre la gráfica para ubicar una lectura en la ruta. Los huecos indican falta de datos."
+          }
+        }
+      }
+    },
     "Slow down": {
       "localizations": {
         "es": {
@@ -13731,6 +14091,16 @@
         }
       }
     },
+    "Start RoadTrip ride": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar viaje de RoadTrip"
+          }
+        }
+      }
+    },
     "Start capture": {
       "localizations": {
         "es": {
@@ -13787,6 +14157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empezar el viaje de nuevo"
+          }
+        }
+      }
+    },
+    "Start with Bluetooth": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar con Bluetooth"
           }
         }
       }
@@ -14237,6 +14617,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Admite lectura"
+          }
+        }
+      }
+    },
+    "Sustained left turn": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curva sostenida a la izquierda"
+          }
+        }
+      }
+    },
+    "Sustained right turn": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curva sostenida a la derecha"
           }
         }
       }
@@ -14811,6 +15211,16 @@
         }
       }
     },
+    "The detailed file contains speeds, relative times, events, comparison counts and available phone readings. It omits locations, dates and IDs. Share only with people you trust.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo detallado contiene velocidades, tiempos relativos, eventos, conteos de comparación y lecturas disponibles del teléfono. Omite ubicaciones, fechas e identificadores. Compártelo solo con personas de confianza."
+          }
+        }
+      }
+    },
     "The detectors differ between versions. New fields may reflect better detection.": {
       "localizations": {
         "es": {
@@ -15261,6 +15671,16 @@
         }
       }
     },
+    "There is no ride started by Shortcuts to end.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay un viaje iniciado por Atajos para finalizar."
+          }
+        }
+      }
+    },
     "There is one just like it in the group": {
       "localizations": {
         "es": {
@@ -15481,6 +15901,16 @@
         }
       }
     },
+    "Time in rapid speed changes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo en cambios fuertes de velocidad"
+          }
+        }
+      }
+    },
     "Time limit reached": {
       "localizations": {
         "es": {
@@ -15637,6 +16067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mañana %@"
+          }
+        }
+      }
+    },
+    "Too few readings for this chart.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan lecturas para esta gráfica."
           }
         }
       }
@@ -15967,6 +16407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enciéndela, abre MotoPlay en el tablero y apunta el teléfono al código QR. Solo se hace una vez."
+          }
+        }
+      }
+    },
+    "Turn off motion for this ride": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar sensores para este viaje"
           }
         }
       }
@@ -16507,6 +16957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver LICENSE y NOTICE"
+          }
+        }
+      }
+    },
+    "View sample on map": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver muestra en el mapa"
           }
         }
       }
@@ -17167,6 +17627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con la moto estacionada, inicia la captura y conéctate a MotoPlay. El laboratorio solo escucha los mensajes que el tablero envía a esta app."
+          }
+        }
+      }
+    },
+    "With the bike stationary and upright, secure the iPhone facing you. Hold it still for two seconds. Recalibrate if you move the mount.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con la moto detenida y vertical, fija el iPhone en el soporte con la pantalla hacia ti. Mantenlo quieto dos segundos. Repite la calibración si mueves el soporte."
           }
         }
       }
@@ -18431,12 +18901,72 @@
         }
       }
     },
+    "iPhone acceleration": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceleración del iPhone"
+          }
+        }
+      }
+    },
+    "iPhone calibrated": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone calibrado"
+          }
+        }
+      }
+    },
     "iPhone encoder only": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Solo el codificador del iPhone"
+          }
+        }
+      }
+    },
+    "iPhone roll": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclinación del iPhone"
+          }
+        }
+      }
+    },
+    "iPhone sensors active": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensores del iPhone activos"
+          }
+        }
+      }
+    },
+    "iPhone sensors and shortcuts": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensores del iPhone y atajos"
+          }
+        }
+      }
+    },
+    "iPhone turn rate": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad de giro del iPhone"
           }
         }
       }

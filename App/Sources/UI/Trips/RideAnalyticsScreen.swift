@@ -37,6 +37,8 @@ struct RideAnalyticsScreen: View {
                     if let trip = all.first(where: { $0.id == tripID }) {
                         Text(verbatim: trip.dateText() + "  ·  " + trip.timeRangeText())
                             .font(.headline)
+                        RideTraceView(trip: trip)
+                            .id(trip.id)
                         RideReportPanel(trips: [trip])
                     } else {
                         empty
@@ -57,6 +59,8 @@ struct RideAnalyticsScreen: View {
                         } else {
                             RideDistanceChart(period: period, history: history)
                                 .id(history.span)
+                            rideList(history.trips)
+                                .id(history.span)
                             RideReportPanel(trips: history.trips)
                                 .id(history.span)
                         }
@@ -70,6 +74,39 @@ struct RideAnalyticsScreen: View {
         .navigationTitle("Ride analysis")
         .navigationBarTitleDisplayMode(.inline)
         .featureScreenChrome()
+    }
+
+    private func rideList(_ trips: [Trip]) -> some View {
+        let days = Set(trips.map { calendar.startOfDay(for: Date(timeIntervalSince1970: Double($0.start) / 1000)) })
+        let distance = trips.reduce(0.0) { $0 + $1.distanceMeters }
+        return VStack(alignment: .leading, spacing: 12) {
+            Grid(alignment: .leading, horizontalSpacing: 12) {
+                GridRow {
+                    FeatureStatCell(title: "Days ridden", value: String(days.count))
+                    FeatureStatCell(title: "Per ride", value: TripFormat.distanceText(meters: distance / Double(trips.count)))
+                }
+            }
+            DisclosureGroup("Explore individual rides") {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    ForEach(trips) { trip in
+                        NavigationLink {
+                            RideAnalyticsScreen(tripID: trip.id)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: trip.dateText() + "  ·  " + trip.timeRangeText())
+                                    .font(.subheadline)
+                                Text(verbatim: trip.distanceText + "  ·  " + trip.durationText + "  ·  " + TripFormat.kmhText(trip.maxKmh))
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+                .padding(.top, 10)
+            }
+        }
+        .cardStyle()
     }
 
     private var empty: some View {
@@ -214,6 +251,12 @@ private struct RideReportPanel: View {
         number.map { String($0) + suffix } ?? "—"
     }
 
+    private func smoothLabel(_ report: RideReport) -> String {
+        guard let value = report.smoothTimePercent else { return "—" }
+        if report.rapidChangeMs > 0, value >= 99.95 { return "<100 %" }
+        return value.formatted(.number.precision(.fractionLength(1))) + " %"
+    }
+
     private func behavior(_ report: RideReport) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("GPS estimates", systemImage: "waveform.path.ecg")
@@ -234,9 +277,11 @@ private struct RideReportPanel: View {
             }
             FeatureNote("The angle is an estimate from speed and course on level ground. Phone GPS cannot measure the bike’s actual lean or brake use.")
             Divider()
-            FeatureStatCell(title: "Smooth time", value: value(report.smoothTimePercent, suffix: "%"))
+            FeatureStatCell(title: "Smooth time", value: smoothLabel(report))
             if let smooth = report.smoothTimePercent {
-                ProgressView(value: Double(smooth), total: 100)
+                ProgressView(value: smooth, total: 100)
+                FeatureStatCell(title: "Time in rapid speed changes",
+                                value: TripFormat.durationText(movingTimeMs: report.rapidChangeMs))
             }
             FeatureNote("Share of analyzed motion without rapid speed changes. Requires 60 seconds and 80% coverage. This is a RoadTrip metric, unrelated to CFMOTO’s score.")
         }
@@ -247,6 +292,8 @@ private struct RideReportPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Motion coverage", systemImage: "antenna.radiowaves.left.and.right")
                 .font(.headline)
+            FeatureStatCell(title: "GPS fixes with phone readings",
+                            value: String(report.phoneMotionFixes) + " / " + String(report.totalFixes))
             FeatureStatCell(title: "Analyzed time", value: TripFormat.durationText(movingTimeMs: report.analyzedMotionMs))
             if let coverage = report.motionCoveragePercent {
                 ProgressView(value: Double(coverage), total: 100) {

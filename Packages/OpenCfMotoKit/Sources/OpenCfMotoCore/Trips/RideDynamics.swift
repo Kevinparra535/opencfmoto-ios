@@ -13,9 +13,21 @@ struct RideDynamics {
     private(set) var abruptMs: Int64 = 0
     private(set) var observedMs: Int64 = 0
 
+    private(set) var accelerationMps2: Double?
+    private(set) var courseLeanDegrees: Double?
+    private(set) var newEvents: [RideEventKind] = []
+    private var pendingMovingMs: Int64 = 0
+    private let accelerationThreshold: Double
+    private let turnThreshold: Double
+
+    init(accelerationThreshold: Double = 2.5, turnThreshold: Double = 12) {
+        self.accelerationThreshold = accelerationThreshold
+        self.turnThreshold = turnThreshold
+    }
+
     private var previous: TripPoint?
     private var lastTime: Int64?
-    private var firstInterval: Int64 = 0
+    private var firstInterval: Int64?
     private var hasPair = false
     private var speedEvent = SpeedEvent()
     private var turn = Turn()
@@ -25,14 +37,25 @@ struct RideDynamics {
     // Downsample fast callbacks using fix time. Never differentiate through an invalid sample,
     // a stationary stretch, a repeated/reversed timestamp or a break in the trace.
     mutating func ingest(_ point: TripPoint) {
+        accelerationMps2 = nil
+        courseLeanDegrees = nil
+        newEvents.removeAll(keepingCapacity: true)
         guard (-90...90).contains(point.lat), (-180...180).contains(point.lon),
               (0...100).contains(point.speedMs) else {
-            reset()
+            breakSequence()
             return
         }
         if let lastTime, point.timeMs <= lastTime {
-            reset()
+            breakSequence()
             return
+        }
+        // Credit exactly the raw intervals that TripRecorder credits, even for fast fixes.
+        // Keep the final slowing interval for detecting a stop, but exclude its stationary time.
+        if let lastTime, point.speedMs >= TripRecorder.minMovingSpeedMs {
+            let dt = point.timeMs.subtractingReportingOverflow(lastTime)
+            if !dt.overflow, TripRecorder.segmentWindowMs.contains(dt.partialValue) {
+                pendingMovingMs += dt.partialValue
+            }
         }
         lastTime = point.timeMs
         guard let start = previous else {
@@ -41,11 +64,13 @@ struct RideDynamics {
         }
         let (ms, overflow) = point.timeMs.subtractingReportingOverflow(start.timeMs)
         guard !overflow, ms > 0 else {
-            reset()
+            breakSequence()
             return
         }
         guard ms >= 750 else { return }
         previous = point
+        let movingMs = pendingMovingMs
+        pendingMovingMs = 0
 
         guard max(start.speedMs, point.speedMs) >= TripRecorder.minMovingSpeedMs else {
             endRun()
@@ -54,7 +79,7 @@ struct RideDynamics {
         // A gap between moving fixes counts against coverage even when the recorder omitted
         // it from moving time. Ignore time parked with no updates.
         if ms <= 5000 || min(start.speedMs, point.speedMs) >= TripRecorder.minMovingSpeedMs {
-            observedMs = RideAnalytics.add(observedMs, ms)
+            observedMs = RideAnalytics.add(observedMs, ms > 5000 ? ms : movingMs)
         }
         let seconds = Double(ms) / 1000
         let acceleration = Double(point.speedMs - start.speedMs) / seconds
@@ -67,16 +92,24 @@ struct RideDynamics {
             return
         }
         // One interval alone cannot confirm a sustained event. Credit both once the second arrives.
-        if firstInterval == 0 {
-            firstInterval = ms
-        } else {
+        accelerationMps2 = acceleration
+        if let firstInterval {
             if !hasPair { usableMs += firstInterval }
             hasPair = true
-            usableMs += ms
+            usableMs += movingMs
+        } else {
+            firstInterval = movingMs
         }
-        let event = speedEvent.update(acceleration: acceleration, ms: ms)
-        if event.newDirection > 0 { accelerations += 1 }
-        if event.newDirection < 0 { decelerations += 1 }
+        let event = speedEvent.update(acceleration: acceleration, ms: ms, movingMs: movingMs,
+                                      accelerationThreshold: accelerationThreshold)
+        if event.newDirection > 0 {
+            accelerations += 1
+            newEvents.append(.acceleration)
+        }
+        if event.newDirection < 0 {
+            decelerations += 1
+            newEvents.append(.deceleration)
+        }
         abruptMs += event.duration
 
         guard min(start.speedMs, point.speedMs) >= 5 else {
@@ -107,22 +140,25 @@ struct RideDynamics {
             turn = Turn()
             return
         }
-        turn.add(lean: lean, change: change)
+        courseLeanDegrees = lean
+        turn.add(lean: lean, change: change, threshold: turnThreshold)
         if turn.windows >= 2 { turnWindows += 1 }
         if turn.justConfirmed {
             if lean > 0 { right += 1 } else { left += 1 }
+            newEvents.append(lean > 0 ? .right : .left)
         }
         if let sustained = turn.sustained { peakDegrees = max(peakDegrees ?? 0, sustained) }
     }
 
-    private mutating func reset() {
+    mutating func breakSequence() {
         previous = nil
         lastTime = nil
         endRun()
     }
 
     private mutating func endRun() {
-        firstInterval = 0
+        firstInterval = nil
+        pendingMovingMs = 0
         hasPair = false
         speedEvent = SpeedEvent()
         endTurn()
@@ -137,25 +173,28 @@ struct RideDynamics {
     private struct SpeedEvent {
         var direction = 0
         var duration: Int64 = 0
+        var movingDuration: Int64 = 0
         var intervals = 0
         var active = false
 
-        mutating func update(acceleration: Double, ms: Int64) -> (newDirection: Int, duration: Int64) {
+        mutating func update(acceleration: Double, ms: Int64, movingMs: Int64,
+                             accelerationThreshold: Double) -> (newDirection: Int, duration: Int64) {
             let sign = acceleration > 0 ? 1 : -1
-            let threshold = sign > 0 ? 2.5 : 3.0
+            let threshold = sign > 0 ? accelerationThreshold : 3.0
             if direction != sign { self = SpeedEvent() }
             // A lower exit threshold keeps a sustained manoeuvre from becoming several events.
             guard abs(acceleration) >= (active ? threshold / 2 : threshold) else {
                 self = SpeedEvent()
                 return (0, 0)
             }
-            if active { return (0, ms) }
+            if active { return (0, movingMs) }
             direction = sign
             intervals += 1
             duration += ms
+            movingDuration += movingMs
             guard intervals >= 2, duration >= 1500 else { return (0, 0) }
             active = true
-            return (sign, duration)
+            return (sign, movingDuration)
         }
     }
 
@@ -199,12 +238,12 @@ struct RideDynamics {
             peakPair = 0
         }
 
-        mutating func add(lean: Double, change: Double) {
+        mutating func add(lean: Double, change: Double, threshold: Double) {
             windows += 1
             sustained = nil
             justConfirmed = false
             if lean * last <= 0 { clearCandidate() }
-            guard abs(lean) >= (changes >= 2 ? 7 : 12) else {
+            guard abs(lean) >= (changes >= 2 ? 7 : threshold) else {
                 clearCandidate()
                 return
             }

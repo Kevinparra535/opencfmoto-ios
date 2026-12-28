@@ -114,6 +114,7 @@ struct TripsDetailScreen: View {
 @MainActor
 struct TripsTrackMap: View {
     let trip: Trip
+    var selectedPoint: TripPoint? = nil
 
     var body: some View {
         let coordinates = NavigateGeometry.coordinates(trip.points)
@@ -123,6 +124,11 @@ struct TripsTrackMap: View {
             if coordinates.count > 1 {
                 MapPolyline(coordinates: coordinates)
                     .stroke(Theme.brand, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            }
+            if let point = selectedPoint {
+                Marker("Selected sample", systemImage: "scope",
+                       coordinate: CLLocationCoordinate2D(latitude: point.lat, longitude: point.lon))
+                    .tint(Theme.brand)
             }
             if let first = coordinates.first {
                 Marker("Trip start", systemImage: "flag", coordinate: first)

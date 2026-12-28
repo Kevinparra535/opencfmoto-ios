@@ -2,7 +2,7 @@
 
 *Español primero · [English below](#english)*
 
-Última actualización: 24 de diciembre de 2026. Esta página describe lo que hace la app de iPhone
+Última actualización: 28 de diciembre de 2026. Esta página describe lo que hace la app de iPhone
 **RoadTrip** (antes OpenCfMoto para iOS) según el código de este repositorio: la beta pública de TestFlight, la versión
 para sideload de [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), las copias de
 TestFlight que cada persona compila para sí y las que se compilan con Xcode.
@@ -38,7 +38,11 @@ borrar la app; lo demás se borra con la app.
   «Grabar la ruta» en el tablero): el recorrido GPS, la distancia, las velocidades y las horas de cada
   uno. El análisis de viajes calcula los totales y los eventos estimados en memoria con esos puntos
   GPS. Solo si eliges compartir el resumen se genera un JSON con distancias, duraciones, velocidades,
-  eventos y cobertura del análisis. Omite fechas, horas de inicio, coordenadas e identificadores.
+  eventos y cobertura del análisis. También puedes iniciar viajes desde Atajos. Si calibras el
+  iPhone en su soporte, el archivo del viaje guarda estimaciones de inclinación, aceleración y giro
+  junto a los puntos GPS disponibles. Se borran con el viaje. Por separado puedes compartir un JSON
+  detallado de velocidades, tiempos relativos, eventos y lecturas del teléfono que puede revelar
+  hábitos de conducción. Ambos JSON omiten fechas, horas de inicio, coordenadas e identificadores.
 - **Tus lugares**: casa, favoritos, marcadores, los últimos destinos y dónde aparcaste.
 - **Combustible** (la autonomía estimada), solo de las motos en las que lo configuras (eliges el modelo
   o registras una carga): el perfil de combustible de la moto (modelo, tanque, rendimiento y reserva);
@@ -100,6 +104,8 @@ borrar la app; lo demás se borra con la app.
   dispositivo que elijas y consultar sus servicios, y al buscar el **adaptador de diagnóstico** (opcional):
   la app le pide el nivel de gasolina y no le escribe nada a la moto.
 - **Red local**: encontrar el tablero en el Wi-Fi de la moto y enviarle el mapa.
+- **Movimiento** (opcional). Al calibrar y grabar, RoadTrip procesa las lecturas de movimiento del
+  iPhone localmente. Puedes desactivarlas en Viajes. La calibración sirve para una grabación.
 - **Multimedia y Apple Music** (solo si activas Apple Music en el tablero, en Ajustes): leer la canción
   que suena en la app Música (título, artista y portada) y controlarla desde el tablero. Las canciones no
   aparecen en los registros: cada una sale como un código que cambia en cada arranque.
@@ -248,7 +254,7 @@ en el historial del repositorio.
 
 ## English
 
-Last updated: December 24, 2026. This page describes what the **RoadTrip** (formerly OpenCfMoto for iOS) iPhone app does,
+Last updated: December 28, 2026. This page describes what the **RoadTrip** (formerly OpenCfMoto for iOS) iPhone app does,
 according to the code in this repository: the public TestFlight beta, the sideload build from
 [Releases](https://github.com/Kevinparra535/opencfmoto-ios/releases), the TestFlight copies each person
 builds for themselves, and builds made with Xcode.
@@ -281,7 +287,11 @@ everything else is deleted with the app.
   dash shows the map) and those you record with "Start recording" (or with "Record ride" on the dash):
   the GPS track, distance, speeds and times of each. Ride analysis computes totals and estimated
   events in memory from those points. Only when you share the summary does it produce JSON with
-  distance, durations, speeds, events and coverage. It omits dates, start times, coordinates and IDs.
+  distance, durations, speeds, events and coverage. You can also start rides from Shortcuts. When
+  you calibrate your mounted iPhone, estimated roll, acceleration and turn rate are saved alongside
+  available GPS fixes and deleted with that ride. Separately you may share a detailed JSON file of
+  speeds, relative times, events and phone readings that may reveal riding habits. Both JSON files
+  omit dates, start times, coordinates and IDs.
 - **Your places**: home, favorites, markers, recent destinations and where you parked.
 - **Fuel** (the estimated fuel range), only for the bikes where you set it up (you pick the model or log
   a refuel): the bike's fuel profile (model, tank, fuel economy and reserve); the refuels you log, with
@@ -342,6 +352,8 @@ everything else is deleted with the app.
   you choose and check its services, and when you look for the optional **diagnostic adapter**: the app
   asks it for the fuel level and writes nothing to the bike.
 - **Local Network**: find the dash on the bike's Wi-Fi and send it the map.
+- **Motion** (optional). During calibration and recording, RoadTrip processes iPhone motion locally.
+  Turn it off in Trips. Each calibration lasts for one recording.
 - **Media & Apple Music** (only if you turn on Apple Music on the dash in Settings): read the song the
   Music app plays (title, artist and cover) and control it from the dash. Songs do not appear in the
   logs: each one shows as a code that changes at every launch.

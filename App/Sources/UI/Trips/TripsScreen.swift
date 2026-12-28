@@ -123,6 +123,10 @@ private struct TripsDonePane: View {
                     .listRowBackground(Color.clear)
             }
 
+            Section {
+                RideSensorCard().featureRowBackground()
+            }
+
             if !trips.sections.isEmpty {
                 Section {
                     NavigationLink {
