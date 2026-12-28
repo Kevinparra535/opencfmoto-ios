@@ -413,7 +413,7 @@ counted km and refuels of your bikes. **Never** in it: your bike's keys or Wi-Fi
 rides, recent destinations, weights, the bikes of your group rides or map keys. To recognise each bike on the new
 iPhone it carries a short mark made from its Wi-Fi name: many networks give the same one, so it does not say which. Apple stores the
 copy with your account; we cannot see it. It is written shortly after each change and never merges by itself between
-iPhones: on the new one you turn it on and tap "Bring it here". When you turn it off you can delete it, and each copy
+iPhones: on the new one you turn it on and tap "Restore". When you turn it off you can delete it, and each copy
 can be deleted from that same screen. While it is off, the app reads and writes nothing in iCloud. The sideload build
 cannot use it.
 

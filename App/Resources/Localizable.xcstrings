@@ -2841,16 +2841,6 @@
         }
       }
     },
-    "Bring it here": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Traer"
-          }
-        }
-      }
-    },
     "Build 12 only recorded totals. No samples can be inferred from those files.": {
       "localizations": {
         "es": {
@@ -3977,16 +3967,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copia de una versión más nueva"
-          }
-        }
-      }
-    },
-    "Copy: %@": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copia: %@"
           }
         }
       }
@@ -12787,6 +12767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restaurante"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traer"
           }
         }
       }

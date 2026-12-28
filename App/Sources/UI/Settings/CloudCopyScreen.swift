@@ -128,7 +128,7 @@ struct CloudCopyScreen: View {
             divider
             row("star.fill", Text("Home and saved places"), count: copy.counts.places)
             divider
-            row("bicycle", Text("Bikes and fuel use"), count: copy.counts.bikes)
+            row(nil, Text("Bikes and fuel use"), count: copy.counts.bikes)
             divider
             row("fuelpump.fill", Text("Refuels"), count: copy.counts.refuels)
         }
@@ -207,13 +207,19 @@ struct CloudCopyScreen: View {
         }
     }
 
-    private func row(_ symbol: String, _ title: Text, count: Int? = nil, detail: Text? = nil, tint: Color = HomeStyle.mint) -> some View {
+    /// - Parameter symbol: nil: the app's own motorcycle.
+    private func row(_ symbol: String?, _ title: Text, count: Int? = nil, detail: Text? = nil, tint: Color = HomeStyle.mint) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(tint)
-                .frame(width: 24)
-                .accessibilityHidden(true)
+            Group {
+                if let symbol {
+                    Image(systemName: symbol).font(.system(size: 16, weight: .bold))
+                } else {
+                    MainRideGlyph().frame(width: 24, height: 22)
+                }
+            }
+            .foregroundStyle(tint)
+            .frame(width: 24)
+            .accessibilityHidden(true)
             title.homeFont(16, .bold).foregroundStyle(Theme.text)
             Spacer(minLength: 8)
             if let count { Text(verbatim: "\(count)").homeFont(14, .medium).monospacedDigit().foregroundStyle(HomeStyle.muted) }
@@ -238,7 +244,7 @@ private struct CloudFoundRow: View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
             VStack(alignment: .leading, spacing: 2) {
-                (found.isNewer ? Text("Copy of a newer version") : Text("Copy: \(CloudText.when(found.savedAt))"))
+                (found.isNewer ? Text("Copy of a newer version") : Text(verbatim: CloudText.when(found.savedAt, opening: true)))
                     .homeFont(16, .bold).foregroundStyle(Theme.text)
                 detail.homeFont(13.5).foregroundStyle(HomeStyle.muted)
             }
@@ -247,7 +253,7 @@ private struct CloudFoundRow: View {
             HStack(spacing: 4) {
                 if found.isNews {
                     Button(action: bring) {
-                        Text("Bring it here")
+                        Text("Restore")
                             .homeFont(15, .bold, limit: 1.4)
                             .foregroundStyle(Theme.brand)
                             .padding(.horizontal, 14)
@@ -280,9 +286,10 @@ private struct CloudFoundRow: View {
 }
 
 enum CloudText {
-    /// «hoy, 6:12».
-    static func when(_ date: Date) -> String {
+    /// «hoy, 6:12»; `opening` a line: «Hoy, 6:12».
+    static func when(_ date: Date, opening: Bool = false) -> String {
         let f = DateFormatter()
+        f.formattingContext = opening ? .beginningOfSentence : .middleOfSentence
         f.dateStyle = .medium
         f.timeStyle = .short
         f.doesRelativeDateFormatting = true
