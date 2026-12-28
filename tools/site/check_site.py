@@ -21,7 +21,7 @@ font, .htm or hidden file is published (CSS and SVG go inline in the pages). Eve
   (the public TestFlight beta: any other testflight.apple.com URL, a mistyped join code too, is an error), or
   the SideStore / AltStore Classic add-source links (sidestore://source?url=…, altstore-classic://source?url=…)
   whose url is exactly SOURCE, percent-encoded: AltStore and SideStore identify a source by its URL; r/index.html
-  (the page of a shared route) also to APP_LINK, exactly;
+  (the page of a shared route) and m/index.html (a bike's card) also to their link of APP_LINKS, exactly;
 - print a testflight.apple.com/… address (for people reading on a computer) only as TESTFLIGHT's, with or
   without https://, and a «<host>/join/<code>» address only on testflight.apple.com (a mistyped or lookalike
   host fails);
@@ -58,9 +58,9 @@ TESTFLIGHT_TEXT = re.compile(r"testflight\.apple\.com(/[A-Za-z0-9/_-]*)", re.IGN
 PRINTED_JOIN = re.compile(r"([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/join/[A-Za-z0-9]*", re.IGNORECASE)
 DEFAULT_BASE = "/opencfmoto-ios/"
 
-# The page a shared route's link opens, and the button that hands the route to the app (project.yml CFBundleURLSchemes).
-ROUTE_PAGE = "r/index.html"
-APP_LINK = "roadtrip://r"
+# The pages that the link of a shared route and of a bike's card open, and the button of each that hands it to the app
+# (project.yml CFBundleURLSchemes).
+APP_LINKS = {"r/index.html": "roadtrip://r", "m/index.html": "roadtrip://m"}
 
 # https links the pages may carry: (host, path prefix). The prefix matches whole path segments, so
 # /Kevinparra535/opencfmoto-ios covers …/opencfmoto-ios/releases but not …/opencfmoto-ios-other.
@@ -84,13 +84,15 @@ IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")
 # fails the check, so a change to it gets a review: read the new script, then put the SHA-256 the check prints
 # here.
 ROUTE_SCRIPT_SHA256 = "407b01c61117f1f2822c50bfb6ab513ea1b2c9dd709bf2cd4963f132c831f781"  # site/r/index.html
+CARD_SCRIPT_SHA256 = "e59873076d54efec75f81fde66e5584b1f2450fba2fb4417ef081b54815982eb"  # site/m/index.html
 ALLOWED_SCRIPT_SHA256 = {
     "f651ff1c66054f35dd04c7c9564a0473fa4b6c3e6f00180a83d458bc4205f0e3",  # site/index.html: the copy buttons
     ROUTE_SCRIPT_SHA256,
+    CARD_SCRIPT_SHA256,
 }
-# What a reviewed script may use of SCRIPT_RISKS: the page of a shared route reads it from its own address, where it
-# comes after the «#» (no browser sends that part to a server).
-ALLOWED_SCRIPT_RISKS = {ROUTE_SCRIPT_SHA256: {"location"}}
+# What a reviewed script may use of SCRIPT_RISKS: the page of a shared route, or of a bike's card, reads it from its own
+# address, where it comes after the «#» (no browser sends that part to a server).
+ALLOWED_SCRIPT_RISKS = {ROUTE_SCRIPT_SHA256: {"location"}, CARD_SCRIPT_SHA256: {"location"}}
 
 FORBIDDEN_TAGS = {"base", "iframe", "frame", "frameset", "object", "embed", "applet", "form"}
 NAVIGATION_TAGS = {"a", "area"}
@@ -494,8 +496,8 @@ class Site:
             reason = deep_link_problem(url)
             if reason:
                 self.problem(rel, line, f"{what} «{url}»: {reason}")
-        elif url == APP_LINK and rel == ROUTE_PAGE:
-            pass  # the page's script puts the route after it
+        elif url == APP_LINKS.get(rel):
+            pass  # the page's script puts the route or the card after it
         else:
             self.problem(rel, line, f"{what} «{url}»: only #fragments, site paths, mailto:, allowed https links "
                                     f"and the {' / '.join(s + '://source' for s in DEEP_LINK_SCHEMES)} links")

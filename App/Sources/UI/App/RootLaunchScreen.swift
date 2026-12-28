@@ -77,8 +77,12 @@ enum RootLaunchScreen: Equatable {
         case share, received, receivedbad
         /// The trip of three days: «Varios días», in the planner, its page, the list, one of its nights, and other places for it.
         case days, daysplan, daysdetail, dayslist, daysleep, daysnight
+        /// «Rodada» of the design: before and after its refuels are in the route, nobody yet, a stretch without a station;
+        /// a card just read, a bike by hand, and the rider's own.
+        case party, partyused, partyempty, partygap, partyadd, partyhand, partymine
 
         var isDays: Bool { rawValue.hasPrefix("days") }
+        var isParty: Bool { rawValue.hasPrefix("party") }
     }
 
     /// `home` + the moment: `homedestination`, `homejoining`, `homefailed`, `homelinked`, `homeriding`, `homepaused`…

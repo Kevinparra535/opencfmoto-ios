@@ -114,13 +114,14 @@ struct RootView: View {
         .onChange(of: model.permissions.hasCompletedOnboarding) { _, completed in
             // Settings ▸ "Show onboarding again": show it right away instead of under the stack.
             if !completed { router.path.removeAll() }
-            if completed { showPendingGpx(); showArrivedRoute() }
+            if completed { showPendingGpx(); showArrivedRoute(); showArrivedCard() }
         }
         .onChange(of: router.path) { old, new in
             // A plan none of the pages shows any more is closed (what was not saved goes back).
             for id in Set(old.compactMap(\.planID)).subtracting(new.compactMap(\.planID)) { model.plans.close(id) }
         }
-        .modifier(RootP0Hooks(router: router, showPendingGpx: showPendingGpx, showArrivedRoute: showArrivedRoute))
+        .modifier(RootP0Hooks(router: router, showPendingGpx: showPendingGpx, showArrivedRoute: showArrivedRoute,
+                               showArrivedCard: showArrivedCard))
         .onChange(of: model.connection.issue, initial: true) { _, issue in
             // Android: Connect without a saved bike opens the QR scanner (§7.5.4).
             guard issue == .noBikePaired else { return }
@@ -326,6 +327,7 @@ struct RootView: View {
             Log.i("UI", "-uiScreen plans: \(page.rawValue)")
             return
         }
+        if page.isParty { return openParty(page, plan) }
         let stop = plan.plan.stops[min(2, plan.plan.stops.count - 1)].id
         if page == .noway || page == .nowayedit {
             // Around town there is no road without tolls: «Cómo ir» and the planner say so.
@@ -336,7 +338,8 @@ struct RootView: View {
             return
         }
         switch page {
-        case .list, .new, .empty, .noway, .nowayedit, .received, .receivedbad, .days, .daysplan, .daysdetail, .dayslist, .daysleep, .daysnight: break
+        case .list, .new, .empty, .noway, .nowayedit, .received, .receivedbad, .days, .daysplan, .daysdetail, .dayslist, .daysleep, .daysnight,
+             .party, .partyused, .partyempty, .partygap, .partyadd, .partyhand, .partymine: break
         case .detail: router.path = [.trips, .plan(plan.id)]
         case .edit, .order:
             // The station before the café: 61 km more.
@@ -376,6 +379,28 @@ struct RootView: View {
         case .date, .place:
             router.path = [.trips, .planEditor(plan.id)]
             router.show(page == .date ? .planDate : .planPlace, of: plan.id)
+        }
+        Log.i("UI", "-uiScreen plans: \(page.rawValue)")
+    }
+
+    /// `-uiScreen plansparty…`: «Rodada» with the bikes of the design (DemoPlans.party).
+    private func openParty(_ page: RootLaunchScreen.PlansPage, _ plan: PlanModel) {
+        let bikes = page == .partyempty ? [] : page == .partygap ? [BikeCard(name: "Scooter 125", rangeKm: 118)].compactMap { $0 } : DemoPlans.party
+        // The last one is the card just read.
+        for b in page == .partyadd ? Array(bikes.dropLast()) : bikes { plan.party.add(b) }
+        router.path = [.trips, .plan(plan.id), .planParty(plan.id)]
+        switch page {
+        case .partyused:
+            Task { @MainActor in
+                for _ in 0 ..< 80 where !plan.party.hasNews { try? await Task.sleep(for: .milliseconds(100)) }
+                plan.party.use()
+            }
+        case .partyadd:
+            router.addToParty(of: plan.id, .scan)
+            if let last = bikes.last { model.handleOpenURL(URL(string: last.link)!) }
+        case .partyhand: router.addToParty(of: plan.id, .byHand)
+        case .partymine: router.addToParty(of: plan.id, .mine)
+        default: break
         }
         Log.i("UI", "-uiScreen plans: \(page.rawValue)")
     }
@@ -604,6 +629,7 @@ struct RootView: View {
         case let .planRoad(id): PlanHost(id: id) { PlanRoadScreen(plan: $0) }
         case let .planTouch(id): PlanHost(id: id) { PlanTouchScreen(plan: $0) }
         case let .planDays(id): PlanHost(id: id) { PlanDaysScreen(plan: $0) }
+        case let .planParty(id): PlanHost(id: id) { PartyScreen(plan: $0) }
         case let .planReceived(id): PlanHost(id: id) { PlanReceivedScreen(plan: $0) }
         }
     }
@@ -653,6 +679,21 @@ struct RootView: View {
         model.plans.arrivedShown()
         if model.ride.isDeckActive { model.ride.exitDeck() }
         router.receive(id)
+    }
+
+    /// The card of somebody's bike (its link, or its code read by another scanner): it joins the group on screen, or waits
+    /// among the bikes of before.
+    private func showArrivedCard() {
+        guard let card = model.plans.arrivedCard, model.permissions.hasCompletedOnboarding else { return }
+        // The sheet is there already and takes it.
+        if router.homeSheet == .partyAdd { return }
+        if case let .planParty(id)? = router.path.last, router.homeSheet == nil, !model.ride.isDeckActive {
+            router.addToParty(of: id, .scan)
+            return
+        }
+        model.plans.cardTaken(keeping: true)
+        model.showBanner(card.name.isEmpty ? String(localized: "Bike saved. Open a route and tap Group ride to add it")
+            : String(localized: "\(card.name) saved. Open a route and tap Group ride to add it"))
     }
 
     /// The manual join prompt: shown while the model has one; a swipe-down means Cancel.
@@ -708,6 +749,7 @@ private struct RootP0Hooks: ViewModifier {
     let router: MainRouter
     let showPendingGpx: () -> Void
     let showArrivedRoute: () -> Void
+    let showArrivedCard: () -> Void
 
     func body(content: Content) -> some View {
         content
@@ -718,6 +760,9 @@ private struct RootP0Hooks: ViewModifier {
             }
             .onChange(of: model.plans.arrived, initial: true) { _, id in
                 if id != nil { showArrivedRoute() }
+            }
+            .onChange(of: model.plans.arrivedCard, initial: true) { _, card in
+                if card != nil { showArrivedCard() }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
                 router.isKeyboardUp = true

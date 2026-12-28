@@ -65,7 +65,7 @@ public struct GroupFuelPlan: Sendable, Equatable {
     /// A station this close to one of the plan's is that one.
     static let sameStationM = 1_000.0
 
-    static func marginKm(_ rangeKm: Double) -> Double { min(maxMarginKm, rangeKm * marginShare) }
+    public static func marginKm(_ rangeKm: Double) -> Double { min(maxMarginKm, rangeKm * marginShare) }
 
     /// What the app added stays unless another choice leaves this much more.
     static let steadyKm = 5.0

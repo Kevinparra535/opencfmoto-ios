@@ -5,8 +5,8 @@ is for, how long and a note — and whether it comes back. It is prepared with t
 one tap rides it.
 
 This document: the list, the planner, the hours, the fuel check, the best order, ideas, GPX in, Home's «Hoy», riding a
-plan, trips of several days (§6) and sharing a route (§7). What the road brings and the stops while riding are in
-navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: groups, photos, iCloud.
+plan, trips of several days (§6), sharing a route (§7) and refuelling as a group (§8). What the road brings and the stops while riding are in
+navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: the group live, photos, iCloud.
 
 ## 1. The plan (`Core/Nav/Plan`)
 
@@ -141,6 +141,35 @@ under load, so nothing works around it; `PlanGestureTests` still checks it on ev
   begins, the weather, the notes — and is not saved until «Guardar en Mis rutas». «Salir ahora» saves it and rides.
 - The route is in no log.
 
+## 8. «Rodada» (`BikeCard`, `GroupFuelPlan`, `PartyModel`, `App/Sources/UI/Party`)
+
+Everybody leaves with a full tank and fills it at every stop, so only one bike matters: the one with the **shortest
+range**. It decides where the whole group refuels.
+
+- **A bike's card** (`BikeCard`): the model, the kilometres of a full tank down to its reserve, whether it carries a
+  passenger and luggage, and whether that range was measured. **Never** the rider's name, a phone number, a position, the
+  name of the bike in the Garage or its dash's Wi-Fi. A range outside 40–1,500 km is refused.
+- **Its code and link**: `https://kevinparra535.github.io/opencfmoto-ios/m/#<card>` (`site/m/index.html`, which hands it to
+  `roadtrip://m#…`), written like a route's, with a mark of its own so that neither passes for the other.
+- **Adding a bike** («Sumar una moto»): its code with the camera or from a photo; one that rode with the group before (the
+  last 8, on this phone); one of the catalogue with passenger and luggage; or, when it is not there, its name and a rough
+  answer to «¿Cuánto rinde?» (150, 220 or 300 km): no figure is made up. A card opened from its link joins the group on
+  screen; anywhere else it waits among the ones of before.
+- **The group is kept with the plan** (`PlannedRoute.party`, 8 bikes besides the rider's) and is not a change of it: it never
+  asks to be saved. It does not travel with a shared route.
+- **The refuels** (`GroupFuelPlan.make`): the stations the rider put in the plan stay where they are; between them, the
+  fewest others that leave the deciding bike a margin (30 % of its range, 60 km at most); if there is no way, half of it,
+  and then none, and the page says «Muy justo». Among equals, the one that leaves more, then the shorter detour. A station
+  on a road ridden there and back counts at each pass.
+- **A stretch without stations** longer than that range: «La … no llega», how long it is and where it begins, and the way to
+  «Probar otro camino». A map that did not answer is never taken for a road without stations.
+- **The stations** come from the same map search as the planner's, asked only while the page is open, somebody else is in
+  the group and the plan's own are not enough; they are kept while the road goes by the same places.
+- **«Usar estas cargas»** puts them in the plan as stops, each where the road passes it, and saves it if it had no changes.
+  They are marked as the app's: if the group changes, it may move them or take them out; the rider's own, never. Then the
+  button shares the route, refuels included.
+- Logs say how many bikes, requests and stops; never models, ranges, places or hours.
+
 Demo and pictures: `-demo -demoSeed -uiScreen plans` + `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`,
-`touch`, `road`, `noway` and `nowayedit` (no road without tolls), `date`, `place`; `days`, `daysplan`, `daysdetail`, `dayslist`, `daysleep`, `daysnight` (a trip of three days); `share`, `received`, `receivedbad`; `hometoday` for Home; `deckahead`, `deckstops`, `deckstay`, `deckmissed` for the same
+`touch`, `road`, `noway` and `nowayedit` (no road without tolls), `date`, `place`; `days`, `daysplan`, `daysdetail`, `dayslist`, `daysleep`, `daysnight` (a trip of three days); `share`, `received`, `receivedbad`; `party`, `partyused`, `partyempty`, `partygap`, `partyadd`, `partyhand`, `partymine`; `hometoday` for Home; `deckahead`, `deckstops`, `deckstay`, `deckmissed` for the same
 loop being ridden (`DemoRide`). Their roads and sky are made up (`DemoPlans`).

@@ -47,6 +47,8 @@ public final class PartyModel {
         public var name: String
         public var alongM: Double
         public var at: TimeInterval
+        /// The day of the trip it falls on.
+        public var day: Int
         public var leftKm: Double
         /// It is not in the plan yet.
         public var isNew: Bool
@@ -117,8 +119,14 @@ public final class PartyModel {
             if on != day { (day, late) = (on, 0) }
             let at = (r.planned.flatMap { id in t.stops.first { $0.id == id }?.arriveAt } ?? t.clock(at: r.alongM)) + late
             if r.planned == nil { late += Double(PlanStopKind.fuel.usualStayMin) * 60 }
-            return Refuel(id: i, name: name(r.place), alongM: r.alongM, at: at, leftKm: r.leftKm, isNew: r.planned == nil)
+            return Refuel(id: i, name: name(r.place), alongM: r.alongM, at: at, day: on, leftKm: r.leftKm, isNew: r.planned == nil)
         }
+    }
+
+    /// It works out, with less in the tank at some point than anybody would choose.
+    public var isTight: Bool {
+        guard case let .plan(g) = state, let km = lead?.rangeKm else { return false }
+        return g.leastLeftKm < GroupFuelPlan.marginKm(Double(km)) - 0.5
     }
 
     /// There is something to put in the plan, or to take out of it.
@@ -208,7 +216,7 @@ public final class PartyModel {
     // MARK: - Working it out
 
     /// The plan, its road, its bike or the group changed.
-    func refresh() {
+    public func refresh() {
         guard let plan else { return }
         let own = mine
         let next = [Bike(id: Self.myID, name: own?.name ?? "", rangeKm: own?.rangeKm, load: plan.load, isMine: true)]

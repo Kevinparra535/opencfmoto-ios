@@ -38,6 +38,8 @@ struct HomeSheetView: View {
             if let plan, case let .instead(night)? = router?.sheetNight { PlanNightSheet(plan: plan, night: night).homeFittedSheet() }
         case .planShare:
             if let plan { PlanShareSheet(plan: plan) { router?.homeSheet = nil } }
+        case .partyAdd:
+            if let plan { PartyAddSheet(plan: plan, tab: router?.partyTab ?? .scan) { router?.homeSheet = nil } }
         }
     }
 

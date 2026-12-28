@@ -82,7 +82,7 @@ struct ScanScreen: View {
             }
         }
         .task { @MainActor in
-            await resolveCamera()
+            camera = await ScanCameraState.resolve()
         }
         .onAppear { isVisible = true }
         .onDisappear {
@@ -93,7 +93,7 @@ struct ScanScreen: View {
         .onChange(of: scenePhase) { _, phase in
             // Back from Settings (camera allowed there): re-check.
             if phase == .active, camera == .denied {
-                Task { @MainActor in await resolveCamera() }
+                Task { @MainActor in camera = await ScanCameraState.resolve() }
             }
         }
         .onChange(of: photoItem) { _, item in
@@ -259,34 +259,6 @@ struct ScanScreen: View {
 
     // MARK: - Results
 
-    @MainActor
-    private func resolveCamera() async {
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized:
-            camera = Self.availableReader()
-        case .notDetermined:
-            let granted = await AVCaptureDevice.requestAccess(for: .video)
-            camera = granted ? Self.availableReader() : .denied
-        case .denied:
-            camera = .denied
-        case .restricted:
-            camera = .restricted
-        @unknown default:
-            camera = .denied
-        }
-    }
-
-    @MainActor
-    private static func availableReader() -> ScanCameraState {
-        if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-            return .dataScanner
-        }
-        if AVCaptureDevice.default(for: .video) != nil {
-            return .captureSession
-        }
-        return .unavailable
-    }
-
     private func importQR(from item: PhotosPickerItem) {
         importTask?.cancel()
         isImportingPhoto = true
@@ -368,6 +340,24 @@ enum ScanCameraState: Equatable {
     case denied
     case restricted
     case unavailable
+
+    /// Asks for the camera the first time, and says which reader this iPhone has.
+    @MainActor
+    static func resolve() async -> ScanCameraState {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: return available()
+        case .notDetermined: return await AVCaptureDevice.requestAccess(for: .video) ? available() : .denied
+        case .denied: return .denied
+        case .restricted: return .restricted
+        @unknown default: return .denied
+        }
+    }
+
+    @MainActor
+    private static func available() -> ScanCameraState {
+        if DataScannerViewController.isSupported && DataScannerViewController.isAvailable { return .dataScanner }
+        return AVCaptureDevice.default(for: .video) != nil ? .captureSession : .unavailable
+    }
 }
 
 struct ScanRejectedCode: Equatable {

@@ -37,13 +37,15 @@ enum MainRoute: Hashable {
     case planTouch(UUID)
     /// The same trip in several days.
     case planDays(UUID)
+    /// The bikes that go together on it.
+    case planParty(UUID)
     /// A route somebody shared, not saved yet.
     case planReceived(UUID)
 
     /// The plan this page is about.
     var planID: UUID? {
         switch self {
-        case let .plan(id), let .planEditor(id), let .planStop(id, _), let .planStart(id), let .planRoad(id), let .planTouch(id), let .planDays(id), let .planReceived(id): return id
+        case let .plan(id), let .planEditor(id), let .planStop(id, _), let .planStart(id), let .planRoad(id), let .planTouch(id), let .planDays(id), let .planParty(id), let .planReceived(id): return id
         default: return nil
         }
     }
@@ -88,6 +90,8 @@ enum HomeSheet: String, Identifiable {
     case planNight
     /// The code of a plan, its link and its file.
     case planShare
+    /// One more bike for the group (`MainRouter.partyTab`).
+    case partyAdd
 
     var id: String { rawValue }
 }
@@ -103,6 +107,8 @@ final class MainRouter {
     @ObservationIgnored private(set) var sheetPlan: UUID?
     /// The place looked for is to sleep: instead of this night, or a new one.
     @ObservationIgnored private(set) var sheetNight: NightPick?
+    /// How the bike is added: its code, by hand, or the rider's own card to show.
+    @ObservationIgnored private(set) var partyTab: PartyAddTab = .scan
     /// What opens once the sheet is gone.
     @ObservationIgnored var afterSheet: (() -> Void)?
     /// What «Viajes» shows.
@@ -126,6 +132,11 @@ final class MainRouter {
         sheetPlan = plan
         sheetNight = night
         homeSheet = sheet
+    }
+
+    func addToParty(of plan: UUID, _ tab: PartyAddTab) {
+        partyTab = tab
+        show(.partyAdd, of: plan)
     }
 
     /// The bottom bar: Home (nil) or one of its pages, with no push animation.

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Te compartieron la ficha de una moto · RoadTrip</title>
+<meta name="description" content="Una moto para tu rodada, para abrir en RoadTrip. / A bike for your group ride, to open in RoadTrip.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Una moto para tu rodada · A bike for your group ride">
+<meta property="og:description" content="Ábrela en RoadTrip. · Open it in RoadTrip.">
+<meta property="og:image" content="https://kevinparra535.github.io/opencfmoto-ios/icon-180.png">
+<link rel="icon" type="image/png" href="../icon-180.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+:root { color-scheme: dark; --text: #f4f1ea; --muted: #a3a9b3; --accent: #ffb627; --tile: #12151a; --line: #23272f; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: #000;
+  color: var(--text);
+  font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main { max-width: 30rem; margin: 0 auto; padding: max(36px, env(safe-area-inset-top)) 20px 40px; }
+.mark { display: block; width: 84px; height: 84px; margin: 0 auto 26px; border-radius: 20px; }
+h1 { margin: 0 0 8px; font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.03em; text-align: center; }
+.lead { margin: 0 0 26px; color: var(--muted); text-align: center; }
+.button {
+  display: block;
+  padding: 20px;
+  border-radius: 26px;
+  background: var(--accent);
+  color: #000;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+.button:active { filter: brightness(0.9); }
+.quiet { background: var(--tile); border: 1px solid var(--line); color: var(--text); font-size: 1.05rem; padding: 15px; }
+a:focus-visible { outline: 3px solid #7cb4ff; outline-offset: 3px; }
+.tile { margin-top: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 24px; background: var(--tile); }
+.tile h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.tile p { margin: 0 0 14px; color: var(--muted); font-size: 0.95rem; }
+.tile p:last-child { margin: 0; }
+.warn { border-color: #6e4a12; }
+.fine { margin: 22px 4px 0; color: var(--muted); font-size: 0.88rem; }
+.fine a { color: var(--accent); }
+.en { display: block; }
+section[lang="en"] { margin-top: 40px; padding-top: 30px; border-top: 1px solid var(--line); }
+section[lang="en"] h2.title { margin: 0 0 6px; font-size: 1.35rem; }
+section[lang="en"] > p { margin: 0 0 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <img class="mark" src="../icon-180.png" alt="" width="84" height="84">
+  <h1>Te compartieron la ficha de una moto</h1>
+  <p class="lead">Ábrela en RoadTrip para sumarla a tu rodada y ver dónde cargan todos.</p>
+  <a class="button" id="open" href="roadtrip://m">Abrir en RoadTrip</a>
+  <div class="tile warn" id="empty" hidden>
+    <h2>Este enlace llegó sin la ficha</h2>
+    <p>La aplicación que lo mandó lo cortó. Pide que te lo manden otra vez, o escanea el código de la ficha.</p>
+  </div>
+  <div class="tile">
+    <h2>¿No tienes la app?</h2>
+    <p>Es gratis, para iPhone con iOS 17 o posterior. Instálala y vuelve a abrir este enlace. Si ya la tienes y el botón no hace nada, actualízala.</p>
+    <p><a class="button quiet" href="https://testflight.apple.com/join/aWur6hxp">Instalar con TestFlight</a></p>
+    <p><a class="fine" href="../">Otras formas de instalarla</a></p>
+  </div>
+  <p class="fine">La ficha va dentro del enlace, después del signo #: qué moto es, cuánto rinde y cómo va cargada. Sin nombre, sin teléfono y sin ubicación. Tu navegador no la envía a ningún servidor, tampoco a este. La página no guarda ni cuenta nada.</p>
+  <section lang="en">
+    <h2 class="title">A bike for your group ride</h2>
+    <p>Open it in RoadTrip to add it to your group and see where everybody refuels.</p>
+    <p><a class="button quiet" id="open-en" href="roadtrip://m">Open in RoadTrip</a></p>
+    <p>No app yet? It is free, for iPhone with iOS 17 or later: <a class="fine" href="https://testflight.apple.com/join/aWur6hxp">install it with TestFlight</a> and open this link again.</p>
+    <p>The card is inside the link, after the # sign: which bike it is, how far it goes and what it carries. No name, no phone and no location. Your browser sends it to no server, not even this one.</p>
+  </section>
+</main>
+<script>
+// The card comes after the «#» of this page's address, which the browser keeps to itself. The buttons hand it to the app.
+(function () {
+  var found = /^#([A-Za-z0-9_-]{8,})/.exec(window.location.hash);
+  ["open", "open-en"].forEach(function (id) {
+    var button = document.getElementById(id);
+    if (found) { button.setAttribute("href", "roadtrip://m#" + found[1]); } else { button.hidden = true; }
+  });
+  document.getElementById("empty").hidden = found !== null;
+})();
+</script>
+</body>
+</html>

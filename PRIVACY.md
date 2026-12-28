@@ -65,6 +65,10 @@ borrar la app; lo demás se borra con la app.
   tus datos de gasolina. Al abrir el enlace, el navegador pide la página a GitHub Pages, que ve la
   dirección IP de quien lo abre pero no la ruta: va después del signo `#`, que los navegadores no envían.
   El chat por el que la mandes sí ve el enlace completo.
+- **Rodadas**: las motos que sumas a una ruta (modelo, cuánto rinden y si llevan pasajero o maletas) y las
+  8 últimas, para no volver a pedirlas. Tu **ficha** solo sale si la muestras o la mandas, igual que una
+  ruta: dentro del código o del enlace, y dice eso mismo de tu moto. No lleva tu nombre, tu teléfono, tu
+  ubicación ni el nombre o la red de tu moto. Las motos del grupo no van cuando compartes una ruta.
 - **Tus ajustes**, con tu servidor de mapas y tu clave de openrouteservice si los pones.
 - **Los registros** (Registros): lo que hace la app (pasos de la conexión, errores, el modelo del
   tablero, el nombre de la red Wi-Fi de la moto, los nombres de los destinos y, a veces, una posición).
@@ -84,8 +88,8 @@ borrar la app; lo demás se borra con la app.
 
 ## Permisos y para qué
 
-- **Cámara**: escanear el código QR de emparejamiento que muestra el tablero. Solo mientras el escáner
-  está abierto; no se guardan fotos.
+- **Cámara**: escanear el código QR de emparejamiento que muestra el tablero, o el de una ruta o una moto
+  que te comparten. Solo mientras el escáner está abierto; no se guardan fotos.
 - **Fotos**: ningún permiso. El selector de fotos de iOS le da a la app solo la foto que eliges (la de tu
   moto, o una foto del QR).
 - **Ubicación** («Al usar la app», ubicación exacta): el mapa, la navegación giro a giro, la velocidad,
@@ -304,6 +308,11 @@ everything else is deleted with the app.
   your fuel data never go. When the link is opened, the browser asks GitHub Pages for the page; it sees
   the IP address of whoever opens it but not the route, which comes after the `#` sign, a part browsers do
   not send. The chat you send it through does see the whole link.
+- **Group rides**: the bikes you add to a route (model, how far they go and whether they carry a passenger
+  or luggage) and the last 8, so they need not be asked for again. Your **card** leaves only when you show
+  it or send it, the same way as a route: inside the code or the link, and it says just that about your
+  bike. It has no name, phone or position of yours, nor the name or the network of your bike. The bikes of
+  the group do not go when you share a route.
 - **Your settings**, including your tile server and openrouteservice key if you set them.
 - **The logs** (Logs): what the app does (connection steps, errors, the dash model, the bike's Wi-Fi
   network name, destination names and, at times, a position). The fuel lines name the chosen model,
@@ -322,7 +331,7 @@ everything else is deleted with the app.
 
 ### Permissions and why
 
-- **Camera**: scan the pairing QR code shown on the dash. Only while the scanner is open; no photos are
+- **Camera**: scan the pairing QR code shown on the dash, or that of a route or a bike shared with you. Only while the scanner is open; no photos are
   saved.
 - **Photos**: no permission. The iOS photo picker gives the app only the photo you pick (your bike's, or
   a photo of the QR).

@@ -150,9 +150,14 @@ for p in share received; do
   shoot "plans_$p" 10 "${DEMO[@]}" -uiScreen "plans$p"
   shoot "es_plans_${p}_ax" 10 "${DEMO[@]}" -uiScreen "plans$p" "${AX[@]}" "${ES[@]}"
 done
+# «Rodada»: the bikes, the refuels before and after they are in the route, nobody yet, a stretch without a station, and
+# «Sumar una moto»: a card just read, by hand, and the rider's own.
+for p in party partyused partyempty partygap partyadd partyhand partymine; do shoot "es_plans_$p" 9 "${DEMO[@]}" -uiScreen "plans$p" "${ES[@]}"; done
+for p in party partyadd partymine; do shoot "plans_$p" 9 "${DEMO[@]}" -uiScreen "plans$p"; done
+for p in party partyhand partymine; do shoot "es_plans_${p}_ax" 9 "${DEMO[@]}" -uiScreen "plans$p" "${AX[@]}" "${ES[@]}"; done
 # The code as the screen shows it, mark and all, is read back.
-xcrun swift "$(dirname "$0")/read_code.swift" "$DIR"/{es_plans_share,plans_share,es_plans_share_ax}.png > "$DIR/codes.tsv" 2> "$DIR/logs/read_code.err" \
-  || echo "::warning title=shared route::the code on the screen could not be read — see screens/codes.tsv"
+xcrun swift "$(dirname "$0")/read_code.swift" "$DIR"/{es_plans_share,plans_share,es_plans_share_ax,es_plans_partymine,plans_partymine}.png > "$DIR/codes.tsv" 2> "$DIR/logs/read_code.err" \
+  || echo "::warning title=shared code::the code on the screen could not be read — see screens/codes.tsv"
 cat "$DIR/codes.tsv"
 # A trip of three days: «Varios días», the planner, its page, the list, one of its nights and other places for it.
 for p in days daysplan daysdetail dayslist daysleep daysnight; do shoot "es_plans_$p" 9 "${DEMO[@]}" -uiScreen "plans$p" "${ES[@]}"; done

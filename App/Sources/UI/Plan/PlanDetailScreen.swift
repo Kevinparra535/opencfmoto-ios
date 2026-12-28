@@ -10,6 +10,7 @@ struct PlanDetailScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.mainRouter) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     let plan: PlanModel
 
     var body: some View {
@@ -26,10 +27,7 @@ struct PlanDetailScreen: View {
                     PlanAltitudeStrip(plan: plan)
                     PlanNotices(plan: plan)
                     stops
-                    HStack(spacing: 8) {
-                        PlanTileButton(symbol: "pencil", title: Text("Edit")) { router?.open(.planEditor(plan.id)) }
-                        PlanTileButton(symbol: "square.and.arrow.up", title: Text("Share")) { router?.show(.planShare, of: plan.id) }
-                    }
+                    actions
                 }
                 .padding(.horizontal, HomeStyle.side)
                 .padding(.bottom, 12)
@@ -68,6 +66,21 @@ struct PlanDetailScreen: View {
                 .homeTile(16, fill: HomeStyle.tile.opacity(0.92), lineWidth: 1.5)
         }
         .accessibilityLabel(Text("More"))
+    }
+
+    private var actions: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            PlanTileButton(symbol: "pencil", title: Text("Edit")) { router?.open(.planEditor(plan.id)) }
+            PlanTileButton(symbol: "square.and.arrow.up", title: Text("Share")) { router?.show(.planShare, of: plan.id) }
+            PlanTileButton(symbol: "person.2.fill", title: group) { router?.open(.planParty(plan.id)) }
+        }
+    }
+
+    /// «Rodada», with how many when somebody goes.
+    private var group: Text {
+        let n = plan.plan.party.count
+        return n == 0 ? Text("Group ride") : Text("Group ride") + Text(verbatim: " \u{00B7} \(n + 1)")
     }
 
     private func duplicate() {

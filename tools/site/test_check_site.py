@@ -241,6 +241,15 @@ class CheckSiteTest(unittest.TestCase):
         self.edit("index.html", '<a href="https://sidestore.io">', '<a href="roadtrip://r">')
         self.assert_problem("only #fragments")
 
+    def test_the_page_of_a_bike_card(self):
+        with open(os.path.join(ROOT, "site", "m", "index.html"), encoding="utf-8") as fh:
+            page = fh.read().replace("icon-180.png", "icon.png")
+        self.write("m/index.html", page)
+        self.assertEqual(self.problems(), [])
+        # Each page opens its own kind of link.
+        self.write("m/index.html", page.replace('id="open" href="roadtrip://m"', 'id="open" href="roadtrip://r"'))
+        self.assert_problem("only #fragments", rel="m/index.html")
+
     def test_resources_from_elsewhere(self):
         cases = (
             ('<img src="https://example.com/a.png" alt="">', "<img src> loads «https://example.com/a.png»"),
