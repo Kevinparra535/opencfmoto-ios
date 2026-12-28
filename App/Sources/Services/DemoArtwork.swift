@@ -52,6 +52,29 @@ enum DemoArtwork {
         return CGImageDestinationFinalize(dest) ? data as Data : Data()
     }
 
+    /// The photo of the demo's lookout: three ridges against the last light, `pixels` wide.
+    static func lookout(pixels: Int = 1_280) -> Data {
+        let w = CGFloat(pixels), h = w * 400 / 430
+        guard let ctx = CGContext(data: nil, width: pixels, height: Int(h), bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return Data() }
+        if let sky = CGGradient(colorsSpace: space, colors: [color(0xB8693F), color(0x7F5A4E), color(0x1C2F3F)] as CFArray, locations: [0.35, 0.62, 1]) {
+            ctx.drawLinearGradient(sky, start: .zero, end: CGPoint(x: 0, y: h), options: [.drawsBeforeStartLocation])
+        }
+        ctx.setFillColor(color(0xF3DFA2))
+        ctx.fillEllipse(in: CGRect(x: w * 0.70, y: h * 0.42, width: w * 0.18, height: w * 0.18))
+        func ridge(_ rgb: UInt32, _ points: [(CGFloat, CGFloat)]) {
+            fill(ctx, rgb, [CGPoint(x: 0, y: 0)] + points.map { CGPoint(x: w * $0.0, y: h * $0.1) } + [CGPoint(x: w, y: 0)])
+        }
+        ridge(0x33435A, [(0, 0.45), (0.22, 0.63), (0.48, 0.43), (0.68, 0.54), (1, 0.36)])
+        ridge(0x1E2A36, [(0, 0.30), (0.10, 0.26), (0.42, 0.42), (0.75, 0.24), (1, 0.33)])
+        ridge(0x10171D, [(0, 0.18), (0.35, 0.22), (0.70, 0.17), (1, 0.21)])
+        guard let image = ctx.makeImage() else { return Data() }
+        let data = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(data as CFMutableData, "public.jpeg" as CFString, 1, nil) else { return Data() }
+        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+        return CGImageDestinationFinalize(dest) ? data as Data : Data()
+    }
+
     private static func color(_ rgb: UInt32, alpha: CGFloat = 1) -> CGColor {
         CGColor(colorSpace: space, components: [CGFloat((rgb >> 16) & 0xFF) / 255, CGFloat((rgb >> 8) & 0xFF) / 255,
                                                 CGFloat(rgb & 0xFF) / 255, alpha])

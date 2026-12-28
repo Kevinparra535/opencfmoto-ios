@@ -125,6 +125,7 @@ final class AppPlatform {
             if options.demoSeed {
                 demoModel.useDemoSky()
                 demoModel.useDemoPlans()
+                demoModel.useDemoStories(picture: DemoArtwork.lookout())
             }
             model = demoModel
             let player = DemoRoutePlayer(location: location, now: services.now)

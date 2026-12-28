@@ -7,6 +7,7 @@
 // the closing scanner.
 
 import SwiftUI
+import OpenCfMotoCore
 import Observation
 
 /// Typed destinations of the root navigation stack.
@@ -41,6 +42,8 @@ enum MainRoute: Hashable {
     case planParty(UUID)
     /// A route somebody shared, not saved yet.
     case planReceived(UUID)
+    /// A place with its photo (docs/spec/rutas.md §12): the one picked on Home, or a plan's stop.
+    case place(Place)
 
     /// The plan this page is about.
     var planID: UUID? {

@@ -1071,6 +1071,16 @@
         }
       }
     },
+    "About this place": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobre este lugar"
+          }
+        }
+      }
+    },
     "Absent": {
       "localizations": {
         "es": {
@@ -2261,6 +2271,16 @@
         }
       }
     },
+    "Beach": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playa"
+          }
+        }
+      }
+    },
     "Before going on": {
       "localizations": {
         "es": {
@@ -2897,6 +2917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cafetería"
+          }
+        }
+      }
+    },
+    "Café": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Café"
           }
         }
       }
@@ -6991,6 +7021,16 @@
         }
       }
     },
+    "It stays on your phone, to read it without signal.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queda en tu teléfono, para leerlo sin señal."
+          }
+        }
+      }
+    },
     "It takes a few seconds": {
       "localizations": {
         "es": {
@@ -7217,6 +7257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las etiquetas identifican tipos en la misma instalación. Verifica que elegiste tu dispositivo en ambas pruebas. Los archivos solo permiten comparar estadísticas de actividad."
+          }
+        }
+      }
+    },
+    "Lake": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laguna"
           }
         }
       }
@@ -7871,6 +7921,16 @@
         }
       }
     },
+    "Looking for a photo and a few words…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando una foto y unas palabras…"
+          }
+        }
+      }
+    },
     "Looking for a station…": {
       "localizations": {
         "es": {
@@ -8501,6 +8561,16 @@
         }
       }
     },
+    "Monument": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monumento"
+          }
+        }
+      }
+    },
     "More": {
       "localizations": {
         "es": {
@@ -8601,6 +8671,26 @@
         }
       }
     },
+    "Mountain": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montaña"
+          }
+        }
+      }
+    },
+    "Mountain pass": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso de montaña"
+          }
+        }
+      }
+    },
     "Move down": {
       "localizations": {
         "es": {
@@ -8637,6 +8727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiempo en movimiento"
+          }
+        }
+      }
+    },
+    "Museum": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Museo"
           }
         }
       }
@@ -8727,6 +8827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombres, cuántas veces cambian y un rango aproximado. Los valores no se guardan ni se comparten."
+          }
+        }
+      }
+    },
+    "Natural park": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parque natural"
           }
         }
       }
@@ -10291,6 +10401,16 @@
         }
       }
     },
+    "Opens its page on the web": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre su página en internet"
+          }
+        }
+      }
+    },
     "Opens the deck on the route": {
       "localizations": {
         "es": {
@@ -10307,6 +10427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre el espejo"
+          }
+        }
+      }
+    },
+    "Opens the page of the place": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la página del lugar"
           }
         }
       }
@@ -10527,6 +10657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más de 4 KiB"
+          }
+        }
+      }
+    },
+    "Over there": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allá"
           }
         }
       }
@@ -10841,12 +10981,42 @@
         }
       }
     },
+    "Photo of %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto de %@"
+          }
+        }
+      }
+    },
     "Photo, name and Wi-Fi": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Foto, nombre y Wi-Fi"
+          }
+        }
+      }
+    },
+    "Photo: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto: %@"
+          }
+        }
+      }
+    },
+    "Photo: %@, %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto: %@, %@"
           }
         }
       }
@@ -10897,6 +11067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lugares"
+          }
+        }
+      }
+    },
+    "Plan it with stops": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planear con paradas"
           }
         }
       }
@@ -11347,6 +11527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rápida: %@"
+          }
+        }
+      }
+    },
+    "Racetrack": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autódromo"
           }
         }
       }
@@ -12071,6 +12261,16 @@
         }
       }
     },
+    "Remove from favorites": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de favoritos"
+          }
+        }
+      }
+    },
     "Remove from the group": {
       "localizations": {
         "es": {
@@ -12277,6 +12477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descansar"
+          }
+        }
+      }
+    },
+    "Restaurant": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurante"
           }
         }
       }
@@ -12847,6 +13057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar en Mis rutas"
+          }
+        }
+      }
+    },
+    "Save to favorites": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en favoritos"
           }
         }
       }
@@ -14861,6 +15081,16 @@
         }
       }
     },
+    "Text: Wikipedia, %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto: Wikipedia, %@"
+          }
+        }
+      }
+    },
     "That code has no bike": {
       "localizations": {
         "es": {
@@ -15681,6 +15911,16 @@
         }
       }
     },
+    "There is no signal to look for its photo.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay señal para buscar su foto."
+          }
+        }
+      }
+    },
     "There is one just like it in the group": {
       "localizations": {
         "es": {
@@ -16177,6 +16417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toca cómo vas casi siempre: la autonomía se calcula así."
+          }
+        }
+      }
+    },
+    "Town": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pueblo"
           }
         }
       }
@@ -17021,6 +17271,16 @@
         }
       }
     },
+    "Volcano": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volcán"
+          }
+        }
+      }
+    },
     "Volume buttons ▲/▼ (experimental)": {
       "localizations": {
         "es": {
@@ -17121,6 +17381,16 @@
         }
       }
     },
+    "Waterfall": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cascada"
+          }
+        }
+      }
+    },
     "We skip jumps and gaps over 2.5 s. Coverage compares usable time with moving time and gaps between moving fixes.": {
       "localizations": {
         "es": {
@@ -17147,6 +17417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datos del tiempo: Open-Meteo.com"
+          }
+        }
+      }
+    },
+    "Weather there, and stops on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clima allá y paradas en el camino"
           }
         }
       }

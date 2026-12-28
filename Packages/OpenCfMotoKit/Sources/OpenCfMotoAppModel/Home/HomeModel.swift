@@ -218,7 +218,10 @@ public final class HomeModel {
     /// «Antes de salir»: at most three lines.
     public var checklist: [HomeNotice] {
         var out = HomeNotice.sky(previewInsights, loading: isLoadingPreviewSky, failed: previewSkyFailed)
-        if !refuel.isActiveRoute, let f = HomeNotice.fuel(refuel.plan, searching: refuel.isSearching) { out.append(f) }
+        if !refuel.isActiveRoute, let f = HomeNotice.fuel(refuel.plan, searching: refuel.isSearching) {
+            // Having to refuel comes before anything the sky has to say.
+            if case .fuelOK = f { out.append(f) } else { out.insert(f, at: 0) }
+        }
         return out
     }
 

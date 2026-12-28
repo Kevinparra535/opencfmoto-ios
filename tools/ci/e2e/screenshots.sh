@@ -135,6 +135,11 @@ shoot home_riding 14 "${DEMO[@]}" -uiScreen homeriding
 for m in ready linked; do shoot "es_home_${m}_ax" 7 "${DEMO[@]}" -uiScreen "home$m" "${AX[@]}" "${ES[@]}"; done
 for m in destination riding; do shoot "es_home_${m}_ax" 14 "${DEMO[@]}" -uiScreen "home$m" "${AX[@]}" "${ES[@]}"; done
 shoot es_home_landscape_raw 7 "${DEMO[@]}" -uiScreen homeready -uiOrientation landscape "${ES[@]}"
+# A place with its photo (docs/spec/rutas.md §12): its card on Home, its page, and the page of one nobody wrote about.
+for p in card photo plain; do shoot "es_place_$p" 14 "${DEMO[@]}" -uiScreen "place$p" "${ES[@]}"; done
+shoot es_place_photo_ax 14 "${DEMO[@]}" -uiScreen placephoto "${AX[@]}" "${ES[@]}"
+shoot place_photo 14 "${DEMO[@]}" -uiScreen placephoto
+shoot es_place_landscape_raw 14 "${DEMO[@]}" -uiScreen placephoto -uiOrientation landscape "${ES[@]}"
 # «Mis rutas» (docs/spec/rutas.md) with the demo's plans, their roads and their sky made up: the list, a new plan, the
 # plan, the planner before and after the best order, a stop, the start, touching the map, its sheets, and what a search
 # finds along the road, in a town, and when it finds nothing.

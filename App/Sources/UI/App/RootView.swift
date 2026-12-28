@@ -266,6 +266,8 @@ struct RootView: View {
             Log.i("UI", "-uiScreen deck\(stage.rawValue)")
         case let .homeMoment(moment):
             await openHome(moment)
+        case let .place(shot):
+            await openPlace(shot)
         case let .plans(page):
             openPlans(page)
         case let .homeSheet(sheet):
@@ -423,15 +425,7 @@ struct RootView: View {
                 Log.w("UI", "-uiScreen home\(moment.rawValue): no favourite")
                 return
             }
-            model.ride.startLocationPreview()
-            // The route needs a position: wait for the demo GPS (≤ 5 s), then for the routes (≤ 10 s).
-            for _ in 0 ..< 50 where model.ride.lastFix == nil {
-                try? await Task.sleep(for: .milliseconds(100))
-            }
-            navigation.preview(place)
-            for _ in 0 ..< 100 where navigation.snapshot.preview?.selectedRoute == nil {
-                try? await Task.sleep(for: .milliseconds(100))
-            }
+            await pickForScreenshot(place)
             let route = navigation.snapshot.preview?.selectedRoute
             if moment == .arrived {
                 navigation.cancelPreview()
@@ -454,6 +448,23 @@ struct RootView: View {
             }
         }
         Log.i("UI", "-uiScreen home\(moment.rawValue) (now \(model.home.moment.rawValue))")
+    }
+
+    /// `-uiScreen placecard`, `placephoto`, `placeplain`: the demo's lookout picked on Home, its page, and the page of a
+    /// place nobody wrote about.
+    private func openPlace(_ shot: RootLaunchScreen.PlaceShot) async {
+        let place = shot == .plain ? DemoPlans.lake() : DemoPlans.lookout()
+        await pickForScreenshot(place)
+        if shot != .card { router.open(.place(place)) }
+        Log.i("UI", "-uiScreen place\(shot.rawValue)")
+    }
+
+    /// The route needs a position: waits for the demo GPS (≤ 5 s), then for the routes (≤ 10 s).
+    private func pickForScreenshot(_ place: Place) async {
+        model.ride.startLocationPreview()
+        for _ in 0 ..< 50 where model.ride.lastFix == nil { try? await Task.sleep(for: .milliseconds(100)) }
+        model.navigation.preview(place)
+        for _ in 0 ..< 100 where model.navigation.snapshot.preview?.selectedRoute == nil { try? await Task.sleep(for: .milliseconds(100)) }
     }
 
     /// `-uiScreen deckride` / `deckplaces`: the deck riding to the demo favourite «Monserrate» on «Ruta» (the
@@ -631,6 +642,7 @@ struct RootView: View {
         case let .planDays(id): PlanHost(id: id) { PlanDaysScreen(plan: $0) }
         case let .planParty(id): PlanHost(id: id) { PartyScreen(plan: $0) }
         case let .planReceived(id): PlanHost(id: id) { PlanReceivedScreen(plan: $0) }
+        case let .place(place): PlaceScreen(place: place)
         }
     }
 
