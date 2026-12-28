@@ -80,7 +80,7 @@ struct PlanEditorScreen: View {
             PlanArrivalFigure(plan: plan)
             PlanRoadFigure(plan: plan)
             HomeMetric(label: Text("Stops"), value: "\(plan.plan.stops.count)", size: 38) {
-                if let stay = plan.timeline?.stayMin, stay > 0 { Text("\(PlanText.stay(stay)) stopped") }
+                if plan.days.count > 1 { Text("in \(plan.days.count) days") } else if let stay = plan.timeline?.stayMin, stay > 0 { Text("\(PlanText.stay(stay)) stopped") }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -102,6 +102,7 @@ struct PlanEditorScreen: View {
             }
             .deleteDisabled(true)
             if !plan.plan.stops.isEmpty { endRow.planRow(line: false) }
+            if plan.maySplit { daysRow.planRow(line: false) }
             notes.planRow(line: false)
         }
         .listStyle(.plain)
@@ -110,6 +111,17 @@ struct PlanEditorScreen: View {
         .environment(\.defaultMinListRowHeight, 10)
         .environment(\.editMode, .constant(.active)) // the handles are always there
         .sensoryFeedback(.impact(weight: .light), trigger: plan.plan.stops.map(\.id))
+    }
+
+    /// «Parte la ruta en varios días», or the days it has.
+    private var daysRow: some View {
+        let asks = plan.asksForDays, n = plan.days.count
+        return HomeRow(tone: asks ? .amber : .plain, symbol: "bed.double.fill",
+                       title: asks ? Text("It is a lot for one day") : n > 1 ? Text("\(n) days") : Text("Several days"),
+                       detail: asks || n == 1 ? Text("Split it and sleep on the way") : Text("Up to \(PlanText.stay(Int(plan.plan.hoursADay * 60))) of riding a day")) {
+            HomeRowButton(title: asks ? Text("Split") : Text("See")) { router?.open(.planDays(plan.id)) }
+        }
+        .padding(.vertical, 6)
     }
 
     private var startRow: some View {
@@ -169,7 +181,7 @@ struct PlanEditorScreen: View {
     private var notes: some View {
         VStack(alignment: .leading, spacing: 7) {
             if plan.plan.stops.isEmpty {
-                Text("Add where you are going. You can add up to \(PlannedRoute.maxStops) stops and move them later.")
+                Text("Add where you are going. You can add up to \(PlannedRoute.maxStops) stops a day and move them later.")
                     .homeFont(15).foregroundStyle(HomeStyle.muted)
             }
             if let fuel = PlanFuelLine(plan, units: model.fuel.units) {
@@ -183,7 +195,7 @@ struct PlanEditorScreen: View {
             if plan.droppedPoints > 0 {
                 note("info.circle", Text("\(plan.droppedPoints) points of the file did not fit"), HomeStyle.muted)
             }
-            if plan.plan.isFull { note("info.circle", Text("That is the most stops a route can have"), HomeStyle.muted) }
+            if plan.plan.isFull { note("info.circle", Text("That is the most stops a day can have. Mark one as «Sleep» to go on the next day."), HomeStyle.muted) }
         }
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -298,6 +310,29 @@ private struct PlanStopRow: View {
     let open: () -> Void
 
     var body: some View {
+        if let day = opensDay {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    HomeCaption(Text("Day \(day + 1)"), tint: Theme.brand)
+                    if plan.days.indices.contains(day) {
+                        HomeCaption(Text(verbatim: "· \(PlanText.weekday(plan.days[day].departAt)) \(PlanText.clock(plan.days[day].departAt))"))
+                    }
+                }
+                .padding(.top, 10)
+                row
+            }
+        } else {
+            row
+        }
+    }
+
+    /// The first stop of a day, in a trip of several.
+    private var opensDay: Int? {
+        let days = plan.plan.days
+        return days.count > 1 ? days.firstIndex { !$0.isEmpty && $0.lowerBound == index } : nil
+    }
+
+    private var row: some View {
         HStack(spacing: 12) {
             Button(action: open) {
                 HStack(spacing: 12) {
@@ -322,6 +357,8 @@ private struct PlanStopRow: View {
             if isEnd {
                 Image(systemName: "flag.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(HomeStyle.soft).frame(width: 44)
                     .accessibilityLabel(Text("Arrival"))
+            } else if stop.kind == .sleep {
+                leaves
             } else {
                 stay
             }
@@ -343,7 +380,29 @@ private struct PlanStopRow: View {
         return false
     }
 
-    private static let choices = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 600]
+    private static let choices = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180]
+
+    /// A night has an hour to leave.
+    private var leaves: some View {
+        Menu {
+            ForEach(Array(stride(from: 5 * 60, through: 12 * 60, by: 30)), id: \.self) { m in
+                Button { plan.setLeave(m, of: stop.id) } label: {
+                    if m == stop.leavesAtMin { Label(PlanText.clock(minutes: m), systemImage: "checkmark") } else { Text(verbatim: PlanText.clock(minutes: m)) }
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "sunrise.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(HomeStyle.muted)
+                Text(verbatim: PlanText.clock(minutes: stop.leavesAtMin)).homeFont(14, .bold, limit: 1.35).foregroundStyle(Theme.text)
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .frame(minWidth: 72, minHeight: 44)
+            .homeTile(14, fill: HomeStyle.tileHigh)
+        }
+        .accessibilityLabel(Text("Hour you leave \(stop.place.name)"))
+        .accessibilityValue(Text(verbatim: PlanText.clock(minutes: stop.leavesAtMin)))
+    }
 
     private var stay: some View {
         Menu {

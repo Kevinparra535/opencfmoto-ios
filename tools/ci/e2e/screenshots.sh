@@ -141,6 +141,12 @@ shoot es_home_today 10 "${DEMO[@]}" -uiScreen hometoday "${ES[@]}"
 shoot home_today 10 "${DEMO[@]}" -uiScreen hometoday
 for p in "" detail edit road; do shoot "plans${p:+_$p}" 8 "${DEMO[@]}" -uiScreen "plans$p"; done
 for p in "" detail edit stop road; do shoot "es_plans${p:+_$p}_ax" 8 "${DEMO[@]}" -uiScreen "plans$p" "${AX[@]}" "${ES[@]}"; done
+# A trip of three days: «Varios días», the planner, its page, the list, one of its nights and other places for it.
+for p in days daysplan daysdetail dayslist daysleep daysnight; do shoot "es_plans_$p" 9 "${DEMO[@]}" -uiScreen "plans$p" "${ES[@]}"; done
+for p in days daysdetail; do
+  shoot "plans_$p" 9 "${DEMO[@]}" -uiScreen "plans$p"
+  shoot "es_plans_${p}_ax" 9 "${DEMO[@]}" -uiScreen "plans$p" "${AX[@]}" "${ES[@]}"
+done
 shoot es_plans_edit_landscape_raw 8 "${DEMO[@]}" -uiScreen plansedit -uiOrientation landscape "${ES[@]}"
 # The landscape deck (docs/spec/deck.md): «Mapa», «Ruta» without a route, and a route preview to answer.
 # The deck turns the interface to landscape right itself; -uiOrientation does it first (same side).

@@ -22,8 +22,26 @@ public struct PlanTimeline: Sendable, Equatable {
         public var leaveAt: TimeInterval
     }
 
+    /// From one night to the next: one for a plan of a single day.
+    public struct Day: Sendable, Equatable {
+        /// Indices of its stops, the night included. Empty: only the way back.
+        public var stops: Range<Int>
+        public var departAt: TimeInterval
+        public var arriveAt: TimeInterval
+        /// Metres from the start of the trip.
+        public var fromM: Double
+        public var distanceM: Double
+        /// On the move, without the stops.
+        public var ridingSec: Double
+        /// Stations of the plan in it.
+        public var refuels: Int
+        /// It is night already where it ends.
+        public var endsDark: Bool
+    }
+
     public var departAt: TimeInterval
     public var stops: [Stop]
+    public var days: [Day] = []
     /// The way back to the start (round trip only).
     public var returnLeg: Leg?
     public var arriveAt: TimeInterval
@@ -43,26 +61,83 @@ public struct PlanTimeline: Sendable, Equatable {
         return Leg(distanceM: d, durationSec: d / estimateSpeedMps)
     }
 
+    /// Rest before riding again, whatever the hour of leaving says.
+    static let leastNightSec = 4 * 3600.0
+
+    /// The first `leaveMin` o'clock with a night's rest before it.
+    static func morning(after arrival: TimeInterval, leaveMin: Int, calendar: Calendar) -> TimeInterval {
+        var day = calendar.startOfDay(for: Date(timeIntervalSince1970: arrival))
+        for _ in 0 ..< 3 {
+            let at = (calendar.date(bySettingHour: leaveMin / 60, minute: leaveMin % 60, second: 0, of: day) ?? day).timeIntervalSince1970
+            if at >= arrival + leastNightSec { return at }
+            day = calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86_400)
+        }
+        return arrival + 10 * 3600
+    }
+
     /// nil: no stops yet. One way, the last stop is the end: its stay does not count.
-    public static func build(_ plan: PlannedRoute, from start: GeoPoint, route: Route?, departAt: TimeInterval) -> PlanTimeline? {
+    /// - Parameter resumes: a trip under way: day `day` leaves no sooner than `at` (now).
+    public static func build(_ plan: PlannedRoute, from start: GeoPoint, route: Route?, departAt: TimeInterval, calendar: Calendar = .current,
+                             resumes: (day: Int, at: TimeInterval)? = nil) -> PlanTimeline? {
         guard !plan.stops.isEmpty else { return nil }
         let chain = plan.chain(from: start)
         let (legs, estimated) = self.legs(chain, route: route)
         var at = departAt, along = 0.0, stay = 0
         var out: [Stop] = []
+        let ranges = plan.days
+        var days: [Day] = [], left = departAt, leftM = 0.0, riding = 0.0
+        func close(_ point: GeoPoint) {
+            let range = ranges[days.count]
+            let sun = SunPosition.elevationDeg(latitude: point.lat, longitude: point.lon, date: Date(timeIntervalSince1970: at))
+            days.append(Day(stops: range, departAt: left, arriveAt: at, fromM: leftM, distanceM: along - leftM, ridingSec: riding,
+                            refuels: plan.stops[range].filter { $0.kind == .fuel }.count, endsDark: (sun ?? 90) < darkSunDeg))
+        }
         for (i, s) in plan.stops.enumerated() {
             at += legs[i].durationSec
             along += legs[i].distanceM
+            riding += legs[i].durationSec
             let ends = !plan.roundTrip && i == plan.stops.count - 1
+            if s.kind == .sleep, !ends {
+                close(s.place.point)
+                var leave = morning(after: at, leaveMin: s.leavesAtMin, calendar: calendar)
+                if let resumes, resumes.day == days.count { leave = max(leave, resumes.at) }
+                out.append(Stop(id: s.id, leg: legs[i], alongM: along, arriveAt: at, leaveAt: leave))
+                (at, left, leftM, riding) = (leave, leave, along, 0)
+                continue
+            }
             let minutes = ends ? 0 : PlannedStop.clampStay(s.stayMin)
             stay += minutes
             out.append(Stop(id: s.id, leg: legs[i], alongM: along, arriveAt: at, leaveAt: at + Double(minutes) * 60))
             at += Double(minutes) * 60
         }
         let back = plan.roundTrip ? legs.last : nil
-        if let back { at += back.durationSec; along += back.distanceM }
-        return PlanTimeline(departAt: departAt, stops: out, returnLeg: back, arriveAt: at, distanceM: along,
+        if let back { at += back.durationSec; along += back.distanceM; riding += back.durationSec }
+        close(plan.roundTrip ? start : plan.stops[plan.stops.count - 1].place.point)
+        return PlanTimeline(departAt: departAt, stops: out, days: days, returnLeg: back, arriveAt: at, distanceM: along,
                             ridingSec: legs.reduce(0) { $0 + $1.durationSec }, stayMin: stay, isEstimate: estimated)
+    }
+
+    /// The sun this far under the horizon: riding is at night.
+    static let darkSunDeg = -4.0
+
+    /// Seconds on the move from the start of the trip up to `m` metres of it, and the way round.
+    public func ridingSec(at m: Double) -> Double { Self.along(m, marks.map { ($0.0, $0.1) }) }
+    public func alongM(ridingSec s: Double) -> Double { Self.along(s, marks.map { ($0.1, $0.0) }) }
+
+    private var marks: [(Double, Double)] {
+        var out = [(0.0, 0.0)]
+        for leg in stops.map(\.leg) + [returnLeg].compactMap({ $0 }) {
+            out.append((out[out.count - 1].0 + leg.distanceM, out[out.count - 1].1 + leg.durationSec))
+        }
+        return out
+    }
+
+    private static func along(_ x: Double, _ marks: [(Double, Double)]) -> Double {
+        guard let last = marks.last, x < last.0 else { return marks.last?.1 ?? 0 }
+        for (a, b) in zip(marks, marks.dropFirst()) where x < b.0 {
+            return b.0 > a.0 ? a.1 + (b.1 - a.1) * max(0, x - a.0) / (b.0 - a.0) : a.1
+        }
+        return last.1
     }
 
     /// One leg per stretch of `chain`: the router's own, else the road measured between the points and its time
@@ -104,14 +179,15 @@ public enum PlanFuelCheck: Sendable, Equatable {
     /// - Parameters:
     ///   - fullRangeKm: kilometres of a full tank down to the reserve (`FuelEstimate.fullRangeToReserveKm`).
     ///   - leavingKm: kilometres to the reserve when leaving (nil: a full tank).
+    ///   - from: the first stop still ahead, in a trip under way.
     public static func check(_ plan: PlannedRoute, timeline: PlanTimeline, fullRangeKm: Double?,
-                             leavingKm: Double? = nil) -> PlanFuelCheck {
+                             leavingKm: Double? = nil, from: Int = 0) -> PlanFuelCheck {
         guard let range = fullRangeKm, range.isFinite, range > 0, !timeline.stops.isEmpty,
               timeline.stops.count == plan.stops.count else { return .unknown }
         // Leaving with less than a full tank is as having ridden what is missing.
         let used = leavingKm.map { $0.isFinite ? max(0, range - $0) : 0 } ?? 0
         var sinceFull = used, done = 0.0, spare = Double.infinity, refuels = 0
-        for (i, t) in timeline.stops.enumerated() {
+        for (i, t) in timeline.stops.enumerated().dropFirst(from) {
             sinceFull += t.leg.distanceM / 1000
             done += t.leg.distanceM / 1000
             guard plan.stops[i].kind == .fuel else { continue }
@@ -148,16 +224,16 @@ public struct PlanFuelAdvice: Sendable, Equatable {
     ///   - fullRangeKm: a full tank down to the reserve; `legKm`: down to the refuel point.
     ///   - leavingKm: kilometres to the reserve when leaving (nil: a full tank).
     public static func check(_ plan: PlannedRoute, timeline: PlanTimeline, point: RefuelPoint, fullRangeKm: Double?,
-                             legKm: Double?, leavingKm: Double? = nil) -> PlanFuelAdvice? {
+                             legKm: Double?, leavingKm: Double? = nil, from: Int = 0) -> PlanFuelAdvice? {
         guard point != .reserve, let full = fullRangeKm, let leg = legKm, full.isFinite, leg.isFinite, leg > 0 else { return nil }
         // The same count with the shorter range.
-        let c = PlanFuelCheck.check(plan, timeline: timeline, fullRangeKm: leg, leavingKm: leavingKm.map { $0 - (full - leg) })
+        let c = PlanFuelCheck.check(plan, timeline: timeline, fullRangeKm: leg, leavingKm: leavingKm.map { $0 - (full - leg) }, from: from)
         let at: Double, under: Double
         switch c {
         case .unknown, .enough: return nil
         case let .shortOfEnd(after, missing): (at, under) = (after, missing)
         case let .shortOfStation(stop, missing):
-            at = timeline.stops.prefix(stop + 1).reduce(0) { $0 + $1.leg.distanceM / 1000 } - missing
+            at = timeline.stops[min(from, stop) ... stop].reduce(0) { $0 + $1.leg.distanceM / 1000 } - missing
             under = missing
         }
         guard under > FuelVerdictRule.underSlackKm else { return nil }

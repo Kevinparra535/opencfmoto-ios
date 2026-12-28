@@ -157,11 +157,16 @@ private struct PlanCard: View {
 
     private var chips: some View {
         HStack(spacing: 6) {
+            if plan.isUnderWay, model.plans.ridingID != plan.id {
+                chip(Text("Day \(plan.nextDay + 1) is next"), Theme.brand)
+            } else if plan.days.count > 1 {
+                chip(Text("\(plan.days.count) days"), nil)
+            }
             if model.plans.ridingID == plan.id {
                 chip(Text("On its way"), HomeStyle.mint)
             } else if let date = model.plans.upcoming(plan) {
                 chip(PlanText.day(date.timeIntervalSince1970), Calendar.current.isDateInToday(date) ? Theme.brand : nil)
-            } else {
+            } else if !plan.isUnderWay {
                 chip(plan.timesRidden > 0 ? done : Text("No date"), nil)
             }
         }

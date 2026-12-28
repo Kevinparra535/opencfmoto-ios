@@ -70,7 +70,12 @@ enum RootLaunchScreen: Equatable {
     case plans(PlansPage)
 
     /// `plans` + the page: `plans` (the list), `plansedit`, `plansorder`…
-    enum PlansPage: String, CaseIterable { case list = "", empty, new, detail, edit, order, stop, start, touch, road, noway, nowayedit, date, place, search, town, nothing }
+    enum PlansPage: String, CaseIterable { case list = "", empty, new, detail, edit, order, stop, start, touch, road, noway, nowayedit, date, place, search, town, nothing
+        /// The trip of three days: «Varios días», in the planner, its page, the list, one of its nights, and other places for it.
+        case days, daysplan, daysdetail, dayslist, daysleep, daysnight
+
+        var isDays: Bool { rawValue.hasPrefix("days") }
+    }
 
     /// `home` + the moment: `homedestination`, `homejoining`, `homefailed`, `homelinked`, `homeriding`, `homepaused`…
     static let homeMoments = Dictionary(uniqueKeysWithValues: HomeMoment.allCases.map { ("home" + $0.rawValue.lowercased(), $0) })

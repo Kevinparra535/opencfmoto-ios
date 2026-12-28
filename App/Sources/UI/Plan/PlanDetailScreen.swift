@@ -14,13 +14,14 @@ struct PlanDetailScreen: View {
 
     var body: some View {
         PlanPage(share: 0.31) {
-            PlanMap(plan: plan)
+            PlanMap(plan: plan, marksDay: true, framesDay: true)
         } header: {
             PlanHeader(title: plan.plan.title.map { Text(verbatim: $0) } ?? Text("New route"),
                        subtitle: Text("\(PlanText.leaving(plan)) · \(PlanText.from(plan.plan))"), back: { dismiss() }) { more }
         } content: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    PlanDayChips(plan: plan)
                     figures
                     PlanAltitudeStrip(plan: plan)
                     PlanNotices(plan: plan)
@@ -47,6 +48,9 @@ struct PlanDetailScreen: View {
 
     private var more: some View {
         Menu {
+            if plan.plan.daysDone > 0 {
+                Button { plan.restart() } label: { Label("Start the trip over", systemImage: "arrow.counterclockwise") }
+            }
             Button { duplicate() } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
             Button(role: .destructive) {
                 let id = plan.id
@@ -72,8 +76,8 @@ struct PlanDetailScreen: View {
 
     private var figures: some View {
         PlanFigures {
-            PlanArrivalFigure(plan: plan)
-            PlanRoadFigure(plan: plan)
+            PlanArrivalFigure(plan: plan, day: plan.oneDay)
+            PlanRoadFigure(plan: plan, day: plan.oneDay)
             let peak = plan.highest
             let top = peak.map { HomeText.altitude($0.elevationM, model.fuel.units) }
             HomeMetric(label: Text("Highest"), value: top?.value ?? "—", unit: top?.unit ?? "", tint: top == nil ? HomeStyle.dim : Theme.text, size: 38) {
@@ -87,8 +91,9 @@ struct PlanDetailScreen: View {
 
     private var stops: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(plan.plan.stops.enumerated()), id: \.element.id) { i, stop in
-                if i > 0 { Rectangle().fill(HomeStyle.line).frame(height: 1) }
+            let own = plan.focusedStops
+            ForEach(own, id: \.stop.id) { i, stop in
+                if i > own[0].index { Rectangle().fill(HomeStyle.line).frame(height: 1) }
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: PlanText.symbol(stop.kind)).font(.system(size: 15, weight: .bold)).foregroundStyle(HomeStyle.soft).frame(width: 22)
                         .accessibilityLabel(PlanText.kind(stop.kind))
@@ -101,7 +106,8 @@ struct PlanDetailScreen: View {
                     Spacer(minLength: 8)
                     if let t = plan.timeline?.stops, t.indices.contains(i) {
                         let isEnd = !plan.plan.roundTrip && i == plan.plan.stops.count - 1
-                        Text(verbatim: PlanText.clock(t[i].arriveAt) + (isEnd ? "" : " · " + PlanText.stay(stop.stayMin)))
+                        let after = isEnd ? "" : stop.kind == .sleep ? " – " + PlanText.clock(t[i].leaveAt) : " · " + PlanText.stay(stop.stayMin)
+                        Text(verbatim: PlanText.clock(t[i].arriveAt) + after)
                             .homeFont(14, .semibold, limit: 1.4).foregroundStyle(HomeStyle.muted).lineLimit(1)
                     }
                 }
@@ -120,7 +126,7 @@ struct PlanAltitudeStrip: View {
     var body: some View {
         if let profile = plan.chartProfile {
             DeckRouteChart(profile: profile, u: 0.6, style: .dash, showTimes: false)
-                .id(plan.plan.stops.map(\.id)) // another road: drawn again
+                .id(plan.focusedStops.map(\.stop.id) + [plan.id]) // another road: drawn again
                 .frame(height: 74)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 5)
@@ -154,7 +160,7 @@ struct PlanNotices: View {
         }
     }
 
-    private var stations: [PlannedStop] { plan.plan.stops.filter { $0.kind == .fuel } }
+    private var stations: [PlannedStop] { plan.focusedStops.map(\.stop).filter { $0.kind == .fuel } }
 
     /// Its own type for each case: a row that asks for something carries its button.
     private var fuelRow: AnyView? {

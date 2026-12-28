@@ -10,6 +10,8 @@
 // - A plan never saved is kept as a draft at every change. A saved one changes only with `save()`.
 // - The sky is asked only while a screen that shows it is open (`readsSky`); the other ways to go and what each road is
 //   made of, only while «Cómo ir» is (`readsWays`).
+// - Several days (PlanModel+Days.swift): a night ends a day. The road is asked for day by day, and the sky is that of
+//   one day at a time (`focusDay`).
 // - Logs carry counts and states, never names, places, notes or hours.
 
 import Foundation
@@ -24,7 +26,7 @@ public final class PlanModel: Identifiable {
 
     // MARK: Observable
 
-    public private(set) var plan: PlannedRoute
+    public internal(set) var plan: PlannedRoute
     /// The plan as stored in «Mis rutas» (nil: a draft).
     public private(set) var saved: PlannedRoute?
     /// Where it starts today; nil while the phone does not know where the rider is.
@@ -46,14 +48,36 @@ public final class PlanModel: Identifiable {
     public private(set) var fuelAdvice: PlanFuelAdvice?
     public private(set) var order: Order = .none
     public private(set) var undo: Undo?
-    /// The sky on the way, at the hours of the plan.
+    /// The day shown and ridden: the next one of a trip of several, unless the rider looks at another.
+    public internal(set) var focusDay = 0
+    /// «Manejar por día»: looking for where to sleep, and what came of it.
+    public internal(set) var nights: Nights = .idle
+    /// The vertex of `road` where each day ends.
+    public private(set) var dayEnds: [Int] = []
+    /// The sky of `focusDay`, at the hours of the plan.
     public private(set) var insights: RouteSkyInsights?
+    /// The weather of each day whose forecast is in.
+    public private(set) var daySkies: [Int: DaySky] = [:]
     public private(set) var isLoadingSky = false
     public private(set) var skyFailed = false
     /// The day is beyond what the forecast covers.
     public private(set) var isBeyondForecast = false
     /// The named points of the GPX it came from that did not fit.
     public internal(set) var droppedPoints = 0
+
+    public enum Nights: Sendable, Equatable {
+        case idle, looking
+        /// Nowhere to sleep on the map near where this day should end.
+        case nowhere(day: Int)
+        /// No internet, or the map did not answer.
+        case failed
+    }
+
+    public struct DaySky: Sendable, Equatable {
+        public var minC: Double
+        public var maxC: Double
+        public var rain: RouteSkyRain?
+    }
 
     /// Kilometres of a full tank down to the reserve.
     public struct FuelReach: Sendable, Equatable {
@@ -109,7 +133,7 @@ public final class PlanModel: Identifiable {
 
     // MARK: Private
 
-    private struct Drawn { var route: Route; var avoidHonored: Bool }
+    struct Drawn { var route: Route; var avoidHonored: Bool; var dayEnds: [Int] = [] }
     @ObservationIgnored private var roads: [PlannedRoute.RoadKey: Drawn] = [:]
     @ObservationIgnored private var shownKey: PlannedRoute.RoadKey?
     @ObservationIgnored private var roadTask: Task<Void, Never>?
@@ -120,7 +144,7 @@ public final class PlanModel: Identifiable {
     @ObservationIgnored private var elevations: [PlannedRoute.RoadKey: [RouteSkyElevation]] = [:]
     @ObservationIgnored private var weathers: [PlannedRoute.RoadKey: (points: [RouteSkyPoint], days: Int, at: TimeInterval)] = [:]
     @ObservationIgnored private var skyTask: Task<Void, Never>?
-    @ObservationIgnored private var skyTaskKey: PlannedRoute.RoadKey?
+    @ObservationIgnored private var skyTaskKey: SkyAsk?
     @ObservationIgnored private var skyFailedAt: TimeInterval?
     @ObservationIgnored private var viewers = 0
     @ObservationIgnored private var tickTask: Task<Void, Never>?
@@ -131,19 +155,23 @@ public final class PlanModel: Identifiable {
     @ObservationIgnored private var waysTask: Task<Void, Never>?
     @ObservationIgnored private var waysTaskKey: PlannedRoute.RoadKey?
     @ObservationIgnored private var waysFailedAt: TimeInterval?
+    @ObservationIgnored var nightsTask: Task<Void, Never>?
+    /// Where one could sleep instead, for each night the app looked for.
+    @ObservationIgnored var nightChoices: [UUID: [PlanNightPlace]] = [:]
 
     init(plans: PlansModel, plan: PlannedRoute, saved: PlannedRoute?) {
         self.plans = plans
         id = plan.id
         self.plan = plan
         self.saved = saved
+        focusDay = plan.nextDay
         resolveStart()
         rebuild()
         measure()
     }
 
-    private var mono: TimeInterval { plans.core.services.clock.now() }
-    private var wall: TimeInterval { plans.core.services.now().timeIntervalSince1970 }
+    var mono: TimeInterval { plans.core.services.clock.now() }
+    var wall: TimeInterval { plans.core.services.now().timeIntervalSince1970 }
 
     // MARK: - What it says
 
@@ -163,14 +191,21 @@ public final class PlanModel: Identifiable {
         q.updatedAt = 0
         q.timesRidden = 0
         q.lastRiddenAt = nil
+        q.daysDone = 0
         q.isDraft = false
         return q
     }
 
     /// When it leaves: its time, or now when it has none or it is past.
-    public var departAt: TimeInterval { max(plan.departAt ?? 0, plans.minute(wall)) }
+    public var departAt: TimeInterval {
+        // A trip under way left on its day; the days still to come are counted from there.
+        if plan.isUnderWay, let left = plan.departAt { return left }
+        return max(plan.departAt ?? 0, plans.minute(wall))
+    }
     /// Its time is still ahead.
-    public var hasDepartureAhead: Bool { plan.departAt.map { $0 > wall } ?? false }
+    public var hasDepartureAhead: Bool { plan.nextDeparture(calendar: plans.calendar).map { $0 > wall } ?? false }
+    /// When the next day leaves (the whole trip, when it is of a single day).
+    public var nextDepartAt: TimeInterval { days.indices.contains(plan.nextDay) ? days[plan.nextDay].departAt : departAt }
 
     /// Where the start is, for the map; the road and the stops come after it.
     public var chain: [GeoPoint] { start.map { plan.chain(from: $0.point) } ?? plan.stops.map(\.place.point) }
@@ -180,27 +215,34 @@ public final class PlanModel: Identifiable {
 
     /// Highest point of the way. `insights` is what tells a screen that the altitude came: read it first.
     public var highest: RouteSkyElevation? {
-        guard insights != nil, let key = shownKey else { return nil }
+        guard insights != nil, let key = skyOf(focusDay)?.key else { return nil }
         return elevations[key]?.max { $0.elevationM < $1.elevationM }
     }
 
     /// The altitude of the way with its weather, and the first station of the plan. nil: not known yet.
     public var chartProfile: DashEco.Profile? {
-        guard let insights, let timeline else { return nil }
-        let station = plan.stops.firstIndex { $0.kind == .fuel }
+        guard let insights, let timeline, let day = focused else { return nil }
+        let station = day.stops.first { plan.stops.indices.contains($0) && plan.stops[$0].kind == .fuel }
         // The road's own metres and the sum of its legs differ by a hair: by fractions, the ring falls on the stop.
         let fuelM = station.flatMap { i -> Double? in
-            guard timeline.stops.indices.contains(i), timeline.distanceM > 0 else { return nil }
-            return timeline.stops[i].alongM / timeline.distanceM * insights.routeLengthM
+            guard timeline.stops.indices.contains(i), day.distanceM > 0 else { return nil }
+            return (timeline.stops[i].alongM - day.fromM) / day.distanceM * insights.routeLengthM
         }
-        return EcoModel.profile(insights, now: Date(timeIntervalSince1970: timeline.departAt),
-                                arrival: Date(timeIntervalSince1970: timeline.arriveAt), fuelM: fuelM)
+        return EcoModel.profile(insights, now: Date(timeIntervalSince1970: day.departAt),
+                                arrival: Date(timeIntervalSince1970: day.arriveAt), fuelM: fuelM)
     }
 
-    /// The vertices of `road` where the rider meets rain (nil: dry, or not known).
+    /// The stretch with rain at the hours of the plan, as vertices of `road`.
     public var rainVertices: ClosedRange<Int>? {
-        guard !isBeyondForecast, let rain = insights?.rain, let road, !road.isDirectFallback else { return nil }
-        return EcoModel.vertices(RefuelRoute(road), from: rain.startM, to: rain.endM)
+        guard let wet = focusedRain else { return nil }
+        let first = dayVertices(focusDay)?.lowerBound ?? 0
+        return first + wet.lowerBound ... first + wet.upperBound
+    }
+
+    /// The same, as vertices of the road of the day being looked at.
+    public var focusedRain: ClosedRange<Int>? {
+        guard !isBeyondForecast, let rain = insights?.rain, let sky = skyOf(focusDay) else { return nil }
+        return EcoModel.vertices(RefuelRoute(sky.road), from: rain.startM, to: rain.endM)
     }
 
     /// What the sky of the way says.
@@ -210,7 +252,9 @@ public final class PlanModel: Identifiable {
     }
 
     /// It can be ridden now: somewhere to go, and a place to come back to when it is a round trip.
-    public var canRide: Bool { !isDraft && !hasChanges && plan.isRideable && (!plan.roundTrip || start != nil) }
+    public var canRide: Bool {
+        !isDraft && !hasChanges && plan.isRideable && (!plan.roundTrip || start != nil) && plan.days.allSatisfy { $0.count <= PlannedRoute.maxStops }
+    }
 
     // MARK: - Changes
 
@@ -241,7 +285,14 @@ public final class PlanModel: Identifiable {
         return stops.firstIndex { $0.alongM > at + SearchArea.samePlaceM }
     }
 
-    public func move(from: Int, to: Int) { edit { $0.move(from: from, to: to) } }
+    public func move(from: Int, to: Int) {
+        edit { p in
+            var q = p
+            q.move(from: from, to: to)
+            // A day holds so many stops: moving one into a full day would leave it without a road to ride.
+            if q.days.allSatisfy({ $0.count <= PlannedRoute.maxStops }) || p.days.contains(where: { $0.count > PlannedRoute.maxStops }) { p = q }
+        }
+    }
 
     public func remove(_ stop: UUID) {
         guard let i = plan.stops.firstIndex(where: { $0.id == stop }) else { return }
@@ -275,7 +326,16 @@ public final class PlanModel: Identifiable {
     public func setRoundTrip(_ on: Bool) { edit { $0.roundTrip = on } }
     public func setStart(_ start: PlanStart) { edit { $0.start = start } }
     /// nil: no date, leaving now.
-    public func setDeparture(_ at: TimeInterval?) { edit { $0.departAt = at } }
+    /// When the trip leaves; one under way, its next day.
+    public func setDeparture(_ at: TimeInterval?) {
+        let calendar = plans.calendar
+        edit { p in
+            guard p.isUnderWay, let at else { p.departAt = at; return }
+            let day = p.nextDay, hour = calendar.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: at))
+            p.stops[p.days[day].lowerBound - 1].leaveMin = PlannedStop.clampLeave((hour.hour ?? 8) * 60 + (hour.minute ?? 0))
+            p.anchor(day: day, now: at, calendar: calendar)
+        }
+    }
 
     public var avoids: Set<RoadKind> { plan.options().avoids }
 
@@ -357,12 +417,12 @@ public final class PlanModel: Identifiable {
         planChanged()
     }
 
-    private func change(_ stop: UUID, _ body: (inout PlannedStop) -> Void) {
+    func change(_ stop: UUID, _ body: (inout PlannedStop) -> Void) {
         guard let i = plan.stops.firstIndex(where: { $0.id == stop }) else { return }
         edit(keepsUndo: true) { body(&$0.stops[i]) }
     }
 
-    private func edit(keepsUndo: Bool = false, _ body: (inout PlannedRoute) -> Void) {
+    func edit(keepsUndo: Bool = false, _ body: (inout PlannedRoute) -> Void) {
         var p = plan
         body(&p)
         guard p != plan else { return }
@@ -375,6 +435,7 @@ public final class PlanModel: Identifiable {
     }
 
     private func planChanged() {
+        if focusDay >= plan.days.count { focusDay = plan.nextDay }
         resolveStart()
         measure()
         rebuild()
@@ -383,14 +444,16 @@ public final class PlanModel: Identifiable {
     /// The store has a newer copy (ridden, deleted): the counters follow; what the rider is changing stays.
     func storeChanged(_ stored: PlannedRoute?) {
         guard let stored, !stored.isDraft else { return }
-        let untouched = !hasChanges
+        let untouched = !hasChanges, done = plan.daysDone
         saved = stored
+        defer { if stored.daysDone != done { focusDay = plan.nextDay } }
         if untouched, plan != stored {
             plan = stored
             planChanged()
         } else {
             plan.timesRidden = stored.timesRidden
             plan.lastRiddenAt = stored.lastRiddenAt
+            plan.daysDone = stored.daysDone
         }
     }
 
@@ -430,7 +493,7 @@ public final class PlanModel: Identifiable {
             roadTask?.cancel()
             roadTask = nil
             shownKey = nil
-            if road != nil { road = nil }
+            if road != nil { road = nil; dayEnds = [] }
             if isMeasuring { isMeasuring = false }
             if avoidsIgnored { avoidsIgnored = false }
             checkOrder()
@@ -445,7 +508,7 @@ public final class PlanModel: Identifiable {
         }
         guard key != shownKey else { return } // on its way, or failed: `tick` asks again
         shownKey = key
-        if road != nil { road = nil }
+        if road != nil { road = nil; dayEnds = [] }
         if avoidsIgnored { avoidsIgnored = false }
         roadFailedAt = nil
         checkOrder()
@@ -456,24 +519,63 @@ public final class PlanModel: Identifiable {
     private func requestRoad(_ key: PlannedRoute.RoadKey) {
         roadTask?.cancel()
         if !isMeasuring { isMeasuring = true }
-        let query = plans.roadQuery
         let options = plan.options()
         let debounce = plans.roadDebounce
         roadTask = Task { [weak self] in
             if debounce > 0 { try? await Task.sleep(nanoseconds: UInt64(debounce * 1_000_000_000)) }
-            guard !Task.isCancelled else { return }
-            let (route, honored) = await query(key.chain, options)
+            guard !Task.isCancelled, let d = await self?.drive(key, options) else { return }
             guard !Task.isCancelled, let self, self.shownKey == key else { return }
             self.roadTask = nil
-            Log.i("PLAN", "road for \(key.chain.count) point(s): \(route.isDirectFallback ? "none (straight lines)" : "ok")")
-            let d = Drawn(route: route, avoidHonored: honored)
-            if route.isDirectFallback { self.roadFailedAt = self.mono } else { self.keep(d, key) }
+            Log.i("PLAN", "road for \(key.chain.count) point(s), \(key.nights.count) night(s): \(d.route.isDirectFallback ? "none (straight lines)" : "ok")")
+            if d.route.isDirectFallback { self.roadFailedAt = self.mono }
             self.show(d, key)
         }
     }
 
+    /// The road through the points of `key`, kept: day by day (the router takes few places at once), what is known not
+    /// asked again. Straight lines when a part of it does not come.
+    func drive(_ key: PlannedRoute.RoadKey, _ options: RouteOptions) async -> Drawn {
+        if let known = roads[key] { return known }
+        let query = plans.roadQuery, pieces = key.pieces
+        var parts: [Drawn] = []
+        for piece in pieces {
+            if let known = roads[piece] { parts.append(known); continue }
+            guard !Task.isCancelled else { break }
+            let (route, honored) = await query(piece.chain, options)
+            let d = Drawn(route: route, avoidHonored: honored)
+            guard !route.isDirectFallback else {
+                if pieces.count == 1 { return d }
+                break
+            }
+            keep(d, piece)
+            parts.append(d)
+        }
+        guard pieces.count > 1 else { return parts.first ?? Drawn(route: straight(key.chain), avoidHonored: true) }
+        guard parts.count == pieces.count, let all = Route.joined(parts.map(\.route)) else {
+            return Drawn(route: straight(key.chain), avoidHonored: true)
+        }
+        // The last piece of each day.
+        var last = -1
+        let ends = key.days.map { d -> Int in
+            last += d.pieces.count
+            return all.ends[last]
+        }
+        let d = Drawn(route: all.route, avoidHonored: parts.allSatisfy(\.avoidHonored), dayEnds: ends)
+        keep(d, key)
+        return d
+    }
+
+    private func straight(_ chain: [GeoPoint]) -> Route {
+        let legs = zip(chain, chain.dropFirst()).map { PlanTimeline.estimate($0, $1) }
+        return Route(points: chain.map { TrackPoint(lat: $0.lat, lon: $0.lon) }, distanceM: legs.reduce(0) { $0 + $1.distanceM },
+                     durationSec: legs.reduce(0) { $0 + $1.durationSec }, label: "Direct")
+    }
+
     private func keep(_ d: Drawn, _ key: PlannedRoute.RoadKey) {
-        if roads.count >= 40, let old = roads.keys.first(where: { $0 != shownKey }) { roads[old] = nil }
+        if roads.count >= 80 {
+            let mine = Set(shownKey?.pieces ?? [])
+            if let old = roads.keys.first(where: { $0 != shownKey && !mine.contains($0) }) { roads[old] = nil }
+        }
         roads[key] = d
     }
 
@@ -482,6 +584,7 @@ public final class PlanModel: Identifiable {
         if isMeasuring { isMeasuring = false }
         if road != d.route {
             road = d.route
+            dayEnds = d.dayEnds
             orderKey = nil // the order was compared with another road, or with none
         }
         let wants = plan.options().wantsAvoids
@@ -503,18 +606,22 @@ public final class PlanModel: Identifiable {
 
     // MARK: - The hours and the fuel
 
-    private func rebuild() {
-        let next = start.flatMap { PlanTimeline.build(plan, from: $0.point, route: road, departAt: departAt) }
+    func rebuild() {
+        let resumes = plan.isUnderWay ? (day: plan.nextDay, at: plans.minute(wall)) : nil
+        let next = start.flatMap {
+            PlanTimeline.build(plan, from: $0.point, route: road, departAt: departAt, calendar: plans.calendar, resumes: resumes)
+        }
         if next != timeline { timeline = next }
         let bike = plans.bikeFuel, load = self.load, estimate = bike?.estimate
         let full = bike?.fullRangeKm(load)
         // What is in the tank says something only about a trip of today.
-        let today = plans.calendar.isDate(Date(timeIntervalSince1970: departAt), inSameDayAs: Date(timeIntervalSince1970: wall))
+        let today = plans.calendar.isDate(Date(timeIntervalSince1970: nextDepartAt), inSameDayAs: Date(timeIntervalSince1970: wall))
+        let ahead = plan.days[plan.nextDay].lowerBound
         let leaving = today ? estimate.flatMap { e in
             // The tank as it is, ridden the way this plan says.
             e.isTrustworthy ? e.kmToReserve.map { $0 * LoadRule.factor(load, weights: bike?.weights ?? .usual) / e.loadFactor } : nil
         } : nil
-        let check = next.map { PlanFuelCheck.check(plan, timeline: $0, fullRangeKm: full, leavingKm: leaving) }
+        let check = next.map { PlanFuelCheck.check(plan, timeline: $0, fullRangeKm: full, leavingKm: leaving, from: ahead) }
         let shown = bike.flatMap { b in
             full.map { FuelReach(km: $0, soloKm: b.fullRangeKm(.solo) ?? $0, passengerKm: b.lossKm(RideLoad(passenger: true)) ?? 0,
                                  luggageKm: b.lossKm(RideLoad(luggage: true)) ?? 0) }
@@ -524,7 +631,8 @@ public final class PlanModel: Identifiable {
         let advice = next.flatMap { t in
             bike.flatMap { b in
                 b.profile.flatMap {
-                    PlanFuelAdvice.check(plan, timeline: t, point: $0.refuelAt, fullRangeKm: full, legKm: b.legKm(load), leavingKm: leaving)
+                    PlanFuelAdvice.check(plan, timeline: t, point: $0.refuelAt, fullRangeKm: full, legKm: b.legKm(load), leavingKm: leaving,
+                                         from: ahead)
                 }
             }
         }
@@ -536,7 +644,8 @@ public final class PlanModel: Identifiable {
     // MARK: - The best order
 
     /// Stops that may change place: one way, the last one is where the trip ends.
-    private var movable: Int { plan.roundTrip ? plan.stops.count : plan.stops.count - 1 }
+    /// Several days are in the order the rider gave them.
+    private var movable: Int { plan.days.count > 1 ? 0 : plan.roundTrip ? plan.stops.count : plan.stops.count - 1 }
 
     private func checkOrder() {
         guard let start, movable >= 2 else {
@@ -629,56 +738,100 @@ public final class PlanModel: Identifiable {
         if on { loadSky() }
     }
 
-    private func loadSky() {
-        guard skyReaders > 0, let key = shownKey, let road, !road.isDirectFallback, let timeline else { return }
-        let day = 86_400.0
+    /// The road and the hours of one day.
+    func skyOf(_ day: Int) -> (key: PlannedRoute.RoadKey, road: Route, day: PlanTimeline.Day)? {
+        guard let key = shownKey, let road, !road.isDirectFallback, days.indices.contains(day) else { return nil }
+        if days.count == 1 { return (key, road, days[0]) }
+        let own = key.days
+        guard own.indices.contains(day), let r = roads[own[day]]?.route else { return nil }
+        return (own[day], r, days[day])
+    }
+
+    /// Days of forecast to ask for, today included, so that it reaches the end of `day`.
+    private func forecastDays(_ day: PlanTimeline.Day) -> Int {
+        let length = 86_400.0
         // Forecast days are counted from today's midnight in GMT.
-        let days = Int(((timeline.arriveAt - (wall / day).rounded(.down) * day) / day).rounded(.up))
-        let beyond = days > RouteSkyClient.maxForecastDays
+        return Int(((day.arriveAt - (wall / length).rounded(.down) * length) / length).rounded(.up))
+    }
+
+    func loadSky() {
+        guard skyReaders > 0, let key = shownKey, let shown = skyOf(focusDay) else { return }
+        let beyond = forecastDays(shown.day) > RouteSkyClient.maxForecastDays
         if isBeyondForecast != beyond { isBeyondForecast = beyond }
-        let fresh = weathers[key].map { $0.days >= days && wall - $0.at < plans.weatherMaxAge } ?? false
-        let needsWeather = !beyond && !fresh, needsElevation = elevations[key] == nil
-        guard needsWeather || needsElevation else { readSky(); return }
-        if skyTask != nil, skyTaskKey == key { return }
-        if let failed = skyFailedAt, mono - failed < plans.retryAfter, skyTaskKey == key { return }
+        // The altitude of the day shown; the weather of every day still ahead, that one first.
+        let order = [focusDay] + days.indices.filter { $0 != focusDay && $0 >= plan.nextDay }
+        var wanted: [(key: PlannedRoute.RoadKey, road: Route, days: Int, elevation: Bool, weather: Bool)] = []
+        for i in order {
+            guard let s = skyOf(i) else { continue }
+            let needed = forecastDays(s.day)
+            let fresh = weathers[s.key].map { $0.days >= needed && wall - $0.at < plans.weatherMaxAge } ?? false
+            let weather = needed <= RouteSkyClient.maxForecastDays && !fresh, elevation = i == focusDay && elevations[s.key] == nil
+            if weather || elevation { wanted.append((s.key, s.road, needed, elevation, weather)) }
+        }
+        guard !wanted.isEmpty else { readSky(); return }
+        let asks = SkyAsk(key: key, day: shown.key)
+        if skyTask != nil, skyTaskKey == asks { return }
+        if let failed = skyFailedAt, mono - failed < plans.retryAfter, skyTaskKey == asks { return }
         skyTask?.cancel()
-        skyTaskKey = key
-        isLoadingSky = needsWeather
+        skyTaskKey = asks
+        isLoadingSky = wanted.contains { $0.key == shown.key && $0.weather }
         if skyFailed { skyFailed = false }
-        let sampled = RefuelRoute(road)
         let elevationQuery = plans.elevationQuery, forecastQuery = plans.forecastQuery
         skyTask = Task { [weak self] in
-            async let e: [RouteSkyElevation]? = needsElevation ? try? elevationQuery(RouteSkyPlanner.elevationSamples(sampled)) : nil
-            async let w: [RouteSkyPoint]? = needsWeather ? try? forecastQuery(RouteSkyPlanner.weatherSamples(sampled), max(2, days)) : nil
-            let (elevation, weather) = (await e, await w)
-            guard !Task.isCancelled, let self, self.skyTaskKey == key else { return }
+            var failed = false, points = (0, 0)
+            for w in wanted {
+                let sampled = RefuelRoute(w.road)
+                async let e: [RouteSkyElevation]? = w.elevation ? try? elevationQuery(RouteSkyPlanner.elevationSamples(sampled)) : nil
+                async let f: [RouteSkyPoint]? = w.weather ? try? forecastQuery(RouteSkyPlanner.weatherSamples(sampled), max(2, w.days)) : nil
+                let (elevation, weather) = (await e, await f)
+                guard !Task.isCancelled, let self, self.skyTaskKey == asks else { return }
+                if let elevation, !elevation.isEmpty { self.elevations[w.key] = elevation; points.0 += elevation.count }
+                if let weather, weather.contains(where: { !$0.hours.isEmpty }) {
+                    self.weathers[w.key] = (weather, max(2, w.days), self.wall)
+                    points.1 += weather.count
+                }
+                if (w.weather && self.weathers[w.key] == nil) || (w.elevation && self.elevations[w.key] == nil) { failed = true }
+                if w.key == shown.key {
+                    self.isLoadingSky = false
+                    self.skyFailed = w.weather && self.weathers[w.key] == nil
+                }
+                self.readSky()
+            }
+            guard let self, self.skyTaskKey == asks else { return }
             self.skyTask = nil
-            if let elevation, !elevation.isEmpty { self.elevations[key] = elevation }
-            if let weather, weather.contains(where: { !$0.hours.isEmpty }) { self.weathers[key] = (weather, max(2, days), self.wall) }
-            let failed = (needsWeather && self.weathers[key] == nil) || (needsElevation && self.elevations[key] == nil)
             self.skyFailedAt = failed ? self.mono : nil
-            self.isLoadingSky = false
-            self.skyFailed = needsWeather && self.weathers[key] == nil
-            Log.i("PLAN", "sky of the plan: \(elevation?.count ?? 0) altitude point(s), \(weather?.count ?? 0) forecast point(s)")
-            self.readSky()
+            Log.i("PLAN", "sky of the plan: \(points.0) altitude point(s), \(points.1) forecast point(s), \(wanted.count) day(s)")
         }
+    }
+
+    private struct SkyAsk: Equatable { var key: PlannedRoute.RoadKey; var day: PlannedRoute.RoadKey }
+
+    private func read(_ s: (key: PlannedRoute.RoadKey, road: Route, day: PlanTimeline.Day), beyond: Bool) -> RouteSkyInsights? {
+        guard elevations[s.key] != nil || weathers[s.key] != nil else { return nil }
+        let sky = RouteSky(elevation: elevations[s.key] ?? [], weather: beyond ? [] : weathers[s.key]?.points ?? [],
+                           fetchedAt: weathers[s.key]?.at ?? wall)
+        // The stays count: rain at a hour is met where the rider is by then, not where they would be without stopping.
+        return RouteSkyReader.read(sky, lengthM: RefuelRoute(s.road).lengthM, durationSec: s.day.arriveAt - s.day.departAt,
+                                   doneM: 0, now: s.day.departAt, remainSec: nil, gpsAltitudeM: nil)
     }
 
     private func readSky() {
-        var next: RouteSkyInsights?
-        if let key = shownKey, let road, !road.isDirectFallback, let timeline, elevations[key] != nil || weathers[key] != nil {
-            let sky = RouteSky(elevation: elevations[key] ?? [], weather: isBeyondForecast ? [] : weathers[key]?.points ?? [],
-                               fetchedAt: weathers[key]?.at ?? wall)
-            // The stays count: rain at a hour is met where the rider is by then, not where they would be without stopping.
-            next = RouteSkyReader.read(sky, lengthM: RefuelRoute(road).lengthM, durationSec: timeline.arriveAt - timeline.departAt,
-                                       doneM: 0, now: timeline.departAt, remainSec: nil, gpsAltitudeM: nil)
-        }
+        let next = skyOf(focusDay).flatMap { read($0, beyond: isBeyondForecast) }
         if next != insights { insights = next }
+        var skies: [Int: DaySky] = [:]
+        if days.count > 1 {
+            for i in days.indices {
+                guard let s = skyOf(i), forecastDays(s.day) <= RouteSkyClient.maxForecastDays, let sky = read(s, beyond: false), sky.hasWeather else { continue }
+                let temps = [sky.tempNowC, sky.coldest?.tempC, sky.warmest?.tempC].compactMap { $0 }
+                if let low = temps.min(), let high = temps.max() { skies[i] = DaySky(minC: low, maxC: high, rain: sky.rain) }
+            }
+        }
+        if skies != daySkies { daySkies = skies }
     }
 
     /// The sky fetched, for the trip pack when it leaves now.
-    var freshSky: RouteSky? {
-        guard let key = shownKey, let w = weathers[key], wall - w.at < 3600 else { return nil }
+    func freshSky(day: Int) -> RouteSky? {
+        guard let key = skyOf(day)?.key, let w = weathers[key], wall - w.at < 3600 else { return nil }
         return RouteSky(elevation: elevations[key] ?? [], weather: w.points, fetchedAt: w.at)
     }
 
@@ -719,7 +872,7 @@ public final class PlanModel: Identifiable {
     }
 
     private func fetchWays(_ key: PlannedRoute.RoadKey, roads wanted: [PlannedRoute.RoadKey], uses wantedUses: [PlannedRoute.RoadKey]) async {
-        let roadQuery = plans.roadQuery, useQuery = plans.useQuery
+        let useQuery = plans.useQuery
         let plan = plan
         var failed = false
         // The road shown first; without anything to keep off, it is also the free one.
@@ -727,11 +880,11 @@ public final class PlanModel: Identifiable {
             var options = plan.options()
             options.avoids = k.avoids
             options.curvy = k.curvy
-            let (route, honored) = await roadQuery(k.chain, options)
+            // A road of another router is known, but does not say what it has.
+            for piece in Set(k.pieces + [k]) where roads[piece]?.route.roadUse == nil { roads[piece] = nil }
+            let d = await drive(k, options)
             guard !Task.isCancelled, waysTaskKey == key else { return }
-            guard !route.isDirectFallback, route.roadUse != nil else { failed = true; continue }
-            let d = Drawn(route: route, avoidHonored: honored)
-            keep(d, k)
+            guard !d.route.isDirectFallback, d.route.roadUse != nil else { failed = true; continue }
             if k == shownKey { show(d, k) } else { readWays() }
         }
         for k in wantedUses {
@@ -776,7 +929,12 @@ public final class PlanModel: Identifiable {
     public func setVisible(_ on: Bool) {
         viewers = max(0, viewers + (on ? 1 : -1))
         guard on, tickTask == nil else {
-            if viewers == 0 { tickTask?.cancel(); tickTask = nil }
+            if viewers == 0 {
+                tickTask?.cancel()
+                tickTask = nil
+                // Home rides the next day, whatever day was looked at here.
+                if focusDay != plan.nextDay { focus(day: plan.nextDay) }
+            }
             return
         }
         tick()
@@ -803,7 +961,8 @@ public final class PlanModel: Identifiable {
 
     /// Closed for good.
     func close() {
-        for t in [roadTask, orderTask, skyTask, waysTask, tickTask] { t?.cancel() }
+        for t in [roadTask, orderTask, skyTask, waysTask, tickTask, nightsTask] { t?.cancel() }
+        nightsTask = nil
         waysTask = nil
         roadTask = nil
         orderTask = nil

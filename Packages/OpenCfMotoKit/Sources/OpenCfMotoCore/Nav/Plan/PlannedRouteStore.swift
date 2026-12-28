@@ -25,8 +25,10 @@ public final class PlannedRouteStore: @unchecked Sendable {
         public var startedAt: TimeInterval
         /// Where the trip ends: a trip to somewhere else is not this plan any more.
         public var end: GeoPoint?
-        public init(id: UUID, startedAt: TimeInterval, end: GeoPoint? = nil) {
-            self.id = id; self.startedAt = startedAt; self.end = end
+        /// The day being ridden of a trip of several (nil: the only one).
+        public var day: Int?
+        public init(id: UUID, startedAt: TimeInterval, end: GeoPoint? = nil, day: Int? = nil) {
+            self.id = id; self.startedAt = startedAt; self.end = end; self.day = day
         }
     }
 
@@ -103,20 +105,28 @@ public final class PlannedRouteStore: @unchecked Sendable {
     }
 
     @discardableResult
-    public func startRiding(_ id: UUID, at now: TimeInterval, end: GeoPoint? = nil) -> Bool {
+    public func startRiding(_ id: UUID, at now: TimeInterval, end: GeoPoint? = nil, day: Int? = nil, calendar: Calendar = .current) -> Bool {
         change { routes, riding in
-            riding = routes.contains { $0.id == id } ? Riding(id: id, startedAt: now, end: end) : nil
+            guard let i = routes.firstIndex(where: { $0.id == id }) else { riding = nil; return }
+            if let day { routes[i].anchor(day: day, now: now, calendar: calendar) }
+            riding = Riding(id: id, startedAt: now, end: end, day: day)
         }
     }
 
-    /// The trip ended: arrived counts it as done and clears its date; otherwise it stays as it was.
+    /// The trip ended: arrived counts it as done and clears its date, or counts one more day of several; otherwise it
+    /// stays as it was.
     @discardableResult
     public func endRiding(arrived: Bool, at now: TimeInterval) -> Bool {
         change { routes, riding in
             if arrived, let r = riding, let i = routes.firstIndex(where: { $0.id == r.id }) {
-                routes[i].timesRidden += 1
                 routes[i].lastRiddenAt = now
-                routes[i].departAt = nil
+                if let day = r.day, day < routes[i].days.count - 1 {
+                    routes[i].daysDone = day + 1
+                } else {
+                    routes[i].timesRidden += 1
+                    routes[i].departAt = nil
+                    routes[i].daysDone = 0
+                }
             }
             riding = nil
         }

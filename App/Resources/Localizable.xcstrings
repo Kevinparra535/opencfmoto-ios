@@ -141,6 +141,36 @@
         }
       }
     },
+    "%@ of riding that day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de manejo ese día"
+          }
+        }
+      }
+    },
+    "%@ of riding that day · %lld places to sleep": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de manejo ese día · %lld lugares para dormir"
+          }
+        }
+      }
+    },
+    "%@ of riding that day · 1 place to sleep": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de manejo ese día · 1 lugar para dormir"
+          }
+        }
+      }
+    },
     "%@ of toll road": {
       "localizations": {
         "es": {
@@ -321,6 +351,16 @@
         }
       }
     },
+    "%@: more than you asked for": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: más de lo que pediste"
+          }
+        }
+      }
+    },
     "%lld JSON inspected · %lld possibly binary": {
       "localizations": {
         "es": {
@@ -337,6 +377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld cambios"
+          }
+        }
+      }
+    },
+    "%lld days": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld días"
           }
         }
       }
@@ -377,6 +427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld características · %lld de lectura · %lld con avisos"
+          }
+        }
+      }
+    },
+    "%lld fuel stops": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cargas"
           }
         }
       }
@@ -547,6 +607,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld con contenido · %lld analizados · %lld con posibles lecturas"
+          }
+        }
+      }
+    },
+    "1 day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 día"
+          }
+        }
+      }
+    },
+    "1 fuel stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 carga"
           }
         }
       }
@@ -941,6 +1021,16 @@
         }
       }
     },
+    "Add a night": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir noche"
+          }
+        }
+      }
+    },
     "Add a station": {
       "localizations": {
         "es": {
@@ -991,12 +1081,12 @@
         }
       }
     },
-    "Add where you are going. You can add up to %lld stops and move them later.": {
+    "Add where you are going. You can add up to %lld stops a day and move them later.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade a dónde vas. Caben hasta %lld paradas y las puedes mover después."
+            "value": "Añade a dónde vas. Caben hasta %lld paradas por día y las puedes mover después."
           }
         }
       }
@@ -1507,6 +1597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llegas %@ · sales %@"
+          }
+        }
+      }
+    },
+    "Arrive %@ · leave on %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegas %@ · sales el %@"
           }
         }
       }
@@ -2671,6 +2771,16 @@
         }
       }
     },
+    "Change where you sleep: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar dónde duermes: %@"
+          }
+        }
+      }
+    },
     "Changes from A to B": {
       "localizations": {
         "es": {
@@ -2897,6 +3007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elegir moto"
+          }
+        }
+      }
+    },
+    "Choose the place yourself": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige tú el lugar"
           }
         }
       }
@@ -3721,6 +3841,46 @@
         }
       }
     },
+    "Day %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día %lld"
+          }
+        }
+      }
+    },
+    "Day %lld is long": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El día %lld es largo"
+          }
+        }
+      }
+    },
+    "Day %lld is next": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue el día %lld"
+          }
+        }
+      }
+    },
+    "Day %lld of %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día %lld de %lld"
+          }
+        }
+      }
+    },
     "Day (light)": {
       "localizations": {
         "es": {
@@ -4047,6 +4207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar vuelta"
+          }
+        }
+      }
+    },
+    "Do not sleep there": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dormir ahí"
           }
         }
       }
@@ -4667,6 +4837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ferris"
+          }
+        }
+      }
+    },
+    "Fewer hours": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos horas"
           }
         }
       }
@@ -5541,6 +5721,16 @@
         }
       }
     },
+    "Hour you leave %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora de salir de %@"
+          }
+        }
+      }
+    },
     "How do we start?": {
       "localizations": {
         "es": {
@@ -5637,6 +5827,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cómo vas casi siempre"
+          }
+        }
+      }
+    },
+    "I could not look for places to sleep": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pude buscar dónde dormir"
+          }
+        }
+      }
+    },
+    "I found no town where day %lld should end": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No encontré un pueblo donde termina el día %lld"
           }
         }
       }
@@ -6051,12 +6261,32 @@
         }
       }
     },
+    "It fits in one day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabe en un día"
+          }
+        }
+      }
+    },
     "It is %@ behind you": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Quedó %@ atrás"
+          }
+        }
+      }
+    },
+    "It is a lot for one day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es mucho para un solo día"
           }
         }
       }
@@ -6087,6 +6317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No es una carga: no cuenta para el rendimiento medido."
+          }
+        }
+      }
+    },
+    "It needs internet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita internet"
           }
         }
       }
@@ -6441,12 +6681,32 @@
         }
       }
     },
+    "Leave earlier": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir más temprano"
+          }
+        }
+      }
+    },
     "Leave it as it was": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Dejarla como estaba"
+          }
+        }
+      }
+    },
+    "Leave later": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir más tarde"
           }
         }
       }
@@ -6977,6 +7237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscando el tablero"
+          }
+        }
+      }
+    },
+    "Looking for where to sleep…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando dónde dormir…"
           }
         }
       }
@@ -7517,6 +7787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más"
+          }
+        }
+      }
+    },
+    "More hours": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más horas"
           }
         }
       }
@@ -8067,6 +8347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se conoce ninguna gasolinera en el camino: carga antes de salir"
+          }
+        }
+      }
+    },
+    "No fuel stops": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin cargas"
           }
         }
       }
@@ -11041,6 +11331,16 @@
         }
       }
     },
+    "Ride day %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir al día %lld"
+          }
+        }
+      }
+    },
     "Ride home": {
       "localizations": {
         "es": {
@@ -11097,6 +11397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En marcha"
+          }
+        }
+      }
+    },
+    "Riding per day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manejar por día"
           }
         }
       }
@@ -11801,6 +12111,16 @@
         }
       }
     },
+    "See": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver"
+          }
+        }
+      }
+    },
     "See the dash large": {
       "localizations": {
         "es": {
@@ -11997,6 +12317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes"
+          }
+        }
+      }
+    },
+    "Several days": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varios días"
           }
         }
       }
@@ -12461,6 +12791,36 @@
         }
       }
     },
+    "Split": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partir"
+          }
+        }
+      }
+    },
+    "Split it and sleep on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pártela y duerme en el camino"
+          }
+        }
+      }
+    },
+    "Splits the route for you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte la ruta sola"
+          }
+        }
+      }
+    },
     "Stadia Maps API key": {
       "localizations": {
         "es": {
@@ -12547,6 +12907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Iniciar la transmisión de pantalla"
+          }
+        }
+      }
+    },
+    "Start the trip over": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar el viaje de nuevo"
           }
         }
       }
@@ -13221,6 +13591,16 @@
         }
       }
     },
+    "That day already has all the stops it can have": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese día ya tiene todas las paradas que caben"
+          }
+        }
+      }
+    },
     "That file is not a text file.": {
       "localizations": {
         "es": {
@@ -13251,12 +13631,12 @@
         }
       }
     },
-    "That is the most stops a route can have": {
+    "That is the most stops a day can have. Mark one as «Sleep» to go on the next day.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Son las paradas que caben en una ruta"
+            "value": "Son las paradas que caben en un día. Marca una como «Dormir» para seguir al día siguiente."
           }
         }
       }
@@ -13651,6 +14031,16 @@
         }
       }
     },
+    "The map knows no other place to sleep near there.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El mapa no conoce otro lugar para dormir cerca."
+          }
+        }
+      }
+    },
     "The map shows up with the first position.": {
       "localizations": {
         "es": {
@@ -13707,6 +14097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al arrancar se bloquea el orden"
+          }
+        }
+      }
+    },
+    "The places come from OpenStreetMap. Call before you go: the app does not know if they have a room.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los lugares vienen de OpenStreetMap. Llama antes de ir: la app no sabe si tienen habitación."
           }
         }
       }
@@ -13807,6 +14207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La tarjeta de giro, la tarjeta de tiempo · llegada · distancia y la burbuja de velocidad de versiones anteriores."
+          }
+        }
+      }
+    },
+    "The weather of each day appears about a week before.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El clima de cada día aparece una semana antes."
           }
         }
       }
@@ -14267,6 +14677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toca cómo vas casi siempre: la autonomía se calcula así."
+          }
+        }
+      }
+    },
+    "Towns by the road, near where each day ends": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pueblos junto a la vía, cerca de donde termina cada día"
           }
         }
       }
@@ -14831,6 +15251,16 @@
         }
       }
     },
+    "Up to %@ of riding a day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta %@ de manejo por día"
+          }
+        }
+      }
+    },
     "Use Legacy for CFDL16 / 450SR-style non-touch dashes if Auto picks the wrong bike. 800NK Adv = CFDL26 touch 720×712. Applies on the next connect (Stop first if projecting).": {
       "localizations": {
         "es": {
@@ -15351,6 +15781,16 @@
         }
       }
     },
+    "When you leave": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A qué hora sales"
+          }
+        }
+      }
+    },
     "When you take one": {
       "localizations": {
         "es": {
@@ -15367,6 +15807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿A dónde vamos?"
+          }
+        }
+      }
+    },
+    "Where do you sleep?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Dónde duermes?"
           }
         }
       }
@@ -15741,6 +16191,16 @@
         }
       }
     },
+    "You arrive at %@, already dark. Leave earlier or ride less.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegas a las %@, ya oscuro. Sal más temprano o maneja menos."
+          }
+        }
+      }
+    },
     "You arrive close to the reserve": {
       "localizations": {
         "es": {
@@ -15797,6 +16257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Puedes cerrar esta pantalla. La captura se detiene al cumplirse el tiempo o al terminar la sesión. Guarda el resumen antes de borrarlo o cerrar la app."
+          }
+        }
+      }
+    },
+    "You can still sleep on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Igual puedes dormir en el camino"
           }
         }
       }
@@ -15997,6 +16467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ahorras %@ y %@"
+          }
+        }
+      }
+    },
+    "You sleep in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duermes en %@"
           }
         }
       }
@@ -16781,6 +17261,16 @@
         }
       }
     },
+    "in %lld days": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en %lld días"
+          }
+        }
+      }
+    },
     "in progress": {
       "localizations": {
         "es": {
@@ -17127,6 +17617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "hasta las %@"
+          }
+        }
+      }
+    },
+    "up to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hasta %@"
           }
         }
       }

@@ -149,7 +149,7 @@ struct PlanStartScreen: View {
         VStack(alignment: .leading, spacing: 9) {
             HomeCaption(Text("When"))
             HStack(spacing: 6) {
-                let suggested = plan.hasDepartureAhead ? plan.departAt : nextSunday
+                let suggested = plan.hasDepartureAhead ? plan.nextDepartAt : nextSunday
                 chip(nil, Text("Now"), on: !plan.hasDepartureAhead, isWide: true) { plan.setDeparture(nil) }
                 if let suggested {
                     chip(nil, PlanText.day(suggested), on: plan.hasDepartureAhead, isWide: true) { plan.setDeparture(suggested) }

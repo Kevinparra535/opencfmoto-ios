@@ -16,6 +16,9 @@ struct PlanMap: View {
     var top: Double = 74
     var bottom: Double = 30
     var isInteractive = true
+    /// Of several days, the one looked at stands out; `framesDay` also goes to it.
+    var marksDay = false
+    var framesDay = false
     /// A point touched.
     var onTouch: ((GeoPoint) -> Void)?
     @State private var camera: MapCameraPosition = .automatic
@@ -59,6 +62,12 @@ struct PlanMap: View {
         return plan.chain.map(NavigateGeometry.coordinate)
     }
 
+    /// The road of the day being looked at.
+    private var dayLine: [CLLocationCoordinate2D]? {
+        guard marksDay, let points = plan.road?.points, let r = plan.dayVertices(plan.focusDay), points.indices.contains(r.upperBound) else { return nil }
+        return NavigateGeometry.coordinates(Array(points[r]), maxPoints: 500)
+    }
+
     @MapContentBuilder
     private var road: some MapContent {
         let c = line
@@ -67,8 +76,13 @@ struct PlanMap: View {
                 .stroke(.black.opacity(0.7), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
                 .mapOverlayLevel(level: .aboveLabels)
             MapPolyline(coordinates: c)
-                .stroke(isDrawn ? Theme.brand : Theme.brand.opacity(0.6),
+                .stroke(!isDrawn ? Theme.brand.opacity(0.6) : dayLine == nil ? Theme.brand : Color(hex: 0x7A6029),
                         style: StrokeStyle(lineWidth: isDrawn ? 5 : 3, lineCap: .round, lineJoin: .round, dash: isDrawn ? [] : [2, 8]))
+                .mapOverlayLevel(level: .aboveLabels)
+        }
+        if isDrawn, let dayLine {
+            MapPolyline(coordinates: dayLine)
+                .stroke(Theme.brand, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
                 .mapOverlayLevel(level: .aboveLabels)
         }
         if isDrawn, let wet = plan.rainVertices, let points = plan.road?.points, points.indices.contains(wet.upperBound) {
@@ -88,9 +102,14 @@ struct PlanMap: View {
             }
             .annotationTitles(.hidden) // the house says it, and it stands by Apple's name
         }
+        let nights = Set(plan.plan.days.dropLast().map { $0.upperBound - 1 })
         ForEach(Array(plan.plan.stops.enumerated()), id: \.element.id) { i, stop in
             Annotation(coordinate: NavigateGeometry.coordinate(stop.place), anchor: .center) {
-                PlanNumber(number: i + 1, isOn: stop.id == focus)
+                if nights.contains(i) {
+                    PlanNightMark(isOn: stop.id == focus || !marksDay || plan.plan.day(ofStop: i) == plan.focusDay)
+                } else {
+                    PlanNumber(number: i + 1 - nights.filter { $0 < i }.count, isOn: stop.id == focus)
+                }
             } label: {
                 Text(verbatim: stop.place.name)
             }
@@ -103,6 +122,8 @@ struct PlanMap: View {
         if let focus, let stop = plan.plan.stops.first(where: { $0.id == focus }) {
             points = [stop.place.point]
             side = 6_000
+        } else if framesDay, isDrawn, let road = plan.focusedRoad, plan.days.count > 1 {
+            points = HomeRoad.box(road.route.points.map(\.point))
         } else if isDrawn, let road = plan.road {
             points += HomeRoad.box(road.points.map(\.point))
         }

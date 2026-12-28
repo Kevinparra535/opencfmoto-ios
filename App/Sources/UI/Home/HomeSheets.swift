@@ -31,9 +31,11 @@ struct HomeSheetView: View {
         case .newPlan:
             PlanNewSheet().homeFittedSheet()
         case .planPlace:
-            if let plan { HomeSearchSheet(plan: plan) }
+            if let plan { HomeSearchSheet(plan: plan, night: router?.sheetNight) }
         case .planDate:
             if let plan { PlanDateSheet(plan: plan) { router?.homeSheet = nil }.homeFittedSheet() }
+        case .planNight:
+            if let plan, case let .instead(night)? = router?.sheetNight { PlanNightSheet(plan: plan, night: night) }
         }
     }
 
@@ -50,6 +52,8 @@ private struct HomeSearchSheet: View {
     @Environment(\.mainRouter) private var router
     /// A stop for this plan instead of a destination.
     var plan: PlanModel?
+    /// The place is to sleep.
+    var night: MainRouter.NightPick?
     @FocusState private var isFocused: Bool
     @State private var showsNearby = false
     /// The dash asked for the phone's keyboard.
@@ -66,14 +70,14 @@ private struct HomeSearchSheet: View {
                 }
                 .buttonStyle(HomePressStyle())
             }
-            if let plan {
+            if let plan, night == nil {
                 PlanTileButton(symbol: "hand.tap.fill", title: Text("Touch the map")) {
                     router?.afterSheet = { [router] in router?.open(.planTouch(plan.id)) }
                     dismiss()
                 }
             }
             NavigateSearchPanel(showingNearby: showsNearby, onChosen: { dismiss() }, onChip: searchNearby,
-                                onPick: plan.map { plan in { place in plan.add(place) } }, maxHeight: .infinity)
+                                onPick: plan.map { plan in { place in put(place, in: plan) } }, maxHeight: .infinity)
         }
         .padding(.horizontal, HomeStyle.side)
         .padding(.top, 20)
@@ -95,6 +99,18 @@ private struct HomeSearchSheet: View {
         }
     }
 
+    private func put(_ place: Place, in plan: PlanModel) {
+        let fits: Bool
+        switch night {
+        case nil: fits = plan.add(place)
+        case .new: fits = plan.addNight(at: place)
+        case let .instead(old):
+            plan.sleep(at: place, instead: old)
+            fits = true
+        }
+        if !fits { model.showBanner(String(localized: "That day already has all the stops it can have")) }
+    }
+
     private var field: some View {
         let query = Binding(get: { model.navigation.query }, set: {
             model.navigation.query = $0
@@ -105,7 +121,7 @@ private struct HomeSearchSheet: View {
                 .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(Theme.brand)
                 .accessibilityHidden(true)
-            TextField(text: query, prompt: typesForDash ? Text("Bike dash search — type here") : plan != nil ? Text("Where do you want to pass?") : Text("Where are we going?")) {
+            TextField(text: query, prompt: typesForDash ? Text("Bike dash search — type here") : night != nil ? Text("Where do you sleep?") : plan != nil ? Text("Where do you want to pass?") : Text("Where are we going?")) {
                 Text("Search a place or address…")
             }
             .homeFont(17, .semibold, limit: 1.4)

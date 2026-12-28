@@ -17,11 +17,15 @@ struct HomeTodayHead: View {
                         leaving(plan, now: context.date.timeIntervalSince1970).homeFont(14.5, .bold).foregroundStyle(Theme.brand)
                     }
                     if let title = plan.plan.title { HomeTitle(title) }
+                    if plan.days.count > 1 {
+                        Text("Day \(plan.focusDay + 1) of \(plan.days.count)").homeFont(15, .bold).foregroundStyle(HomeStyle.soft)
+                    }
                 }
                 PlanFigures {
-                    PlanArrivalFigure(plan: plan)
-                    PlanRoadFigure(plan: plan, showsTime: false)
-                    if let first = plan.timeline?.stops.first, let stop = plan.plan.stops.first {
+                    PlanArrivalFigure(plan: plan, day: plan.oneDay)
+                    PlanRoadFigure(plan: plan, showsTime: false, day: plan.oneDay)
+                    if let next = plan.focusedStops.first, let stops = plan.timeline?.stops, stops.indices.contains(next.index) {
+                        let first = stops[next.index], stop = next.stop
                         let way = HomeFigure(HomeText.distance(first.leg.distanceM, model.fuel.units))
                         HomeMetric(label: Text("First stop"), value: way.value, unit: way.unit, tint: PlanArrivalFigure.tint(plan.timeline), size: 38) {
                             Text(verbatim: stop.place.name).lineLimit(1)
@@ -38,7 +42,7 @@ struct HomeTodayHead: View {
     }
 
     private func leaving(_ plan: PlanModel, now: TimeInterval) -> Text {
-        let at = plan.plan.departAt ?? now, minutes = Int(((at - now) / 60).rounded())
+        let at = plan.plan.departAt == nil ? now : plan.nextDepartAt, minutes = Int(((at - now) / 60).rounded())
         if minutes > 0 { return Text("Today · leaves in \(DeckFormat.duration(minutes * 60))") }
         if minutes > -5 { return Text("Today · time to go") }
         return Text("Today · it was for \(PlanText.clock(at))")

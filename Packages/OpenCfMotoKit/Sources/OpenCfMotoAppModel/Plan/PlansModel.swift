@@ -42,6 +42,8 @@ public final class PlansModel {
     @ObservationIgnored var tableQuery: @Sendable ([GeoPoint]) async throws -> TravelMatrix
     @ObservationIgnored var elevationQuery: @Sendable ([RouteSkySample]) async throws -> [RouteSkyElevation]
     @ObservationIgnored var forecastQuery: @Sendable ([RouteSkySample], Int) async throws -> [RouteSkyPoint]
+    /// Towns and lodgings along a stretch of road.
+    @ObservationIgnored var nightsQuery: @Sendable ([TrackPoint]) async throws -> (towns: [Place], lodgings: [Place])
     @ObservationIgnored var roadDebounce: TimeInterval = 0.6
     @ObservationIgnored var retryAfter: TimeInterval = 60
     @ObservationIgnored var weatherMaxAge: TimeInterval = 1800
@@ -88,6 +90,8 @@ public final class PlansModel {
         let sky = RouteSkyClient(http: core.http)
         elevationQuery = { try await sky.elevation($0) }
         forecastQuery = { try await sky.forecast($0, days: $1) }
+        let map = OverpassClient(http: core.http)
+        nightsQuery = { try await map.nights(line: $0) }
         ridingID = store.ridingNow?.id
         routes = sorted()
         ridingLoad = ridingID.flatMap { store.route($0)?.load }
@@ -129,7 +133,7 @@ public final class PlansModel {
 
     /// `date` is today, tomorrow or later: a past date is no date.
     public func upcoming(_ p: PlannedRoute) -> Date? {
-        guard let d = p.departAt, d >= calendar.startOfDay(for: now).timeIntervalSince1970 else { return nil }
+        guard let d = p.nextDeparture(calendar: calendar), d >= calendar.startOfDay(for: now).timeIntervalSince1970 else { return nil }
         return Date(timeIntervalSince1970: d)
     }
 
@@ -288,35 +292,47 @@ public final class PlansModel {
     }
 
     /// Another date or hour is another trip: it shows again.
-    private func dismissal(_ p: PlannedRoute) -> String { "\(p.id.uuidString)|\(Int(p.departAt ?? 0))" }
+    private func dismissal(_ p: PlannedRoute) -> String { "\(p.id.uuidString)|\(Int(p.departAt ?? 0))" + (p.isUnderWay ? "|\(p.daysDone)" : "") }
 
     // MARK: - Riding a plan
 
     /// Another trip is on its way: riding a plan replaces it.
     public var replacesTrip: Bool { navigation.snapshot.mode.isNavigating && navigation.snapshot.arrival == nil }
 
-    /// «Conectar y salir»: the trip of the plan starts, and the dash with it. False: it cannot be ridden yet.
+    /// «Conectar y salir»: the trip of the plan starts, and the dash with it. Of several days, the one looked at (Home:
+    /// the next one). False: it cannot be ridden yet.
     @discardableResult
     public func ride(_ m: PlanModel) -> Bool {
         let p = m.plan
         let here = lastFixProvider()?.point ?? hereProvider()
         // One way, the start says nothing the navigation needs: it leaves from where the rider is.
-        guard m.canRide, let first = m.start ?? p.stops.first?.place, let trip = p.trip(from: first) else { return false }
+        let day = m.focusDay
+        guard m.canRide, let first = m.start ?? p.stops.first?.place, let trip = p.trip(day: day, from: first) else { return false }
         var road: Route?
-        if let r = m.road, !r.isDirectFallback, let begins = r.points.first?.point {
+        if let r = m.skyOf(day)?.road, !r.isDirectFallback, let begins = r.points.first?.point {
             // Somewhere else than where the plan starts: the way to its first stop has to be asked.
             if here.map({ GeoMath.haversineM($0, begins) <= Self.sameStartM }) ?? true { road = r }
         }
-        if let road, let sky = m.freshSky { tripPack.seedSky(sky, key: RefuelPlanModel.key(road)) }
+        if let road, let sky = m.freshSky(day: day) { tripPack.seedSky(sky, key: RefuelPlanModel.key(road)) }
         sawTrip = false
-        store.startRiding(p.id, at: now.timeIntervalSince1970, end: trip.destination.point)
-        Log.i("PLAN", "riding a plan: \(trip.stops.count) stop(s) on the way, road \(road == nil ? "to ask" : "drawn")")
+        let several = p.days.count > 1
+        store.startRiding(p.id, at: now.timeIntervalSince1970, end: trip.destination.point, day: several ? day : nil, calendar: calendar)
+        Log.i("PLAN", "riding a plan\(several ? ", day \(day + 1) of \(p.days.count)" : ""): \(trip.stops.count) stop(s) on the way, road \(road == nil ? "to ask" : "drawn")")
         core.navigation.startPlan(name: p.title ?? "", stops: trip.stops, to: trip.destination, route: road, options: p.options(),
-                                  planned: p.stops)
+                                  planned: trip.planned)
         refresh()
         // Without a bike paired the phone guides alone.
         if !connection.isSessionActive, core.garage.selected != nil { connection.connect() }
         return true
+    }
+
+    /// A trip under way is all ahead again.
+    func restart(_ id: UUID) {
+        guard var p = store.route(id) else { return }
+        p.daysDone = 0
+        p.departAt = nil
+        write(p)
+        Log.i("PLAN", "a trip of several days starts over")
     }
 
     /// At launch, once the saved trip was looked at: a plan whose trip is gone is not being ridden.

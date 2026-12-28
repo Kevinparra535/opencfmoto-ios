@@ -17,15 +17,21 @@ public enum DemoPlans {
     public static func lake(_ l: NavLanguage = .preferred) -> Place { place("Laguna Verde", "Laguna Verde", 4.9300, -73.6600, "", l) }
     public static func workshop(_ l: NavLanguage = .preferred) -> Place { place("Taller Moto Sur", "Taller Moto Sur", 4.5900, -74.1700, "", l) }
 
-    /// The road between two of the demo's points: km and minutes. The Sunday loop in order is 340 km and 367 min; with
+    public static func valley(_ l: NavLanguage = .preferred) -> Place { place("Valle Dorado", "Valle Dorado", 5.4300, -73.3800, "town", l) }
+    public static func ravine(_ l: NavLanguage = .preferred) -> Place { place("Quebrada Honda", "Quebrada Honda", 4.5600, -73.4900, "town", l) }
+    public static func highStation(_ l: NavLanguage = .preferred) -> Place { place("Estación del Alto", "Estación del Alto", 4.5000, -73.8200, "fuel", l) }
+
+    /// The road between two of the demo's points: km and minutes. The three days of «Vuelta al páramo» are 241 km and 4 h 20,
+    /// 175 km and 3 h 09, 138 km and 2 h 29. The Sunday loop in order is 340 km and 367 min; with
     /// the station before the café, 61 km and 66 min more.
     private static let legs: [(Int, Int, Double, Double)] = [
         (0, 1, 38, 41), (1, 2, 42, 45), (2, 3, 63, 68), (3, 4, 133, 144), (4, 0, 64, 69),
         (0, 2, 72, 78), (1, 3, 90, 97), (0, 3, 110, 118), (1, 4, 98, 106), (2, 4, 125, 135),
+        (2, 5, 161, 174), (5, 4, 100, 108), (4, 6, 75, 81), (6, 7, 60, 64), (7, 0, 78, 85),
     ]
 
     private static func leg(_ a: GeoPoint, _ b: GeoPoint) -> RouteLeg {
-        let known = [DemoPlaces.home(language: .es), cafe(.es), station(.es), lookout(.es), lake(.es)].map(\.point)
+        let known = [DemoPlaces.home(language: .es), cafe(.es), station(.es), lookout(.es), lake(.es), valley(.es), ravine(.es), highStation(.es)].map(\.point)
         func index(_ p: GeoPoint) -> Int? { known.firstIndex { GeoMath.haversineM($0, p) < 300 } }
         if let i = index(a), let j = index(b), let l = legs.first(where: { ($0.0, $0.1) == (i, j) || ($0.1, $0.0) == (i, j) }) {
             return RouteLeg(distanceM: l.2 * 1000, durationSec: l.3 * 60)
@@ -103,6 +109,41 @@ public enum DemoPlans {
         return p
     }
 
+    /// «Vuelta al páramo»: three days, 554 km, the nights in Valle Dorado and Quebrada Honda (or still to be found).
+    public static func highlands(departAt: TimeInterval?, nights: Bool = true, now: TimeInterval, language l: NavLanguage = .preferred) -> PlannedRoute {
+        var stops = [
+            PlannedStop(place: cafe(l), kind: .food, stayMin: 70),
+            PlannedStop(place: station(l), kind: .fuel, stayMin: 10),
+            PlannedStop(place: valley(l), kind: .sleep, leaveMin: 8 * 60, isSuggested: true),
+            PlannedStop(place: lake(l), kind: .rest, stayMin: 60),
+            PlannedStop(place: ravine(l), kind: .sleep, leaveMin: 9 * 60, isSuggested: true),
+            PlannedStop(place: highStation(l), kind: .fuel, stayMin: 10),
+        ]
+        if !nights { stops.removeAll { $0.kind == .sleep } }
+        var p = PlannedRoute(name: l == .es ? "Vuelta al páramo" : "Around the highlands", start: .home, departAt: departAt, stops: stops,
+                             roundTrip: true, avoidHighways: true, dayHours: nights ? 5 : nil, isDraft: false, createdAt: now - 2 * 86_400)
+        p.outline = outline(p)
+        return p
+    }
+
+    /// What the map knows to sleep in near a stretch of road, in the demo: its towns, or one of them moved to the middle.
+    static func beds(_ line: [TrackPoint]) -> (towns: [Place], lodgings: [Place]) {
+        guard !line.isEmpty else { return ([], []) }
+        let mid = line[line.count / 2], known = [valley(.es), ravine(.es)]
+        func off(_ p: Place, _ q: TrackPoint) -> Double { GeoMath.approxMetres(q.lat, q.lon, p.lat, p.lon) }
+        var towns = known.filter { p in line.contains { off(p, $0) < 9_000 } }
+        if towns.isEmpty, var moved = known.min(by: { off($0, mid) < off($1, mid) }) {
+            (moved.lat, moved.lon) = (mid.lat, mid.lon)
+            towns = [moved]
+        }
+        let inns = towns.flatMap { t in
+            [("Hotel El Portal", 0.004), ("Hostal La Montaña", -0.003), ("Posada del Río", 0.007)].map {
+                Place(name: $0.0, lat: t.lat + $0.1, lon: t.lon + $0.1 / 2, category: "hotel")
+            }
+        }
+        return (towns, inns)
+    }
+
     private static func outline(_ p: PlannedRoute) -> PlanOutline { PlanOutline(road(p.chain(from: DemoPlaces.home().point))) }
 
     /// What the search answers in the demo: stations along the plan's road, the ones of a town, and nothing for a name
@@ -155,11 +196,21 @@ public extension AppModel {
         plans.useQuery = { $0.roadUse ?? RouteRoadUse() }
         plans.tableQuery = { DemoPlans.table($0) }
         plans.elevationQuery = { DemoSky.elevation($0, baseM: 2_560) }
-        // Two days: the Sunday plan leaves tomorrow.
-        plans.forecastQuery = { samples, _ in DemoSky.forecast(samples, now: now().timeIntervalSince1970, hours: 48) }
+        plans.nightsQuery = { DemoPlans.beds($0) }
+        // Two days: the Sunday plan leaves tomorrow. One of three days asks for as many as it needs.
+        plans.forecastQuery = { samples, days in DemoSky.forecast(samples, now: now().timeIntervalSince1970, hours: max(48, days * 24)) }
         plans.roadDebounce = 0
         navigation.demoAnswer = { asked, area in DemoPlans.found(asked, in: area) }
         for p in DemoPlans.all(now: now(), calendar: plans.calendar, language: core.language) { plans.write(p) }
+    }
+
+    /// «Vuelta al páramo», leaving next Saturday at 7:00.
+    func useDemoDays() -> UUID {
+        let now = core.services.now()
+        let p = DemoPlans.highlands(departAt: PlanIdea.next(weekday: 7, hour: 7, after: now, calendar: plans.calendar), now: now.timeIntervalSince1970,
+                                    language: core.language)
+        plans.write(p)
+        return p.id
     }
 
     /// The Sunday loop, leaving in 25 minutes: Home's «Hoy».

@@ -13,7 +13,9 @@ struct PlanTouchScreen: View {
     var body: some View {
         PlanPage(share: 0.72) {
             PlanMap(plan: plan) { point in
-                plan.add(Place(name: model.plans.pointOnMap, lat: point.lat, lon: point.lon))
+                if !plan.add(Place(name: model.plans.pointOnMap, lat: point.lat, lon: point.lon)) {
+                    model.showBanner(String(localized: "That day already has all the stops it can have"))
+                }
             }
         } header: {
             PlanHeader(title: Text("Touch the map"), subtitle: Text("Mark where you want to pass"), back: { dismiss() }) { EmptyView() }

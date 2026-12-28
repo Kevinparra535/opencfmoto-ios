@@ -39,7 +39,9 @@ struct PlanStopScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     kinds(stop)
-                    if plan.plan.roundTrip || i < plan.plan.stops.count - 1 { stay(i, stop) }
+                    if plan.plan.roundTrip || i < plan.plan.stops.count - 1 {
+                        if stop.kind == .sleep { leaves(i, stop) } else { stay(i, stop) }
+                    }
                     noteField(stop)
                 }
                 .padding(.horizontal, HomeStyle.side)
@@ -120,9 +122,38 @@ struct PlanStopScreen: View {
         }
     }
 
+    /// A night: what counts is when the next day leaves.
+    private func leaves(_ i: Int, _ stop: PlannedStop) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HomeCaption(Text("When you leave"))
+            HStack(spacing: 8) {
+                step("minus", Text("Leave earlier")) { plan.setLeave(stop.leavesAtMin - 30, of: stopID) }
+                VStack(spacing: 2) {
+                    Text(verbatim: PlanText.clock(minutes: stop.leavesAtMin))
+                        .homeFont(27, .heavy, limit: 1.4).tracking(-0.6).foregroundStyle(Theme.text).contentTransition(.numericText())
+                    if let t = plan.timeline?.stops, t.indices.contains(i) {
+                        Text("Arrive \(PlanText.clock(t[i].arriveAt)) · leave on \(PlanText.weekday(t[i].leaveAt, wide: true).localizedLowercase)")
+                            .homeFont(13.5, limit: 1.4).foregroundStyle(HomeStyle.muted)
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+                step("plus", Text("Leave later")) { plan.setLeave(stop.leavesAtMin + 30, of: stopID) }
+            }
+            .padding(7)
+            .homeTile(22)
+        }
+    }
+
     private func step(_ symbol: String, _ label: Text, up: Bool, _ stop: PlannedStop) -> some View {
+        step(symbol, label) { plan.setStay(PlannedStop.step(stop.stayMin, up: up), of: stopID) }
+    }
+
+    private func step(_ symbol: String, _ label: Text, action: @escaping () -> Void) -> some View {
         Button {
-            withAnimation(.snappy(duration: 0.2)) { plan.setStay(PlannedStop.step(stop.stayMin, up: up), of: stopID) }
+            withAnimation(.snappy(duration: 0.2)) { action() }
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .bold))

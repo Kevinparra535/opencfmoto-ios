@@ -35,11 +35,13 @@ enum MainRoute: Hashable {
     case planStart(UUID)
     case planRoad(UUID)
     case planTouch(UUID)
+    /// The same trip in several days.
+    case planDays(UUID)
 
     /// The plan this page is about.
     var planID: UUID? {
         switch self {
-        case let .plan(id), let .planEditor(id), let .planStop(id, _), let .planStart(id), let .planRoad(id), let .planTouch(id): return id
+        case let .plan(id), let .planEditor(id), let .planStop(id, _), let .planStart(id), let .planRoad(id), let .planTouch(id), let .planDays(id): return id
         default: return nil
         }
     }
@@ -78,6 +80,8 @@ enum HomeSheet: String, Identifiable {
     /// A place for the plan open (`MainRouter.sheetPlan`), and its day and hour.
     case planPlace
     case planDate
+    /// Another place to sleep (`MainRouter.sheetNight`).
+    case planNight
 
     var id: String { rawValue }
 }
@@ -91,6 +95,8 @@ final class MainRouter {
     var homeSheet: HomeSheet?
     /// The plan its sheets are about.
     @ObservationIgnored private(set) var sheetPlan: UUID?
+    /// The place looked for is to sleep: instead of this night, or a new one.
+    @ObservationIgnored private(set) var sheetNight: NightPick?
     /// What opens once the sheet is gone.
     @ObservationIgnored var afterSheet: (() -> Void)?
     /// What «Viajes» shows.
@@ -108,8 +114,11 @@ final class MainRouter {
         path.append(route)
     }
 
-    func show(_ sheet: HomeSheet, of plan: UUID) {
+    enum NightPick: Equatable { case new, instead(UUID) }
+
+    func show(_ sheet: HomeSheet, of plan: UUID, night: NightPick? = nil) {
         sheetPlan = plan
+        sheetNight = night
         homeSheet = sheet
     }
 

@@ -281,17 +281,19 @@ struct HomeRoad {
                  cold: model.deck.eco.insights?.coldAhead, model: model)
             if model.refuel.isActiveRoute { fuel = Self.station(model) }
         case .today:
-            guard let plan = model.plans.today, let from = plan.start else { return nil }
-            if let route = plan.road, !route.isDirectFallback, route.points.count > 1 {
-                fill(route, from: 0, wet: plan.rainVertices, cold: plan.isBeyondForecast ? nil : plan.insights?.coldAhead, model: model)
+            guard let plan = model.plans.today, let home = plan.start else { return nil }
+            // Of several days, the one ridden today.
+            let drawn = plan.focusedRoad, from = drawn?.start ?? home, own = plan.focusedStops
+            if let route = drawn?.route, route.points.count > 1 {
+                fill(route, from: 0, wet: plan.focusedRain, cold: plan.isBeyondForecast ? nil : plan.insights?.coldAhead, model: model)
             } else {
                 line = plan.chain.map(NavigateGeometry.coordinate)
                 isRough = true
                 bounds = Self.box(plan.chain)
             }
             start = NavigateGeometry.coordinate(from)
-            startSymbol = PlanText.startSymbol(plan.plan)
-            stops = plan.plan.stops.map { NavigateGeometry.coordinate($0.place) }
+            startSymbol = plan.focusDay > 0 ? PlanText.symbol(.sleep) : PlanText.startSymbol(plan.plan)
+            stops = own.map { NavigateGeometry.coordinate($0.stop.place) }
             end = nil // the last number, or the start
         case .arrived:
             guard let trip = model.home.summary, trip.track.count > 1 else { return nil }

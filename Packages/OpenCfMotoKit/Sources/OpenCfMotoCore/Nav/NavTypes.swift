@@ -106,6 +106,23 @@ public struct Route: Sendable, Equatable, Codable {
     public var isStraightLine: Bool { label == "Direct" }
 }
 
+public extension Route {
+    /// The roads of several days, or the pieces of one, as one: to look at and to measure, not to ride (it has no steps).
+    /// `ends`: the vertex where each part ends. nil: a part is missing.
+    static func joined(_ parts: [Route]) -> (route: Route, ends: [Int])? {
+        guard !parts.isEmpty, parts.allSatisfy({ $0.points.count >= 2 && !$0.isDirectFallback }) else { return nil }
+        var points: [TrackPoint] = [], ends: [Int] = [], legs: [RouteLeg] = []
+        for p in parts {
+            points += points.isEmpty ? p.points : Array(p.points.dropFirst())
+            ends.append(points.count - 1)
+            legs += p.legs ?? [RouteLeg(distanceM: p.distanceM, durationSec: p.durationSec)]
+        }
+        let uses = parts.compactMap(\.roadUse)
+        return (Route(points: points, distanceM: parts.reduce(0) { $0 + $1.distanceM }, durationSec: parts.reduce(0) { $0 + $1.durationSec },
+                      label: parts[0].label, legs: legs, roadUse: uses.count == parts.count ? RouteRoadUse.sum(uses) : nil), ends)
+    }
+}
+
 /// What a rider may want to keep off, and what a road may have.
 public enum RoadKind: String, Sendable, Codable, CaseIterable, Hashable {
     case motorway, toll, unpaved, ferry
@@ -133,6 +150,19 @@ public struct RouteRoadUse: Sendable, Equatable, Codable {
 
     public init(motorway: Amount? = nil, toll: Amount? = nil, unpaved: Amount? = nil, ferry: Amount? = nil) {
         self.motorway = motorway; self.toll = toll; self.unpaved = unpaved; self.ferry = ferry
+    }
+
+    /// One after the other: what is not known of one is not known of all, unless another has it.
+    static func sum(_ all: [RouteRoadUse]) -> RouteRoadUse {
+        var out = RouteRoadUse()
+        for k in RoadKind.allCases {
+            let amounts = all.map { $0[k] }
+            let metres = amounts.reduce(0.0) { if case let .metres(m) = $1 { return $0 + m } else { return $0 } }
+            if metres > 0 { out[k] = .metres(metres) } else if amounts.contains(.present) { out[k] = .present } else {
+                out[k] = amounts.contains(nil) ? nil : .absent
+            }
+        }
+        return out
     }
 
     public subscript(kind: RoadKind) -> Amount? {

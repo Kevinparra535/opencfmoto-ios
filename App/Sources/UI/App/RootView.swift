@@ -274,6 +274,27 @@ struct RootView: View {
             Log.i("UI", "-uiScreen plans: \(page.rawValue)")
             return
         }
+        if page.isDays {
+            // «Vuelta al páramo»: three days.
+            guard let plan = plans.open(model.useDemoDays()) else { return }
+            switch page {
+            case .days: router.path = [.trips, .planEditor(plan.id), .planDays(plan.id)]
+            case .daysplan: router.path = [.trips, .planEditor(plan.id)]
+            case .daysdetail:
+                router.path = [.trips, .plan(plan.id)]
+                plan.focus(day: 1)
+            case .dayslist: router.path = [.trips]
+            case .daysleep: router.path = [.trips, .planEditor(plan.id), .planStop(plan.id, plan.plan.stops[2].id)]
+            default:
+                router.path = [.trips, .planEditor(plan.id), .planDays(plan.id)]
+                Task { @MainActor in
+                    for _ in 0 ..< 60 where !plan.isMeasured { try? await Task.sleep(for: .milliseconds(100)) }
+                    router.show(.planNight, of: plan.id, night: .instead(plan.plan.stops[2].id))
+                }
+            }
+            Log.i("UI", "-uiScreen plans: \(page.rawValue)")
+            return
+        }
         let stop = plan.plan.stops[min(2, plan.plan.stops.count - 1)].id
         if page == .noway || page == .nowayedit {
             // Around town there is no road without tolls: «Cómo ir» and the planner say so.
@@ -284,7 +305,7 @@ struct RootView: View {
             return
         }
         switch page {
-        case .list, .new, .empty, .noway, .nowayedit: break
+        case .list, .new, .empty, .noway, .nowayedit, .days, .daysplan, .daysdetail, .dayslist, .daysleep, .daysnight: break
         case .detail: router.path = [.trips, .plan(plan.id)]
         case .edit, .order:
             // The station before the café: 61 km more.
@@ -548,6 +569,7 @@ struct RootView: View {
         case let .planStart(id): PlanHost(id: id) { PlanStartScreen(plan: $0) }
         case let .planRoad(id): PlanHost(id: id) { PlanRoadScreen(plan: $0) }
         case let .planTouch(id): PlanHost(id: id) { PlanTouchScreen(plan: $0) }
+        case let .planDays(id): PlanHost(id: id) { PlanDaysScreen(plan: $0) }
         }
     }
 

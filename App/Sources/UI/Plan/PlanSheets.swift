@@ -128,7 +128,7 @@ struct PlanDateSheet: View {
         }
         .onAppear {
             let next = PlanIdea.next(weekday: 1, hour: 7, after: Date(), calendar: .current)
-            date = Date(timeIntervalSince1970: plan.hasDepartureAhead ? plan.departAt : next ?? plan.departAt)
+            date = Date(timeIntervalSince1970: plan.hasDepartureAhead ? plan.nextDepartAt : next ?? plan.departAt)
         }
     }
 }

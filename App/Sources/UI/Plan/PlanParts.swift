@@ -26,7 +26,20 @@ enum PlanText {
 
     /// When a plan leaves, on its header: its date, or «Ahora».
     @MainActor
-    static func leaving(_ m: PlanModel) -> Text { m.hasDepartureAhead ? day(m.departAt) : Text("Now") }
+    static func leaving(_ m: PlanModel) -> Text { m.hasDepartureAhead ? day(m.nextDepartAt) : Text("Now") }
+
+    /// «sáb», «sábado».
+    static func weekday(_ t: TimeInterval, wide: Bool = false) -> String {
+        let name = Date(timeIntervalSince1970: t).formatted(.dateTime.weekday(wide ? .wide : .abbreviated))
+        return name.prefix(1).localizedUppercase + name.dropFirst()
+    }
+
+    /// «08:00» of minutes from midnight.
+    static func clock(minutes: Int) -> String {
+        let day = Calendar.current.startOfDay(for: Date())
+        let at = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day) ?? day
+        return clock(at.timeIntervalSince1970)
+    }
 
     static func from(_ p: PlannedRoute) -> Text {
         switch p.start {
@@ -271,11 +284,17 @@ struct PlanArrivalFigure: View {
     @Environment(AppModel.self) private var model
     let plan: PlanModel
     var size: CGFloat = 38
+    /// Of a trip of several, only this one.
+    var day: PlanTimeline.Day?
 
     var body: some View {
         let t = plan.timeline
-        HomeMetric(label: Text("Arrival"), value: t.map { PlanText.clock($0.arriveAt) } ?? "—", tint: PlanArrivalFigure.tint(t), size: size) {
-            if plan.plan.roundTrip {
+        HomeMetric(label: Text("Arrival"), value: t.map { PlanText.clock(day?.arriveAt ?? $0.arriveAt) } ?? "—", tint: PlanArrivalFigure.tint(t), size: size) {
+            if day != nil, let end = plan.end(ofDay: plan.focusDay) {
+                Text(verbatim: end.place.name).lineLimit(1)
+            } else if day == nil, plan.days.count > 1, let t {
+                Text(verbatim: PlanText.weekday(t.arriveAt, wide: true))
+            } else if plan.plan.roundTrip {
                 plan.plan.start == .home ? Text("back home") : Text("back at the start")
             } else if let last = plan.plan.stops.last {
                 Text(verbatim: last.place.name).lineLimit(1)
@@ -293,13 +312,15 @@ struct PlanRoadFigure: View {
     var size: CGFloat = 38
     /// Under the figure the time on the road; else how many stops.
     var showsTime = true
+    /// Of a trip of several, only this one.
+    var day: PlanTimeline.Day?
 
     var body: some View {
         let t = plan.timeline
-        let road = t.map { HomeFigure(HomeText.distance($0.distanceM, model.fuel.units)) }
+        let road = t.map { HomeFigure(HomeText.distance(day?.distanceM ?? $0.distanceM, model.fuel.units)) }
         HomeMetric(label: Text("Road"), value: road?.value ?? "—", unit: road?.unit ?? "", prefix: t?.isEstimate == true ? "~" : "",
                    tint: PlanArrivalFigure.tint(t), size: size) {
-            if showsTime { t.map { Text("\(DeckFormat.duration(Int($0.ridingSec))) riding") } } else { PlanText.stops(plan.plan.stops.count) }
+            if showsTime { t.map { Text("\(DeckFormat.duration(Int(day?.ridingSec ?? $0.ridingSec))) riding") } } else { PlanText.stops(day?.stops.count ?? plan.plan.stops.count) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -318,6 +339,20 @@ struct PlanNumber: View {
             .foregroundStyle(.black)
             .frame(width: 26, height: 26)
             .background(isOn ? Theme.brand : Theme.text, in: Circle())
+            .overlay(Circle().strokeBorder(.black, lineWidth: 2))
+    }
+}
+
+/// Where a day ends.
+struct PlanNightMark: View {
+    var isOn = false
+
+    var body: some View {
+        Image(systemName: "bed.double.fill")
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(.black)
+            .frame(width: 28, height: 28)
+            .background(isOn ? Theme.brand : Color(hex: 0x9C7A33), in: Circle())
             .overlay(Circle().strokeBorder(.black, lineWidth: 2))
     }
 }
@@ -404,6 +439,11 @@ struct PlanToast: View {
     }
 }
 
+extension PlanModel {
+    /// The day being looked at, of a trip of several.
+    var oneDay: PlanTimeline.Day? { days.count > 1 ? focused : nil }
+}
+
 // MARK: - Riding it
 
 /// «Conectar y salir»: the plan becomes the trip. Asks first when another trip is on its way.
@@ -416,7 +456,7 @@ struct PlanRideButton: View {
     var body: some View {
         let connects = !model.connection.isSessionActive && !model.garage.bikes.isEmpty
         HomePrimaryButton(symbol: connects ? "power" : "location.north.fill",
-                          title: connects ? Text("Connect and set off") : Text("Set off")) {
+                          title: plan.days.count > 1 ? Text("Ride day \(plan.focusDay + 1)") : connects ? Text("Connect and set off") : Text("Set off")) {
             if model.plans.replacesTrip { asksReplacing = true } else { ride() }
         }
         .disabled(!plan.canRide)

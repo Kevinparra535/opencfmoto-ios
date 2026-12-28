@@ -39,14 +39,25 @@ public struct PlannedStop: Sendable, Equatable, Codable, Identifiable {
     /// Minutes the rider means to stay.
     public var stayMin: Int
     public var note: String
+    /// Sleeping: when the next day leaves, in minutes from midnight (nil: 8:00). A night has an hour to leave, not a stay.
+    public var leaveMin: Int?
+    /// A night the app put when it shared out the days: it goes when they are shared out again.
+    public var isSuggested: Bool?
 
     public static let maxStayMin = 24 * 60
     public static let maxNoteLength = 280
+    public static let usualLeaveMin = 8 * 60
 
-    public init(id: UUID = UUID(), place: Place, kind: PlanStopKind = .other, stayMin: Int? = nil, note: String = "") {
+    public init(id: UUID = UUID(), place: Place, kind: PlanStopKind = .other, stayMin: Int? = nil, note: String = "",
+                leaveMin: Int? = nil, isSuggested: Bool? = nil) {
         self.id = id; self.place = place; self.kind = kind; self.note = note
+        self.leaveMin = leaveMin.map(Self.clampLeave); self.isSuggested = isSuggested
         self.stayMin = Self.clampStay(stayMin ?? kind.usualStayMin)
     }
+
+    /// The hour of leaving after sleeping here, in minutes from midnight.
+    public var leavesAtMin: Int { Self.clampLeave(leaveMin ?? Self.usualLeaveMin) }
+    public static func clampLeave(_ minutes: Int) -> Int { min(max(minutes, 0), 24 * 60 - 1) }
 
     public static func clampStay(_ minutes: Int) -> Int { min(max(minutes, 0), maxStayMin) }
 
@@ -142,8 +153,12 @@ public struct PlanOutline: Sendable, Equatable, Codable {
 }
 
 public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
-    /// At most this many stops: the best order tries every combination of them.
+    /// At most this many stops in a day, the night included: with the start and the way back, what the router takes in one
+    /// request, and few enough for the best order to try every combination.
     public static let maxStops = 8
+    public static let maxDays = 7
+    /// In all the days together.
+    public static let maxTotalStops = 40
     public static let maxNameLength = 60
 
     public var id: UUID
@@ -166,6 +181,10 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
     public var usualStayMin: Int?
     /// «Cómo vas esta vez»; nil: as almost always on that bike.
     public var load: RideLoad?
+    /// «Manejar por día»: hours on the road at most (nil: the usual).
+    public var dayHours: Double?
+    /// Days of the trip already ridden, while it is under way.
+    public var daysDone: Int
     /// Left unfinished: kept so nothing is lost, listed first.
     public var isDraft: Bool
     public var createdAt: TimeInterval
@@ -178,21 +197,22 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
     public init(id: UUID = UUID(), name: String = "", start: PlanStart = .here, departAt: TimeInterval? = nil,
                 stops: [PlannedStop] = [], roundTrip: Bool = false, avoidTolls: Bool = false, avoidHighways: Bool = false,
                 avoidFerries: Bool = false, avoidUnpaved: Bool = false, curvy: Bool = false,
-                usualStayMin: Int? = nil, load: RideLoad? = nil, isDraft: Bool = true, createdAt: TimeInterval, updatedAt: TimeInterval? = nil,
+                usualStayMin: Int? = nil, load: RideLoad? = nil, dayHours: Double? = nil, daysDone: Int = 0, isDraft: Bool = true, createdAt: TimeInterval, updatedAt: TimeInterval? = nil,
                 timesRidden: Int = 0, lastRiddenAt: TimeInterval? = nil, outline: PlanOutline? = nil) {
         self.id = id; self.name = name; self.start = start; self.departAt = departAt
-        self.stops = Array(stops.prefix(Self.maxStops)); self.roundTrip = roundTrip
+        self.stops = Array(stops.prefix(Self.maxTotalStops)); self.roundTrip = roundTrip
         self.avoidTolls = avoidTolls; self.avoidHighways = avoidHighways
         self.avoidFerries = avoidFerries; self.avoidUnpaved = avoidUnpaved; self.curvy = curvy
         self.usualStayMin = usualStayMin
         self.load = load
+        self.dayHours = dayHours.map(Self.clampDayHours); self.daysDone = max(0, daysDone)
         self.isDraft = isDraft; self.createdAt = createdAt; self.updatedAt = updatedAt ?? createdAt
         self.timesRidden = timesRidden; self.lastRiddenAt = lastRiddenAt; self.outline = outline
     }
 
     private enum Key: String, CodingKey {
         case id, name, start, departAt, stops, roundTrip, avoidTolls, avoidHighways, avoidFerries, avoidUnpaved, curvy
-        case usualStayMin, load, isDraft
+        case usualStayMin, load, dayHours, daysDone, isDraft
         case createdAt, updatedAt, timesRidden, lastRiddenAt, outline
     }
 
@@ -214,6 +234,8 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
                   curvy: try c.decodeIfPresent(Bool.self, forKey: .curvy) ?? false,
                   usualStayMin: try c.decodeIfPresent(Int.self, forKey: .usualStayMin),
                   load: try? c.decodeIfPresent(RideLoad.self, forKey: .load),
+                  dayHours: try c.decodeIfPresent(Double.self, forKey: .dayHours),
+                  daysDone: try c.decodeIfPresent(Int.self, forKey: .daysDone) ?? 0,
                   isDraft: try c.decodeIfPresent(Bool.self, forKey: .isDraft) ?? false,
                   createdAt: created,
                   updatedAt: try c.decodeIfPresent(TimeInterval.self, forKey: .updatedAt),
@@ -233,7 +255,8 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
     }
 
     public var isEmpty: Bool { stops.isEmpty && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    public var isFull: Bool { stops.count >= Self.maxStops }
+    /// No day has room for another stop.
+    public var isFull: Bool { stops.count >= Self.maxTotalStops || days.allSatisfy { $0.count >= Self.maxStops } }
     /// Enough to ride: somewhere to go.
     public var isRideable: Bool { !stops.isEmpty }
 
@@ -245,6 +268,77 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
         case let .place(p): return p
         }
     }
+
+    // MARK: The days
+
+    /// The stops of each day: a night ends one and starts the next. One way, a night where the trip ends is only its end;
+    /// coming back, the last day may have no stops at all.
+    public var days: [Range<Int>] {
+        var out: [Range<Int>] = [], from = 0
+        for i in stops.indices where stops[i].kind == .sleep && (roundTrip || i < stops.count - 1) {
+            out.append(from ..< i + 1)
+            from = i + 1
+        }
+        out.append(from ..< stops.count)
+        return out
+    }
+
+    /// The day the stop at `index` is in; a new one put before it would be in it too.
+    public func day(ofStop index: Int) -> Int {
+        let d = days
+        return d.firstIndex { $0.contains(index) } ?? d.count - 1
+    }
+
+    /// The day to ride next.
+    public var nextDay: Int { min(daysDone, days.count - 1) }
+    /// A trip of several days with some of them ridden.
+    public var isUnderWay: Bool { daysDone > 0 && days.count > 1 }
+
+    /// When day `k` leaves, counting each day as ending the day it began. nil: the plan has no date.
+    public func departure(ofDay k: Int, calendar: Calendar) -> TimeInterval? {
+        guard let departAt, k > 0 else { return departAt }
+        let d = days
+        guard d.indices.contains(k) else { return nil }
+        let first = calendar.startOfDay(for: Date(timeIntervalSince1970: departAt))
+        let at = stops[d[k].lowerBound - 1].leavesAtMin
+        guard let day = calendar.date(byAdding: .day, value: k, to: first) else { return nil }
+        return (calendar.date(bySettingHour: at / 60, minute: at % 60, second: 0, of: day) ?? day).timeIntervalSince1970
+    }
+
+    public func nextDeparture(calendar: Calendar) -> TimeInterval? { departure(ofDay: nextDay, calendar: calendar) }
+
+    /// Day `k` is ridden today: the days after it follow from here.
+    public mutating func anchor(day k: Int, now: TimeInterval, calendar: Calendar) {
+        guard days.count > 1 else { return }
+        let today = Date(timeIntervalSince1970: now)
+        if departAt == nil { departAt = now }
+        guard let planned = departure(ofDay: k, calendar: calendar), let base = departAt else { return }
+        let late = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date(timeIntervalSince1970: planned)),
+                                           to: calendar.startOfDay(for: today)).day ?? 0
+        guard late != 0, let moved = calendar.date(byAdding: .day, value: late, to: Date(timeIntervalSince1970: base)) else { return }
+        departAt = moved.timeIntervalSince1970
+    }
+
+    /// Where day `k` leaves from.
+    public func start(ofDay k: Int, from start: Place) -> Place {
+        let d = days
+        return k > 0 && d.indices.contains(k) ? stops[d[k].lowerBound - 1].place : start
+    }
+
+    /// The trip of day `k`: the places on the way, where the day ends, and what the plan says about them.
+    public func trip(day k: Int, from start: Place) -> (stops: [Place], destination: Place, planned: [PlannedStop])? {
+        let d = days
+        guard !stops.isEmpty, d.indices.contains(k) else { return nil }
+        let own = Array(stops[d[k]])
+        if roundTrip, k == d.count - 1 { return (own.map(\.place), start, own) }
+        guard let last = own.last else { return nil }
+        return (own.dropLast().map(\.place), last.place, own)
+    }
+
+    public static let usualDayHours = 5.0
+    public static func clampDayHours(_ h: Double) -> Double { h.isFinite ? min(max((h * 2).rounded() / 2, 2), 12) : usualDayHours }
+    /// Hours on the road each day at most.
+    public var hoursADay: Double { dayHours ?? Self.usualDayHours }
 
     /// The trip for the navigation from `start`: the places on the way and where it ends.
     public func trip(from start: Place) -> (stops: [Place], destination: Place)? {
@@ -263,10 +357,31 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
         public var chain: [GeoPoint]
         public var avoids: Set<RoadKind>
         public var curvy: Bool
+        /// Where in `chain` a day ends and the next begins.
+        public var nights: [Int] = []
+
+        /// The router takes ten places at once.
+        static let maxPlaces = PlannedRoute.maxStops + 2
+
+        /// One key for each day.
+        public var days: [RoadKey] { cut(nights) }
+
+        /// What is asked of the router: day by day, and a day with too many places in pieces.
+        public var pieces: [RoadKey] {
+            days.flatMap { d in
+                d.chain.count <= Self.maxPlaces ? [d] : d.cut(Array(stride(from: Self.maxPlaces - 1, to: d.chain.count - 1, by: Self.maxPlaces - 1)))
+            }
+        }
+
+        private func cut(_ at: [Int]) -> [RoadKey] {
+            let marks = [0] + at.filter { $0 > 0 && $0 < chain.count - 1 } + [chain.count - 1]
+            guard marks.count > 2 else { return [RoadKey(chain: chain, avoids: avoids, curvy: curvy)] }
+            return zip(marks, marks.dropFirst()).map { RoadKey(chain: Array(chain[$0 ... $1]), avoids: avoids, curvy: curvy) }
+        }
     }
 
     public func roadKey(from start: GeoPoint) -> RoadKey {
-        RoadKey(chain: chain(from: start), avoids: options().avoids, curvy: curvy)
+        RoadKey(chain: chain(from: start), avoids: options().avoids, curvy: curvy, nights: days.dropLast().map(\.upperBound))
     }
 
     public func options(base: RouteOptions = RouteOptions()) -> RouteOptions {
@@ -286,8 +401,11 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
     /// or already there.
     @discardableResult
     public mutating func add(_ place: Place, kind: PlanStopKind? = nil, at index: Int? = nil) -> Bool {
-        guard !isFull, GeoMath.isValidCoordinate(lat: place.lat, lon: place.lon) else { return false }
+        guard stops.count < Self.maxTotalStops, GeoMath.isValidCoordinate(lat: place.lat, lon: place.lon) else { return false }
         let at = min(max(index ?? stops.count, 0), stops.count)
+        let own = days[day(ofStop: at)]
+        // Sleeping there cuts the day in two.
+        guard own.count < Self.maxStops || (kind == .sleep && at < own.upperBound) else { return false }
         let beside = [at - 1, at].filter(stops.indices.contains)
         if beside.contains(where: { stops[$0].place.isSameLocation(as: place) }) { return false }
         let k = kind ?? PlannedStop.kind(forCategory: place.category) ?? .other
@@ -309,7 +427,10 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
         var p = self
         p.id = UUID()
         p.name = String(name.prefix(Self.maxNameLength))
-        p.stops = stops.map { PlannedStop(place: $0.place, kind: $0.kind, stayMin: $0.stayMin, note: $0.note) }
+        p.stops = stops.map {
+            PlannedStop(place: $0.place, kind: $0.kind, stayMin: $0.stayMin, note: $0.note, leaveMin: $0.leaveMin, isSuggested: $0.isSuggested)
+        }
+        p.daysDone = 0
         p.departAt = nil
         p.createdAt = now
         p.updatedAt = now
@@ -370,6 +491,7 @@ public enum PlannedRouteList {
         let today = calendar.startOfDay(for: now).timeIntervalSince1970
         func rank(_ p: PlannedRoute) -> (Int, Double) {
             if p.isDraft { return (0, -p.updatedAt) }
+            if p.isUnderWay { return (1, today) }
             if let d = p.departAt, d >= today { return (1, d) }
             return (2, -p.updatedAt)
         }
@@ -382,12 +504,16 @@ public enum PlannedRouteList {
     }
 
     /// Today's trip for the Home: from midnight until `graceAfter` past its time (a late start is still today's
-    /// trip). The nearest to now when there are several.
+    /// trip). The nearest to now when there are several. A trip under way is offered on the day of its next stage, and
+    /// for a few days more: the rider may have stayed.
     public static func today(_ routes: [PlannedRoute], now: Date, calendar: Calendar,
                              graceAfter: TimeInterval = 4 * 3600) -> PlannedRoute? {
-        routes.filter { p in
-            guard !p.isDraft, p.isRideable, let d = p.departAt else { return false }
-            return calendar.isDate(Date(timeIntervalSince1970: d), inSameDayAs: now) && now.timeIntervalSince1970 - d <= graceAfter
-        }.min { abs($0.departAt! - now.timeIntervalSince1970) < abs($1.departAt! - now.timeIntervalSince1970) }
+        let t = now.timeIntervalSince1970
+        return routes.compactMap { p -> (plan: PlannedRoute, off: Double)? in
+            guard !p.isDraft, p.isRideable, let d = p.nextDeparture(calendar: calendar) else { return nil }
+            let isToday = calendar.isDate(Date(timeIntervalSince1970: d), inSameDayAs: now)
+            guard p.isUnderWay ? isToday || (d < t && t - d < 5 * 86_400) : isToday && t - d <= graceAfter else { return nil }
+            return (p, abs(d - t))
+        }.min { $0.off < $1.off }?.plan
     }
 }
