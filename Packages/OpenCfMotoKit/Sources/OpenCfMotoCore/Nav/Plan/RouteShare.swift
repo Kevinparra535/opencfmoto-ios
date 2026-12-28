@@ -103,6 +103,9 @@ public extension SharedRoute {
     static let maxQRLength = 1_200
     /// Nobody writes a route longer than this.
     static let maxPayload = 64 * 1024
+    /// What came from somebody else's phone stays within what a trip can be.
+    internal static func clampKm(_ n: Int) -> Int { min(max(n, 0), 50_000) }
+    internal static func clampMinutes(_ n: Int) -> Int { min(max(n, 0), 100_000) }
 
     var link: String { Self.page + "#" + payload }
     /// nil: so long that a chat could cut it.
@@ -117,7 +120,8 @@ public extension SharedRoute {
         let page = Self.page.dropFirst("https://".count).lowercased()
         guard lower.hasPrefix(scheme + ":") || lower.hasPrefix("https://" + page) || lower.hasPrefix("https://" + page.dropLast()),
               let hash = t.firstIndex(of: "#") else { return nil }
-        return String(t[t.index(after: hash)...])
+        // A sentence may go on right after the link: «…#AbC.»
+        return String(t[t.index(after: hash)...].prefix { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
     }
 
     /// nil: damaged, cut short, or of a newer app.
@@ -192,7 +196,7 @@ public extension SharedRoute {
         }
         stops = out
         guard let k = r.number(), let m = r.number(), r.isAtEnd else { return nil }
-        (km, minutes) = (k, m)
+        (km, minutes) = (Self.clampKm(k), Self.clampMinutes(m))
     }
 }
 
@@ -282,8 +286,8 @@ extension SharedRoute: Codable {
         avoids = Set((try c.decodeIfPresent([String].self, forKey: .avoids) ?? []).compactMap(RoadKind.init(rawValue:)))
         curvy = try c.decodeIfPresent(Bool.self, forKey: .curvy) ?? false
         dayHours = try c.decodeIfPresent(Double.self, forKey: .dayHours).map(PlannedRoute.clampDayHours)
-        km = max(0, try c.decodeIfPresent(Int.self, forKey: .km) ?? 0)
-        minutes = max(0, try c.decodeIfPresent(Int.self, forKey: .minutes) ?? 0)
+        km = Self.clampKm(try c.decodeIfPresent(Int.self, forKey: .km) ?? 0)
+        minutes = Self.clampMinutes(try c.decodeIfPresent(Int.self, forKey: .minutes) ?? 0)
     }
 }
 

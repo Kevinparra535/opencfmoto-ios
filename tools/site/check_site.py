@@ -83,7 +83,7 @@ IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")
 # and </script> (pages are read with universal newlines, so a \r\n checkout hashes the same). Any other script
 # fails the check, so a change to it gets a review: read the new script, then put the SHA-256 the check prints
 # here.
-ROUTE_SCRIPT_SHA256 = "86671c17f81ea5425a89563f568d126a11d8f74fb8c1e40bebbcc9e8c3c4e640"  # site/r/index.html
+ROUTE_SCRIPT_SHA256 = "407b01c61117f1f2822c50bfb6ab513ea1b2c9dd709bf2cd4963f132c831f781"  # site/r/index.html
 ALLOWED_SCRIPT_SHA256 = {
     "f651ff1c66054f35dd04c7c9564a0473fa4b6c3e6f00180a83d458bc4205f0e3",  # site/index.html: the copy buttons
     ROUTE_SCRIPT_SHA256,

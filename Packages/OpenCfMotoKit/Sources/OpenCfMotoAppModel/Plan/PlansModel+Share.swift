@@ -78,7 +78,7 @@ extension PlansModel {
     /// What was copied from a chat: the link, alone or inside a message.
     public func paste(_ text: String) {
         importError = nil
-        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        let words = text.split { $0.isWhitespace || "()[]<>«»\"'".contains($0) }.map(String.init)
         if !words.contains(where: { receive($0) }) { importError = self.words.noRouteThere }
     }
 

@@ -128,6 +128,9 @@ final class PlanShareModelTests: XCTestCase {
         XCTAssertNotNil(plans.arrived)
         XCTAssertNil(plans.importError)
         plans.arrivedShown()
+        plans.paste("Es esta (\(link)). ¿Vamos?")
+        XCTAssertNotNil(plans.arrived, "the end of a sentence is not part of the link")
+        plans.arrivedShown()
         for nothing in ["", "Vamos el domingo", "https://example.com/r/#abc"] {
             plans.paste(nothing)
             XCTAssertNil(plans.arrived)

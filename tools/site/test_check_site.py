@@ -232,7 +232,7 @@ class CheckSiteTest(unittest.TestCase):
         self.write("r/index.html", page)
         self.assertEqual(self.problems(), [])
         # Its script may read the address, and only that script; the button opens the app and nothing else.
-        self.write("r/index.html", page.replace("window.location.hash.slice(1)", "window.location.search"))
+        self.write("r/index.html", page.replace("exec(window.location.hash)", "exec(window.location.search)"))
         self.assert_problem("the inline script uses «location»", rel="r/index.html")
         self.assert_problem("the inline script changed", rel="r/index.html")
         self.write("r/index.html", page.replace('id="open" href="roadtrip://r"', 'id="open" href="roadtrip://settings"'))

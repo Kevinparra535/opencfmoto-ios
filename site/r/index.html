@@ -86,13 +86,12 @@ section[lang="en"] > p { margin: 0 0 14px; color: var(--muted); }
 <script>
 // The route comes after the «#» of this page's address, which the browser keeps to itself. The buttons hand it to the app.
 (function () {
-  var route = window.location.hash.slice(1);
-  var whole = /^[A-Za-z0-9_-]{8,}$/.test(route);
+  var found = /^#([A-Za-z0-9_-]{8,})/.exec(window.location.hash);
   ["open", "open-en"].forEach(function (id) {
     var button = document.getElementById(id);
-    if (whole) { button.setAttribute("href", "roadtrip://r#" + route); } else { button.hidden = true; }
+    if (found) { button.setAttribute("href", "roadtrip://r#" + found[1]); } else { button.hidden = true; }
   });
-  document.getElementById("empty").hidden = whole;
+  document.getElementById("empty").hidden = found !== null;
 })();
 </script>
 </body>
