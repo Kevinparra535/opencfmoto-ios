@@ -101,6 +101,8 @@ final class PlanShareModelTests: XCTestCase {
         plans.receive(try await own(env).shared(.init()).link)
         let m = try XCTUnwrap(plans.open(try XCTUnwrap(plans.arrived)))
         await until { m.isMeasured }
+        XCTAssertTrue(m.isWhole, "«Salir ahora» can be tapped")
+        XCTAssertFalse(m.canRide, "not before it is kept")
         plans.keep(m)
         XCTAssertTrue(plans.ride(m))
         XCTAssertEqual(plans.ridingID, m.id)

@@ -150,11 +150,7 @@ struct PlanNotices: View {
         let sky = plan.skyNotices, fuel = fuelRow
         if fuel != nil || !sky.isEmpty || plan.isBeyondForecast || plan.wayToStart != nil {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    HomeCaption(caption).accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 8)
-                    if !plan.isBeyondForecast, plan.insights?.hasWeather == true { HomeSkyCredit() }
-                }
+                HomeCreditedCaption(title: caption, showsCredit: !plan.isBeyondForecast && plan.insights?.hasWeather == true)
                 fuel
                 wayRow
                 if plan.isBeyondForecast { PlanSkyRow(plan: plan) } else {

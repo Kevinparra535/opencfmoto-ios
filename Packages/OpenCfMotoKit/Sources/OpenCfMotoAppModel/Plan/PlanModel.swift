@@ -254,8 +254,11 @@ public final class PlanModel: Identifiable {
     }
 
     /// It can be ridden now: somewhere to go, and a place to come back to when it is a round trip.
-    public var canRide: Bool {
-        !isDraft && !hasChanges && plan.isRideable && (!plan.roundTrip || start != nil) && plan.days.allSatisfy { $0.count <= PlannedRoute.maxStops }
+    public var canRide: Bool { !isDraft && !hasChanges && isWhole }
+
+    /// The same before it is saved: a route somebody shared is kept on setting off.
+    public var isWhole: Bool {
+        plan.isRideable && (!plan.roundTrip || start != nil) && plan.days.allSatisfy { $0.count <= PlannedRoute.maxStops }
     }
 
     // MARK: - Changes

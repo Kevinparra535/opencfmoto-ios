@@ -118,6 +118,8 @@ final class PlanDaysModelTests: XCTestCase {
         let night = try XCTUnwrap(m.plan.stops.first { $0.kind == .sleep })
         let others = await m.choices(for: night.id)
         XCTAssertTrue(others.contains { $0.place.name == "Hotel El Portal" })
+        let town = try XCTUnwrap(others.first { $0.place.isSameLocation(as: night.place) })
+        XCTAssertEqual(town.ridingSec, m.days[0].ridingSec, accuracy: 1, "as the card of the day")
         let inn = try XCTUnwrap(others.first { !$0.isTown })
         m.sleep(at: inn.place, instead: night.id)
         m.setLeave(6 * 60 + 30, of: night.id)

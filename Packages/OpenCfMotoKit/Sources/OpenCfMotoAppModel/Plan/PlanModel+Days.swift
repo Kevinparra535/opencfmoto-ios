@@ -136,7 +136,7 @@ extension PlanModel {
 
     /// Other places to sleep near this night, best first; empty: none known.
     public func choices(for night: UUID) async -> [PlanNightPlace] {
-        if let known = nightChoices[night] { return known }
+        if let known = nightChoices[night] { return byTheDay(known, night) }
         guard let i = plan.stops.firstIndex(where: { $0.id == night }), let road, !road.isDirectFallback, let t = timeline,
               t.stops.indices.contains(i) else { return [] }
         let day = plan.day(ofStop: i), at = t.stops[i].alongM, sampled = RefuelRoute(road)
@@ -147,7 +147,19 @@ extension PlanModel {
         let spot = PlanNightSpot(index: i, targetM: at, windowM: window)
         let ranked = PlanNights.ranked(places, plan: plan, timeline: t, road: sampled, spot: spot, fromM: t.days[day].fromM).filter { $0.stop == nil }
         nightChoices[night] = Array(ranked.prefix(12))
-        return nightChoices[night] ?? []
+        return byTheDay(nightChoices[night] ?? [], night)
+    }
+
+    /// Where the rider sleeps now says the same as the card of its day, and the other places are told from it.
+    private func byTheDay(_ list: [PlanNightPlace], _ night: UUID) -> [PlanNightPlace] {
+        guard let i = plan.stops.firstIndex(where: { $0.id == night }), let t = timeline, t.days.indices.contains(plan.day(ofStop: i)),
+              let now = list.first(where: { $0.place.isSameLocation(as: plan.stops[i].place) }) else { return list }
+        let off = t.days[plan.day(ofStop: i)].ridingSec - now.ridingSec
+        return list.map { p in
+            var p = p
+            p.ridingSec = max(0, p.ridingSec + off)
+            return p
+        }
     }
 
     /// «Cambiar»: the rider's own night, which stays.

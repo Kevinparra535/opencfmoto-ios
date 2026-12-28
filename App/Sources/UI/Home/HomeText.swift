@@ -150,6 +150,32 @@ struct HomeNoticeRow: View {
     }
 }
 
+/// The heading of a list and, when some of it is the sky, the credit at its end; under it when both do not fit in a line.
+struct HomeCreditedCaption: View {
+    let title: Text
+    let showsCredit: Bool
+
+    var body: some View {
+        let caption = HomeCaption(title).accessibilityAddTraits(.isHeader)
+        if showsCredit {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    caption
+                    Spacer(minLength: 8)
+                    HomeSkyCredit()
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    caption
+                    HomeSkyCredit()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            caption.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// «Datos del tiempo: Open-Meteo.com», wherever Home shows the sky.
 struct HomeSkyCredit: View {
     /// Under a figure: only the name, in one line.
@@ -162,6 +188,7 @@ struct HomeSkyCredit: View {
         .homeFont(10.5, .medium, limit: 1.3)
         .foregroundStyle(HomeStyle.dim)
         .lineLimit(1)
+        .minimumScaleFactor(0.7)
         .accessibilityLabel(Text("Weather data by Open-Meteo.com"))
     }
 }

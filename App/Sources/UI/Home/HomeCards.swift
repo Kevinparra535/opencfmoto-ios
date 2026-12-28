@@ -463,11 +463,7 @@ private struct HomeNotices: View {
 
     var body: some View {
         if !list.isEmpty {
-            HStack(alignment: .firstTextBaseline) {
-                HomeCaption(title).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                if list.contains(where: { $0.id != "fuel" && $0 != .loadingSky && $0 != .noSky }) { HomeSkyCredit() }
-            }
+            HomeCreditedCaption(title: title, showsCredit: list.contains { $0.id != "fuel" && $0 != .loadingSky && $0 != .noSky })
             .padding(.horizontal, 2)
             .padding(.top, 6)
             ForEach(Array(list.enumerated()), id: \.element.id) { i, notice in

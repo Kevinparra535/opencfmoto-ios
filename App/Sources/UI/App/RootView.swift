@@ -276,7 +276,14 @@ struct RootView: View {
                 let link = mine.shared(.init(includesNotes: true)).link
                 plans.delete(id)
                 plans.forgetDeleted()
-                if let url = URL(string: page == .received ? link : String(link.dropLast(4))) { model.handleOpenURL(url) }
+                if let url = URL(string: page == .received ? link : String(link.dropLast(4))) {
+                    model.handleOpenURL(url)
+                    // Its notice goes by itself: said again for the picture.
+                    for _ in 0 ..< 5 where page == .receivedbad {
+                        try? await Task.sleep(for: .seconds(3))
+                        model.handleOpenURL(url)
+                    }
+                }
                 Log.i("UI", "-uiScreen plans: \(page.rawValue)")
             }
             return

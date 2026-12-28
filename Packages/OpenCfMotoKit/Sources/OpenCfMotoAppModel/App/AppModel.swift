@@ -272,7 +272,8 @@ public final class AppModel {
     public func showBanner(_ text: String) {
         banner = text
         bannerTask?.cancel()
-        let duration = bannerDuration
+        // Two sentences take longer to read than two words.
+        let duration = bannerDuration * min(2.5, max(1, Double(text.count) / 30))
         bannerTask = Task { [weak self] in
             await sleepSeconds(duration)
             guard !Task.isCancelled, let self, self.banner == text else { return }

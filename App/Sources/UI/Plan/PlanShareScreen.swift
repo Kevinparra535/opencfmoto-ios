@@ -23,8 +23,8 @@ struct PlanShareSheet: View {
         ScrollView {
             VStack(spacing: 0) {
                 header
-                if route.code != nil {
-                    picture.padding(.top, 20)
+                if let text = route.code {
+                    picture(isFine: text.utf8.count > 200).padding(.top, 20)
                     VStack(spacing: 7) {
                         Text("For your group to scan").homeFont(23, .heavy, limit: 1.4).tracking(-0.5).foregroundStyle(Theme.text)
                         Text("The route travels inside the code. It goes through no server and asks for no account.")
@@ -75,15 +75,16 @@ struct PlanShareSheet: View {
         }
     }
 
-    private var picture: some View {
+    /// `isFine`: many small squares, drawn larger for the camera of the other phone.
+    private func picture(isFine: Bool) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color(hex: 0xF4F1EA))
             if let code {
-                RouteQRPicture(code: code).padding(26).transition(.opacity)
+                RouteQRPicture(code: code).padding(isFine ? 20 : 26).transition(.opacity)
             }
         }
-        .frame(maxWidth: 300)
         .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: isFine ? 324 : 300)
         .shadow(color: Theme.brand.opacity(0.22), radius: 34)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Code of the route"))
@@ -265,7 +266,7 @@ struct PlanReceivedScreen: View {
                     Text("Set off now").homeFont(16, .bold, limit: 1.4).foregroundStyle(Theme.text).frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(HomePressStyle())
-                .disabled(!plan.canRide)
+                .disabled(!plan.isWhole)
                 HomePrimaryButton(symbol: "checkmark", title: Text("Save to My routes")) { keep() }
             }
             .confirmationDialog(Text("Change to this route?"), isPresented: $asksReplacing, titleVisibility: .visible) {

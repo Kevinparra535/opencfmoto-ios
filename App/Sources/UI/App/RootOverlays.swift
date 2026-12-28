@@ -35,7 +35,7 @@ struct RootBannerOverlay: View {
                     .accessibilityHint(Text("Double-tap to dismiss"))
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .task(id: text) { @MainActor in
-                        try? await Task.sleep(for: .seconds(4))
+                        try? await Task.sleep(for: .seconds(10))
                         guard !Task.isCancelled, model.banner == text else { return }
                         model.dismissBanner()
                     }
