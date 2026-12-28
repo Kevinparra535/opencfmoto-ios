@@ -1,16 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%1$@ without a station, %2$@ into the route": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ sin estación, a los %2$@ de salir"
-          }
-        }
-      }
-    },
     "%@ ahead": {
       "localizations": {
         "es": {
@@ -327,6 +317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ valores"
+          }
+        }
+      }
+    },
+    "%@ without a station, %@ into the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sin estación, a los %@ de salir"
           }
         }
       }
@@ -18591,6 +18591,16 @@
         }
       }
     },
+    "no passenger, no luggage": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin pasajero ni maletas"
+          }
+        }
+      }
+    },
     "no premium": {
       "localizations": {
         "es": {
@@ -18791,12 +18801,12 @@
         }
       }
     },
-    "the %1$@ has %2$@ left": {
+    "the %@ has %@ left": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a la %1$@ le quedan %2$@"
+            "value": "a la %@ le quedan %@"
           }
         }
       }

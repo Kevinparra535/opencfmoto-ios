@@ -23,9 +23,14 @@ enum PartyText {
 
     static func name(_ card: BikeCard) -> Text { card.name.isEmpty ? Text("A bike") : Text(verbatim: card.name) }
 
-    /// «Rinde 370 km · sola, sin maletas».
+    /// «Rinde 370 km · sin pasajero ni maletas».
     static func goes(_ rangeKm: Int, _ load: RideLoad, _ units: MapUnits) -> Text {
-        Text("Goes \(km(Double(rangeKm), units))") + Text(verbatim: " \u{00B7} ") + FuelUIText.riding(load)
+        Text("Goes \(km(Double(rangeKm), units))") + Text(verbatim: " \u{00B7} ") + riding(load)
+    }
+
+    /// How a bike goes, said of anybody's: never «you».
+    static func riding(_ load: RideLoad) -> Text {
+        load.passenger || load.luggage ? FuelUIText.riding(load) : Text("no passenger, no luggage")
     }
 
     static func bikes(_ n: Int) -> Text { n == 1 ? Text("1 bike") : Text("\(n) bikes") }

@@ -60,7 +60,8 @@ struct PartyScreen: View {
 
     private var subtitle: Text {
         let name = plan.plan.title.map { Text(verbatim: $0) } ?? Text("New route")
-        return party.isEmpty ? name : name + Text(verbatim: " \u{00B7} ") + PartyText.bikes(party.bikes.count)
+        // The count first: a long name is what may be cut.
+        return party.isEmpty ? name : PartyText.bikes(party.bikes.count) + Text(verbatim: " \u{00B7} ") + name
     }
 
     private func add(_ tab: PartyAddTab) { router?.addToParty(of: plan.id, tab) }
@@ -205,7 +206,7 @@ private struct PartyBars: View {
                     Menu {
                         Section(content: {
                             Button(role: .destructive) { party.remove(bike.id) } label: { Label("Remove from the group", systemImage: "minus.circle") }
-                        }, header: { FuelUIText.riding(bike.load) })
+                        }, header: { PartyText.riding(bike.load) })
                     } label: {
                         row(bike, isLead: bike.id == lead, most)
                     }
