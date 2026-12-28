@@ -143,7 +143,8 @@ final class PlanGestureTests: XCTestCase {
         see(button("Choose a place"), "how do we start")
         button("Choose a place").tap()
         let first = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Mirador' OR label CONTAINS 'Parque' OR label CONTAINS 'Monserrate'")).firstMatch
-        see(first, "the favourites")
+        // The first keyboard of a cold simulator: the sheet has been seen to come after more than 10 s.
+        see(first, "the favourites", 40)
         first.tap()
         see(app.buttons["Save route"], "the planner with its first stop")
         app.buttons["Save route"].tap()
