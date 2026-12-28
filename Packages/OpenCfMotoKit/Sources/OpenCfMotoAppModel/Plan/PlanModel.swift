@@ -29,6 +29,8 @@ public final class PlanModel: Identifiable {
     public internal(set) var plan: PlannedRoute
     /// The plan as stored in «Mis rutas» (nil: a draft).
     public private(set) var saved: PlannedRoute?
+    /// It came from somebody else and is not in «Mis rutas» yet.
+    public internal(set) var received: SharedRoute?
     /// Where it starts today; nil while the phone does not know where the rider is.
     public private(set) var start: Place?
     /// The road drawn; nil until it arrives. Straight lines without internet (`isDirectFallback`).
@@ -430,7 +432,7 @@ public final class PlanModel: Identifiable {
         if !keepsUndo, undo != nil { undo = nil }
         plan = p
         // A plan never saved is kept as it goes; an empty one is nothing to keep.
-        if isDraft { p.isEmpty ? plans.forget(p.id) : plans.write(p) }
+        if isDraft, received == nil { p.isEmpty ? plans.forget(p.id) : plans.write(p) }
         planChanged()
     }
 
@@ -601,7 +603,7 @@ public final class PlanModel: Identifiable {
         plan.outline = o
         // The picture of the plan in the list is that of the plan stored, not of a change under way.
         if saved != nil, !hasChanges { saved?.outline = o; plans.writeOutline(o, for: id) }
-        if isDraft, !plan.isEmpty { plans.write(plan) }
+        if isDraft, received == nil, !plan.isEmpty { plans.write(plan) }
     }
 
     // MARK: - The hours and the fuel

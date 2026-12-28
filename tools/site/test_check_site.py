@@ -226,6 +226,21 @@ class CheckSiteTest(unittest.TestCase):
         self.write("index.html", INDEX.replace("\n", "\r\n"))
         self.assertEqual(self.problems(), [])
 
+    def test_the_page_of_a_shared_route(self):
+        with open(os.path.join(ROOT, "site", "r", "index.html"), encoding="utf-8") as fh:
+            page = fh.read().replace("icon-180.png", "icon.png")
+        self.write("r/index.html", page)
+        self.assertEqual(self.problems(), [])
+        # Its script may read the address, and only that script; the button opens the app and nothing else.
+        self.write("r/index.html", page.replace("window.location.hash.slice(1)", "window.location.search"))
+        self.assert_problem("the inline script uses «location»", rel="r/index.html")
+        self.assert_problem("the inline script changed", rel="r/index.html")
+        self.write("r/index.html", page.replace('id="open" href="roadtrip://r"', 'id="open" href="roadtrip://settings"'))
+        self.assert_problem("only #fragments", rel="r/index.html")
+        self.write("r/index.html", page)
+        self.edit("index.html", '<a href="https://sidestore.io">', '<a href="roadtrip://r">')
+        self.assert_problem("only #fragments")
+
     def test_resources_from_elsewhere(self):
         cases = (
             ('<img src="https://example.com/a.png" alt="">', "<img src> loads «https://example.com/a.png»"),

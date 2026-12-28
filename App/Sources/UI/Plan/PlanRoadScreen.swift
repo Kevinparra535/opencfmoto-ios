@@ -302,6 +302,21 @@ enum PlanRoadText {
         m >= (units == .imperial ? 1_609.344 : 1_000) ? FuelFormat.distance(m / 1000, units: units) : DeckFormat.distance(m, units)
     }
 
+    /// «Divertida, sin autopistas ni peajes». Empty: the quickest road, whatever it has.
+    static func howToGo(_ p: PlannedRoute) -> String {
+        let off = order.filter { p.options().avoids.contains($0) }.map { kind -> String in
+            switch kind {
+            case .motorway: return String(localized: "no motorways")
+            case .toll: return String(localized: "no tolls")
+            case .unpaved: return String(localized: "nothing unpaved")
+            case .ferry: return String(localized: "no ferries")
+            }
+        }
+        let all = (p.curvy ? [String(localized: "twisty road")] : []) + off
+        let line = all.joined(separator: ", ")
+        return line.prefix(1).localizedUppercase + line.dropFirst()
+    }
+
     static func name(_ kind: RoadKind) -> Text {
         switch kind {
         case .motorway: return Text("Motorways")

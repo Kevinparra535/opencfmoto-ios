@@ -17,6 +17,9 @@ enum FeatureFileTypes {
     /// GPX as declared in Info.plist (`UTImportedTypeDeclarations`, conforms to public.xml).
     static let gpx = UTType(importedAs: "com.topografix.gpx", conformingTo: .xml)
 
+    /// A route of this app (`UTExportedTypeDeclarations`, conforms to public.json).
+    static let route = UTType(exportedAs: "io.github.kevinparra535.roadtrip.route", conformingTo: .json)
+
     /// What the GPX picker accepts: the declared type, whatever iOS maps ".gpx" to, plain XML.
     static var gpxImport: [UTType] {
         var types: [UTType] = [gpx]
@@ -26,6 +29,9 @@ enum FeatureFileTypes {
         types.append(.xml)
         return types
     }
+
+    /// «Traer una ruta»: a GPX, or a route somebody shared from this app.
+    static var planImport: [UTType] { [route] + gpxImport }
 
     /// Settings / map-data packs: JSON, text, or anything (Android offers `*/*` too).
     static let backupImport: [UTType] = [.json, .plainText, .data]
@@ -40,6 +46,10 @@ protocol FeatureFileKind {
 
 enum FeatureGPXKind: FeatureFileKind {
     static var contentType: UTType { FeatureFileTypes.gpx }
+}
+
+enum FeatureRouteKind: FeatureFileKind {
+    static var contentType: UTType { FeatureFileTypes.route }
 }
 
 enum FeatureJSONKind: FeatureFileKind {

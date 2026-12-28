@@ -20,7 +20,8 @@ font, .htm or hidden file is published (CSS and SVG go inline in the pages). Eve
   that exists under SITE_DIR (and its #fragment), mailto:, an https URL on ALLOWED_LINKS, exactly TESTFLIGHT
   (the public TestFlight beta: any other testflight.apple.com URL, a mistyped join code too, is an error), or
   the SideStore / AltStore Classic add-source links (sidestore://source?url=…, altstore-classic://source?url=…)
-  whose url is exactly SOURCE, percent-encoded: AltStore and SideStore identify a source by its URL;
+  whose url is exactly SOURCE, percent-encoded: AltStore and SideStore identify a source by its URL; r/index.html
+  (the page of a shared route) also to APP_LINK, exactly;
 - print a testflight.apple.com/… address (for people reading on a computer) only as TESTFLIGHT's, with or
   without https://, and a «<host>/join/<code>» address only on testflight.apple.com (a mistyped or lookalike
   host fails);
@@ -57,6 +58,10 @@ TESTFLIGHT_TEXT = re.compile(r"testflight\.apple\.com(/[A-Za-z0-9/_-]*)", re.IGN
 PRINTED_JOIN = re.compile(r"([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/join/[A-Za-z0-9]*", re.IGNORECASE)
 DEFAULT_BASE = "/opencfmoto-ios/"
 
+# The page a shared route's link opens, and the button that hands the route to the app (project.yml CFBundleURLSchemes).
+ROUTE_PAGE = "r/index.html"
+APP_LINK = "roadtrip://r"
+
 # https links the pages may carry: (host, path prefix). The prefix matches whole path segments, so
 # /Kevinparra535/opencfmoto-ios covers …/opencfmoto-ios/releases but not …/opencfmoto-ios-other.
 ALLOWED_LINKS = (
@@ -78,9 +83,14 @@ IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")
 # and </script> (pages are read with universal newlines, so a \r\n checkout hashes the same). Any other script
 # fails the check, so a change to it gets a review: read the new script, then put the SHA-256 the check prints
 # here.
+ROUTE_SCRIPT_SHA256 = "86671c17f81ea5425a89563f568d126a11d8f74fb8c1e40bebbcc9e8c3c4e640"  # site/r/index.html
 ALLOWED_SCRIPT_SHA256 = {
     "f651ff1c66054f35dd04c7c9564a0473fa4b6c3e6f00180a83d458bc4205f0e3",  # site/index.html: the copy buttons
+    ROUTE_SCRIPT_SHA256,
 }
+# What a reviewed script may use of SCRIPT_RISKS: the page of a shared route reads it from its own address, where it
+# comes after the «#» (no browser sends that part to a server).
+ALLOWED_SCRIPT_RISKS = {ROUTE_SCRIPT_SHA256: {"location"}}
 
 FORBIDDEN_TAGS = {"base", "iframe", "frame", "frameset", "object", "embed", "applet", "form"}
 NAVIGATION_TAGS = {"a", "area"}
@@ -398,9 +408,10 @@ class Site:
                     self.problem(rel, line, f"{what} names «{match.group(1)}»: no quoted URL of another site in CSS "
                                             f"(image-set(), @import, …)")
             for code, line in page.scripts:
-                for match in SCRIPT_RISKS.finditer(code):
-                    self.problem(rel, line, f"the inline script uses «{match.group(0)}»: it may only copy text")
                 digest = script_sha256(code)
+                for match in SCRIPT_RISKS.finditer(code):
+                    if match.group(0) not in ALLOWED_SCRIPT_RISKS.get(digest, ()):
+                        self.problem(rel, line, f"the inline script uses «{match.group(0)}»: it may only copy text")
                 if digest not in ALLOWED_SCRIPT_SHA256:
                     self.problem(rel, line, f"the inline script changed (SHA-256 {digest}): review it, then update "
                                             f"ALLOWED_SCRIPT_SHA256 in tools/site/check_site.py")
@@ -483,6 +494,8 @@ class Site:
             reason = deep_link_problem(url)
             if reason:
                 self.problem(rel, line, f"{what} «{url}»: {reason}")
+        elif url == APP_LINK and rel == ROUTE_PAGE:
+            pass  # the page's script puts the route after it
         else:
             self.problem(rel, line, f"{what} «{url}»: only #fragments, site paths, mailto:, allowed https links "
                                     f"and the {' / '.join(s + '://source' for s in DEEP_LINK_SCHEMES)} links")

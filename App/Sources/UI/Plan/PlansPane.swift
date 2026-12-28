@@ -27,13 +27,20 @@ struct PlansPane: View {
                             .tint(Theme.error)
                         Button { plans.duplicate(p.id) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
                             .tint(HomeStyle.tileHigh)
+                        if !p.isDraft {
+                            Button { router?.show(.planShare, of: p.id) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                                .tint(Color(hex: 0x3A4048))
+                        }
                     }
                     .contextMenu {
+                        if !p.isDraft {
+                            Button { router?.show(.planShare, of: p.id) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                        }
                         Button { plans.duplicate(p.id) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
                         Button(role: .destructive) { plans.delete(p.id) } label: { Label("Delete", systemImage: "trash") }
                     }
                 }
-                Text("Swipe a route to duplicate or delete it.")
+                Text("Swipe a route to share, duplicate or delete it.")
                     .homeFont(13.5)
                     .foregroundStyle(HomeStyle.dim)
                     .padding(.horizontal, 2)

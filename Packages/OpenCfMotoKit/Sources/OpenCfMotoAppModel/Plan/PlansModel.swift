@@ -31,7 +31,9 @@ public final class PlansModel {
     /// The last plan deleted, while it can come back.
     public private(set) var deleted: PlannedRoute?
     /// What went wrong bringing a file.
-    public private(set) var importError: String?
+    public internal(set) var importError: String?
+    /// A route somebody shared, waiting for its page to open.
+    public internal(set) var arrived: UUID?
 
     // MARK: Seams (tests)
 
@@ -104,8 +106,8 @@ public final class PlansModel {
         trips.deletingLastPathComponent().appendingPathComponent("plans", isDirectory: true)
     }
 
-    private var now: Date { core.services.now() }
-    private var text: PlanWords { PlanWords(core.language) }
+    var now: Date { core.services.now() }
+    var words: PlanWords { PlanWords(core.language) }
 
     // MARK: - The list
 
@@ -139,7 +141,7 @@ public final class PlansModel {
 
     public func duplicate(_ id: UUID) {
         guard let p = store.route(id) else { return }
-        write(p.duplicate(name: text.copy(of: p.title ?? text.untitled), now: now.timeIntervalSince1970))
+        write(p.duplicate(name: words.copy(of: p.title ?? words.untitled), now: now.timeIntervalSince1970))
         Log.i("PLAN", "plan duplicated")
     }
 
@@ -195,7 +197,7 @@ public final class PlansModel {
         opened[m.id] = nil
     }
 
-    private func openNew(_ p: PlannedRoute) -> PlanModel {
+    func openNew(_ p: PlannedRoute) -> PlanModel {
         let m = PlanModel(plans: self, plan: p, saved: nil)
         opened[p.id] = m
         held.insert(p.id)
@@ -222,7 +224,7 @@ public final class PlansModel {
 
     // MARK: Read by PlanModel
 
-    var herePlace: Place? { hereProvider().map { Place(name: text.startingPoint, lat: $0.lat, lon: $0.lon) } }
+    var herePlace: Place? { hereProvider().map { Place(name: words.startingPoint, lat: $0.lat, lon: $0.lon) } }
     var bikeFuel: FuelBikeState? { fuel.current }
     /// The hours move by whole minutes.
     func minute(_ t: TimeInterval) -> TimeInterval { (t / 60).rounded(.down) * 60 }
@@ -239,8 +241,9 @@ public final class PlansModel {
     /// A GPX file as a new plan to change («Traer una ruta»); nil with `importError` when it has nothing to ride.
     public func bring(_ data: Data, fileName: String) -> PlanModel? {
         importError = nil
+        if receive(file: data, fileName: fileName) { return nil } // its own page opens (`arrived`)
         guard let track = try? GpxParser.importTrack(data, fileName: fileName) else {
-            importError = text.unreadableGpx
+            importError = words.unreadableGpx
             Log.w("PLAN", "GPX for a plan: unreadable")
             return nil
         }
@@ -248,7 +251,7 @@ public final class PlansModel {
     }
 
     public func bring(_ track: GpxTrack) -> PlanModel? {
-        let t = text
+        let t = words
         let names = PlanImport.Names(start: t.startingPoint, end: t.end, point: { t.point($0) })
         guard let (plan, dropped) = PlanImport.plan(track, names: names, now: now.timeIntervalSince1970) else {
             importError = t.unreadableGpx
@@ -262,11 +265,11 @@ public final class PlansModel {
     }
 
     /// The file could not even be opened.
-    public func bringFailed() { importError = text.unreadableGpx }
+    public func bringFailed() { importError = words.unreadableGpx }
     public func dismissImportError() { if importError != nil { importError = nil } }
 
     /// Name of a point touched on the map.
-    public var pointOnMap: String { text.pointOnMap }
+    public var pointOnMap: String { words.pointOnMap }
 
     // MARK: - Today
 
@@ -385,5 +388,7 @@ struct PlanWords: Sendable {
     var pointOnMap: String { es ? "Punto en el mapa" : "Point on the map" }
     var untitled: String { es ? "Ruta sin nombre" : "Unnamed route" }
     func copy(of name: String) -> String { es ? "\(name) (copia)" : "\(name) (copy)" }
+    var unreadableRoute: String { es ? "No pude leer esta ruta. Pide que la manden otra vez" : "This route cannot be read. Ask for it again" }
+    var noRouteThere: String { es ? "Lo que copiaste no es el enlace de una ruta" : "What you copied is not the link of a route" }
     var unreadableGpx: String { es ? "Ese archivo no trae una ruta que se pueda usar" : "That file has no route to use" }
 }

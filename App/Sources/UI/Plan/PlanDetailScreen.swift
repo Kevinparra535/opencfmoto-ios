@@ -28,7 +28,7 @@ struct PlanDetailScreen: View {
                     stops
                     HStack(spacing: 8) {
                         PlanTileButton(symbol: "pencil", title: Text("Edit")) { router?.open(.planEditor(plan.id)) }
-                        PlanTileButton(symbol: "plus.square.on.square", title: Text("Duplicate")) { duplicate() }
+                        PlanTileButton(symbol: "square.and.arrow.up", title: Text("Share")) { router?.show(.planShare, of: plan.id) }
                     }
                 }
                 .padding(.horizontal, HomeStyle.side)
@@ -51,6 +51,7 @@ struct PlanDetailScreen: View {
             if plan.plan.daysDone > 0 {
                 Button { plan.restart() } label: { Label("Start the trip over", systemImage: "arrow.counterclockwise") }
             }
+            Button { router?.show(.planShare, of: plan.id) } label: { Label("Share", systemImage: "square.and.arrow.up") }
             Button { duplicate() } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
             Button(role: .destructive) {
                 let id = plan.id
@@ -142,21 +143,40 @@ struct PlanNotices: View {
     @Environment(AppModel.self) private var model
     @Environment(\.mainRouter) private var router
     let plan: PlanModel
+    /// Somebody else's: what it is with this bike, and how far it begins.
+    var isReceived = false
 
     var body: some View {
         let sky = plan.skyNotices, fuel = fuelRow
-        if fuel != nil || !sky.isEmpty || plan.isBeyondForecast {
+        if fuel != nil || !sky.isEmpty || plan.isBeyondForecast || plan.wayToStart != nil {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
-                    HomeCaption(Text("Before setting off")).accessibilityAddTraits(.isHeader)
+                    HomeCaption(caption).accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 8)
                     if !plan.isBeyondForecast, plan.insights?.hasWeather == true { HomeSkyCredit() }
                 }
                 fuel
+                wayRow
                 if plan.isBeyondForecast { PlanSkyRow(plan: plan) } else {
                     ForEach(Array(sky.enumerated()), id: \.offset) { _, n in HomeNoticeRow(notice: n) }
                 }
             }
+        }
+    }
+
+    private var caption: Text {
+        if isReceived, let bike = model.garage.selected?.name, plan.fuel != .unknown { return Text("With your \(bike)") }
+        return Text("Before setting off")
+    }
+
+    /// «Estás a 38 km de la primera parada».
+    @ViewBuilder
+    private var wayRow: some View {
+        if isReceived, let way = plan.wayToStart {
+            let far = (way.isRough ? "~" : "") + HomeText.distance(way.meters, model.fuel.units)
+            HomeRow(tone: .plain, symbol: "location.north.fill",
+                    title: plan.plan.start == .here ? Text("You are \(far) from the first stop") : Text("You are \(far) from where it begins"),
+                    detail: way.seconds.map { Text("Leaving now, you get there in \(DeckFormat.duration(Int($0)))") })
         }
     }
 
@@ -168,6 +188,7 @@ struct PlanNotices: View {
         switch plan.fuel {
         case .shortOfStation, .shortOfEnd:
             guard let line = PlanFuelLine(plan, units: units) else { return nil }
+            if isReceived { return AnyView(HomeRow(tone: .coral, symbol: "fuelpump.fill", title: Text("The fuel is not enough"), detail: line.text)) }
             return AnyView(HomeRow(tone: .coral, symbol: "fuelpump.fill", title: Text("The fuel is not enough"), detail: line.text) {
                 HomeRowButton(title: Text("Edit")) { router?.open(.planEditor(plan.id)) }
             })
@@ -177,6 +198,9 @@ struct PlanNotices: View {
                                        detail: stations.count > 1 ? Text("and \(stations.count - 1) more on the way") : PlanFuelLine(plan, units: units)?.text))
             }
             guard let line = PlanFuelLine(plan, units: units) else { return nil }
+            if isReceived, let under = line.goesUnder {
+                return AnyView(HomeRow(tone: .amber, symbol: "fuelpump.fill", title: Text("Refuel on the way"), detail: under))
+            }
             if let under = line.goesUnder {
                 return AnyView(HomeRow(tone: .amber, symbol: "fuelpump.fill", title: Text("Refuel on the way"), detail: under) {
                     HomeRowButton(title: Text("Edit")) { router?.open(.planEditor(plan.id)) }

@@ -22,6 +22,8 @@ struct ScanScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let showsCancelButton: Bool
+    /// Looking for the code of a shared route: nothing about pairing.
+    private let forRoute: Bool
     private let onPaired: ((GarageBike) -> Void)?
 
     @State private var camera: ScanCameraState = .checking
@@ -44,8 +46,9 @@ struct ScanScreen: View {
     /// - Parameters:
     ///   - showsCancelButton: true when presented modally (a sheet) rather than pushed.
     ///   - onPaired: called with the saved bike right before the scanner dismisses itself.
-    init(showsCancelButton: Bool = false, onPaired: ((GarageBike) -> Void)? = nil) {
+    init(showsCancelButton: Bool = false, forRoute: Bool = false, onPaired: ((GarageBike) -> Void)? = nil) {
         self.showsCancelButton = showsCancelButton
+        self.forRoute = forRoute
         self.onPaired = onPaired
     }
 
@@ -69,7 +72,7 @@ struct ScanScreen: View {
             }
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("Scan the dash QR")
+        .navigationTitle(forRoute ? Text("Scan a route") : Text("Scan the dash QR"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsCancelButton {
@@ -116,7 +119,8 @@ struct ScanScreen: View {
             Color.black
             cameraContent
             VStack {
-                Text("Point the camera at the bike's MotoPlay QR\n\nIf it won't scan — try the iOS / CarPlay QR, or enter Wi-Fi manually (TRK).")
+                (forRoute ? Text("Point the camera at the code on the other phone")
+                    : Text("Point the camera at the bike's MotoPlay QR\n\nIf it won't scan — try the iOS / CarPlay QR, or enter Wi-Fi manually (TRK)."))
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
@@ -241,13 +245,15 @@ struct ScanScreen: View {
             .buttonStyle(TonalButtonStyle())
             .disabled(isImportingPhoto || finished)
 
-            Button {
-                showsManualEntry = true
-            } label: {
-                Label("Enter Wi-Fi manually", systemImage: "keyboard")
+            if !forRoute {
+                Button {
+                    showsManualEntry = true
+                } label: {
+                    Label("Enter Wi-Fi manually", systemImage: "keyboard")
+                }
+                .buttonStyle(TonalButtonStyle())
+                .disabled(finished)
             }
-            .buttonStyle(TonalButtonStyle())
-            .disabled(finished)
         }
     }
 
@@ -315,14 +321,33 @@ struct ScanScreen: View {
            Date().timeIntervalSince(rejected.at) < 3 {
             return
         }
+        // A route somebody shared: its page opens once the scanner is gone (RootView). It may also be scanned from the
+        // bike's scanner.
+        if model.plans.receive(raw) {
+            guard let problem = model.plans.importError else {
+                finished = true
+                hint = nil
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                dismiss()
+                return
+            }
+            model.plans.dismissImportError()
+            reject(raw, problem)
+            return
+        }
+        guard !forRoute else { return reject(raw, String(localized: "That code has no route")) }
         switch model.garage.pair(rawQR: raw) {
         case .paired(let bike):
             finish(with: bike)
         case .invalid(let reason):
-            lastRejected = ScanRejectedCode(raw: raw, at: Date())
-            hint = reason.isEmpty ? String(localized: "Invalid QR") : reason
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            reject(raw, reason.isEmpty ? String(localized: "Invalid QR") : reason)
         }
+    }
+
+    private func reject(_ raw: String, _ reason: String) {
+        lastRejected = ScanRejectedCode(raw: raw, at: Date())
+        hint = reason
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
     }
 
     private func finish(with bike: GarageBike) {

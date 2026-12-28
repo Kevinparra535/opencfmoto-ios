@@ -37,11 +37,13 @@ enum MainRoute: Hashable {
     case planTouch(UUID)
     /// The same trip in several days.
     case planDays(UUID)
+    /// A route somebody shared, not saved yet.
+    case planReceived(UUID)
 
     /// The plan this page is about.
     var planID: UUID? {
         switch self {
-        case let .plan(id), let .planEditor(id), let .planStop(id, _), let .planStart(id), let .planRoad(id), let .planTouch(id), let .planDays(id): return id
+        case let .plan(id), let .planEditor(id), let .planStop(id, _), let .planStart(id), let .planRoad(id), let .planTouch(id), let .planDays(id), let .planReceived(id): return id
         default: return nil
         }
     }
@@ -61,6 +63,8 @@ enum MainScanFollowUp: Equatable {
 struct MainScanRequest: Identifiable, Equatable {
     let id = UUID()
     var followUp: MainScanFollowUp
+    /// The code of a shared route, not of a bike.
+    var forRoute = false
 }
 
 /// What Home opens over itself (RootView presents them, so the alerts and the «type on phone» rules know).
@@ -82,6 +86,8 @@ enum HomeSheet: String, Identifiable {
     case planDate
     /// Another place to sleep (`MainRouter.sheetNight`).
     case planNight
+    /// The code of a plan, its link and its file.
+    case planShare
 
     var id: String { rawValue }
 }
@@ -129,10 +135,24 @@ final class MainRouter {
         withTransaction(transaction) { path = route.map { [$0] } ?? [] }
     }
 
-    func scan(then followUp: MainScanFollowUp) {
+    func scan(then followUp: MainScanFollowUp, forRoute: Bool = false) {
         guard scanRequest == nil else { return }
         pendingFollowUp = .none
-        scanRequest = MainScanRequest(followUp: followUp)
+        scanRequest = MainScanRequest(followUp: followUp, forRoute: forRoute)
+    }
+
+    /// The page of a route somebody shared, over whatever is there; one at a time.
+    func receive(_ id: UUID) {
+        homeSheet = nil
+        scanRequest = nil
+        path.removeAll { if case .planReceived = $0 { return true } else { return false } }
+        path.append(.planReceived(id))
+    }
+
+    /// It is in «Mis rutas» now: its page is that of any other.
+    func kept(_ id: UUID) {
+        guard let i = path.lastIndex(of: .planReceived(id)) else { return }
+        path[i] = .plan(id)
     }
 }
 

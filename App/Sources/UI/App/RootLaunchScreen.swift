@@ -71,6 +71,8 @@ enum RootLaunchScreen: Equatable {
 
     /// `plans` + the page: `plans` (the list), `plansedit`, `plansorder`…
     enum PlansPage: String, CaseIterable { case list = "", empty, new, detail, edit, order, stop, start, touch, road, noway, nowayedit, date, place, search, town, nothing
+        /// Its code, link and file; one that came from another phone, and one that came damaged.
+        case share, received, receivedbad
         /// The trip of three days: «Varios días», in the planner, its page, the list, one of its nights, and other places for it.
         case days, daysplan, daysdetail, dayslist, daysleep, daysnight
 

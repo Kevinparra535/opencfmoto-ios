@@ -141,6 +141,12 @@ shoot es_home_today 10 "${DEMO[@]}" -uiScreen hometoday "${ES[@]}"
 shoot home_today 10 "${DEMO[@]}" -uiScreen hometoday
 for p in "" detail edit road; do shoot "plans${p:+_$p}" 8 "${DEMO[@]}" -uiScreen "plans$p"; done
 for p in "" detail edit stop road; do shoot "es_plans${p:+_$p}_ax" 8 "${DEMO[@]}" -uiScreen "plans$p" "${AX[@]}" "${ES[@]}"; done
+# Sharing a plan: its code, a route that came from another phone, and one that came damaged.
+for p in share received receivedbad; do shoot "es_plans_$p" 10 "${DEMO[@]}" -uiScreen "plans$p" "${ES[@]}"; done
+for p in share received; do
+  shoot "plans_$p" 10 "${DEMO[@]}" -uiScreen "plans$p"
+  shoot "es_plans_${p}_ax" 10 "${DEMO[@]}" -uiScreen "plans$p" "${AX[@]}" "${ES[@]}"
+done
 # A trip of three days: «Varios días», the planner, its page, the list, one of its nights and other places for it.
 for p in days daysplan daysdetail dayslist daysleep daysnight; do shoot "es_plans_$p" 9 "${DEMO[@]}" -uiScreen "plans$p" "${ES[@]}"; done
 for p in days daysdetail; do

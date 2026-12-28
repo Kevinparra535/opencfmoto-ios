@@ -77,7 +77,7 @@ struct RootView: View {
         .pendingImportAlert(isActive: !isRootPresenting)
         .sheet(item: $router.scanRequest, onDismiss: runScanFollowUp) { request in
             NavigationStack {
-                ScanScreen(showsCancelButton: true) { _ in
+                ScanScreen(showsCancelButton: true, forRoute: request.forRoute) { _ in
                     router.pendingFollowUp = request.followUp
                 }
             }
@@ -114,13 +114,13 @@ struct RootView: View {
         .onChange(of: model.permissions.hasCompletedOnboarding) { _, completed in
             // Settings ▸ "Show onboarding again": show it right away instead of under the stack.
             if !completed { router.path.removeAll() }
-            if completed { showPendingGpx() }
+            if completed { showPendingGpx(); showArrivedRoute() }
         }
         .onChange(of: router.path) { old, new in
             // A plan none of the pages shows any more is closed (what was not saved goes back).
             for id in Set(old.compactMap(\.planID)).subtracting(new.compactMap(\.planID)) { model.plans.close(id) }
         }
-        .modifier(RootP0Hooks(router: router, showPendingGpx: showPendingGpx))
+        .modifier(RootP0Hooks(router: router, showPendingGpx: showPendingGpx, showArrivedRoute: showArrivedRoute))
         .onChange(of: model.connection.issue, initial: true) { _, issue in
             // Android: Connect without a saved bike opens the QR scanner (§7.5.4).
             guard issue == .noBikePaired else { return }
@@ -267,6 +267,20 @@ struct RootView: View {
     private func openPlans(_ page: RootLaunchScreen.PlansPage) {
         let plans = model.plans
         router.tripsPane = .todo
+        if page == .received || page == .receivedbad {
+            // «Domingo de páramo», as it leaves another phone.
+            router.path = [.trips]
+            guard let id = plans.routes.first(where: { $0.stops.count == 4 })?.id, let mine = plans.open(id) else { return }
+            Task { @MainActor in
+                for _ in 0 ..< 60 where !mine.isMeasured { try? await Task.sleep(for: .milliseconds(100)) }
+                let link = mine.shared(.init(includesNotes: true)).link
+                plans.delete(id)
+                plans.forgetDeleted()
+                if let url = URL(string: page == .received ? link : String(link.dropLast(4))) { model.handleOpenURL(url) }
+                Log.i("UI", "-uiScreen plans: \(page.rawValue)")
+            }
+            return
+        }
         guard page != .list, page != .empty, page != .new, let loop = plans.routes.first(where: { $0.stops.count == 4 }), let plan = plans.open(loop.id) else {
             if page == .empty { plans.routes.map(\.id).forEach { plans.delete($0) }; plans.forgetDeleted() }
             router.path = [.trips]
@@ -305,7 +319,7 @@ struct RootView: View {
             return
         }
         switch page {
-        case .list, .new, .empty, .noway, .nowayedit, .days, .daysplan, .daysdetail, .dayslist, .daysleep, .daysnight: break
+        case .list, .new, .empty, .noway, .nowayedit, .received, .receivedbad, .days, .daysplan, .daysdetail, .dayslist, .daysleep, .daysnight: break
         case .detail: router.path = [.trips, .plan(plan.id)]
         case .edit, .order:
             // The station before the café: 61 km more.
@@ -339,6 +353,9 @@ struct RootView: View {
                 }
                 router.show(.planPlace, of: plan.id)
             }
+        case .share:
+            router.path = [.trips, .plan(plan.id)]
+            router.show(.planShare, of: plan.id)
         case .date, .place:
             router.path = [.trips, .planEditor(plan.id)]
             router.show(page == .date ? .planDate : .planPlace, of: plan.id)
@@ -570,12 +587,15 @@ struct RootView: View {
         case let .planRoad(id): PlanHost(id: id) { PlanRoadScreen(plan: $0) }
         case let .planTouch(id): PlanHost(id: id) { PlanTouchScreen(plan: $0) }
         case let .planDays(id): PlanHost(id: id) { PlanDaysScreen(plan: $0) }
+        case let .planReceived(id): PlanHost(id: id) { PlanReceivedScreen(plan: $0) }
         }
     }
 
     // MARK: - Presentations
 
     private func homeSheetClosed() {
+        // A plan shared from the list has no page to close it.
+        if let id = router.sheetPlan, !router.path.contains(where: { $0.planID == id }) { model.plans.close(id) }
         let next = router.afterSheet
         router.afterSheet = nil
         next?()
@@ -608,6 +628,14 @@ struct RootView: View {
         } else {
             router.path.append(.navigate)
         }
+    }
+
+    /// A route somebody shared (its link, its file or its code): its page opens over whatever is there.
+    private func showArrivedRoute() {
+        guard let id = model.plans.arrived, model.permissions.hasCompletedOnboarding else { return }
+        model.plans.arrivedShown()
+        if model.ride.isDeckActive { model.ride.exitDeck() }
+        router.receive(id)
     }
 
     /// The manual join prompt: shown while the model has one; a swipe-down means Cancel.
@@ -662,6 +690,7 @@ private struct RootP0Hooks: ViewModifier {
     @Environment(AppModel.self) private var model
     let router: MainRouter
     let showPendingGpx: () -> Void
+    let showArrivedRoute: () -> Void
 
     func body(content: Content) -> some View {
         content
@@ -669,6 +698,9 @@ private struct RootP0Hooks: ViewModifier {
                 // A GPX track opened from Files / AirDrop / Mail: the Map hub shows it as a preview with
                 // «Seguir este track» / «Cancelar»; nothing is replaced before that.
                 if id != nil { showPendingGpx() }
+            }
+            .onChange(of: model.plans.arrived, initial: true) { _, id in
+                if id != nil { showArrivedRoute() }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
                 router.isKeyboardUp = true

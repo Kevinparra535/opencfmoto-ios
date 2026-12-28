@@ -13,6 +13,7 @@ struct PlanNewSheet: View {
     @Environment(\.mainRouter) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var picksFile = false
+    @State private var asksHow = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -23,7 +24,7 @@ struct PlanNewSheet: View {
             way("hand.tap.fill", HomeStyle.soft, Text("Touch the map"), Text("Mark where you want to pass")) {
                 begin(nil) { router?.open(.planTouch($0)) }
             }
-            way("square.and.arrow.down", HomeStyle.soft, Text("Bring a route"), Text("A GPX file from another app")) { picksFile = true }
+            way("square.and.arrow.down", HomeStyle.soft, Text("Bring a route"), Text("A code, a link or a GPX file")) { asksHow = true }
             if let error = model.plans.importError {
                 Label { Text(verbatim: error) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
                     .homeFont(14, .semibold)
@@ -44,11 +45,25 @@ struct PlanNewSheet: View {
                 .padding(.horizontal, 2)
                 .padding(.top, 6)
         }
+        .confirmationDialog(Text("Bring a route"), isPresented: $asksHow, titleVisibility: .visible) {
+            Button("Scan its code") {
+                router?.afterSheet = { [router] in router?.scan(then: .none, forRoute: true) }
+                router?.homeSheet = nil
+            }
+            Button("Paste its link", action: paste)
+            Button("Choose a file") { picksFile = true }
+            Button("Cancel", role: .cancel) {}
+        }
         .planFile(isPresented: $picksFile) { plan in
             router?.homeSheet = nil
             router?.open(.planEditor(plan.id))
         }
         .onDisappear { model.plans.dismissImportError() }
+    }
+
+    /// Its page opens by itself (RootView); what is not a route says so under the button.
+    private func paste() {
+        model.plans.paste(UIPasteboard.general.string ?? UIPasteboard.general.url?.absoluteString ?? "")
     }
 
     /// The planner opens under the sheet; `then` is what comes over it.
@@ -148,7 +163,7 @@ private struct PlanFilePicker: ViewModifier {
     let brought: @MainActor (PlanModel) -> Void
 
     func body(content: Content) -> some View {
-        content.fileImporter(isPresented: $isPresented, allowedContentTypes: FeatureFileTypes.gpxImport, allowsMultipleSelection: false) { result in
+        content.fileImporter(isPresented: $isPresented, allowedContentTypes: FeatureFileTypes.planImport, allowsMultipleSelection: false) { result in
             switch result {
             case let .success(urls):
                 guard let url = urls.first else { return }

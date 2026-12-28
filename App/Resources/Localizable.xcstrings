@@ -501,6 +501,16 @@
         }
       }
     },
+    "%lld notes on this route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld notas en esta ruta"
+          }
+        }
+      }
+    },
     "%lld points of the file did not fit": {
       "localizations": {
         "es": {
@@ -627,6 +637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 carga"
+          }
+        }
+      }
+    },
+    "1 note on this route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 nota en esta ruta"
           }
         }
       }
@@ -781,12 +801,12 @@
         }
       }
     },
-    "A GPX file from another app": {
+    "A code, a link or a GPX file": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un archivo GPX de otra app"
+            "value": "Un código QR, un enlace o un GPX"
           }
         }
       }
@@ -807,6 +827,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un cuarto"
+          }
+        }
+      }
+    },
+    "A route for you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te compartieron una ruta"
+          }
+        }
+      }
+    },
+    "A route for your bike: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una ruta para tu moto: %@"
           }
         }
       }
@@ -2971,6 +3011,16 @@
         }
       }
     },
+    "Choose a file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un archivo"
+          }
+        }
+      }
+    },
     "Choose a place": {
       "localizations": {
         "es": {
@@ -3237,6 +3287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nublado"
+          }
+        }
+      }
+    },
+    "Code of the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de la ruta"
           }
         }
       }
@@ -4861,6 +4921,16 @@
         }
       }
     },
+    "File": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo"
+          }
+        }
+      }
+    },
     "Fill": {
       "localizations": {
         "es": {
@@ -5027,6 +5097,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Para tableros que muestran SSID y contraseña en lugar de un QR (p. ej. Benelli TRK). Usa el nombre de red exacto de la pantalla de la moto."
+          }
+        }
+      }
+    },
+    "For the chat": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para el chat"
+          }
+        }
+      }
+    },
+    "For your group to scan": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Que la escanee tu grupo"
           }
         }
       }
@@ -5277,6 +5367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "GPS fijado ±%@ m"
+          }
+        }
+      }
+    },
+    "GPX": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPX"
           }
         }
       }
@@ -5577,6 +5677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oculto"
+          }
+        }
+      }
+    },
+    "Hide my home": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar mi casa"
           }
         }
       }
@@ -6071,6 +6181,16 @@
         }
       }
     },
+    "Include my notes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incluir mis notas"
+          }
+        }
+      }
+    },
     "Include secrets": {
       "localizations": {
         "es": {
@@ -6211,6 +6331,16 @@
         }
       }
     },
+    "It begins at the first stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza en la primera parada"
+          }
+        }
+      }
+    },
     "It comes about a week before": {
       "localizations": {
         "es": {
@@ -6237,6 +6367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo consultar. La ruta funciona igual."
+          }
+        }
+      }
+    },
+    "It could not be shared": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo compartir"
           }
         }
       }
@@ -6717,6 +6857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sale el sábado y vuelve, sin autopistas"
+          }
+        }
+      }
+    },
+    "Leaving now, you get there in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si sales ahora llegas en %@"
           }
         }
       }
@@ -8801,6 +8951,16 @@
         }
       }
     },
+    "Notes on the route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notas de la ruta"
+          }
+        }
+      }
+    },
     "Nothing changes": {
       "localizations": {
         "es": {
@@ -9501,6 +9661,16 @@
         }
       }
     },
+    "Or send it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O mándala"
+          }
+        }
+      }
+    },
     "Or start from an idea": {
       "localizations": {
         "es": {
@@ -9527,6 +9697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otra característica Bluetooth"
+          }
+        }
+      }
+    },
+    "Other apps": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otras apps"
           }
         }
       }
@@ -9841,6 +10021,16 @@
         }
       }
     },
+    "Paste its link": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pegar su enlace"
+          }
+        }
+      }
+    },
     "Pause": {
       "localizations": {
         "es": {
@@ -10087,6 +10277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apunta la cámara al QR de MotoPlay de la moto\n\nSi no escanea, prueba con el QR de iOS/CarPlay o introduce el Wi-Fi manualmente (TRK)."
+          }
+        }
+      }
+    },
+    "Point the camera at the code on the other phone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apunta la cámara al código del otro teléfono"
           }
         }
       }
@@ -11791,6 +11991,16 @@
         }
       }
     },
+    "Save to My routes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en Mis rutas"
+          }
+        }
+      }
+    },
     "Saved as %@ per gallon": {
       "localizations": {
         "es": {
@@ -11891,12 +12101,32 @@
         }
       }
     },
+    "Scan a route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear una ruta"
+          }
+        }
+      }
+    },
     "Scan another bike": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Escanear otra moto"
+          }
+        }
+      }
+    },
+    "Scan its code": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear su código"
           }
         }
       }
@@ -12211,6 +12441,16 @@
         }
       }
     },
+    "Send it as a file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mándala como archivo"
+          }
+        }
+      }
+    },
     "Sends an Android phone's brand and model to the dash instead of \"Apple / iPhone\". Everything else is already identical to the Android app. Turn on only if your dash refuses to connect or keeps dropping the link. Applies on the next connect.": {
       "localizations": {
         "es": {
@@ -12277,6 +12517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salir"
+          }
+        }
+      }
+    },
+    "Set off now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir ahora"
           }
         }
       }
@@ -12377,6 +12627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compartir el informe del problema"
+          }
+        }
+      }
+    },
+    "Share route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir ruta"
           }
         }
       }
@@ -13381,12 +13641,12 @@
         }
       }
     },
-    "Swipe a route to duplicate or delete it.": {
+    "Swipe a route to share, duplicate or delete it.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desliza una ruta para duplicarla o borrarla."
+            "value": "Desliza una ruta para compartirla, duplicarla o borrarla."
           }
         }
       }
@@ -13587,6 +13847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Condición de prueba"
+          }
+        }
+      }
+    },
+    "That code has no route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese código no trae una ruta"
           }
         }
       }
@@ -13991,6 +14261,16 @@
         }
       }
     },
+    "The link carries the route inside too. Whoever does not have the app sees how to install it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace también lleva la ruta adentro. Quien no tenga la app ve cómo instalarla."
+          }
+        }
+      }
+    },
     "The live picture, full screen": {
       "localizations": {
         "es": {
@@ -14147,6 +14427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "El informe incluye la versión de la app, el perfil de la moto activa, el estado del enlace y el registro reciente."
+          }
+        }
+      }
+    },
+    "The route travels inside the code. It goes through no server and asks for no account.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ruta viaja dentro del código. No pasa por ningún servidor ni pide cuenta."
           }
         }
       }
@@ -14587,6 +14877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mañana %@"
+          }
+        }
+      }
+    },
+    "Too long for a code": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muy larga para un código"
           }
         }
       }
@@ -16031,6 +16331,16 @@
         }
       }
     },
+    "With everything": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con todo"
+          }
+        }
+      }
+    },
     "With luggage": {
       "localizations": {
         "es": {
@@ -16067,6 +16377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con qué"
+          }
+        }
+      }
+    },
+    "With your %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con tu %@"
           }
         }
       }
@@ -16187,6 +16507,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tú"
+          }
+        }
+      }
+    },
+    "You are %@ from the first stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estás a %@ de la primera parada"
+          }
+        }
+      }
+    },
+    "You are %@ from where it begins": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estás a %@ de donde empieza"
           }
         }
       }
@@ -17361,12 +17701,32 @@
         }
       }
     },
+    "no ferries": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin ferris"
+          }
+        }
+      }
+    },
     "no more fit": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "no caben más"
+          }
+        }
+      }
+    },
+    "no motorways": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin autopistas"
           }
         }
       }
@@ -17381,12 +17741,32 @@
         }
       }
     },
+    "no tolls": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin peajes"
+          }
+        }
+      }
+    },
     "not enough": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "no te alcanza"
+          }
+        }
+      }
+    },
+    "nothing unpaved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin destapado"
           }
         }
       }
@@ -17597,6 +17977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "peajes"
+          }
+        }
+      }
+    },
+    "twisty road": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "divertida"
           }
         }
       }

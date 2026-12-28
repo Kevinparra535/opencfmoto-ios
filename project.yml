@@ -93,6 +93,21 @@ targets:
           - CFBundleTypeName: RoadTrip settings or map data
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.json]
+          - CFBundleTypeName: RoadTrip route
+            LSHandlerRank: Owner
+            LSItemContentTypes: [io.github.kevinparra535.roadtrip.route]
+        # roadtrip://r#<route>: the button of the page a shared link opens (site/r/index.html). The route is in the link.
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.kevinparra535.roadtrip.route
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes: [roadtrip]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: io.github.kevinparra535.roadtrip.route
+            UTTypeDescription: RoadTrip route
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [roadtrip]
+              public.mime-type: [application/vnd.roadtrip.route+json]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.topografix.gpx
             UTTypeDescription: GPX track

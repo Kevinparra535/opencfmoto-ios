@@ -431,6 +431,8 @@ public final class AppModel {
     private func openURLMessage(_ url: URL) -> String? {
         let l = core.language
         guard url.isFileURL else {
+            // A route somebody shared: its page opens (or the banner says it cannot be read).
+            if plans.receive(url.absoluteString) { return takePlanError() }
             // opencfmoto / Carbit pairing URLs and Wi-Fi QR payloads.
             return pairingMessage(url.absoluteString)
         }
@@ -451,6 +453,7 @@ public final class AppModel {
             Log.i("APP", "open: GPX \(url.lastPathComponent) \u{2014} waiting for the rider (preview)")
             return nil
         }
+        if plans.receive(file: data, fileName: url.lastPathComponent) { return takePlanError() }
         let text = String(decoding: data, as: UTF8.self)
         // Packs overwrite the bike tuning / map data: like Settings ▸ Import, they wait for the rider's
         // "Import settings?" / "Import map data?" confirmation (app-features §3.5; review SPEC:CL-11).
@@ -470,6 +473,11 @@ public final class AppModel {
         }
         Log.w("APP", "open: unsupported file \(url.lastPathComponent)")
         return SessionText.cannotOpenFile(l)
+    }
+
+    private func takePlanError() -> String? {
+        defer { plans.dismissImportError() }
+        return plans.importError
     }
 
     private func pairingMessage(_ raw: String) -> String? {
