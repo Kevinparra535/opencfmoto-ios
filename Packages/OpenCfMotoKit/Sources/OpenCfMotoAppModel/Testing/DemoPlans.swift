@@ -28,10 +28,21 @@ public enum DemoPlans {
         (0, 1, 38, 41), (1, 2, 42, 45), (2, 3, 63, 68), (3, 4, 133, 144), (4, 0, 64, 69),
         (0, 2, 72, 78), (1, 3, 90, 97), (0, 3, 110, 118), (1, 4, 98, 106), (2, 4, 125, 135),
         (2, 5, 161, 174), (5, 4, 100, 108), (4, 6, 75, 81), (6, 7, 60, 64), (7, 0, 78, 85),
+        (3, 8, 63, 68), (8, 4, 70, 76),
     ]
 
+    /// On the way down from the lookout, 206 km into the Sunday loop.
+    static let descent: Place = {
+        let way = Route(points: line([lookout(.es).point, lake(.es).point]), distanceM: 133_000, durationSec: 144 * 60)
+        let p = RefuelPlanner.point(RefuelRoute(way), at: 63_000)
+        return Place(name: "Estación del Alto", lat: p.lat, lon: p.lon, category: "fuel", subtitle: "Vía al Páramo")
+    }()
+
+    private static let points = [DemoPlaces.home(language: .es), cafe(.es), station(.es), lookout(.es), lake(.es), valley(.es), ravine(.es),
+                                 highStation(.es)].map(\.point)
+
     private static func leg(_ a: GeoPoint, _ b: GeoPoint) -> RouteLeg {
-        let known = [DemoPlaces.home(language: .es), cafe(.es), station(.es), lookout(.es), lake(.es), valley(.es), ravine(.es), highStation(.es)].map(\.point)
+        let known = points + [descent.point]
         func index(_ p: GeoPoint) -> Int? { known.firstIndex { GeoMath.haversineM($0, p) < 300 } }
         if let i = index(a), let j = index(b), let l = legs.first(where: { ($0.0, $0.1) == (i, j) || ($0.1, $0.0) == (i, j) }) {
             return RouteLeg(distanceM: l.2 * 1000, durationSec: l.3 * 60)
@@ -40,9 +51,9 @@ public enum DemoPlans {
         return RouteLeg(distanceM: e.distanceM, durationSec: e.durationSec)
     }
 
-    /// A winding line through the points, with the legs above.
-    public static func road(_ chain: [GeoPoint]) -> Route {
-        guard let first = chain.first, chain.count >= 2 else { return Route(points: [], distanceM: 0, durationSec: 0) }
+    /// A winding line through the points.
+    private static func line(_ chain: [GeoPoint]) -> [TrackPoint] {
+        guard let first = chain.first else { return [] }
         var points = [TrackPoint(lat: first.lat, lon: first.lon)]
         for (a, b) in zip(chain, chain.dropFirst()) {
             let hairpins = GeoMath.haversineM(a, lookout(.es).point) < 300 && GeoMath.haversineM(b, lake(.es).point) < 300
@@ -58,9 +69,32 @@ public enum DemoPlans {
                 }
             }
         }
+        return points
+    }
+
+    /// The line, with the legs above.
+    public static func road(_ chain: [GeoPoint]) -> Route {
+        guard chain.count >= 2 else { return Route(points: [], distanceM: 0, durationSec: 0) }
         let l = zip(chain, chain.dropFirst()).map { leg($0, $1) }
-        return Route(points: points, distanceM: l.map(\.distanceM).reduce(0, +), durationSec: l.map(\.durationSec).reduce(0, +),
+        return Route(points: line(chain), distanceM: l.map(\.distanceM).reduce(0, +), durationSec: l.map(\.durationSec).reduce(0, +),
                      label: "Fast", legs: l)
+    }
+
+    /// The stations along the Sunday loop, besides the one of the plan: 20, 206 and 282 km into it.
+    static func stations() -> [Place] {
+        func at(_ a: Place, _ b: Place, _ share: Double, _ name: String) -> Place {
+            let way = RefuelRoute(Route(points: line([a.point, b.point]), distanceM: 1_000, durationSec: 60))
+            let p = RefuelPlanner.point(way, at: 1_000 * share)
+            return Place(name: name, lat: p.lat, lon: p.lon, category: "fuel")
+        }
+        return [at(DemoPlaces.home(language: .es), cafe(.es), 0.52, "Estación La Curva"), descent,
+                at(lake(.es), DemoPlaces.home(language: .es), 0.1, "Estación Valle Dorado")]
+    }
+
+    /// The group of the design: a 450CL-C that decides, a Dominar 400 and a Himalayan 411.
+    public static var party: [BikeCard] {
+        [BikeCard(name: "450CL-C", rangeKm: 200, load: RideLoad(passenger: true, luggage: true), isMeasured: true),
+         BikeCard(name: "Dominar 400", rangeKm: 308), BikeCard(name: "Himalayan 411", rangeKm: 370, isMeasured: true)].compactMap { $0 }
     }
 
     /// The road as the plan asks for it. The Sunday loop with more curves, off motorways and off unpaved roads is the one
@@ -197,6 +231,7 @@ public extension AppModel {
         plans.tableQuery = { DemoPlans.table($0) }
         plans.elevationQuery = { DemoSky.elevation($0, baseM: 2_560) }
         plans.nightsQuery = { DemoPlans.beds($0) }
+        plans.stationQuery = { _ in DemoPlans.stations() }
         // Two days: the Sunday plan leaves tomorrow. One of three days asks for as many as it needs.
         plans.forecastQuery = { samples, days in DemoSky.forecast(samples, now: now().timeIntervalSince1970, hours: max(48, days * 24)) }
         plans.roadDebounce = 0

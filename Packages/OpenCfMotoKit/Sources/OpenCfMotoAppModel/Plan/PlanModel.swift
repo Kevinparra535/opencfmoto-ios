@@ -157,6 +157,7 @@ public final class PlanModel: Identifiable {
     @ObservationIgnored private var waysTask: Task<Void, Never>?
     @ObservationIgnored private var waysTaskKey: PlannedRoute.RoadKey?
     @ObservationIgnored private var waysFailedAt: TimeInterval?
+    @ObservationIgnored private var partyMade: PartyModel?
     @ObservationIgnored var nightsTask: Task<Void, Never>?
     /// Where one could sleep instead, for each night the app looked for.
     @ObservationIgnored var nightChoices: [UUID: [PlanNightPlace]] = [:]
@@ -185,7 +186,7 @@ public final class PlanModel: Identifiable {
         return Self.content(saved) != Self.content(plan)
     }
 
-    /// What the rider wrote: not the picture, the dates of the file or the times ridden.
+    /// What the rider wrote: not the picture, who comes along, the dates of the file or the times ridden.
     static func content(_ p: PlannedRoute) -> PlannedRoute {
         var q = p
         q.outline = nil
@@ -195,6 +196,7 @@ public final class PlanModel: Identifiable {
         q.lastRiddenAt = nil
         q.daysDone = 0
         q.isDraft = false
+        q.party = []
         return q
     }
 
@@ -459,7 +461,32 @@ public final class PlanModel: Identifiable {
             plan.timesRidden = stored.timesRidden
             plan.lastRiddenAt = stored.lastRiddenAt
             plan.daysDone = stored.daysDone
+            plan.party = stored.party
         }
+    }
+
+    // MARK: - The group
+
+    /// «Rodada»: who comes along on this plan, and where they all refuel.
+    public var party: PartyModel {
+        if let partyMade { return partyMade }
+        let p = PartyModel(self)
+        partyMade = p
+        return p
+    }
+
+    /// It is written at once and is no change of the plan.
+    func setParty(_ cards: [BikeCard]) {
+        let next = Array(cards.prefix(PlannedRoute.maxParty))
+        guard next != plan.party else { return }
+        plan.party = next
+        if isDraft {
+            if received == nil, !plan.isEmpty { plans.write(plan) }
+        } else {
+            saved?.party = next
+            plans.writeParty(next, for: id)
+        }
+        partyMade?.refresh()
     }
 
     // MARK: - The start
@@ -643,6 +670,7 @@ public final class PlanModel: Identifiable {
         }
         if advice != fuelAdvice { fuelAdvice = advice }
         if fuelIsToday != (leaving != nil) { fuelIsToday.toggle() }
+        partyMade?.refresh()
         readSky()
     }
 

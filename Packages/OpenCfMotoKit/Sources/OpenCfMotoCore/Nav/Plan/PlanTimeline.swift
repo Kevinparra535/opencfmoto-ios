@@ -124,6 +124,12 @@ public struct PlanTimeline: Sendable, Equatable {
     public func ridingSec(at m: Double) -> Double { Self.along(m, marks.map { ($0.0, $0.1) }) }
     public func alongM(ridingSec s: Double) -> Double { Self.along(s, marks.map { ($0.1, $0.0) }) }
 
+    /// When the rider passes `m` metres of the trip, the stops before it done.
+    public func clock(at m: Double) -> TimeInterval {
+        let before = stops.last { $0.alongM <= m }
+        return (before?.leaveAt ?? departAt) + ridingSec(at: m) - ridingSec(at: before?.alongM ?? 0)
+    }
+
     private var marks: [(Double, Double)] {
         var out = [(0.0, 0.0)]
         for leg in stops.map(\.leg) + [returnLeg].compactMap({ $0 }) {

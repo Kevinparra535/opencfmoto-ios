@@ -288,6 +288,39 @@ public enum RefuelPlanner {
         return out
     }
 
+    /// Each place at every pass of the road by it: a station on a road ridden up and down is there twice. A pass ends
+    /// where the road leaves the corridor for a while.
+    public static func passes(_ places: [Place], on route: RefuelRoute, policy: RefuelPolicy = .standard) -> [RouteStation] {
+        let pts = route.points, a = route.alongM, near = policy.corridorM
+        guard pts.count >= 2 else { return [] }
+        var out: [RouteStation] = []
+        for place in places where GeoMath.isValidCoordinate(lat: place.lat, lon: place.lon) {
+            // Degrees that are surely farther than the corridor.
+            let dLat = near / 110_000, dLon = dLat / max(0.1, cos(place.lat * .pi / 180))
+            var best: (along: Double, off: Double)?, seenAt = 0.0
+            func close() {
+                if let b = best { out.append(RouteStation(place: place, alongM: b.along, offRouteM: b.off)) }
+                best = nil
+            }
+            for i in 0 ..< pts.count - 1 {
+                let p = pts[i], q = pts[i + 1]
+                if min(p.lat, q.lat) > place.lat + dLat || max(p.lat, q.lat) < place.lat - dLat
+                    || min(p.lon, q.lon) > place.lon + dLon || max(p.lon, q.lon) < place.lon - dLon { continue }
+                let s = GeoMath.projectOntoSegment(lat: place.lat, lon: place.lon, aLat: p.lat, aLon: p.lon, bLat: q.lat, bLon: q.lon)
+                guard s.distanceM <= near else { continue }
+                let along = a[i] + s.t * (a[i + 1] - a[i])
+                if best != nil, along - seenAt > passGapM { close() }
+                if best == nil || s.distanceM < best!.off { best = (along, s.distanceM) }
+                seenAt = a[i + 1]
+            }
+            close()
+        }
+        return out
+    }
+
+    /// This much road away from a station and back to it is another pass.
+    static let passGapM = 5_000.0
+
     // MARK: 3. Pick
 
     /// - Parameters:

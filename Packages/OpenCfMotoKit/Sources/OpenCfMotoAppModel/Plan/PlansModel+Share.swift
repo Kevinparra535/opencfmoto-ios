@@ -70,6 +70,7 @@ extension PlansModel {
     /// `importError`.
     @discardableResult
     public func receive(_ text: String) -> Bool {
+        if receiveCard(text) { return true }
         guard SharedRoute.payload(in: text) != nil else { return false }
         take(SharedRoute(link: text))
         return true

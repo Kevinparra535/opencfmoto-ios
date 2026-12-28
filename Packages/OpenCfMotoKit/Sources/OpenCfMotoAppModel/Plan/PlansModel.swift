@@ -34,6 +34,8 @@ public final class PlansModel {
     public internal(set) var importError: String?
     /// A route somebody shared, waiting for its page to open.
     public internal(set) var arrived: UUID?
+    /// The card of a bike somebody showed or sent, waiting for whoever adds it («Rodada»).
+    public internal(set) var arrivedCard: BikeCard?
 
     // MARK: Seams (tests)
 
@@ -46,6 +48,8 @@ public final class PlansModel {
     @ObservationIgnored var forecastQuery: @Sendable ([RouteSkySample], Int) async throws -> [RouteSkyPoint]
     /// Towns and lodgings along a stretch of road.
     @ObservationIgnored var nightsQuery: @Sendable ([TrackPoint]) async throws -> (towns: [Place], lodgings: [Place])
+    /// Fuel stations along a stretch of road.
+    @ObservationIgnored var stationQuery: @Sendable ([TrackPoint]) async throws -> [Place]
     @ObservationIgnored var roadDebounce: TimeInterval = 0.6
     @ObservationIgnored var retryAfter: TimeInterval = 60
     @ObservationIgnored var weatherMaxAge: TimeInterval = 1800
@@ -94,6 +98,7 @@ public final class PlansModel {
         forecastQuery = { try await sky.forecast($0, days: $1) }
         let map = OverpassClient(http: core.http)
         nightsQuery = { try await map.nights(line: $0) }
+        stationQuery = { try await map.fuelAlong(polyline: $0) }
         ridingID = store.ridingNow?.id
         routes = sorted()
         ridingLoad = ridingID.flatMap { store.route($0)?.load }
@@ -213,6 +218,11 @@ public final class PlansModel {
 
     func writeOutline(_ o: PlanOutline, for id: UUID) {
         store.setOutline(o, for: id)
+        refresh()
+    }
+
+    func writeParty(_ party: [BikeCard], for id: UUID) {
+        store.setParty(party, for: id)
         refresh()
     }
 
@@ -386,6 +396,8 @@ struct PlanWords: Sendable {
     var end: String { es ? "Llegada" : "End" }
     func point(_ k: Int) -> String { es ? "Punto \(k)" : "Point \(k)" }
     var pointOnMap: String { es ? "Punto en el mapa" : "Point on the map" }
+    var station: String { es ? "Gasolinera" : "Fuel station" }
+    var unreadableCard: String { es ? "No pude leer la ficha de esa moto. Pide el código otra vez" : "That bike's card cannot be read. Ask for its code again" }
     var untitled: String { es ? "Ruta sin nombre" : "Unnamed route" }
     func copy(of name: String) -> String { es ? "\(name) (copia)" : "\(name) (copy)" }
     var unreadableRoute: String { es ? "No pude leer esta ruta. Pide que la manden otra vez" : "This route cannot be read. Ask for it again" }

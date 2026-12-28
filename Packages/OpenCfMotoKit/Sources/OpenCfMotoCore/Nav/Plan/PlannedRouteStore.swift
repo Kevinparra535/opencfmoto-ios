@@ -104,6 +104,14 @@ public final class PlannedRouteStore: @unchecked Sendable {
         }
     }
 
+    /// The bikes that come along; nothing else changes.
+    @discardableResult
+    public func setParty(_ party: [BikeCard], for id: UUID) -> Bool {
+        change { routes, _ in
+            if let i = routes.firstIndex(where: { $0.id == id }) { routes[i].party = Array(party.prefix(PlannedRoute.maxParty)) }
+        }
+    }
+
     @discardableResult
     public func startRiding(_ id: UUID, at now: TimeInterval, end: GeoPoint? = nil, day: Int? = nil, calendar: Calendar = .current) -> Bool {
         change { routes, riding in

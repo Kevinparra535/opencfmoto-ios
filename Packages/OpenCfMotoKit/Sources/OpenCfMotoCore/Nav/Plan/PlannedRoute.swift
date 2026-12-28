@@ -41,7 +41,7 @@ public struct PlannedStop: Sendable, Equatable, Codable, Identifiable {
     public var note: String
     /// Sleeping: when the next day leaves, in minutes from midnight (nil: 8:00). A night has an hour to leave, not a stay.
     public var leaveMin: Int?
-    /// A night the app put when it shared out the days: it goes when they are shared out again.
+    /// The app put it: a night when it shared out the days, or a station for the group. It goes when they are worked out again.
     public var isSuggested: Bool?
 
     public static let maxStayMin = 24 * 60
@@ -193,12 +193,16 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
     public var timesRidden: Int
     public var lastRiddenAt: TimeInterval?
     public var outline: PlanOutline?
+    /// «Rodada»: the bikes that come along, without the rider's own.
+    public var party: [BikeCard]
+    /// With the rider's own, nine: a group that still fits in a station.
+    public static let maxParty = 8
 
     public init(id: UUID = UUID(), name: String = "", start: PlanStart = .here, departAt: TimeInterval? = nil,
                 stops: [PlannedStop] = [], roundTrip: Bool = false, avoidTolls: Bool = false, avoidHighways: Bool = false,
                 avoidFerries: Bool = false, avoidUnpaved: Bool = false, curvy: Bool = false,
                 usualStayMin: Int? = nil, load: RideLoad? = nil, dayHours: Double? = nil, daysDone: Int = 0, isDraft: Bool = true, createdAt: TimeInterval, updatedAt: TimeInterval? = nil,
-                timesRidden: Int = 0, lastRiddenAt: TimeInterval? = nil, outline: PlanOutline? = nil) {
+                timesRidden: Int = 0, lastRiddenAt: TimeInterval? = nil, outline: PlanOutline? = nil, party: [BikeCard] = []) {
         self.id = id; self.name = name; self.start = start; self.departAt = departAt
         self.stops = Array(stops.prefix(Self.maxTotalStops)); self.roundTrip = roundTrip
         self.avoidTolls = avoidTolls; self.avoidHighways = avoidHighways
@@ -208,12 +212,18 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
         self.dayHours = dayHours.map(Self.clampDayHours); self.daysDone = max(0, daysDone)
         self.isDraft = isDraft; self.createdAt = createdAt; self.updatedAt = updatedAt ?? createdAt
         self.timesRidden = timesRidden; self.lastRiddenAt = lastRiddenAt; self.outline = outline
+        self.party = Array(party.prefix(Self.maxParty))
     }
 
     private enum Key: String, CodingKey {
         case id, name, start, departAt, stops, roundTrip, avoidTolls, avoidHighways, avoidFerries, avoidUnpaved, curvy
         case usualStayMin, load, dayHours, daysDone, isDraft
-        case createdAt, updatedAt, timesRidden, lastRiddenAt, outline
+        case createdAt, updatedAt, timesRidden, lastRiddenAt, outline, party
+    }
+
+    private struct Tolerant<T: Decodable>: Decodable {
+        var value: T?
+        init(from decoder: Decoder) throws { value = try? T(from: decoder) }
     }
 
     /// Only the id and the stops are required, so a plan written by another version still reads.
@@ -241,7 +251,9 @@ public struct PlannedRoute: Sendable, Equatable, Codable, Identifiable {
                   updatedAt: try c.decodeIfPresent(TimeInterval.self, forKey: .updatedAt),
                   timesRidden: max(0, try c.decodeIfPresent(Int.self, forKey: .timesRidden) ?? 0),
                   lastRiddenAt: try c.decodeIfPresent(TimeInterval.self, forKey: .lastRiddenAt),
-                  outline: try c.decodeIfPresent(PlanOutline.self, forKey: .outline))
+                  outline: try c.decodeIfPresent(PlanOutline.self, forKey: .outline),
+                  // A card that cannot be read is left out, not the plan.
+                  party: (try c.decodeIfPresent([Tolerant<BikeCard>].self, forKey: .party) ?? []).compactMap(\.value))
     }
 
     // MARK: What it means

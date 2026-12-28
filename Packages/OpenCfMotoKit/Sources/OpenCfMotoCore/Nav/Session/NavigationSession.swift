@@ -992,7 +992,7 @@ extension NavigationSession {
 
     /// `alongM` for a route's stops; one far from any road (a viewpoint up a path) is where the router's own stretches
     /// end: that is where the rider leaves the bike.
-    static func stopsAlongM(_ route: Route, stops: [GeoPoint]) -> [Double?] {
+    public static func stopsAlongM(_ route: Route, stops: [GeoPoint]) -> [Double?] {
         var out = alongM(route.points, stops: stops)
         guard out.contains(where: { $0 == nil }), let legs = route.legs, legs.count == stops.count + 1 else { return out }
         let routed = legs.reduce(0) { $0 + $1.distanceM }

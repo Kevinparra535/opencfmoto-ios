@@ -119,7 +119,7 @@ public extension SharedRoute {
         let lower = t.lowercased()
         let page = Self.page.dropFirst("https://".count).lowercased()
         guard lower.hasPrefix(scheme + ":") || lower.hasPrefix("https://" + page) || lower.hasPrefix("https://" + page.dropLast()),
-              let hash = t.firstIndex(of: "#") else { return nil }
+              let hash = t.firstIndex(of: "#"), BikeCard.payload(in: t) == nil else { return nil }
         // A sentence may go on right after the link: «…#AbC.»
         return String(t[t.index(after: hash)...].prefix { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
     }
@@ -319,7 +319,7 @@ public extension SharedRoute {
 // MARK: - Bytes
 
 /// Varints, short texts and places, with a CRC-16 at the end, in base64url.
-private struct ShareWriter {
+struct ShareWriter {
     private var bytes: [UInt8] = []
     private var last = (lat: 0, lon: 0)
 
@@ -353,7 +353,7 @@ private struct ShareWriter {
     }
 }
 
-private struct ShareReader {
+struct ShareReader {
     private var bytes: [UInt8]
     private var i = 0
     private var last = (lat: 0, lon: 0)
