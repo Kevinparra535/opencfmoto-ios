@@ -567,6 +567,21 @@ struct SettingsScreen: View {
         let mapFile = FeatureLazyFile<FeatureJSONKind>(make: shareErrors.guarded { try settings.exportMapData() })
         return Group {
             Section {
+                NavigationLink {
+                    CloudCopyScreen()
+                } label: {
+                    LabeledContent {
+                        model.cloudCopy.isOn ? Text("On") : Text("Off")
+                    } label: {
+                        Label("iCloud copy", systemImage: "icloud")
+                    }
+                }
+            } footer: {
+                FeatureNote("Your routes, places, bikes and refuels in your own iCloud, for when you change iPhones. It comes turned off.")
+            }
+            .featureRowBackground()
+
+            Section {
                 ShareLink(item: settingsFile, preview: SharePreview("RoadTrip bike tuning")) {
                     Label("Share JSON", systemImage: "square.and.arrow.up")
                 }

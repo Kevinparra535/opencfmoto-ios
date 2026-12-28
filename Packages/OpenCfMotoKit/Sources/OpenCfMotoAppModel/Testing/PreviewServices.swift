@@ -44,6 +44,30 @@ public final class PreviewSystem: SystemControlling {
     public func requestLocalNetworkAccess() async -> LocalNetworkAccessState { localNetwork }
 }
 
+// MARK: - iCloud
+
+/// iCloud in memory; two phones that share one are two phones of the same rider.
+@MainActor
+public final class PreviewCloud: CloudStoring {
+    public var isAvailable: Bool
+    public var onChange: ((CloudStoreChange) -> Void)?
+    public var values: [String: Data]
+    public private(set) var isStarted = false
+    public private(set) var writes = 0
+
+    nonisolated public init(isAvailable: Bool = true, values: [String: Data] = [:]) {
+        self.isAvailable = isAvailable
+        self.values = values
+    }
+    public func start() { isStarted = true }
+    public func keys() -> [String] { values.keys.sorted() }
+    public func data(forKey key: String) -> Data? { values[key] }
+    public func set(_ data: Data?, forKey key: String) {
+        writes += 1
+        values[key] = data
+    }
+}
+
 // MARK: - Wi-Fi
 
 public final class PreviewWifi: WifiJoining, @unchecked Sendable {

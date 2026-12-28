@@ -268,6 +268,10 @@ struct RootView: View {
             await openHome(moment)
         case let .place(shot):
             await openPlace(shot)
+        case let .cloud(shot):
+            if shot != .off { model.useDemoCloud(found: shot == .found) }
+            router.open(.cloudCopy)
+            Log.i("UI", "-uiScreen cloud\(shot.rawValue)")
         case let .plans(page):
             openPlans(page)
         case let .homeSheet(sheet):
@@ -643,6 +647,7 @@ struct RootView: View {
         case let .planParty(id): PlanHost(id: id) { PartyScreen(plan: $0) }
         case let .planReceived(id): PlanHost(id: id) { PlanReceivedScreen(plan: $0) }
         case let .place(place): PlaceScreen(place: place)
+        case .cloudCopy: CloudCopyScreen()
         }
     }
 

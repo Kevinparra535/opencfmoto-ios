@@ -44,6 +44,8 @@ enum MainRoute: Hashable {
     case planReceived(UUID)
     /// A place with its photo (docs/spec/rutas.md §12): the one picked on Home, or a plan's stop.
     case place(Place)
+    /// «Copia en iCloud», from Settings (docs/spec/rutas.md §13).
+    case cloudCopy
 
     /// The plan this page is about.
     var planID: UUID? {

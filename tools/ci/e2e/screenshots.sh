@@ -140,6 +140,10 @@ for p in card photo plain; do shoot "es_place_$p" 14 "${DEMO[@]}" -uiScreen "pla
 shoot es_place_photo_ax 14 "${DEMO[@]}" -uiScreen placephoto "${AX[@]}" "${ES[@]}"
 shoot place_photo 14 "${DEMO[@]}" -uiScreen placephoto
 shoot es_place_landscape_raw 14 "${DEMO[@]}" -uiScreen placephoto -uiOrientation landscape "${ES[@]}"
+# «Copia en iCloud» (§13): as it comes, turned on, and on a new phone with the copy of the old one. The iCloud is in memory.
+for p in off on found; do shoot "es_cloud_$p" 14 "${DEMO[@]}" -uiScreen "cloud$p" "${ES[@]}"; done
+shoot es_cloud_found_ax 14 "${DEMO[@]}" -uiScreen cloudfound "${AX[@]}" "${ES[@]}"
+shoot cloud_found 14 "${DEMO[@]}" -uiScreen cloudfound
 # «Mis rutas» (docs/spec/rutas.md) with the demo's plans, their roads and their sky made up: the list, a new plan, the
 # plan, the planner before and after the best order, a stop, the start, touching the map, its sheets, and what a search
 # finds along the road, in a town, and when it finds nothing.

@@ -176,6 +176,27 @@ class LintBundleTests(unittest.TestCase):
         self.assertTrue(any(needle in e for e in errors), f"no error containing {needle!r} in:\n{text}")
 
     # ---- the happy paths
+    def test_the_icloud_page_and_its_permission_go_together(self):
+        kv, good = "com.apple.developer.ubiquity-kvstore-identifier", "ABCDE12345.com.x.opencfmoto"
+
+        def write(says, box):
+            self.fx.info["OCMCloudCopy"] = says
+            self.fx.ents.pop(kv, None)
+            if box is not None:
+                self.fx.ents[kv] = box
+            self.fx.write()
+        args = ("--archive", self.fx.archive, "--app-group", GROUP)
+        for says, box in (("NO", None), ("YES", good)):
+            write(says, box)
+            self.assertClean(*args)
+        for box in (None, "ABCDE12345.com.x.other", "$(TeamIdentifierPrefix)"):
+            write("YES", box)
+            self.assertError(kv, *args)
+        write("NO", good)          # harmless: the copy stays off
+        status, errors, warnings, _text = self.lint(*args)
+        self.assertEqual((status, errors), (0, []))
+        self.assertTrue(any("stays off" in w for w in warnings), warnings)
+
     def test_clean_signed_archive_and_ipa(self):
         self.fx.write()
         text = self.assertClean("--archive", self.fx.archive, "--app-group", GROUP, "--expect-build", "7",

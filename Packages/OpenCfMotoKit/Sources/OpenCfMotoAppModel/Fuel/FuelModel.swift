@@ -624,6 +624,47 @@ public final class FuelModel {
         refreshCurrentBike()
     }
 
+    // MARK: - The copy in iCloud (CloudCopyModel)
+
+    /// A bike's data changed (profile, refuels, load).
+    @ObservationIgnored var onDataChange: (() -> Void)?
+
+    /// What the copy takes of a bike.
+    func contents(of bike: GarageBike) -> CloudCopy.Bike {
+        let c = cache(bike.id)
+        return CloudCopy.Bike(tag: CloudCopy.tag(ssid: bike.ssid), name: bike.name == bike.ssid ? "" : bike.name, profile: c.profile,
+                              load: c.usualLoad == RideLoad() ? nil : c.usualLoad, log: c.log, odometer: c.odometer.state)
+    }
+
+    /// Whether the copy has something this bike is missing here. Its own refuels win over the copy's.
+    func isMissing(_ copy: CloudCopy.Bike, for bikeId: String) -> Bool {
+        let c = cache(bikeId)
+        return c.log.entries.isEmpty && (!copy.log.entries.isEmpty || (c.profile == nil && copy.profile != nil))
+    }
+
+    /// Puts it in the bike. False: not now (its km are being counted, or its data here cannot be read).
+    func restore(_ copy: CloudCopy.Bike, to bikeId: String) -> Bool {
+        guard knows(bikeId), isMissing(copy, for: bikeId) else { return true }
+        guard streamBikeId != bikeId, !store.isUnreadable(FuelStore.Keys.log, bikeId: bikeId),
+              !store.isUnreadable(FuelStore.Keys.odometer, bikeId: bikeId) else { return false }
+        let mine = cache(bikeId)
+        if mine.profile == nil { store.setProfile(copy.profile, bikeId: bikeId) }
+        if mine.usualLoad == RideLoad(), let load = copy.load { store.setUsualLoad(load, bikeId: bikeId) }
+        store.setLog(copy.log, bikeId: bikeId)
+        // What this phone counted came after the copy. Between the two, nobody counted: the estimate says so.
+        var counter = FuelOdometer(state: copy.odometer)
+        let newest = copy.log.entries.last
+        let total = max(copy.odometer.totalKm, newest?.odometerKm ?? 0) + mine.odometer.state.totalKm
+        counter.markRestored(totalKm: total, extraKm: max(copy.odometer.extraKm, newest?.extraKm ?? 0) + mine.odometer.state.extraKm,
+                             atMs: nowMs)
+        store.setOdometer(counter.state, bikeId: bikeId)
+        caches[bikeId] = nil
+        if sheet?.bikeId == bikeId { sheet = nil }
+        changed(bikeId)
+        Log.i(Self.tag, "consumption and refuels brought from the iCloud copy")
+        return true
+    }
+
     func scenePhaseChanged(_ phase: AppScenePhase) {
         switch phase {
         case .background:
@@ -968,6 +1009,7 @@ public final class FuelModel {
     /// A bike's data changed: observers and the Home card.
     private func changed(_ bikeId: String) {
         revision &+= 1
+        onDataChange?()
         if bikeId == currentBikeId { rebuildCurrent() }
     }
 

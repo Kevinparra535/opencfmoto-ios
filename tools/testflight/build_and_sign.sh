@@ -235,7 +235,7 @@ cmd_create_signing() {
     exit "$status"
   fi
 
-  local team app_name mirror_name
+  local team app_name mirror_name icloud
   team=$(output_value "$outputs" cert_team_id)
   if [ -z "$team" ]; then # fall back to the certificate itself: the team id is its subject OU
     team=$("$OPENSSL" x509 -in "$SIGNING_DIR/cert.pem" -noout -subject 2>/dev/null \
@@ -260,6 +260,10 @@ cmd_create_signing() {
   state_set S_TEAM_ID "$team"
   state_set S_PROFILE_APP_NAME "$app_name"
   state_set S_PROFILE_MIRROR_NAME "$mirror_name"
+  # «Copia en iCloud» goes in the build only when Apple's profile carries the permission.
+  icloud=$(output_value "$outputs" icloud)
+  if [ "$icloud" != YES ]; then icloud=NO; fi
+  state_set S_ICLOUD "$icloud"
   note "certificate and profiles '$app_name' and '$mirror_name' ready (team ID read from the certificate; not shown)"
 }
 
@@ -408,6 +412,7 @@ cmd_configure() {
 DEVELOPMENT_TEAM = $S_TEAM_ID
 BUNDLE_ID_PREFIX = $BUNDLE_ID_PREFIX
 OCM_FLAVOR = full
+OCM_ICLOUD = ${S_ICLOUD:-NO}
 OCM_CODE_SIGN_STYLE = Manual
 OCM_CODE_SIGN_IDENTITY = Apple Distribution
 OCM_PROFILE_APP = $S_PROFILE_APP_NAME
@@ -427,7 +432,7 @@ EOF
     note "Stadia Maps key: none (the offline map needs the rider's own key)"
   fi
   touch "$WORK/wrote-local-xcconfig"
-  note "wrote Config/Local.xcconfig (prefix $BUNDLE_ID_PREFIX, manual signing; team ID not shown)"
+  note "wrote Config/Local.xcconfig (prefix $BUNDLE_ID_PREFIX, manual signing, iCloud ${S_ICLOUD:-NO}; team ID not shown)"
   (cd "$ROOT" && xcodegen generate) || die "xcodegen generate falló." "xcodegen generate failed."
 }
 

@@ -116,6 +116,8 @@ final class AppPlatform {
             // The Simulator has no music library: a fake Music app (seeded: three songs with covers).
             services.music = options.demoSeed ? DemoSeed.music(clock: clock, store: services.keyValueStore)
                 : DemoSeed.emptyMusic(clock: clock)
+            // An iCloud of its own, in memory: the demo never touches the real one.
+            services.cloud = PreviewCloud()
             if options.demoSeed {
                 DemoSeed.apply(to: services, fuelMode: options.demoFuel, twoBikes: options.uiScreen.map(RootLaunchScreen.twoBikes.contains) ?? false)
             }
@@ -175,6 +177,7 @@ final class AppPlatform {
             clock: clock,
             music: MusicAdapter(clock: clock))
         services.builtInTileAPIKey = builtInStadiaKey
+        services.cloud = CloudAdapter()
         return services
     }
 

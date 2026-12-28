@@ -4,6 +4,7 @@
 //   DEVELOPMENT_TEAM = ABCDE12345
 //   BUNDLE_ID_PREFIX = com.yourname
 //   OCM_FLAVOR = free        // only if you use a free Personal Team (no Hotspot / Wi-Fi info entitlements)
+//   OCM_ICLOUD = YES         // only with a paid team and the iCloud capability on the App ID
 //
 // The TestFlight workflow (.github/workflows/testflight.yml) writes its own Local.xcconfig with the
 // same keys plus the OCM_CODE_SIGN_* / OCM_PROFILE_* signing overrides below.
@@ -19,6 +20,14 @@ APP_GROUP_ID = group.$(BUNDLE_ID_PREFIX).opencfmoto
 OCM_FLAVOR = full
 OCM_SWIFT_FLAGS_full =
 OCM_SWIFT_FLAGS_free = OCM_NO_HOTSPOT
+
+// «Copia en iCloud» (optional backup in the rider's own iCloud): YES signs with full-icloud.entitlements and
+// needs the iCloud capability on the App ID (paid Apple Developer Program, OCM_FLAVOR = full only). The
+// identifier is Apple's default for the app, team and bundle id: nothing to write here. The TestFlight
+// workflow sets it by itself when Apple's profile has the permission.
+OCM_ICLOUD = NO
+OCM_ICLOUD_SUFFIX_NO =
+OCM_ICLOUD_SUFFIX_YES = -icloud
 
 // Signing (project.yml uses these for both targets). Defaults = Xcode's automatic signing with your
 // development certificate, as before. Only the TestFlight workflow overrides them (Manual, Apple
