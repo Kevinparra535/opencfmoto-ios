@@ -1348,6 +1348,7 @@ public final class ConnectionModel {
         let st = core.currentSettings
         let fit = SettingsModel.mirrorScreenFit(core.settings, bikeId: core.garage.selected?.id)
         let margins = CanvasFit.effectiveMargins(st.screenMargins, profileDefault: profile.defaultMargins)
+        core.services.mirror.setOrientation(st.mirrorOrientation) // the relay sends it only when it changed
         if let applied = appliedMirrorFit, applied.fit == fit, applied.margins == margins { return }
         appliedMirrorFit = (fit, margins)
         core.services.mirror.setFit(fit, margins: margins)

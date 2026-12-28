@@ -327,7 +327,7 @@ non-blank; picker label `Navigate to saved place N (not set yet)` / `Navigate: <
 |---|---|
 | Video quality, Power mode | bitrate multiplier and fps cap for the VideoToolbox encoder (`media-video.md` §8) |
 | Screen fit | **mirror (ReplayKit) mode only** — own dash UI is drawn at canvas size |
-| Mirror orientation | not enforceable for system-wide ReplayKit capture → keep value for round-trip only |
+| Mirror orientation | the phone cannot be turned by an app. `LANDSCAPE` / `PORTRAIT` hold that shape on the dash (`MirrorOrientationHold`, media-video.md §15.7): the last picture stays 4 s, then the whole screen, never a slice; `MATCH_DASH` / `FOLLOW` show the screen as the phone turns |
 | Resolution mode, AA DPI, match-aspect | Android-Auto only → keep for round-trip only |
 | Bike profile override | yes (handshake/canvas/touch defaults) |
 | Disable / Force touchscreen | yes: controls `supportScreenTouch` in CLIENT_INFO and whether dash touches drive our UI |
@@ -2375,6 +2375,9 @@ MotoPlay-66 (`control-plane.md` §12.6 cases I–L). Whenever a rule yields `cfd
 (37426 before its canvas is learned), the list is `BikeCandidates.ambiguous37426`. The 800NK Advanced first
 connect therefore shows the ambiguous list until REQ 16 teaches the 720×712 canvas; the picker re-resolves each
 time it opens.
+
+A model id known from a rider's report (`BikeProfiles.knownModels`, control-plane.md §12.6; today only `66660721`)
+comes before all of this and brings its own list: 450NK, 800NK, none preselected.
 
 **Family → candidates** (`BikeCandidates.familyTable`; the smaller of two tank variants first, so a rider who taps
 the first row errs on the safe side):

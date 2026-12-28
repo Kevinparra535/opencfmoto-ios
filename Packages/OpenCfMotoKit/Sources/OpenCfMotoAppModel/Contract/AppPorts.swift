@@ -622,6 +622,8 @@ public protocol MirrorHosting: AnyObject, Sendable {
     func start() throws
     func stop()
     func setFit(_ fit: ScreenFit, margins: ScreenMargins)
+    /// ADDITION (issue #5): the shape the mirror holds when the phone turns. Default: ignored.
+    func setOrientation(_ orientation: MirrorOrientation)
     /// ADDITION (fix-media, MED:MP-7): records every access unit the relay serves to the dash (raw
     /// Annex-B `.h264`, the first `maxFrames`). Default: throws (unsupported).
     func startWireDump(to url: URL, maxFrames: Int) throws
@@ -631,6 +633,7 @@ public protocol MirrorHosting: AnyObject, Sendable {
 }
 
 public extension MirrorHosting {
+    func setOrientation(_ orientation: MirrorOrientation) {}
     func startWireDump(to url: URL, maxFrames: Int) throws { throw CocoaError(.featureUnsupported) }
     func stopWireDump() {}
     var isWireDumpFinished: Bool { false }

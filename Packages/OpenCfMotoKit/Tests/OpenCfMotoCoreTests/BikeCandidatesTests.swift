@@ -180,6 +180,20 @@ final class BikeCandidatesTests: XCTestCase {
 
     // MARK: Rule 4: the QR modelId
 
+    /// Issue #4: the 450NK's model id brings its own short list, whatever its canvas or its CRCP markers say.
+    func testA450NKIsAskedFirst() {
+        let nk = ["cfmoto-450nk", "cfmoto-800nk"]
+        let list = resolve(qr: qr("66660721"))
+        XCTAssertEqual(list.ids, nk)
+        XCTAssertEqual(list.families, [.legacy])
+        XCTAssertEqual(list.source, .qr)
+        XCTAssertNil(list.preselectedId, "two bikes share the id: the rider says which")
+        let live = #"{"HUID":"CRCP1","package_name":"linux_no_package","sdkVersion":"0.9.23.4","channel":"66660721"}"#
+        XCTAssertEqual(resolve(qr: qr("12345"), live: live).ids, nk)
+        XCTAssertEqual(resolve(qr: qr("12345"), live: live).source, .clientInfo)
+        XCTAssertEqual(resolve(qr: qr("66660721"), canvas: size(800, 400)).ids, nk)
+    }
+
     func testQRModelIds() {
         XCTAssertEqual(resolve(qr: qr("37416")).families, [.legacy])
         XCTAssertEqual(resolve(qr: qr("37416")).source, .qr)

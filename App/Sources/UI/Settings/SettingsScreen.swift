@@ -178,7 +178,7 @@ struct SettingsScreen: View {
                              selection: Binding(get: { model.settings.current.mirrorOrientation },
                                                 set: { model.settings.setMirrorOrientation($0) }),
                              label: { Text(SettingsLabels.long($0)) },
-                             detail: { _ in Text("While mirroring, hold the phone this way so the dash fills. Match dash follows the dash's shape (wide screen → landscape). iOS can't rotate the phone for you.") },
+                             detail: { _ in Text("Landscape and Portrait hold that shape: when the phone turns, the last picture stays for a few seconds, then the whole screen shows with black bars, never a slice. The other two follow the phone. iOS doesn't let an app rotate the phone.") },
                              segmented: false)
             NavigationLink {
                 SettingsMarginsScreen()

@@ -182,6 +182,23 @@ final class VideoMirrorSourceTests: XCTestCase {
         }
     }
 
+    /// Issue #5: with «Landscape», a turn to portrait keeps the landscape picture for `holdSeconds`, then shows the
+    /// whole screen, even though the static screen sends no more frames.
+    func testLandscapeIsHeldThroughABumpAndThenTheWholeScreenShows() throws {
+        let (source, _) = try makeSource(fit: .fill)
+        defer { source.stop() }
+        var cfg = source.configuration
+        cfg.orientation = .landscape
+        source.update(configuration: cfg)
+        source.append(pixelBuffer: try screen(240, 120), orientation: .up)
+        XCTAssertTrue(pollUntil { source.lastCanvasBufferForTesting.map { isRed(rgb($0, 20, 20)) } ?? false })
+        source.append(pixelBuffer: try screen(120, 240), orientation: .up)
+        XCTAssertFalse(pollUntil(1) { source.lastCanvasBufferForTesting.map { isBlack(rgb($0, 20, 20)) } ?? false }, "held")
+        XCTAssertTrue(pollUntil(MirrorOrientationHold.holdSeconds + 3) {
+            source.lastCanvasBufferForTesting.map { isBlack(rgb($0, 20, 20)) && isRed(rgb($0, 160, 20)) } ?? false
+        }, "the whole portrait screen, black bars at the sides")
+    }
+
     func testStaticScreenIsRepeatedAndKeyframeRequestsAreHonoured() throws {
         let (source, frames) = try makeSource()
         defer { source.stop() }

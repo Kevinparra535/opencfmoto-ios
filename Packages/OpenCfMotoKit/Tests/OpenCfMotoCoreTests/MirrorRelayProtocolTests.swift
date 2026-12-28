@@ -38,11 +38,22 @@ final class MirrorRelayProtocolTests: XCTestCase {
 
     func testGoldenConfig() {
         let expectedPayload = hex("""
-            01 2003 8001 2003 8201 0000 a0252600 1800 e8030000 84030000 01 01 00 1600 0000 0000 0000
+            01 2003 8001 2003 8201 0000 a0252600 1800 e8030000 84030000 01 01 00 1600 0000 0000 0000 00
             """)
         XCTAssertEqual(sampleConfig.encoded(), expectedPayload)
-        XCTAssertEqual(expectedPayload.count, MirrorRelayConfig.encodedLength)
-        XCTAssertEqual(MirrorRelayMessage.config(sampleConfig).encoded(), hex("02 24000000") + expectedPayload)
+        XCTAssertEqual(expectedPayload.count, MirrorRelayConfig.encodedLength + 1)
+        XCTAssertEqual(MirrorRelayMessage.config(sampleConfig).encoded(), hex("02 25000000") + expectedPayload)
+    }
+
+    func testTheOrientationTravelsAndIsOptional() throws {
+        for o in MirrorOrientation.allCases {
+            var c = sampleConfig
+            c.orientation = o
+            XCTAssertEqual(try MirrorRelayConfig(decoding: c.encoded()), c)
+            // A CONFIG without the byte, or with one this build does not know, holds nothing.
+            XCTAssertEqual(try MirrorRelayConfig(decoding: c.encoded().dropLast()).orientation, .matchDash)
+            XCTAssertEqual(try MirrorRelayConfig(decoding: c.encoded().dropLast() + [9]).orientation, .matchDash)
+        }
     }
 
     // MARK: round trips

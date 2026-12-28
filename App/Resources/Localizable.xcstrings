@@ -6701,6 +6701,16 @@
         }
       }
     },
+    "Landscape and Portrait hold that shape: when the phone turns, the last picture stays for a few seconds, then the whole screen shows with black bars, never a slice. The other two follow the phone. iOS doesn't let an app rotate the phone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal y Vertical mantienen esa forma: si el teléfono se voltea, la última imagen se queda unos segundos y luego se ve la pantalla completa con franjas negras, nunca un recorte. Las otras dos siguen al teléfono. iOS no deja que una app gire el teléfono."
+          }
+        }
+      }
+    },
     "Landscape screen with big buttons to control the dash.": {
       "localizations": {
         "es": {
@@ -16187,16 +16197,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mientras suena Apple Music, los botones ◀ ▶ ★ de la moto controlan la música. Con el mando multimedia del teléfono activado, pausa la canción con ★ para devolvérselos al tablero."
-          }
-        }
-      }
-    },
-    "While mirroring, hold the phone this way so the dash fills. Match dash follows the dash's shape (wide screen → landscape). iOS can't rotate the phone for you.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mientras duplicas, sujeta el teléfono así para que el tablero se llene. Igual que el tablero sigue su forma (pantalla ancha → horizontal). iOS no puede girar el teléfono por ti."
           }
         }
       }

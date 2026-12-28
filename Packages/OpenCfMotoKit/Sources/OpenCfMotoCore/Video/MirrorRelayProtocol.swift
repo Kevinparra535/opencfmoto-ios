@@ -70,16 +70,19 @@ public struct MirrorRelayConfig: Sendable, Equatable {
     /// Mirror default is FIT (iOS cannot rotate other apps; FILL shows only a slice).
     public var fit: ScreenFit
     public var margins: ScreenMargins
+    /// The shape the rider asked to hold («Mirror orientation», `MirrorOrientationHold`).
+    public var orientation: MirrorOrientation
 
     public init(canvas: VideoCanvas, parameters: EncoderParameters = .default, fit: ScreenFit = .fit,
-                margins: ScreenMargins = .zero) {
+                margins: ScreenMargins = .zero, orientation: MirrorOrientation = .matchDash) {
         self.canvas = canvas
         self.parameters = parameters
         self.fit = fit
         self.margins = margins
+        self.orientation = orientation
     }
 
-    /// Encoded length of a version-1 CONFIG payload.
+    /// Encoded length of a version-1 CONFIG payload; the orientation byte follows it.
     public static let encodedLength = 36
 
     /// Version-1 layout (LE):
@@ -87,6 +90,7 @@ public struct MirrorRelayConfig: Sendable, Equatable {
     /// `[requestedFps u16, 0 = unknown][bitrate u32][frameRate u16][keyframeInterval ms u32]`
     /// `[repeatLastFrameAfter ms u32][flags u8, bit0 = forceBaseline][fit u8: 0 FILL, 1 FIT, 2 STRETCH]`
     /// `[marginsCustomised u8][top u16][bottom u16][left u16][right u16]`
+    /// `[orientation u8: 0 MATCH_DASH, 1 FOLLOW, 2 LANDSCAPE, 3 PORTRAIT]` (added later; absent = 0)
     public func encoded() -> Data {
         var w = ByteWriter(capacity: Self.encodedLength)
         w.u8(MirrorRelayProtocol.version)
@@ -106,6 +110,7 @@ public struct MirrorRelayConfig: Sendable, Equatable {
         w.u16le(Self.u16(margins.bottom))
         w.u16le(Self.u16(margins.left))
         w.u16le(Self.u16(margins.right))
+        w.u8(Self.orientationCode(orientation))
         return w.data
     }
 
@@ -142,6 +147,26 @@ public struct MirrorRelayConfig: Sendable, Equatable {
                                        repeatLastFrameAfter: Double(repeatMs) / 1000)
         fit = Self.fit(code: fitCode)
         margins = ScreenMargins(customised: customised, top: top, bottom: bottom, left: left, right: right)
+        orientation = payload.count > Self.encodedLength ? Self.orientation(code: try r.u8()) : .matchDash
+    }
+
+    static func orientationCode(_ o: MirrorOrientation) -> UInt8 {
+        switch o {
+        case .matchDash: return 0
+        case .follow: return 1
+        case .landscape: return 2
+        case .portrait: return 3
+        }
+    }
+
+    /// Unknown codes hold nothing.
+    static func orientation(code: UInt8) -> MirrorOrientation {
+        switch code {
+        case 1: return .follow
+        case 2: return .landscape
+        case 3: return .portrait
+        default: return .matchDash
+        }
     }
 
     static func fitCode(_ f: ScreenFit) -> UInt8 {

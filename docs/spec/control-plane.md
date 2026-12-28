@@ -963,6 +963,15 @@ inset) unless its QR/learned profile is wide (keep-landscape rule); (J/L) any no
 without the CFDL16/0.9.29/37416 markers lands on Cfdl16MotoPlayLandscape (reply `supportFunction:128`
 instead of Legacy's 0).
 
+**Known models (iOS addition, `BikeProfiles.knownModels`).** A model id whose bike a rider reported comes
+before Android's list and scores, in the QR (`modelid`) and in CLIENT_INFO (`channel`, only when the dash does
+not say it has a touchscreen); a manual override still wins. One entry: **`66660721` → `legacy`**, the 450NK 2026
+([issue #4](https://github.com/Kevinparra535/opencfmoto-ios/issues/4): HUID `CRCP…`, sdk 0.9.23.4, pxcVersion
+1.0.2, version_name 5.0, 800×400, no touch, `supportLandscapeAdaptive`). Android lists that id as an 800NK and
+its scores (9 / −4 / 1 / 4 / 1 / −1 / 0 / 1) pick it. VERIFIED-HW for that rider's bike, one report. On the wire
+only `supportFunction` changes (0 instead of 128). The fuel picker offers the 450NK first, then the 800NK
+(`BikeCandidates.knownModels`), without preselecting.
+
 ### 12.7 Repo test vectors (`test/BikeProfileSelectTest.kt`)
 
 ```

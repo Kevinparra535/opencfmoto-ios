@@ -1283,9 +1283,13 @@ PROFILE_REGISTRY = [
 ]
 
 
+# Model ids the iOS app knows from a rider's report, ahead of Android's scores (BikeProfiles.knownModels).
+KNOWN_MODELS = {"66660721": "LegacyCfdl16"}
+
+
 def expected_profile(info):
-    """Android BikeProfiles.select(json) (no override): returns a dict with name, supportFunction,
-    supportScreenTouch (default advertising) and all scores."""
+    """Android BikeProfiles.select(json) (no override), after the iOS app's known model ids: returns a
+    dict with name, supportFunction, supportScreenTouch (default advertising) and all scores."""
     if not isinstance(info, (dict, JsonObject)):
         info = JsonObject(info)
     scores = [(name, fn(info)) for name, fn, _, _, _ in PROFILE_REGISTRY]
@@ -1295,6 +1299,9 @@ def expected_profile(info):
             best = idx
     if best is None:
         best = len(PROFILE_REGISTRY) - 1
+    known = KNOWN_MODELS.get(_opt_string(info, "channel").strip())
+    if known and not _opt_bool(info, "supportScreenTouch"):
+        best = [entry[0] for entry in PROFILE_REGISTRY].index(known)
     name, _, sf, touch, can_add = PROFILE_REGISTRY[best]
     return {"name": name, "supportFunction": sf, "supportScreenTouch": bool(touch and can_add),
             "scores": dict(scores)}

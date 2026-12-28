@@ -120,6 +120,33 @@ final class ProfileSelectionTests: XCTestCase {
         XCTAssertEqual(BikeProfiles.scoresDescription(for: i).prefix(46), "[profile] scores=CFMoto 800NK (CRCP / sdk 0.9.")
     }
 
+    // MARK: Known models (iOS addition)
+
+    /// The 450NK 2026 of issue #4: its CLIENT_INFO scores 9 as the CRCP 800NK, and its rider reports that the
+    /// CFDL16 profile is the right one.
+    private let nk450 = #"{"HUID":"CRCP000000000","package_name":"linux_no_package","sdkVersion":"0.9.23.4","pxcVersion":"1.0.2","version_name":"5.0","channel":"66660721","supportScreenTouch":false,"supportLandscapeAdaptive":true,"supportHID":true,"supportBackDesktop":true}"#
+
+    func testThe450NKGetsTheCfdl16ProfileNotThe800NK() {
+        let i = info(nk450)
+        // Exactly the scores of the rider's log: the 800NK wins them.
+        XCTAssertEqual(BikeProfiles.registry.map { $0.score(i) }, [9, -4, 1, 4, 1, -1, 0, 1])
+        XCTAssertEqual(BikeProfiles.select(info: i, override: nil, log: false), .legacy)
+        XCTAssertEqual(BikeProfiles.select(info: i, override: .nk800, log: false), .nk800) // the rider's choice still wins
+        let qr = BikeQR(raw: "x", ssid: "DIRECT-go-CFMOTO-1", password: "p", modelId: " 66660721 ")
+        XCTAssertEqual(BikeProfiles.qrGuess(qr), .legacy)
+        XCTAssertEqual(BikeProfiles.selectByQR(qr, override: nil), .legacy)
+    }
+
+    func testOtherCrcpDashesAreStillThe800NK() {
+        for channel in ["66660703", "66660732", ""] {
+            let i = info(nk450.replacingOccurrences(of: "66660721", with: channel))
+            XCTAssertEqual(BikeProfiles.select(info: i, override: nil, log: false), .nk800, channel)
+        }
+        // A touch dash is not the one of the report: the scores decide.
+        let touch = info(nk450.replacingOccurrences(of: #""supportScreenTouch":false"#, with: #""supportScreenTouch":true"#))
+        XCTAssertEqual(BikeProfiles.select(info: touch, override: nil, log: false), .nk800)
+    }
+
     func testManualOverrideWins() {
         let i = info(#"{"HUID":"CRCP230501740","package_name":"linux_no_package","sdkVersion":"0.9.23.4"}"#)
         XCTAssertEqual(BikeProfiles.select(info: i, override: .cfdl26Portrait, log: false), .cfdl26Portrait)

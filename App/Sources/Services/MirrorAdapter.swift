@@ -56,6 +56,8 @@ final class MirrorAdapter: MirrorHosting, @unchecked Sendable {
         server?.setFit(fit, margins: margins)
     }
 
+    func setOrientation(_ orientation: MirrorOrientation) { server?.setOrientation(orientation) }
+
     func startWireDump(to url: URL, maxFrames: Int) throws {
         guard let server else { throw Failure.appGroupUnavailable }
         try server.startWireDump(to: url, maxFrames: maxFrames)

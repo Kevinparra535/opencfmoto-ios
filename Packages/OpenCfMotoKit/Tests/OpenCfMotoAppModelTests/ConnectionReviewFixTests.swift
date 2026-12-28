@@ -693,6 +693,10 @@ final class ConnectionReviewFixTests: XCTestCase {
         XCTAssertEqual(mirror.fits.count, 3)
         h.model.settings.resetScreenMargins()
         XCTAssertEqual(mirror.fits.count, 4)
+        // «Mirror orientation» reaches the relay too (issue #5).
+        XCTAssertEqual(mirror.orientations.last, .matchDash)
+        h.model.settings.setMirrorOrientation(.landscape)
+        XCTAssertEqual(mirror.orientations.last, .landscape)
         h.connection.stop()
 
         // Outside a mirror session nothing is pushed.

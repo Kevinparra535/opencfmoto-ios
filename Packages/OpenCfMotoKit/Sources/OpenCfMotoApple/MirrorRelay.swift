@@ -418,6 +418,7 @@ public final class MirrorRelayServer: VideoFrameSource, @unchecked Sendable {
     private var _config: MirrorRelayConfig?
     private var _fit: ScreenFit = .fit
     private var _margins: ScreenMargins = .zero
+    private var _orientation: MirrorOrientation = .matchDash
     private var _stats = MirrorRelayServerStats()
     private var _onClientChange: (@Sendable (Bool) -> Void)?
     /// The extension's last IDR had the wrong size: drop its frames until a matching IDR.
@@ -502,6 +503,17 @@ public final class MirrorRelayServer: VideoFrameSource, @unchecked Sendable {
         if let cfg { send(.config(cfg)) }
     }
 
+    /// The shape the mirror holds when the phone turns (`MirrorOrientationHold`); sent to the extension at once.
+    public func setOrientation(_ orientation: MirrorOrientation) {
+        lock.lock()
+        _orientation = orientation
+        let changed = _config.map { $0.orientation != orientation } ?? false
+        _config?.orientation = orientation
+        let cfg = _config
+        lock.unlock()
+        if changed, let cfg { send(.config(cfg)) }
+    }
+
     /// Binds the socket and starts accepting the extension.
     public func start() throws {
         lock.lock()
@@ -548,7 +560,8 @@ public final class MirrorRelayServer: VideoFrameSource, @unchecked Sendable {
     public func prepare(canvas: VideoCanvas, parameters: EncoderParameters) {
         lock.lock()
         let old = _config?.canvas
-        let cfg = MirrorRelayConfig(canvas: canvas, parameters: parameters, fit: _fit, margins: _margins)
+        let cfg = MirrorRelayConfig(canvas: canvas, parameters: parameters, fit: _fit, margins: _margins,
+                                    orientation: _orientation)
         _config = cfg
         lock.unlock()
         let sizeChanged = old.map { $0.width != canvas.width || $0.height != canvas.height } ?? true

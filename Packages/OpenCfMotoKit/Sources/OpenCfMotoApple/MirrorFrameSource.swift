@@ -211,6 +211,9 @@ public final class MirrorFrameSource: VideoFrameSource, @unchecked Sendable {
     private var lastProcessedAt: TimeInterval = -.greatestFiniteMagnitude
     private var keyframePending = true
     private var timer: DispatchSourceTimer?
+    /// «Mirror orientation»: the picture that waits while the last one of the held shape stays, and until when.
+    private var hold = MirrorOrientationHold()
+    private var held: (buffer: CVPixelBuffer, orientation: UInt32, until: TimeInterval)?
 
     private static let colorSpace: CGColorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     private static let bitmapInfo: UInt32 = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
@@ -324,6 +327,7 @@ public final class MirrorFrameSource: VideoFrameSource, @unchecked Sendable {
             intermediateFactory = nil
             lastCanvasBuffer = nil
             lastScaled = nil
+            held = nil
             appliedConfig = nil
         }
         frameQueue.close()
@@ -369,6 +373,11 @@ public final class MirrorFrameSource: VideoFrameSource, @unchecked Sendable {
 
     /// Re-encodes the last picture when nothing was encoded for `repeatLastFrameAfter` (0.9 s).
     private func keepAlive() {
+        // ReplayKit sends nothing new while the screen is static: the picture that waited is drawn here.
+        if let h = held, ProcessInfo.processInfo.systemUptime >= h.until {
+            held = nil
+            process(h.buffer, orientation: h.orientation)
+        }
         guard lastCanvasBuffer != nil else { return }
         let repeatAfter = max(0.1, configuration.parameters.repeatLastFrameAfter)
         if keyframePending || ProcessInfo.processInfo.systemUptime - lastEncodeAt >= repeatAfter {
@@ -411,6 +420,10 @@ public final class MirrorFrameSource: VideoFrameSource, @unchecked Sendable {
         guard let cfg = pendingConfig, appliedConfig != cfg else { return false }
         let old = appliedConfig
         appliedConfig = cfg
+        if old?.orientation != cfg.orientation {
+            hold = MirrorOrientationHold()
+            held?.until = 0 // the rider chose another one: the waiting picture is decided again
+        }
         let w = cfg.canvas.width, h = cfg.canvas.height
         guard w >= 16, h >= 16 else {
             Log.w("MIRROR", "invalid mirror canvas \(cfg.canvas)")
@@ -461,7 +474,10 @@ public final class MirrorFrameSource: VideoFrameSource, @unchecked Sendable {
         let w = canvasFactory.width, h = canvasFactory.height
         let oriented = MirrorFitMath.orientedSize(width: last.sourceWidth, height: last.sourceHeight, orientation: last.orientation)
         guard let vp = MirrorFitMath.viewport(canvasWidth: w, canvasHeight: h, sourceWidth: oriented.width,
-                                              sourceHeight: oriented.height, fit: cfg.fit, margins: cfg.margins),
+                                              sourceHeight: oriented.height,
+                                              fit: MirrorOrientationHold.fit(cfg.fit, orientation: cfg.orientation,
+                                                                             width: oriented.width, height: oriented.height),
+                                              margins: cfg.margins),
               let target = canvasFactory.makeBuffer(),
               compose(last.buffer, into: target, viewport: vp, orientation: last.orientation, margins: cfg.margins)
         else { return }
@@ -476,8 +492,18 @@ public final class MirrorFrameSource: VideoFrameSource, @unchecked Sendable {
         let w = canvasFactory.width, h = canvasFactory.height
         let sw = CVPixelBufferGetWidth(source), sh = CVPixelBufferGetHeight(source)
         let oriented = MirrorFitMath.orientedSize(width: sw, height: sh, orientation: raw)
+        let fit: ScreenFit
+        switch hold.decide(width: oriented.width, height: oriented.height, orientation: cfg.orientation, fit: cfg.fit, now: t0) {
+        case .keepLast(let until):
+            if held == nil { Log.i("MIRROR", "the phone turned: the dash keeps the last \(cfg.orientation.rawValue) picture for a moment") }
+            held = (source, raw, until) // the newest one replaces the one that waited
+            return
+        case .draw(let f):
+            held = nil
+            fit = f
+        }
         guard let vp = MirrorFitMath.viewport(canvasWidth: w, canvasHeight: h, sourceWidth: oriented.width,
-                                              sourceHeight: oriented.height, fit: cfg.fit, margins: cfg.margins) else { return }
+                                              sourceHeight: oriented.height, fit: fit, margins: cfg.margins) else { return }
         let mid = MirrorFitMath.intermediateSize(viewport: vp, orientation: raw, maxPixels: w * h * 2)
         if intermediateFactory?.width != mid.width || intermediateFactory?.height != mid.height {
             intermediateFactory = try? PixelBufferFactory(width: mid.width, height: mid.height, minimumBufferCount: 1, maximumBufferCount: 2)

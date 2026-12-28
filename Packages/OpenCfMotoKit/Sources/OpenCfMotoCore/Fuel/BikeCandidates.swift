@@ -3,7 +3,8 @@
 // model (37416 is shared by several CFMOTO models), so the app recognises the family and asks the rider
 // once with a short list; it preselects only when the family holds exactly one model.
 //
-// Family resolution, first match wins:
+// A model id known from a rider's report (`BikeProfiles.knownModels`, in the QR or the live CLIENT_INFO) comes
+// first and brings its own short list. Family resolution otherwise, first match wins:
 // 1. the learned canvas (REQ 16, `dash_geo_<ssid>`, rounded & 0xFFF0) when it is decisive on its own;
 // 2. the live CLIENT_INFO winner of the running session, only when CORROBORATED (the QR modelId is claimed
 //    by that family, or the CLIENT_INFO carries one of its markers) — the scoring has known quirks: any
@@ -40,12 +41,15 @@ public struct BikeSignals: Sendable, Equatable {
     public var liveMarkers: Set<BikeProfileID>
     /// Live CLIENT_INFO "flavor" (65540 CFMOTO, 51 Morini), nil when absent / 0.
     public var flavor: Int?
+    /// Live CLIENT_INFO "channel" (the dash's model id, trimmed), nil when absent.
+    public var liveModelId: String?
     /// The stored raw QR text contains "motomorini" (in memory only, never logged).
     public var moriniQR: Bool
 
     public init(qrModelId: String? = nil, ssid: String? = nil, supportsP2p: Bool = false, profileHint: BikeProfileID? = nil,
                 hasProfileOverride: Bool = false, learnedCanvas: LearnedDashSize? = nil, liveWinner: BikeProfileID? = nil,
-                liveMarkers: Set<BikeProfileID> = [], flavor: Int? = nil, moriniQR: Bool = false) {
+                liveMarkers: Set<BikeProfileID> = [], flavor: Int? = nil, moriniQR: Bool = false,
+                liveModelId: String? = nil) {
         self.qrModelId = qrModelId
         self.ssid = ssid
         self.supportsP2p = supportsP2p
@@ -56,6 +60,7 @@ public struct BikeSignals: Sendable, Equatable {
         self.liveMarkers = liveMarkers
         self.flavor = flavor
         self.moriniQR = moriniQR
+        self.liveModelId = liveModelId
     }
 }
 
@@ -101,6 +106,10 @@ public enum BikeCandidates {
     /// mode — HUID 6WWV "800MT Explore / MT-X AP" — before its portrait canvas is learned, last).
     public static let ambiguous37426: [String] = ["cfmoto-800mt-explore", "cfmoto-800nk-advanced", "cfmoto-800mt",
                                                   "cfmoto-800mt-x", "cfmoto-1000mt-x"]
+
+    /// iOS addition: the bikes a known model id can be (`BikeProfiles.knownModels`), ahead of the families: the
+    /// 450NK a rider reported it on, then the 800NK Android lists it as.
+    public static let knownModels: [String: [String]] = ["66660721": ["cfmoto-450nk", "cfmoto-800nk"]]
 
     /// Rows shown before «Ver más».
     public static let visibleBeforeMore = 4
@@ -167,15 +176,20 @@ public enum BikeCandidates {
             s.liveMarkers = liveMarkers(info)
             let flavor = info.optInt("flavor", 0)
             s.flavor = flavor == 0 ? nil : flavor
+            let channel = AppJvmText.trim(info.optString("channel"))
+            s.liveModelId = channel.isEmpty ? nil : channel
         }
         return s
     }
 
     /// The family list and its ordered candidate ids.
     public static func resolve(_ signals: BikeSignals, catalog: [FuelCatalogEntry] = FuelCatalog.all) -> BikeCandidateList {
-        let (families, source) = familyOf(signals)
+        var (families, source) = familyOf(signals)
         let rawIds: [String]
-        if families == ambiguousFamilies {
+        if let known = knownModel(signals) {
+            (families, source) = ([known.family], known.source)
+            rawIds = known.ids
+        } else if families == ambiguousFamilies {
             rawIds = ambiguous37426
         } else {
             rawIds = families.flatMap { familyTable[$0] ?? [] }
@@ -192,6 +206,14 @@ public enum BikeCandidates {
             brand = nil
         }
         return BikeCandidateList(families: families, source: source, ids: ids, brand: brand)
+    }
+
+    /// A model id with its own list: what the dash says now, else its pairing QR.
+    private static func knownModel(_ s: BikeSignals) -> (family: BikeProfileID, source: DashFamilySource, ids: [String])? {
+        for (id, source) in [(s.liveModelId, DashFamilySource.clientInfo), (s.qrModelId, .qr)] {
+            if let id, let family = BikeProfiles.knownModels[id], let ids = knownModels[id] { return (family, source, ids) }
+        }
+        return nil
     }
 
     private static func familyOf(_ s: BikeSignals) -> ([BikeProfileID], DashFamilySource) {

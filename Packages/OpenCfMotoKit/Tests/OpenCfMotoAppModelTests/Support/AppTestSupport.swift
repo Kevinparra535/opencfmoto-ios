@@ -254,6 +254,8 @@ final class TestMirrorHost: MirrorHosting, @unchecked Sendable {
     func start() throws { lock.lock(); running = true; lock.unlock() }
     func stop() { lock.lock(); running = false; connected = false; lock.unlock() }
     func setFit(_ fit: ScreenFit, margins: ScreenMargins) { lock.lock(); fits.append((fit, margins)); lock.unlock() }
+    private(set) var orientations: [MirrorOrientation] = []
+    func setOrientation(_ orientation: MirrorOrientation) { lock.lock(); orientations.append(orientation); lock.unlock() }
 
     func setExtensionConnected(_ c: Bool) {
         lock.lock(); connected = c; let cb = onChange; lock.unlock()

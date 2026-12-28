@@ -19,6 +19,18 @@ public enum BikeProfiles {
     /// Universal fallback.
     public static var legacy: BikeProfile { .legacy }
 
+    /// iOS addition: model ids (QR `modelid`, CLIENT_INFO `channel`) whose bike is known from a rider's report,
+    /// ahead of Android's list and scores. 66660721 is the 450NK 2026 (CFDL16, 800×400, no touch): Android lists
+    /// it as an 800NK, and its CLIENT_INFO looks like one (HUID CRCP…, sdk 0.9.23.4, linux_no_package), so the
+    /// scores pick the 800NK; the rider's bike works with the CFDL16 profile.
+    public static let knownModels: [String: BikeProfileID] = ["66660721": .legacy]
+
+    /// The profile of a known model id, nil when the id is not one of `knownModels`.
+    static func knownModel(_ modelId: String?) -> BikeProfile? {
+        guard let modelId else { return nil }
+        return knownModels[AppJvmText.trim(modelId)].map(BikeProfile.profile)
+    }
+
     /// Every profile's score for a CLIENT_INFO, in registry order.
     public static func scores(for info: BikeClientInfo) -> [(profile: BikeProfile, score: Int)] {
         registry.map { ($0, $0.score(info)) }
@@ -29,7 +41,8 @@ public enum BikeProfiles {
         "[profile] scores=" + scores(for: info).map { "\($0.profile.name)=\($0.score)" }.joined(separator: ", ")
     }
 
-    /// Authoritative selection from CLIENT_INFO (`BikeProfiles.select`).
+    /// Authoritative selection from CLIENT_INFO (`BikeProfiles.select`): the manual override, a known model id
+    /// (`knownModels`), else the scores.
     /// - Parameter override: manual Setup override (nil = automatic).
     public static func select(info: BikeClientInfo, override: BikeProfileID?, log: Bool = true) -> BikeProfile {
         if let override {
@@ -39,6 +52,11 @@ public enum BikeProfiles {
         }
         let scored = scores(for: info)
         if log { Log.i("LINK", "[profile] scores=" + scored.map { "\($0.profile.name)=\($0.score)" }.joined(separator: ", ")) }
+        // A dash that says it has a touchscreen is not the one the report is about: the scores decide.
+        if !info.optBoolean("supportScreenTouch", false), let known = knownModel(info.optString("channel")) {
+            if log { Log.i("LINK", "[profile] known model \(info.optString("channel")) → \(known.name)") }
+            return known
+        }
         var best: (profile: BikeProfile, score: Int)?
         for entry in scored where entry.score > 0 {
             if best == nil || entry.score > best!.score { best = entry }
@@ -69,6 +87,7 @@ public enum BikeProfiles {
         if ssidUpper.hasPrefix("MLN_") || (ssidUpper.hasPrefix("ML") && ["21333", "00297"].contains(qr.modelId ?? "")) {
             return .morini
         }
+        if let known = knownModel(qr.modelId) { return known }
         let matches = registry.filter { $0.matchesModelId(qr.modelId ?? "") }
         if matches.isEmpty { return .legacy }
         if matches.count == 1 { return matches[0] }
