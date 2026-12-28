@@ -57,6 +57,8 @@ public final class AppModel {
     public let deck: DeckModel
     /// «Mis rutas» (docs/spec/rutas.md): the trips prepared before riding them.
     public let plans: PlansModel
+    /// The photo and the few lines about a place (docs/spec/rutas.md §12).
+    public let stories: PlaceStoriesModel
     /// The fuel level from a diagnostic adapter (docs/spec/app-features.md §15.13).
     public let obd: ObdModel
     /// Home (docs/spec/app-features.md §16): the moment, the places, the sky and the trip that just ended.
@@ -115,6 +117,7 @@ public final class AppModel {
         deck = DeckModel(ride: ride, navigation: navigation, music: music, settings: settings, trips: trips,
                          continuity: continuity, eco: eco)
         plans = PlansModel(core: core, navigation: navigation, fuel: fuel, tripPack: tripPack, connection: connection)
+        stories = PlaceStoriesModel(core: core)
         home = HomeModel(core: core, garage: garage, navigation: navigation, connection: connection, ride: ride, fuel: fuel,
                          refuel: refuel, continuity: continuity, tripPack: tripPack, trips: trips, eco: eco, plans: plans)
         wire()
@@ -339,6 +342,10 @@ public final class AppModel {
         deck.tableQuery = { [weak plans] points in
             guard let query = await plans?.tableQuery else { throw CancellationError() }
             return try await query(points)
+        }
+        plans.onSaved = { [weak stories] in stories?.keep($0) }
+        stories.keepers = { [weak plans, weak navigation] in
+            (plans?.routes ?? []).flatMap { $0.stops.map(\.place) } + (navigation?.favorites ?? [])
         }
         plans.hereProvider = { [weak home] in home?.here }
         plans.requestPosition = { [weak home] in home?.locate() }

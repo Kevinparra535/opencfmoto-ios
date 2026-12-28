@@ -285,6 +285,14 @@ public final class NavigationModel {
         showToast(navStrings.phrase(.savedToFavorites(place.name)))
     }
 
+    /// Only the star goes: its pin and its line of «recent» stay.
+    public func removeFavorite(_ place: Place) {
+        core.places.removeFavorite(place)
+        reloadPlaces()
+    }
+
+    public func isFavorite(_ place: Place) -> Bool { favorites.contains { PlacesStore.same($0, place) } }
+
     public func addMarker(_ place: Place) {
         core.places.addMarker(place)
         reloadPlaces()

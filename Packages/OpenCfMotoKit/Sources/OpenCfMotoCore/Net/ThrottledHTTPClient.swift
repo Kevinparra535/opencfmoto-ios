@@ -31,6 +31,11 @@ public final class ThrottledHTTPClient: HTTPClient, @unchecked Sendable {
         "valhalla1.openstreetmap.de": HostRule(minInterval: 0.5, maxBytes: NavHTTPPolicy.maxRouteBytes),
         "api.openrouteservice.org": HostRule(minInterval: 0.4),
         "overpass-api.de": HostRule(minInterval: 1.0),
+        // iOS addition (PlaceStory): Wikimedia asks for one request at a time.
+        "es.wikipedia.org": HostRule(minInterval: 0.3),
+        "en.wikipedia.org": HostRule(minInterval: 0.3),
+        "upload.wikimedia.org": HostRule(minInterval: 0.3),
+        "thumb.wikimedia.org": HostRule(minInterval: 0.3),
     ]
 
     private let base: HTTPClient

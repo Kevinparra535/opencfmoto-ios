@@ -40,6 +40,8 @@ public final class HomeModel {
     public private(set) var weather: HomeWeather?
     /// The road to the picked place, read as if setting off now.
     public private(set) var previewInsights: RouteSkyInsights?
+    /// The picked place: its altitude and its sky at the hour of arriving.
+    public private(set) var previewArrival: HomeArrival?
     public private(set) var isLoadingPreviewSky = false
     public private(set) var previewSkyFailed = false
     /// The nearest fuel station while the range is low.
@@ -460,6 +462,7 @@ public final class HomeModel {
         previewKey = nil
         previewRoute = nil
         if previewInsights != nil { previewInsights = nil }
+        if previewArrival != nil { previewArrival = nil }
         if isLoadingPreviewSky { isLoadingPreviewSky = false }
         if previewSkyFailed { previewSkyFailed = false }
     }
@@ -498,6 +501,8 @@ public final class HomeModel {
         let next = RouteSkyReader.read(sky, lengthM: r.lengthM, durationSec: route.durationSec, doneM: 0, now: wall,
                                        remainSec: nil, gpsAltitudeM: nil)
         if next != previewInsights { previewInsights = next }
+        let there = HomeArrival.read(sky, at: wall + route.durationSec)
+        if there != previewArrival { previewArrival = there }
     }
 
     // MARK: - The trip, for its summary

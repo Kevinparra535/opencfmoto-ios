@@ -160,6 +160,18 @@ public struct HomeWeather: Sendable, Equatable {
     }
 }
 
+/// The picked place itself: how high it is and the sky there when the rider arrives.
+public struct HomeArrival: Sendable, Equatable {
+    public var elevationM: Double?
+    public var weather: HomeWeather?
+
+    /// - Parameter at: when the rider gets there.
+    static func read(_ sky: RouteSky, at: TimeInterval) -> HomeArrival {
+        HomeArrival(elevationM: sky.elevation.max { $0.alongM < $1.alongM }?.elevationM,
+                    weather: sky.weather.max { $0.alongM < $1.alongM }.flatMap { HomeWeather.read($0.hours, now: at) })
+    }
+}
+
 /// How far the fuel reaches without the reserve: a circle around the rider, on purpose approximate (roads bend, so
 /// the range is divided by a usual road-to-straight-line ratio).
 public struct HomeFuelReach: Sendable, Equatable {
