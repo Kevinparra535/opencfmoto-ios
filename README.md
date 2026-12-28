@@ -124,6 +124,8 @@ usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift
   Los **viajes de varios días** se reparten solos en días de las horas que quieras, con pueblos donde
   dormir. **Compártelas** con un código QR, un enlace, un archivo o un GPX: la ruta viaja adentro, sin
   servidores ni cuentas, y tu casa no sale si no quieres.
+- **Rodada**: suma las motos que van contigo con el código de su ficha o a mano; la que menos rinde decide
+  dónde cargan todos, y esas estaciones quedan en la ruta que compartes con el grupo.
 - **Garaje** con varias motos (cada una con sus propios ajustes), **conexión automática** y
   **recuperación** del enlace, **modo espejo** (toda la pantalla del iPhone en el tablero) y
   **registros** con informe de problemas (contraseñas y números de serie ocultos).
@@ -467,6 +469,8 @@ the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
   **Trips of several days** are shared out into days of as many hours as you like, with towns to sleep
   in. **Share them** with a QR code, a link, a file or a GPX: the route travels inside, with no servers
   or accounts, and your home stays out unless you say so.
+- **Group ride**: add the bikes going with you by the code of their card or by hand; the one with the
+  shortest range decides where everybody refuels, and those stations go into the route you share.
 - **Garage** with several bikes (each with its own settings), **auto-connect** and **link
   recovery**, **mirror mode** (the whole iPhone screen on the dash) and **logs** with a problem
   report (passwords and serial numbers redacted).
