@@ -113,10 +113,17 @@ usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift
   por viaje, día, semana, mes o año.
 - **Autonomía estimada** (~km hasta la reserva) según tu moto, con tus cargas de gasolina: la app
   reconoce la familia del tablero por el QR, te pregunta una vez «¿Cuál es tu moto?» y cuenta con el
-  GPS los km desde tu última carga; el rendimiento se ajusta con tus llenos. Avisa una vez en el
-  tablero (y por voz) cuando queda poca autonomía y al llegar a la reserva, y al preparar una ruta te
-  dice si llegas. Es una estimación: la moto no le envía a la app ningún dato de combustible y el
-  indicador de la moto manda.
+  GPS los km desde tu última carga; el rendimiento se ajusta con tus llenos y con la autonomía que
+  marca la moto, si la escribes. Te propone cargar **antes de medio tanque** (puedes cambiarlo) y en
+  gasolineras con extra si es lo que usas. Avisa una vez en el tablero (y por voz) cuando queda poca
+  autonomía y al llegar a la reserva, y al preparar una ruta te dice si llegas. Es una estimación: la
+  moto no le envía a la app ningún dato de combustible por su Wi-Fi ni por su Bluetooth, y el
+  indicador de la moto manda. Experimental: un adaptador ELM327 Bluetooth LE en el conector de
+  diagnóstico puede leer el nivel, si tu moto lo da.
+- **Mis rutas**: prepara un viaje con hasta ocho paradas, la hora de cada una, la gasolina y el clima.
+  Los **viajes de varios días** se reparten solos en días de las horas que quieras, con pueblos donde
+  dormir. **Compártelas** con un código QR, un enlace, un archivo o un GPX: la ruta viaja adentro, sin
+  servidores ni cuentas, y tu casa no sale si no quieres.
 - **Garaje** con varias motos (cada una con sus propios ajustes), **conexión automática** y
   **recuperación** del enlace, **modo espejo** (toda la pantalla del iPhone en el tablero) y
   **registros** con informe de problemas (contraseñas y números de serie ocultos).
@@ -449,9 +456,17 @@ the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
   rapid speed changes and estimated turns.
 - **Estimated fuel range** (~km to the reserve) for your bike, from your refuels: the app recognises
   the dash family from the QR, asks once "Which bike is it?" and counts the GPS km since your last
-  refuel; the fuel economy adjusts to your full tanks. It warns once on the dash (and by voice) when
-  the range runs low and at the reserve, and the route preview tells you whether you get there. It is
-  an estimate: the bike sends no fuel data and your bike's fuel gauge has the final word.
+  refuel; the fuel economy adjusts to your full tanks and to the range the bike shows, if you type it
+  in. It suggests refuelling **before half a tank** (you can change it), at stations with premium if
+  that is what you use. It warns once on the dash (and by voice) when the range runs low and at the
+  reserve, and the route preview tells you whether you get there. It is an estimate: the bike sends no
+  fuel data over its Wi-Fi or its Bluetooth, and your bike's fuel gauge has the final word.
+  Experimental: an ELM327 Bluetooth LE adapter on the diagnostic connector can read the level, if your
+  bike gives it.
+- **My routes**: prepare a trip with up to eight stops, the time of each, the fuel and the weather.
+  **Trips of several days** are shared out into days of as many hours as you like, with towns to sleep
+  in. **Share them** with a QR code, a link, a file or a GPX: the route travels inside, with no servers
+  or accounts, and your home stays out unless you say so.
 - **Garage** with several bikes (each with its own settings), **auto-connect** and **link
   recovery**, **mirror mode** (the whole iPhone screen on the dash) and **logs** with a problem
   report (passwords and serial numbers redacted).

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The refuel flow on the phone (docs/spec/app-features.md §15.12): RefuelFlow fed from the navigation, the refuel
+// The refuel flow on the phone (docs/spec/app-features.md §15.10.1): RefuelFlow fed from the navigation, the refuel
 // plan, the estimate and the GPS, and its effects carried out here.
 //
 // - Inputs: the plan is used only while it is for the route being navigated; a preview on screen keeps the flow

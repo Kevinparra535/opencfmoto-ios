@@ -83,7 +83,7 @@ public enum DeckAction: Hashable, Sendable {
     case stayMore, leaveStop
     /// A stop ridden past: go back to it / go on.
     case returnToStop, forgetStop
-    /// The refuel flow (§15.12): «Ir a cargar» to the offer / to option `index` of «Ver opciones»; «Ahora no»;
+    /// The refuel flow (§15.10.1): «Ir a cargar» to the offer / to option `index` of «Ver opciones»; «Ahora no»;
     /// «Quitar parada»; «Ver opciones» / back; «Tanqueé» (a full tank) / «Parcial» (the ¼ ½ ¾ picker) and a level
     /// from it; «Todavía no»; «Tengo gasolina» (the level picker); «No tanqueé»; «Reintentar».
     case refuelGo, refuelOption(Int), refuelNotNow, refuelRemoveStop, refuelOptions, refuelBack

@@ -114,6 +114,15 @@ tank figures of the bundled catalog come from manufacturers' and press pages, an
 figures from published tests or, where there is none, from a per-class value marked as an estimate;
 each row cites its source in `FuelCatalogData.swift`.
 
+The optional reading of the fuel level from the diagnostic connector uses the public ELM327 command set
+and the standard OBD-II request 01 2F, with no code copied. Two facts about the 450MT come from public
+notes by other owners: the CAN message 0x153 whose first byte is the fuel level
+([embeduin/450mt_dbc](https://github.com/embeduin/450mt_dbc)), and that an ELM327 Bluetooth LE adapter
+talks to this bike ([kodovasp-ui/obd-moto](https://github.com/kodovasp-ui/obd-moto)). That the bike's own
+Bluetooth only takes orders is from the notes of
+[Asiern/open-cfmoto](https://github.com/Asiern/open-cfmoto). This project has not verified any of the
+three on a bike.
+
 Apple's frameworks (SwiftUI, MapKit, MusicKit, VideoToolbox, ReplayKit and the rest of the iOS SDK)
 are part of the platform, not third-party code in this repository.
 

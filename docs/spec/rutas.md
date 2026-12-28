@@ -4,14 +4,14 @@ iOS design (no Android counterpart). A plan is where a trip starts, when, up to 
 is for, how long and a note — and whether it comes back. It is prepared with time, at home; on its day Home shows it and
 one tap rides it.
 
-Phase 1, this document: the list, the planner, the hours, the fuel check, the best order, ideas, GPX in, Home's «Hoy»
-and riding a plan. What the road brings and the stops while riding are in
-navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: sharing, trips of several days, groups, photos, iCloud.
+This document: the list, the planner, the hours, the fuel check, the best order, ideas, GPX in, Home's «Hoy», riding a
+plan, trips of several days (§6) and sharing a route (§7). What the road brings and the stops while riding are in
+navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: groups, photos, iCloud.
 
 ## 1. The plan (`Core/Nav/Plan`)
 
 - `PlannedRoute`: name, start (`here`, `home` as it is on the day, or a place), departure (nil: no date), stops
-  (`maxStops = 8`), `roundTrip`, what the road keeps off (`avoidHighways`, `avoidTolls`,
+  (`maxStops = 8` a day, §6), `roundTrip`, what the road keeps off (`avoidHighways`, `avoidTolls`,
   `avoidUnpaved`, `avoidFerries`), `curvy` («Divertida»), `load` (nil: as the bike almost always goes), times ridden, and
   an outline of the last road drawn.
 - `PlannedStop`: place, kind (`food, fuel, photo, rest, sleep, other` — told apart by the icon, never by colour), stay in
@@ -28,6 +28,7 @@ navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: sharing, tri
 |---|---|
 | Hours (`PlanTimeline`) | the legs of the road drawn, plus the stays. Without internet, straight lines × a road factor; the figures carry «~» |
 | Fuel (`PlanFuelCheck`) | from one station of the plan to the next and to the end. Today: what is in the tank, when that is trustworthy; another day: a full tank |
+| Half a tank (`PlanFuelAdvice`) | the same count down to the point the rider likes to refuel at (app-features.md §15.12). It is advice: «A los 140 km bajas de medio tanque: agrega una gasolinera ahí» |
 | Best order (`StopOrder`) | every order of the stops over the OSRM table (straight lines without it). The real road of the winner is then drawn, and it is offered only when it saves 2 min or more. Without internet it is offered with no figures |
 | Sky | altitude and forecast at the hours of the plan, up to 7 days ahead; further away the app says there is no forecast yet |
 
@@ -86,7 +87,9 @@ eight stops. A plan counts as done, and loses its date, only when the trip arriv
 | Where it starts and when | `.planStart(id)` |
 | How to go | `.planRoad(id)` |
 | Stops by touching the map | `.planTouch(id)` |
-| New plan, place, day and hour | `HomeSheet.newPlan`, `.planPlace`, `.planDate` |
+| Several days, and another place to sleep | `.planDays(id)`, `HomeSheet.planNight` |
+| A route somebody shared | `.planReceived(id)` |
+| New plan, place, day and hour, share | `HomeSheet.newPlan`, `.planPlace`, `.planDate`, `.planShare` |
 
 Pages carry the id and take the model from `PlansModel.open`; RootView closes a plan when no page of it is left.
 Home's «Hoy» (`HomeMoment.today`, app-features.md §16.1) shows the plan of the day until it is ridden or put away with ✕.
@@ -95,6 +98,49 @@ Open: once, on a slow CI simulator, the list stayed with the old order after a d
 new one (the dropped row still where the finger left it). It did not happen again in about 300 drags in a row, calm or
 under load, so nothing works around it; `PlanGestureTests` still checks it on every full run.
 
+## 6. Several days (`PlanNights`, `PlanModel+Days`, `PlanDaysScreen`)
+
+- **A night is a stop to sleep** (`PlannedStop.kind == .sleep`) with the hour the rider leaves in the morning
+  (`leaveMin`, 8:00 by default). The days are what is between nights (`PlannedRoute.days`): up to 7 days, 8 stops in
+  each, 40 in all. Nothing else is stored about them; `dayHours` is «Manejar por día» and `daysDone` how many are ridden.
+- **«Manejar por día»** (5 h by default). When a day has more riding than that (5 % of slack) the app cuts the road:
+  `PlanNights.spot` gives the stretch where the day should end, and one Overpass request asks for the towns and lodgings
+  within 6 km of that stretch. The best is near where the day should end, near the road and with beds. If there is none, the
+  page says where and lets the rider choose. A night the app put is looked for again when the hours change; one the
+  rider chose («Cambiar») stays.
+- The map knows few hostels: a town without any still counts, and the app never says there is a free room.
+- **The road** is one: each day is asked for on its own (the public Valhalla takes 10 places at most) and joined.
+- **Fuel**: each day leaves with what the one before left; a night in a town is not a refuel.
+- **Weather**: each day has its own, up to 7 days ahead; further away the page says it appears about a week before.
+- **Riding it**: «Conectar y salir» rides the next day. At the night the trip is done and the plan stays, with
+  «Día 2» next on Home. «Volver a empezar» forgets the days ridden.
+
+## 7. Sharing a route (`RouteShare`, `PlansModel+Share`, `PlanShareScreen`)
+
+| How | What it carries |
+|---|---|
+| QR code | the link below, at most **1,200 characters**; longer: «Muy larga para un código. Mándala como archivo» |
+| Link | `https://kevinparra535.github.io/opencfmoto-ios/r/#<route>`: after the `#`, which a browser never sends |
+| File | `.roadtrip`, JSON (`format: roadtrip.route`, version 1) |
+| GPX | the stops as waypoints and the drawn road as a track, for other apps |
+
+- **What goes**: the name, the stops with their kind, stay and morning hour, whether it comes back, what the road keeps
+  off, «Divertida», the hours a day, the km and minutes. **What never goes**: the date, the bike, the fuel, the weights,
+  what was ridden.
+- **Home is hidden** unless the rider turns «Ocultar mi casa» off: the route begins and ends at the first and last stop,
+  and the GPX track is cut there. A stop within 200 m of home counts as home. Notes go only with «Incluir mis notas».
+- **The code** (`SharedRoute.payload`): a version byte, flags, variable-length integers, each place as the difference
+  with the one before (1e-5 degrees, about a metre), names of 80 characters at most, a CRC-16 and base64url. Tested both
+  ways with 600 random routes. A code of a newer version, cut or damaged is refused whole: «No pude leer esta ruta. Pide
+  que la manden otra vez»; nothing is left half saved.
+- **The page of the link** (`site/r/index.html`) has no server behind it: a script of ten lines reads the part after
+  the `#` in the browser and puts it in the button «Abrir en RoadTrip» (`roadtrip://r#…`). Without the app it says how
+  to install it. `tools/site/check_site.py` pins that script by its SHA-256.
+- **Receiving**: a link, a file opened from another app, a code scanned («Traer una ruta», and also from the bike's own
+  scanner) or a link pasted. The route opens on its own page with what it is for this bike today — the fuel, how far it
+  begins, the weather, the notes — and is not saved until «Guardar en Mis rutas». «Salir ahora» saves it and rides.
+- The route is in no log.
+
 Demo and pictures: `-demo -demoSeed -uiScreen plans` + `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`,
-`touch`, `road`, `noway` and `nowayedit` (no road without tolls), `date`, `place`; `hometoday` for Home; `deckahead`, `deckstops`, `deckstay`, `deckmissed` for the same
+`touch`, `road`, `noway` and `nowayedit` (no road without tolls), `date`, `place`; `days`, `daysplan`, `daysdetail`, `dayslist`, `daysleep`, `daysnight` (a trip of three days); `share`, `received`, `receivedbad`; `hometoday` for Home; `deckahead`, `deckstops`, `deckstay`, `deckmissed` for the same
 loop being ridden (`DemoRide`). Their roads and sky are made up (`DemoPlans`).

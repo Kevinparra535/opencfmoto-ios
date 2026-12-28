@@ -2304,14 +2304,14 @@ notification channels (use Live Activities / local notifications instead).
 ## 15. Fuel range (estimate) — iOS addition, no Android counterpart
 
 Home, the Garage bike detail and the route preview show how far the bike gets **before its fuel reserve**:
-"~310 km to reserve" («~310 km hasta la reserva»). The dash link carries **no vehicle data** (no fuel level,
-odometer or consumption), so this is an **estimate** made on the phone from the bike's fuel profile and the GPS
-km the app measured since the last refuel the rider logged. It is always shown with `~`, rounded **down** to
+"~300 km to reserve" («~300 km hasta la reserva»). The dash link carries **no vehicle data** known so far (no fuel
+level, odometer or consumption), so this is an **estimate** made on the phone from the bike's fuel profile and the GPS
+km the app measured since the last refuel the rider logged, or since the level or the range they read on the bike
+(§15.12). With an adapter on the diagnostic connector the level is the bike's own (§15.13). It is always shown with `~`, rounded **down** to
 10 km (5 mi), counted to the reserve (never to empty), next to the standing line "Your bike's fuel gauge has the
 final word" («El indicador de la moto manda»). The feature makes **no network request and adds no host**; the
-map's Overpass **Fuel** chip (`amenity=fuel`, PRIVACY.md) is unchanged. Out of scope for this MVP: a dash refuel
-button or card, a range instrument on the dash, stations along the route, refuel-stop insertion, group rides,
-an automatic "are you at a gas station?" check, load / pace / passenger / climb factors, OBD.
+map's Overpass **Fuel** chip (`amenity=fuel`, PRIVACY.md) is unchanged. Still out: a range instrument on the dash, group
+rides, and what the pace and the climbs do to the consumption.
 
 ### 15.1 Code map
 
@@ -2452,7 +2452,9 @@ solo con el número, como 450.»).
 
 **Profile** (`FuelProfile`, per bike): catalog id (nil = entered by hand), display name, tank 3…60 L, seed km/L
 5…60, `seedSource` (`catalog` while tank and seed match the row within 0.05; `edited` once the rider changes
-them; `manual`; `copied` from another bike), reserve 5…30 % (**default 12 %**), `preferLearned` (default on).
+them; `manual`; `copied` from another bike), reserve 5…30 % (**the litres at which the maker's manual says the
+light comes on when the catalog has them — 2.8 L of 17.5 on the 450MT, 16 % — else 12 %**), `preferLearned` (default
+on), `refuelAt` and `grade` (§15.12).
 Hand entry pre-fills 15.5 km/L. The learned km/L is never stored: it is recomputed from the log on every change.
 The editor keeps the metric value of every field the rider did not touch, so an imperial display never rewrites
 it; a field counts as edited only while its text differs from what it showed, so retyping the shown «4,6» gal
@@ -2468,6 +2470,9 @@ está lleno» logs a full refuel — refused while moving, the editor stays open
 | `full` | «Cargué gasolina» ▸ «Lleno» (default) | litres?, price?, trip meter?, «¿Cargaste hace rato?» km? | Anchor: tank full |
 | `partial` | «Parcial» | litres? (≤ 105 % of the tank), «¿Cómo quedó el tanque?» Reserva · 1/4 · 1/2 · 3/4 · «No sé», price?, trip meter? | With a level: anchor at that level. With litres: adds litres × km/L (capped at the tank). With neither: the range waits for the next full |
 | `level` | «Corregir nivel» Reserva · 1/4 · 1/2 · 3/4 (history: «Ajuste de nivel · ½», «Ajuste de nivel · reserva») | none | Anchor at that level (Reserva = the profile's reserve %); not a refuel, ignored by the stats |
+| `reading` | «Escribe lo que marca la moto» | the range the bike's dash shows, its average? | Anchor at the level that range means (§15.12); not a refuel |
+
+A refuel may also carry the range the dash shows after it (one more reading) and the grade that went in.
 
 Every entry stores its wall-clock time and the app's km counter at the real refuel (`odometerKm` = counter −
 «Km desde que cargaste», never below the previous entry), and `unseenSincePrev` when the counter saw a gap or a
@@ -2549,8 +2554,9 @@ FuelModel raises it to that entry and records a gap: the estimate shows aged ins
 
 ### 15.5 The estimate (`RangeEstimator`)
 
-With T = tank L, k = effective km/L (§15.6), r = reserve % / 100, A = the newest anchor entry (full, partial with a
-level, or level):
+With T = tank L, k = effective km/L (§15.6; before the first full-to-full interval, what the dash taught, §15.12), r =
+reserve % / 100, A = the newest anchor entry (full, partial with a level, level, or a reading of the dash) or the last level
+the adapter gave, when that is newer:
 1. no profile → `unknown(noProfile)`; no anchor → `unknown(noRefuel)`;
 2. fuel = T (full) or level × T (Reserva: r × T, so the state is `reserve` at 0 km); then each later partial with litres: fuel = min(T, max(0, fuel − km since the
    previous entry / k) + litres); a later partial without litres → `unknown(partialWithoutAmount)`;
@@ -2628,6 +2634,13 @@ to the reserve, never from an assumed full tank.
 | Pick | Stations within 1.5 km of the route, ahead of the rider, reachable before the reserve point (along + off-route ≤ window end), one per 60 m. In the window: the earliest station whose detour (2 × off-route) is within 250 m of the smallest detour. No station in the window: the last one before it (**early**). |
 | Options | The pick, then the next one after it, the one before it, then the rest of the window: at most 3. The last reachable station is flagged «la última conocida antes de la reserva». |
 
+**The rider's refuel point.** With `refuelAt` half or a quarter (§15.12) the window ends where the tank gets there, not at
+the reserve (and at least 30 km ahead). A route that is within reach but ends more than 10 km under that point also gets a
+station, marked `advised`: advice, never urgent, one voice line per tank, and one «Ahora no» ends it. Nothing in the
+window: the first station after it and before the reserve (`late`), else the last one before it (`early`). For premium
+petrol, stations known not to have it count only when there is no other, and at the same detour one known to have it wins
+(`StationGrade`, OpenStreetMap's `fuel:octane_*`; `StationMemory`, what the rider found there).
+
 Lines (EN / ES): «Carga en {estación}» or «Carga antes en {estación}» (early), «A {N km} por la ruta · desvío de
 {400 m}» / «· sobre la ruta» (detour < 150 m), «También: {estación} ({N km}) · …», «Buscando gasolineras en la
 ruta…», «No se pudieron buscar gasolineras. Revisa la conexión a internet.», «No hay gasolineras conocidas en la
@@ -2654,7 +2667,8 @@ hours are not known, and the fuel level always comes from the estimate (step 4 w
 **When.** `FuelAlertPolicy`: a latch per bike (`fuel_alert_v1#<id>`, persisted, so a relaunch mid-ride does not
 repeat it) holds the highest level already announced for the current tank (none < `low` < `reserve`). An alert
 fires only from `FuelModel.ingest` (a fix of a countable session for that bike) when a trustworthy estimate
-stands above the latch: **once** on the crossing into `low` and **once** at `reserve`. A refuel or an edit that
+stands above the latch: **once** at the rider's refuel point (`advised`: «Medio tanque: buen momento para cargar», a
+suggestion with no warning colour), **once** on the crossing into `low` and **once** at `reserve`. A refuel or an edit that
 lifts the estimate re-arms it (`latch = min(latch, level)`, ok → none); unknown, aged and `checkRefuel` estimates
 never fire and never re-arm; phone edits never alert by themselves (an edit that lowers the estimate is
 announced by the next fix of a connected session).
@@ -2723,7 +2737,10 @@ delete with confirm, «Luego».
 | `fuel_profile_v1#<bikeId>` | `FuelProfile` |
 | `fuel_log_v1#<bikeId>` | `RefuelLog` (removed when empty) |
 | `fuel_odo_v1#<bikeId>` | `FuelOdometerState`: total km, the last accepted fix **rounded to 3 decimals** (≈ 110 m) with its time (gap detection only), gap and noGps marks (≤ 20 each) |
-| `fuel_alert_v1#<bikeId>` | `"low"` / `"reserve"` (absent = armed) |
+| `fuel_alert_v1#<bikeId>` | `"advised"` / `"low"` / `"reserve"` (absent = armed) |
+| `fuel_bike_level_v1#<bikeId>` | `BikeLevelAnchor`: the last level the adapter gave, with the counter at that moment |
+| `fuel_obd_v1#<bikeId>` | `ObdModel.Saved`: the adapter (the id iOS gave it and its name) and whether the rider confirmed its level |
+| `ios_fuel_stations_v1` | `StationMemory`: at most 300 stations with «había extra» or not. Places the rider stopped at: never logged, never exported |
 | `fuel_setup_later_v1#<bikeId>` | `true` after «Luego» |
 | `ios_fuel_volume_unit_v1` | the pump's unit, `"L"` / `"gal"` — the one global value: a preference, no bike data; default US gallons for imperial units or the regions CO / EC / PE, else litres |
 
@@ -2831,6 +2848,50 @@ navigation. `RefuelFlow` (Core, pure, Linux-tested) turns them into a stage and 
   confirm card; the fuel toast always waits for it.
 
 ---
+
+### 15.12 When and with what to refuel, and what the bike says (`FuelHabits`, `DashCalibration`, `GarageRangeScreen`)
+
+**The habit.** «Cuándo cargar»: half a tank (default), a quarter, or only at the reserve. «Con qué»: premium («Extra») or
+regular («Corriente»); the starting value follows the maker's manual (`FuelManualFacts`, from 91 RON up it is premium).
+Half a tank is practical advice, not a measured limit: the pump sits in the petrol, which cools it, and the 450MT's manual
+warns that running short of fuel can damage it. So before that point the app **suggests**; before the reserve it says it
+is needed. The range is always counted to the reserve.
+
+**The range the bike shows.** The CFMOTO dash shows a range in km (450MT: second information screen, next to the average
+consumption). Nothing on the link carries it, so the rider types it, stopped. `DashCalibration` learns, in this order:
+
+1. *The level now.* The range is read as km to **empty**; the reserve is taken off. If the bike had already taken it off,
+   the app errs on the short side.
+2. *How much to believe the bike* (`ratio`). Two readings of the same tank, at least 30 km and 10 shown km apart: the km
+   ridden over the km the bike took off. Σ/Σ of the last 5 pairs, held within 0.6…1.25. The page says it as «Tu moto
+   promete un 12% más de lo que rinde».
+3. *The consumption*, while there are no two full tanks with litres: the shown average × ratio, or (range × ratio + km since the
+   tank was full) ÷ tank. Mean of the last 5, held within 0.7…1.15 × the catalog's figure.
+
+Two full tanks with their litres still win: a dash is no pump. Everything is kept as if ridden alone (§15.6.1).
+
+### 15.13 The level from the diagnostic connector (`ElmFuelSession`, `ObdModel`, `ObdBluetoothAdapter`) — experimental
+
+**Why.** The bike's own Bluetooth only takes orders (lock, start, blink) with keys from the maker's cloud, and its fuel level
+reaches the maker's app through that cloud, not over Bluetooth; the app does neither. The direct way is an
+ELM327-type adapter with **Bluetooth LE** on the diagnostic connector under the seat (iOS cannot use the older
+Bluetooth ones).
+
+**Read only.** The session sends the adapter's own settings (`AT…`) and standard mode 01 requests. Nothing is written to the bike.
+
+1. `01 2F` (fuel tank level input, A × 100 ÷ 255), if the bit maps of `01 00` and `01 20` say the engine computer answers it.
+2. Else it listens, without asking, to the broadcast `0x153`, whose first byte is the level in % on a 450MT according to
+   public notes of its CAN bus (CREDITS.md). **Not verified on a bike by this project.**
+
+The level is the median of the last 5 readings. The app does not use it until the rider compares it with the gauge and says
+«Sí, usarlo» («No coincide» discards it). From then on it connects while the bike's dash link is live and replaces steps
+2–4 of §15.5, like §15.10.2; when it stops, the estimate goes on from the last level with the km ridden since
+(`BikeLevelAnchor`) until a newer refuel or level. States: Bluetooth off or denied, searching, connecting, no answer from the
+bike (ignition off), no level on this bike, adapter lost (tries again after 30 s).
+
+Logs say the phase and «bike level: 60s %», never the adapter's name or identifier. Serial services tried: `FFF0`, `FFE0`,
+`18F0` and `E7810A71-…` (`ElmBluetooth.links`). Tests: `ElmFuelSessionTests`, `ObdModelTests`, `DashCalibrationTests`,
+`FuelHabitsTests`. Pictures: `-uiScreen garagerange`, `garageadapter`, `fuelreading`.
 
 ## 16. Home — iOS design, replaces §7.1
 

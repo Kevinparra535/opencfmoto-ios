@@ -378,8 +378,8 @@ Con una ruta de **Mis rutas** que tenga dos o tres paradas y algo de montaña:
 
 La moto no le envía a la app ningún dato de gasolina: la app **estima** la autonomía con el tanque de tu
 moto y los km que mide el GPS desde tu última carga, mientras está conectada a la moto. Siempre sale con
-«~», redondeada hacia abajo y contada hasta la reserva (12 % del tanque si no la cambias), nunca hasta
-vaciar el tanque. **El indicador de la moto manda.** Todo se escribe en el iPhone y solo con la moto
+«~», redondeada hacia abajo y contada hasta la reserva (en la 450MT, los 2,8 L a los que el manual dice que se enciende
+la luz: 16 % del tanque; en otras, 12 % si no la cambias), nunca hasta vaciar el tanque. **El indicador de la moto manda.** Todo se escribe en el iPhone y solo con la moto
 parada: en marcha la app no deja escribir y dice «Detente para…».
 
 1. **Elige tu moto** después de la primera conexión. En Inicio, bajo «Autonomía», aparece
@@ -389,11 +389,11 @@ parada: en marcha la app no deja escribir y dice «Detente para…».
    **Elegir moto**.)
 2. **Registra una carga llena** al llenar el tanque: **Cargué gasolina** ▸ **Lleno** ▸ litros y precio
    si quieres ▸ **Guardar**, y reinicia el trip de la moto. La tarjeta muestra la autonomía (con una 450MT
-   recién llena, unos «~310 km hasta la reserva») y debajo **«Carga registrada · Deshacer»** durante 10 s.
+   recién llena, unos «~300 km hasta la reserva») y debajo **«Carga registrada · Deshacer»** durante 10 s.
    Toca **Deshacer** una vez: la carga desaparece del Historial de cargas (Garaje ▸ tu moto ▸
    Combustible). Vuelve a registrarla. Si cargaste **antes de conectar** y ya rodaste, abre
    **¿Cargaste hace rato?** y escribe los km desde que cargaste: la autonomía resta justo esos km (con
-   una 450MT llena y 40 km, «~270 km hasta la reserva»), sin «?».
+   una 450MT llena y 40 km, «~260 km hasta la reserva»), sin «?».
 3. **Rueda conectado** (Conectar y Modo bolsillo) al menos 30 km. Al llegar, compara en la tarjeta
    «Desde tu última carga: N km» con el **trip de la moto**, y la autonomía con el **indicador de
    gasolina** de la moto. Anota los números: unos pocos % de diferencia son normales (el GPS mide algo
@@ -403,9 +403,9 @@ parada: en marcha la app no deja escribir y dice «Detente para…».
    debe haber crecido por la caminata.
 5. **Aviso de autonomía baja**, con la moto parada y conectada (por ejemplo, justo antes de cargar
    gasolina): Garaje ▸ tu moto ▸ Combustible ▸ **Corregir nivel** ▸ **1/4** ▸ **Guardar**. En unos
-   segundos el tablero muestra **una vez** «Autonomía baja: ~40 km hasta la reserva» (con una 450MT)
+   segundos el tablero muestra **una vez** «Autonomía baja: ~30 km hasta la reserva» (con una 450MT)
    durante 6 s, debajo de la barra de arriba, sin tapar la velocidad ni el límite; con los avisos de voz
-   activados se oye «Autonomía baja. Unos 40 kilómetros hasta la reserva.». No se repite. En modo
+   activados se oye «Autonomía baja. Unos 30 kilómetros hasta la reserva.». No se repite. En modo
    espejo solo se oye. Si corriges el nivel antes de conectar, el aviso se oye en cuanto la app cuenta
    km y sale en el tablero cuando este ya muestra el mapa (nunca mientras dice «Reconectando…» ni con el
    iPhone bloqueado en la imagen de espera).
@@ -417,7 +417,7 @@ parada: en marcha la app no deja escribir y dice «Detente para…».
 6. **En reserva**: sube la **Reserva** al 30 % (Garaje ▸ tu moto ▸ Combustible). La tarjeta pasa a «En
    reserva» y en unos segundos el tablero dice una vez «En reserva: carga gasolina pronto» (la voz:
    «Estás en reserva. Carga gasolina pronto.»).
-7. **Una carga vuelve a armar el aviso**: vuelve a poner la reserva en 12 % y, al llenar el tanque,
+7. **Una carga vuelve a armar el aviso**: vuelve a poner la reserva en 16 % (o la que tenías) y, al llenar el tanque,
    registra la carga llena (paso 2). La tarjeta vuelve a «~… km hasta la reserva» y el próximo aviso
    saldrá cuando la autonomía vuelva a bajar. Si no vas a cargar ahora, borra el «Ajuste de nivel · ¼»
    del Historial de cargas (desliza ▸ **Eliminar** ▸ «¿Eliminar este ajuste de nivel?»): la autonomía
@@ -441,6 +441,27 @@ parada: en marcha la app no deja escribir y dice «Detente para…».
 11. **Cómo ir**: en Viajes ▸ una ruta ▸ «Cómo ir», activa **Destapado** y mira si la ruta que sale va por asfalto por
     donde tú conoces. El mapa no sabe el estado de todas las vías: dinos en qué tramo se equivocó. Mira también si
     **Divertida** te lleva por curvas que valen la pena.
+12. **Lo que marca la moto**: Garaje ▸ tu moto ▸ **Autonomía y gasolina** ▸ **Escribe lo que marca la moto**. En la 450MT
+    la autonomía en km está en la segunda pantalla de información del tablero, junto al promedio. Escríbela, rueda 30 km o
+    más y escríbela otra vez sin haber cargado: la página dice cuánto promete tu moto y cuánto rinde. Dinos ese número y si
+    la autonomía de la moto llega a 0 en la reserva o con el tanque vacío: la app supone que es con el tanque vacío.
+13. **Medio tanque**: con la mitad del tanque, el tablero lo dice una vez y, con una ruta, el deck propone una gasolinera
+    **antes** de llegar a la mitad. Al cargar allí, di si había extra: la próxima vez la app lo tiene en cuenta. Si prefieres
+    un cuarto, o solo la reserva, cámbialo en la misma página.
+14. **Adaptador de diagnóstico** (opcional y experimental): necesitas un ELM327 que diga **Bluetooth LE** o 4.0. Con la
+    moto apagada, conéctalo al puerto de diagnóstico (bajo el asiento), abre el contacto y entra en **Nivel por Bluetooth**.
+    Si sale un nivel, compáralo con el indicador antes de tocar **Sí, usarlo**. Si dice «Esta moto no da su nivel por
+    aquí», cuéntanoslo: también sirve. Desconéctalo si dejas la moto varios días.
+
+## Viajes de varios días y compartir
+
+1. **Varios días**: prepara una ruta larga en Viajes ▸ **Por hacer** y abre **Varios días**. Pon cuántas horas quieres
+   manejar por día y mira dónde propone dormir. Dinos si los pueblos tienen sentido y si de verdad hay dónde quedarse.
+2. **Compartir**: en una ruta ▸ **Compartir**, que otro iPhone con RoadTrip lea el código con **Traer una ruta** ▸
+   **Escanear su código**. Debe salir la misma ruta con sus paradas, y sin tu casa.
+3. **El enlace**: mándalo por el chat que uses y ábrelo en el otro teléfono. Si la página dice que llegó sin la ruta, dinos
+   qué aplicación lo cortó.
+4. **Archivo y GPX**: abre el GPX en otra app de mapas y revisa que el camino sea el mismo.
 
 Para quien publica una build con el catálogo de combustible: antes de subirla a TestFlight, abre en
 `Packages/OpenCfMotoKit/Sources/OpenCfMotoCore/Fuel/FuelCatalogData.swift` cada `tankSource` —primero las

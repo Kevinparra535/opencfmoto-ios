@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The deck's «Gasolina» (docs/spec/app-features.md §15.12, docs/spec/deck.md): the refuel flow's stage in depth —
+// The deck's «Gasolina» (docs/spec/app-features.md §15.10.1, docs/spec/deck.md): the refuel flow's stage in depth —
 // which station, how far, how it sits between the rider, the reserve and the destination — and, when the flow
 // asks something, the whole deck for the question: «¿Tanqueaste?» at the pump or after leaving it, the ¼ ½ ¾ picker,
 // the stations to choose from, the confirmation. The buttons on the right answer (DeckModel.refuelTiles).

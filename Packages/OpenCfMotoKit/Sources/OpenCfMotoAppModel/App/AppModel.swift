@@ -42,7 +42,7 @@ public final class AppModel {
     public let fuel: FuelModel
     /// Fuel step 1: where to refuel on the route on screen.
     public let refuel: RefuelPlanModel
-    /// The refuel flow (§15.12): the stage the deck's Gasolina view and the dash's fuel cue show.
+    /// The refuel flow (§15.10.1): the stage the deck's Gasolina view and the dash's fuel cue show.
     public let refuelFlow: RefuelFlowModel
     /// Trip continuity (§15): the trip survives the bike being switched off and iOS ending the app.
     public let continuity: TripContinuityModel
@@ -361,7 +361,7 @@ public final class AppModel {
         }
         tripPack.onSkyChange = { [weak eco] in eco?.snapshotChanged() }
         ride.ecoProvider = { [weak eco] in eco?.dashEco() }
-        // The refuel flow (§15.12).
+        // The refuel flow (§15.10.1).
         let flow = refuelFlow
         eco.refuelFlow = flow
         refuel.onPlanChange = { [weak flow] in flow?.update() }

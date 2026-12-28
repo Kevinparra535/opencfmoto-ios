@@ -44,7 +44,8 @@ borrar la app; lo demás se borra con la app.
   o registras una carga): el perfil de combustible de la moto (modelo, tanque, rendimiento y reserva);
   las cargas de gasolina que registras, con su fecha y hora, si fue lleno o parcial, el contador de la
   app en ese momento y si antes hubo km que la app no vio y, si los escribes, los litros, el precio, el
-  trip de la moto, los km desde que cargaste y los ajustes de nivel; el contador de km que mide la app;
+  trip de la moto, los km desde que cargaste, los ajustes de nivel, si pusiste extra o corriente y la
+  autonomía y el promedio que marca la moto; el contador de km que mide la app;
   la última posición de la moto **redondeada a 3 decimales** (cerca de 100 m) con su hora, para notar si
   la moto se movió sin la app, y las horas en que la app notó que no pudo medir (sin GPS preciso o la
   moto se movió sin la app), hasta 20 de cada una. Los km se cuentan solo durante una conexión con la
@@ -55,7 +56,15 @@ borrar la app; lo demás se borra con la app.
   moto en Garaje («Eliminar moto») se borra todo lo suyo. Es la única forma de borrar los datos de
   combustible de una moto: una vez configurado, la app sigue contando km y guardando esa posición
   redondeada cada vez que conectas esa moto. El tablero no le da a la app ningún dato de combustible: la
-  autonomía se calcula en el iPhone, sin consultar ningún servicio y sin enviar nada.
+  autonomía se calcula en el iPhone, sin consultar ningún servicio y sin enviar nada. Aparte, la app
+  recuerda en qué gasolineras había extra (hasta 300, con su lugar) y, si conectas un adaptador de
+  diagnóstico, cuál es: ninguna de las dos cosas sale en los registros ni en los archivos que exportas.
+- **Mis rutas**: las que preparas, con sus lugares, fechas, notas y noches. Solo salen del iPhone cuando
+  **compartes** una: entonces la ruta va dentro del código QR, del enlace o del archivo, sin pasar por
+  ningún servidor nuestro. Tu casa y tus notas no van si no lo activas, y nunca van la fecha, tu moto ni
+  tus datos de gasolina. Al abrir el enlace, el navegador pide la página a GitHub Pages, que ve la
+  dirección IP de quien lo abre pero no la ruta: va después del signo `#`, que los navegadores no envían.
+  El chat por el que la mandes sí ve el enlace completo.
 - **Tus ajustes**, con tu servidor de mapas y tu clave de openrouteservice si los pones.
 - **Los registros** (Registros): lo que hace la app (pasos de la conexión, errores, el modelo del
   tablero, el nombre de la red Wi-Fi de la moto, los nombres de los destinos y, a veces, una posición).
@@ -84,7 +93,8 @@ borrar la app; lo demás se borra con la app.
   está conectada al tablero, graba un viaje o navega; iOS muestra entonces el indicador azul de
   ubicación. La app nunca pide «Siempre».
 - La app pide **Bluetooth** al iniciar la prueba opcional de Bluetooth de la moto para localizar el
-  dispositivo que elijas y consultar sus servicios.
+  dispositivo que elijas y consultar sus servicios, y al buscar el **adaptador de diagnóstico** (opcional):
+  la app le pide el nivel de gasolina y no le escribe nada a la moto.
 - **Red local**: encontrar el tablero en el Wi-Fi de la moto y enviarle el mapa.
 - **Multimedia y Apple Music** (solo si activas Apple Music en el tablero, en Ajustes): leer la canción
   que suena en la app Música (título, artista y portada) y controlarla desde el tablero. Las canciones no
@@ -109,7 +119,7 @@ petición, y tiene su propia política de privacidad. A los servicios de mapas l
 | tile.openstreetmap.org (Fundación OpenStreetMap), Stadia Maps (tiles.stadiamaps.com) si lo eliges, o el servidor de teselas que pongas en Ajustes | El mapa del tablero y de la Vista de tablero | Las coordenadas de las teselas que muestra el mapa, es decir, la zona en la que estás y la de tu ruta. Con Stadia Maps o tu propio servidor, también las de la ruta por delante, para tener el mapa sin cobertura (con Stadia, como máximo 2.500 por viaje), y a Stadia Maps la clave de API; a los servidores de OpenStreetMap no se les piden por adelantado. |
 | Photon, photon.komoot.io (komoot); si falla o no hay posición, Nominatim, nominatim.openstreetmap.org (Fundación OpenStreetMap) | Buscar lugares y direcciones | El texto que escribes, mientras lo escribes (desde 2 letras), y tu posición **redondeada a 2 decimales** (cerca de 1 km); al buscar para una ruta planeada, la de su último lugar en vez de la tuya. Unas coordenadas o un enlace largo de mapas no se envían a nadie. |
 | El servicio del enlace que pegues (por ejemplo, maps.app.goo.gl, de Google) | Saber a qué lugar lleva un enlace corto de mapas | El enlace, como si lo abrieras. Solo si lo pegas en el buscador. |
-| Overpass API, overpass-api.de (FOSSGIS e.V.) | Lugares cercanos (gasolina, café, comida…) | La categoría y tu posición **redondeada a 3 decimales** (cerca de 100 m), la del pueblo que escribas o, al buscar para una ruta planeada, los puntos de su camino con el mismo redondeo. Con poca autonomía, la pantalla de inicio busca sola la estación más cercana, como mucho una vez cada 30 minutos o cada 3 km. |
+| Overpass API, overpass-api.de (FOSSGIS e.V.) | Lugares cercanos (gasolina, café, comida…) | La categoría y tu posición **redondeada a 3 decimales** (cerca de 100 m), la del pueblo que escribas o, al buscar para una ruta planeada, los puntos de su camino con el mismo redondeo. Al repartir un viaje en días, los pueblos y sitios para dormir cerca de donde acaba cada día, de la misma forma. Con poca autonomía, la pantalla de inicio busca sola la estación más cercana, como mucho una vez cada 30 minutos o cada 3 km. |
 | Overpass API, overpass-api.de (FOSSGIS e.V.) | El límite de velocidad de la vía | Mientras la app recibe tu GPS, tu **posición exacta**, como mucho una vez cada 12 segundos (y una vez cada 10 minutos por cada zona de unos 100 m). |
 | Valhalla, valhalla1.openstreetmap.de (FOSSGIS e.V.) y OSRM, router.project-osrm.org (servidor de demostración del proyecto OSRM) | Calcular rutas | El origen (tu **posición exacta**), el destino, los puntos intermedios de las rutas alternativas o de ida y vuelta, y si evitar peajes o autovías. Al recalcular, tu posición de nuevo. |
 | openrouteservice, api.openrouteservice.org (HeiGIT), **solo si pones tu propia clave** en Ajustes | Calcular rutas: primero las que evitan peajes o autovías, y de reserva si los otros fallan | Lo mismo que los de arriba, y tu clave. |
@@ -273,7 +283,8 @@ everything else is deleted with the app.
   a refuel): the bike's fuel profile (model, tank, fuel economy and reserve); the refuels you log, with
   their date and time, whether each was a full or a partial refuel, the app's counter at that moment and
   whether the app missed km before it and, if you type them, the liters, the price, the bike's trip
-  meter, the km since you refueled and level corrections; the km counter the app measures; the bike's
+  meter, the km since you refueled, level corrections, whether it was premium or regular, and the range
+  and average the bike shows; the km counter the app measures; the bike's
   last position **rounded to 3 decimals** (about 100 m) with its time, to notice whether the bike moved
   without the app; and the times when the app noticed it could not measure (no precise GPS, or the bike
   moved without the app), up to 20 of each. Km are counted only during a connection to the bike: when
@@ -284,7 +295,15 @@ everything else is deleted with the app.
   removing the bike in Garage ("Remove bike") deletes all of it. That is the only way to delete a bike's
   fuel data: once set up, the app keeps counting km and storing that rounded position whenever you
   connect that bike. The dash gives the app no fuel data at all: the range is worked out on the iPhone,
-  without querying any service and without sending anything.
+  without querying any service and without sending anything. Separately, the app remembers which stations
+  had premium petrol (up to 300, with their place) and, if you connect a diagnostic adapter, which one it
+  is: neither appears in the logs or in the files you export.
+- **My routes**: the ones you prepare, with their places, dates, notes and nights. They leave the iPhone
+  only when you **share** one: the route then goes inside the QR code, the link or the file, through no
+  server of ours. Your home and your notes stay out unless you turn them on, and the date, your bike and
+  your fuel data never go. When the link is opened, the browser asks GitHub Pages for the page; it sees
+  the IP address of whoever opens it but not the route, which comes after the `#` sign, a part browsers do
+  not send. The chat you send it through does see the whole link.
 - **Your settings**, including your tile server and openrouteservice key if you set them.
 - **The logs** (Logs): what the app does (connection steps, errors, the dash model, the bike's Wi-Fi
   network name, destination names and, at times, a position). The fuel lines name the chosen model,
@@ -311,7 +330,8 @@ everything else is deleted with the app.
   trips. With the iPhone locked the app keeps using it only while it is connected to the dash, recording a
   trip or navigating; iOS then shows the blue location indicator. The app never asks for "Always".
 - The app asks for **Bluetooth** when you start the optional bike Bluetooth test to find the device
-  you choose and check its services.
+  you choose and check its services, and when you look for the optional **diagnostic adapter**: the app
+  asks it for the fuel level and writes nothing to the bike.
 - **Local Network**: find the dash on the bike's Wi-Fi and send it the map.
 - **Media & Apple Music** (only if you turn on Apple Music on the dash in Settings): read the song the
   Music app plays (title, artist and cover) and control it from the dash. Songs do not appear in the
@@ -335,7 +355,7 @@ request, and has its own privacy policy. To the map services the app introduces 
 | tile.openstreetmap.org (OpenStreetMap Foundation), Stadia Maps (tiles.stadiamaps.com) if you choose it, or the tile server you set in Settings | The dash map and the Dash view | The coordinates of the tiles the map shows, that is, the area you are in and the one of your route. With Stadia Maps or your own server, also those of the route ahead, to have the map without coverage (with Stadia, at most 2,500 per trip), and to Stadia Maps the API key; OpenStreetMap's servers are never asked in advance. |
 | Photon, photon.komoot.io (komoot); if it fails or there is no position, Nominatim, nominatim.openstreetmap.org (OpenStreetMap Foundation) | Place and address search | The text you type, as you type it (from 2 letters), and your position **rounded to 2 decimals** (about 1 km); when searching for a planned route, that of its last place instead of yours. Coordinates or a long map link are sent to nobody. |
 | The service of a link you paste (for example maps.app.goo.gl, by Google) | Finding out where a short map link goes | The link, as if you opened it. Only if you paste it in the search. |
-| Overpass API, overpass-api.de (FOSSGIS e.V.) | Nearby places (fuel, cafe, food…) | The category and your position **rounded to 3 decimals** (about 100 m), that of the town you type or, when searching for a planned route, the points of its road with the same rounding. With a low range, Home looks for the nearest station by itself, at most once every 30 minutes or 3 km. |
+| Overpass API, overpass-api.de (FOSSGIS e.V.) | Nearby places (fuel, cafe, food…) | The category and your position **rounded to 3 decimals** (about 100 m), that of the town you type or, when searching for a planned route, the points of its road with the same rounding. When a trip is shared out into days, the towns and places to sleep near where each day ends, the same way. With a low range, Home looks for the nearest station by itself, at most once every 30 minutes or 3 km. |
 | Overpass API, overpass-api.de (FOSSGIS e.V.) | The speed limit of the road | While the app gets your GPS, your **exact position**, at most once every 12 seconds (and once every 10 minutes for each area of about 100 m). |
 | Valhalla, valhalla1.openstreetmap.de (FOSSGIS e.V.), and OSRM, router.project-osrm.org (the OSRM project's demo server) | Routing | The start (your **exact position**), the destination, the in-between points of alternative or there-and-back routes, and whether to avoid tolls or highways. When rerouting, your position again. |
 | openrouteservice, api.openrouteservice.org (HeiGIT), **only if you enter your own key** in Settings | Routing: first for routes that avoid tolls or highways, and as a fallback when the others fail | The same as above, and your key. |

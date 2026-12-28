@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// «Autonomía y gasolina» in the Garage (docs/spec/app-features.md §15.13): how full the tank is and where that comes from,
+// «Autonomía y gasolina» in the Garage (docs/spec/app-features.md §15.12): how full the tank is and where that comes from,
 // when the rider wants to refuel (half a tank unless they say otherwise), with what, and the two ways of making the range
 // exact: what the bike's own dash shows, and the level read from an adapter over Bluetooth.
 
