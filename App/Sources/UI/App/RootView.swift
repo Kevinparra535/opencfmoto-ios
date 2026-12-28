@@ -611,7 +611,7 @@ struct RootView: View {
         switch route {
         case .navigate: NavigateScreen()
         case .dashPreview: DashPreviewScreen()
-        case .controls: ControlsScreen()
+        case .controls: ControlsScreen(opensAtTester: launchSettingsAnchor == "tester")
         case .settings: SettingsScreen(scrollAnchor: launchSettingsAnchor)
         case .garage: GarageScreen()
         case .trips: TripsScreen()

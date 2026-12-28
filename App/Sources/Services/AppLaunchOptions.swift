@@ -18,6 +18,7 @@
 // | `-uiOrientation landscape`       | rotate the interface to landscape after launch                      |
 // | `-uiDashSheet music`             | with `-uiScreen dash`: open the dash's Music sheet once it shows music |
 // | `-uiSettingsAnchor music`        | with `-uiScreen settings`: scroll to "Apple Music on the dash"      |
+// | `-uiSettingsAnchor tester`       | with `-uiScreen controlsstar`: scroll to the button tester          |
 // | `-demoFuel <mode>`               | with `-demoSeed`: the demo bike's fuel data, `DemoFuel.Mode`: ok (default), low, aged, setup (no profile, Home asks «¿Cuál es tu moto?»), reserve, check, norefuel, partial, gap, nogps |
 // | `-demoStill`                     | demo: the GPS route player is not started (no fix: the rider is stopped, fuel sheets open) |
 //

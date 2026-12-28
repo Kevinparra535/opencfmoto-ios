@@ -25,8 +25,24 @@ struct ControlsScreen: View {
     @State private var pendingPreset: ControlsLabels.PresetChoice?
     @State private var slotNames = ["", "", ""]
     @State private var slotQueries = ["", "", ""]
+    /// Scrolls to the button tester (CI screenshots `controls_starhint`, `es_controls_starhint`).
+    var opensAtTester = false
+
+    /// The row the CI screenshot scrolls to.
+    private static let testerID = "controls.tester"
 
     var body: some View {
+        ScrollViewReader { proxy in
+            controlsForm
+                .task {
+                    guard opensAtTester else { return }
+                    try? await Task.sleep(for: .milliseconds(500))
+                    proxy.scrollTo(Self.testerID, anchor: .center)
+                }
+        }
+    }
+
+    private var controlsForm: some View {
         Form {
             handlebarSection
             remoteSection
@@ -150,6 +166,7 @@ struct ControlsScreen: View {
                         .buttonStyle(.borderless)
                 }
                 .padding(.vertical, 4)
+                .id(Self.testerID)
             }
         } header: {
             Text("Button tester")
