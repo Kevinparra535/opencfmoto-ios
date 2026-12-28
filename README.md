@@ -128,6 +128,10 @@ usando el protocolo **PXC** obtenido por ingeniería inversa. Es un port a Swift
   servidores ni cuentas, y tu casa no sale si no quieres.
 - **Rodada**: suma las motos que van contigo con el código de su ficha o a mano; la que menos rinde decide
   dónde cargan todos, y esas estaciones quedan en la ruta que compartes con el grupo.
+- **Cada destino con su foto**: al elegir un lugar ves su foto, un texto corto y la altitud (de Wikipedia, si
+  tiene artículo), con los km, la hora de llegada, el clima allá y si te alcanza la gasolina.
+- **Copia en iCloud** (opcional, viene apagada): tus rutas, lugares, consumo y cargas en tu propio iCloud, para
+  cuando cambies de iPhone. Las claves de la moto y los recorridos grabados no salen del teléfono.
 - **Garaje** con varias motos (cada una con sus propios ajustes), **conexión automática** y
   **recuperación** del enlace, **modo espejo** (toda la pantalla del iPhone en el tablero) y
   **registros** con informe de problemas (contraseñas y números de serie ocultos).
@@ -475,6 +479,10 @@ the reverse-engineered **PXC** protocol. It is a Swift port of the Android app
   or accounts, and your home stays out unless you say so.
 - **Group ride**: add the bikes going with you by the code of their card or by hand; the one with the
   shortest range decides where everybody refuels, and those stations go into the route you share.
+- **Each destination with its photo**: pick a place and see its photo, a short text and the altitude (from
+  Wikipedia, when it has an article), with the km, the arrival, the weather there and whether your fuel is enough.
+- **iCloud copy** (optional, comes turned off): your routes, places, fuel use and refuels in your own iCloud, for
+  when you change iPhones. The bike's keys and recorded rides never leave the phone.
 - **Garage** with several bikes (each with its own settings), **auto-connect** and **link
   recovery**, **mirror mode** (the whole iPhone screen on the dash) and **logs** with a problem
   report (passwords and serial numbers redacted).

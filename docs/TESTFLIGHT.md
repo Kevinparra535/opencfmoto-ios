@@ -112,6 +112,17 @@ La API de Apple no permite este paso, así que se hace en la web:
    `group.com.kevinparra535.opencfmoto` ▸ **Continue** ▸ **Save** ▸ **Confirm**.
 4. Repite el punto 3 con `com.kevinparra535.opencfmoto.mirror`.
 
+### iCloud (opcional)
+
+«Copia en iCloud» necesita un permiso más en el App ID de la app. El workflow intenta activarlo solo en cada
+ejecución; si Apple no lo deja, avisa («ICLOUD: sin activar / not enabled») y la build sale igual, sin esa función.
+Para activarlo a mano:
+
+1. **Identifiers** ▸ **App IDs** ▸ `com.kevinparra535.opencfmoto` (solo la app; la extensión no lo necesita).
+2. Marca **iCloud** (si pide elegir, la opción con CloudKit). No crees ni elijas ningún contenedor ▸ **Save** ▸
+   **Confirm**.
+3. Lanza una ejecución nueva: el resumen dice «iCloud: sí / yes».
+
 ## 5. Crea la app en App Store Connect
 
 [appstoreconnect.apple.com](https://appstoreconnect.apple.com) ▸ **Apps** ▸ **+** ▸ **Nueva app**
@@ -322,7 +333,9 @@ GitHub builds the app on a cloud Mac, signs it with your Apple Developer account
    registers `<prefix>.opencfmoto` and `<prefix>.opencfmoto.mirror` (its summary shows the exact
    identifiers).
 4. developer.apple.com ▸ Identifiers: register the App Group `group.<prefix>.opencfmoto` and assign it to
-   **both** App IDs (App Groups ▸ Configure). The API cannot do this.
+   **both** App IDs (App Groups ▸ Configure). The API cannot do this. Optional, for "iCloud copy": the workflow
+   enables **iCloud** on the app's App ID by itself; if Apple refuses, it warns and the build goes out without that
+   feature. By hand: tick **iCloud** there (with CloudKit if it asks, no container) ▸ Save, then a new run.
 5. App Store Connect ▸ Apps ▸ **+** New App: iOS, any free name, bundle ID `<prefix>.opencfmoto`, SKU
    `opencfmoto`. The API cannot create apps.
 6. Start a new run without *Solo preparar* (a *Re-run* of step 3 would repeat setup only). Its jobs:
