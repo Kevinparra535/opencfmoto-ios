@@ -225,13 +225,15 @@ jobs:
             --label "Signing, developer defaults (no Local.xcconfig)" \
             "OpenCfMoto:CODE_SIGN_STYLE=Automatic" "OpenCfMoto:CODE_SIGN_IDENTITY=Apple Development" \
             "OpenCfMoto:PROVISIONING_PROFILE_SPECIFIER=" "OpenCfMoto:PRODUCT_BUNDLE_IDENTIFIER=com.example.opencfmoto" \
+            "OpenCfMoto:OCM_ICLOUD=NO" "OpenCfMoto:CODE_SIGN_ENTITLEMENTS=App/Entitlements/full.entitlements" \
             "OpenCfMotoMirror:CODE_SIGN_STYLE=Automatic" "OpenCfMotoMirror:CODE_SIGN_IDENTITY=Apple Development" \
             "OpenCfMotoMirror:PROVISIONING_PROFILE_SPECIFIER=" "OpenCfMotoMirror:PRODUCT_BUNDLE_IDENTIFIER=com.example.opencfmoto.mirror" \
             "OpenCfMoto:TARGETED_DEVICE_FAMILY=1" "OpenCfMotoMirror:TARGETED_DEVICE_FAMILY=1"
-          # The Local.xcconfig the TestFlight build writes (build_and_sign.sh configure), fake team and profiles.
+          # The Local.xcconfig the TestFlight build writes (build_and_sign.sh configure), fake team and profiles;
+          # here with a profile that carries iCloud (without it: the entitlements of the defaults above).
           d="$RUNNER_TEMP/tf-dry-run-settings"
           rm -rf "$d" && mkdir -p "$d"
-          printf '%s\n' "S_TEAM_ID=ABCDE12345" "S_PROFILE_APP_NAME='CI dry run app'" "S_PROFILE_MIRROR_NAME='CI dry run mirror'" > "$d/state.env"
+          printf '%s\n' "S_TEAM_ID=ABCDE12345" "S_PROFILE_APP_NAME='CI dry run app'" "S_PROFILE_MIRROR_NAME='CI dry run mirror'" "S_ICLOUD=YES" > "$d/state.env"
           TF_WORK="$d" BUNDLE_ID_PREFIX=com.cidryrun bash tools/testflight/build_and_sign.sh configure
           cat Config/Local.xcconfig
           python3 tools/testflight/assert_build_settings.py --project OpenCfMoto.xcodeproj \
@@ -239,7 +241,7 @@ jobs:
             "OpenCfMoto:CODE_SIGN_STYLE=Manual" "OpenCfMoto:CODE_SIGN_IDENTITY=Apple Distribution" \
             "OpenCfMoto:PROVISIONING_PROFILE_SPECIFIER=CI dry run app" "OpenCfMoto:DEVELOPMENT_TEAM=ABCDE12345" \
             "OpenCfMoto:PRODUCT_BUNDLE_IDENTIFIER=com.cidryrun.opencfmoto" "OpenCfMoto:APP_GROUP_ID=group.com.cidryrun.opencfmoto" \
-            "OpenCfMoto:CODE_SIGN_ENTITLEMENTS=App/Entitlements/full.entitlements" \
+            "OpenCfMoto:OCM_ICLOUD=YES" "OpenCfMoto:CODE_SIGN_ENTITLEMENTS=App/Entitlements/full-icloud.entitlements" \
             "OpenCfMotoMirror:CODE_SIGN_STYLE=Manual" "OpenCfMotoMirror:CODE_SIGN_IDENTITY=Apple Distribution" \
             "OpenCfMotoMirror:PROVISIONING_PROFILE_SPECIFIER=CI dry run mirror" "OpenCfMotoMirror:DEVELOPMENT_TEAM=ABCDE12345" \
             "OpenCfMotoMirror:PRODUCT_BUNDLE_IDENTIFIER=com.cidryrun.opencfmoto.mirror" \

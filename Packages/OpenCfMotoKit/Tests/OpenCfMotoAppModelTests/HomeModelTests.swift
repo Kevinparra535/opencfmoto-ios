@@ -64,6 +64,20 @@ final class HomeRulesTests: XCTestCase {
         XCTAssertEqual(all(.idle), [.next, .next, .next])
     }
 
+    func testThePlaceItselfAtTheHourOfArriving() {
+        let h0: TimeInterval = 1_800_000_000 - 1_800_000_000.truncatingRemainder(dividingBy: 3600)
+        func point(_ m: Double, _ t: Double, wetAt: Int) -> RouteSkyPoint {
+            RouteSkyPoint(alongM: m, hours: (0 ..< 6).map { RouteSkyHour(time: h0 + Double($0) * 3600, tempC: t - Double($0), precipMm: $0 >= wetAt ? 1 : 0, code: $0 >= wetAt ? 61 : 3) })
+        }
+        let sky = RouteSky(elevation: [.init(alongM: 90_000, elevationM: 3_120), .init(alongM: 0, elevationM: 2_600)],
+                           weather: [point(90_000, 12, wetAt: 4), point(0, 25, wetAt: 0)])
+        let there = HomeArrival.read(sky, at: h0 + 2 * 3600 + 600)
+        XCTAssertEqual(there.elevationM, 3_120)
+        XCTAssertEqual(there.weather?.tempC, 10, "at the hour of arriving, not now")
+        XCTAssertEqual(there.weather?.outlook, .dryUntil(h0 + 4 * 3600))
+        XCTAssertNil(HomeArrival.read(sky, at: h0 + 9 * 3600).weather, "farther than the forecast")
+    }
+
     func testTheSkyHereSaysWhenItChanges() {
         let h0: TimeInterval = 1_800_000_000 - 1_800_000_000.truncatingRemainder(dividingBy: 3600)
         func hours(_ wet: [Bool]) -> [RouteSkyHour] {
@@ -340,6 +354,8 @@ final class HomeModelTests: XCTestCase {
         let picked = await eventually { home.moment == .destination && home.previewInsights?.hasWeather == true }
         XCTAssertTrue(picked, "\(home.moment)")
         XCTAssertEqual(home.previewInsights?.doneM, 0)
+        XCTAssertNotNil(home.previewArrival?.weather)
+        XCTAssertNotNil(home.previewArrival?.elevationM)
         XCTAssertTrue(home.checklist.contains { $0.id == "rain" }, "\(home.checklist)")
         XCTAssertFalse(home.isLoadingPreviewSky)
         XCTAssertEqual(home.routeOptions.filter(\.isSelected).count, 1)
@@ -351,6 +367,7 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(calls.elevation.current, 1, "the trip pack took what Home had")
         XCTAssertEqual(calls.forecast.current, 1)
         XCTAssertNil(home.previewInsights)
+        XCTAssertNil(home.previewArrival)
         XCTAssertEqual(home.moment, .guided, "no dash: the phone guides")
         home.setVisible(false)
     }

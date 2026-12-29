@@ -214,6 +214,9 @@ struct HomeLower: View {
                 HomeSearchButton()
                 HomePlaces()
             case .destination:
+                if let p = model.navigation.snapshot.preview, p.stop == nil, !p.isCircuit {
+                    PlaceCard(place: p.place, elevationM: model.home.previewArrival?.elevationM)
+                }
                 HomeRoutePicker()
                 HomeNotices(title: Text("Before setting off"), list: model.home.checklist)
             case .riding:

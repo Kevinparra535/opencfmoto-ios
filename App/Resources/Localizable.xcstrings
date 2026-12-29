@@ -561,6 +561,16 @@
         }
       }
     },
+    "%lld places": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lugares"
+          }
+        }
+      }
+    },
     "%lld points of the file did not fit": {
       "localizations": {
         "es": {
@@ -581,12 +591,32 @@
         }
       }
     },
+    "%lld refuels": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cargas"
+          }
+        }
+      }
+    },
     "%lld refuels did not fit": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "No cupieron %lld cargas"
+          }
+        }
+      }
+    },
+    "%lld routes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rutas"
           }
         }
       }
@@ -731,12 +761,32 @@
         }
       }
     },
+    "1 refuel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 carga"
+          }
+        }
+      }
+    },
     "1 refuel did not fit": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "No cupo 1 carga"
+          }
+        }
+      }
+    },
+    "1 route": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 ruta"
           }
         }
       }
@@ -1067,6 +1117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unos %@ hasta la reserva"
+          }
+        }
+      }
+    },
+    "About this place": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobre este lugar"
           }
         }
       }
@@ -1891,6 +1951,16 @@
         }
       }
     },
+    "As soon as there is something to keep": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apenas haya algo que guardar"
+          }
+        }
+      }
+    },
     "As the destination": {
       "localizations": {
         "es": {
@@ -2261,6 +2331,16 @@
         }
       }
     },
+    "Beach": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playa"
+          }
+        }
+      }
+    },
     "Before going on": {
       "localizations": {
         "es": {
@@ -2527,6 +2607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Motos"
+          }
+        }
+      }
+    },
+    "Bikes and fuel use": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motos y consumo"
           }
         }
       }
@@ -2897,6 +2987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cafetería"
+          }
+        }
+      }
+    },
+    "Café": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Café"
           }
         }
       }
@@ -3861,6 +3961,16 @@
         }
       }
     },
+    "Copy of a newer version": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia de una versión más nueva"
+          }
+        }
+      }
+    },
     "Correct level": {
       "localizations": {
         "es": {
@@ -4277,6 +4387,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eliminar"
+          }
+        }
+      }
+    },
+    "Delete the copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar la copia"
+          }
+        }
+      }
+    },
+    "Delete this copy from iCloud?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar esta copia de iCloud?"
           }
         }
       }
@@ -5167,6 +5297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportar datos de mapa…"
+          }
+        }
+      }
+    },
+    "Exported on their own": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se exportan aparte"
           }
         }
       }
@@ -6221,6 +6361,16 @@
         }
       }
     },
+    "Home and saved places": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa y lugares guardados"
+          }
+        }
+      }
+    },
     "Horizonte": {
       "localizations": {
         "es": {
@@ -6481,6 +6631,16 @@
         }
       }
     },
+    "If another iPhone of yours still keeps it, it will write it again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si otro iPhone tuyo la sigue guardando, la vuelve a escribir."
+          }
+        }
+      }
+    },
     "If it does not connect": {
       "localizations": {
         "es": {
@@ -6661,6 +6821,26 @@
         }
       }
     },
+    "In your iCloud": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tu iCloud"
+          }
+        }
+      }
+    },
+    "In your own iCloud. No new account, and not even we can see it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tu propio iCloud. Sin cuenta nueva, y ni nosotros podemos verla."
+          }
+        }
+      }
+    },
     "Include my notes": {
       "localizations": {
         "es": {
@@ -6831,6 +7011,16 @@
         }
       }
     },
+    "It comes turned off. If you change iPhones, turn it on there and bring your routes. When you turn it off you can delete the copy.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viene apagada. Si cambias de iPhone, la enciendes allá y traes tus rutas. Al apagarla puedes borrar la copia."
+          }
+        }
+      }
+    },
     "It corrects itself": {
       "localizations": {
         "es": {
@@ -6877,6 +7067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todavía no cuenta"
+          }
+        }
+      }
+    },
+    "It does not fit in your iCloud. Delete an old copy.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cabe en tu iCloud. Borra una copia vieja."
           }
         }
       }
@@ -6991,6 +7191,16 @@
         }
       }
     },
+    "It stays on your phone, to read it without signal.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queda en tu teléfono, para leerlo sin señal."
+          }
+        }
+      }
+    },
     "It takes a few seconds": {
       "localizations": {
         "es": {
@@ -7007,6 +7217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Su ficha necesita saber cuánto rinde el tanque lleno"
+          }
+        }
+      }
+    },
+    "Its fuel use and its refuels are waiting for it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su consumo y sus cargas la esperan"
           }
         }
       }
@@ -7077,6 +7297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se conecta al Wi-Fi de la moto y muestra el mapa de RoadTrip en el tablero"
+          }
+        }
+      }
+    },
+    "Keep a copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar copia"
           }
         }
       }
@@ -7221,6 +7451,16 @@
         }
       }
     },
+    "Lake": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laguna"
+          }
+        }
+      }
+    },
     "Landscape": {
       "localizations": {
         "es": {
@@ -7337,6 +7577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Última estación antes de la reserva"
+          }
+        }
+      }
+    },
+    "Last: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última: %@"
           }
         }
       }
@@ -7867,6 +8117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mirando el camino…"
+          }
+        }
+      }
+    },
+    "Looking for a photo and a few words…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando una foto y unas palabras…"
           }
         }
       }
@@ -8501,6 +8761,16 @@
         }
       }
     },
+    "Monument": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monumento"
+          }
+        }
+      }
+    },
     "More": {
       "localizations": {
         "es": {
@@ -8601,6 +8871,26 @@
         }
       }
     },
+    "Mountain": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montaña"
+          }
+        }
+      }
+    },
+    "Mountain pass": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso de montaña"
+          }
+        }
+      }
+    },
     "Move down": {
       "localizations": {
         "es": {
@@ -8637,6 +8927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiempo en movimiento"
+          }
+        }
+      }
+    },
+    "Museum": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Museo"
           }
         }
       }
@@ -8691,6 +8991,16 @@
         }
       }
     },
+    "My routes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis rutas"
+          }
+        }
+      }
+    },
     "Name (e.g. Home)": {
       "localizations": {
         "es": {
@@ -8727,6 +9037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombres, cuántas veces cambian y un rango aproximado. Los valores no se guardan ni se comparten."
+          }
+        }
+      }
+    },
+    "Natural park": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parque natural"
           }
         }
       }
@@ -8807,6 +9127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Necesita una clave de API de Stadia Maps (gratis en stadiamaps.com)"
+          }
+        }
+      }
+    },
+    "Never leaves this phone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sale de este teléfono"
           }
         }
       }
@@ -9641,6 +9971,16 @@
         }
       }
     },
+    "Nothing leaves your phone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada sale de tu teléfono"
+          }
+        }
+      }
+    },
     "Nothing playing": {
       "localizations": {
         "es": {
@@ -9667,6 +10007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ahora"
+          }
+        }
+      }
+    },
+    "Now on this phone: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya en este teléfono: %@"
           }
         }
       }
@@ -9717,6 +10067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Observando la actividad Bluetooth"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagada"
           }
         }
       }
@@ -9817,6 +10177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tanque oficial"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encendida"
           }
         }
       }
@@ -10291,6 +10661,16 @@
         }
       }
     },
+    "Opens its page on the web": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre su página en internet"
+          }
+        }
+      }
+    },
     "Opens the deck on the route": {
       "localizations": {
         "es": {
@@ -10307,6 +10687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre el espejo"
+          }
+        }
+      }
+    },
+    "Opens the page of the place": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la página del lugar"
           }
         }
       }
@@ -10527,6 +10917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más de 4 KiB"
+          }
+        }
+      }
+    },
+    "Over there": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allá"
           }
         }
       }
@@ -10841,12 +11241,42 @@
         }
       }
     },
+    "Photo of %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto de %@"
+          }
+        }
+      }
+    },
     "Photo, name and Wi-Fi": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Foto, nombre y Wi-Fi"
+          }
+        }
+      }
+    },
+    "Photo: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto: %@"
+          }
+        }
+      }
+    },
+    "Photo: %@, %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto: %@, %@"
           }
         }
       }
@@ -10897,6 +11327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lugares"
+          }
+        }
+      }
+    },
+    "Plan it with stops": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planear con paradas"
           }
         }
       }
@@ -11351,6 +11791,16 @@
         }
       }
     },
+    "Racetrack": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autódromo"
+          }
+        }
+      }
+    },
     "Rain": {
       "localizations": {
         "es": {
@@ -11761,6 +12211,16 @@
         }
       }
     },
+    "Recorded rides": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorridos grabados"
+          }
+        }
+      }
+    },
     "Recording": {
       "localizations": {
         "es": {
@@ -12011,6 +12471,16 @@
         }
       }
     },
+    "Refuels": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargas"
+          }
+        }
+      }
+    },
     "Refuels, tank and reserve": {
       "localizations": {
         "es": {
@@ -12067,6 +12537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eliminar moto"
+          }
+        }
+      }
+    },
+    "Remove from favorites": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de favoritos"
           }
         }
       }
@@ -12277,6 +12757,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descansar"
+          }
+        }
+      }
+    },
+    "Restaurant": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurante"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traer"
           }
         }
       }
@@ -12851,6 +13351,16 @@
         }
       }
     },
+    "Save to favorites": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en favoritos"
+          }
+        }
+      }
+    },
     "Saved as %@ per gallon": {
       "localizations": {
         "es": {
@@ -13027,6 +13537,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escanear el código"
+          }
+        }
+      }
+    },
+    "Scan the code of your %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea el código de tu %@"
+          }
+        }
+      }
+    },
+    "Scan the code of your bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea el código de tu moto"
           }
         }
       }
@@ -14861,6 +15391,16 @@
         }
       }
     },
+    "Text: Wikipedia, %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto: Wikipedia, %@"
+          }
+        }
+      }
+    },
     "That code has no bike": {
       "localizations": {
         "es": {
@@ -15681,6 +16221,16 @@
         }
       }
     },
+    "There is no signal to look for its photo.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay señal para buscar su foto."
+          }
+        }
+      }
+    },
     "There is one just like it in the group": {
       "localizations": {
         "es": {
@@ -15737,6 +16287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta app dibuja y codifica video en vivo: siempre consume energía y calienta el teléfono. Tenlo en el cargador USB de la moto y usa el Modo bolsillo mientras vas en la moto (el tablero sigue en vivo). Auto baja los fps cuando el teléfono se calienta."
+          }
+        }
+      }
+    },
+    "This app was installed without TestFlight, and Apple only gives iCloud to the ones that come from there. Your routes stay on this phone; you can share each one with its code or its file.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta app se instaló sin TestFlight, y Apple solo da iCloud a las que vienen de ahí. Tus rutas quedan en este teléfono; puedes compartir cada una con su código o su archivo."
           }
         }
       }
@@ -15811,6 +16371,16 @@
         }
       }
     },
+    "This phone already has all of it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este teléfono ya lo tiene todo"
+          }
+        }
+      }
+    },
     "This point": {
       "localizations": {
         "es": {
@@ -15827,6 +16397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta fuente no se puede guardar para usarla sin conexión: sin cobertura, el mapa del tablero queda en blanco."
+          }
+        }
+      }
+    },
+    "This version does not carry Apple's permission for iCloud yet. Your routes stay on this phone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta versión todavía no trae el permiso de Apple para iCloud. Tus rutas quedan en este teléfono."
           }
         }
       }
@@ -16181,6 +16761,16 @@
         }
       }
     },
+    "Town": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pueblo"
+          }
+        }
+      }
+    },
     "Towns by the road, near where each day ends": {
       "localizations": {
         "es": {
@@ -16411,12 +17001,42 @@
         }
       }
     },
+    "Turn off and delete the copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar y borrar la copia"
+          }
+        }
+      }
+    },
+    "Turn off and keep the copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar y dejar la copia"
+          }
+        }
+      }
+    },
     "Turn off motion for this ride": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Desactivar sensores para este viaje"
+          }
+        }
+      }
+    },
+    "Turn off the copy?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Apagar la copia?"
           }
         }
       }
@@ -16791,6 +17411,16 @@
         }
       }
     },
+    "Update the app to bring it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza la app para traerla."
+          }
+        }
+      }
+    },
     "Update the refuels": {
       "localizations": {
         "es": {
@@ -17021,6 +17651,16 @@
         }
       }
     },
+    "Volcano": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volcán"
+          }
+        }
+      }
+    },
     "Volume buttons ▲/▼ (experimental)": {
       "localizations": {
         "es": {
@@ -17121,6 +17761,16 @@
         }
       }
     },
+    "Waterfall": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cascada"
+          }
+        }
+      }
+    },
     "We skip jumps and gaps over 2.5 s. Coverage compares usable time with moving time and gaps between moving fixes.": {
       "localizations": {
         "es": {
@@ -17147,6 +17797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datos del tiempo: Open-Meteo.com"
+          }
+        }
+      }
+    },
+    "Weather there, and stops on the way": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clima allá y paradas en el camino"
           }
         }
       }
@@ -17227,6 +17887,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qué pasó, paso a paso, para pedir ayuda"
+          }
+        }
+      }
+    },
+    "What is kept": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guarda"
+          }
+        }
+      }
+    },
+    "What is on this phone stays as it is.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que está en este teléfono queda igual."
           }
         }
       }
@@ -17427,6 +18107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Donde estás"
+          }
+        }
+      }
+    },
+    "Where you left your bike": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dónde dejaste la moto"
           }
         }
       }
@@ -18251,6 +18941,16 @@
         }
       }
     },
+    "Your bike's keys": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claves de tu moto"
+          }
+        }
+      }
+    },
     "Your bikes": {
       "localizations": {
         "es": {
@@ -18387,6 +19087,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu ruta"
+          }
+        }
+      }
+    },
+    "Your routes, places, bikes and refuels in your own iCloud, for when you change iPhones. It comes turned off.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus rutas, lugares, motos y cargas en tu propio iCloud, para cuando cambies de iPhone. Viene apagada."
+          }
+        }
+      }
+    },
+    "Your routes, safe": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus rutas, a salvo"
           }
         }
       }
@@ -18851,6 +19571,16 @@
         }
       }
     },
+    "iCloud copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia en iCloud"
+          }
+        }
+      }
+    },
     "iOS can't see how long ★ is held, so this gesture never fires.": {
       "localizations": {
         "es": {
@@ -19167,6 +19897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "sin destapado"
+          }
+        }
+      }
+    },
+    "nothing was missing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no faltaba nada"
           }
         }
       }

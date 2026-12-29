@@ -61,6 +61,8 @@ public final class PlansModel {
     @ObservationIgnored var lastFixProvider: () -> LocationFix? = { nil }
     /// Turns the GPS on until one good fix (HomeModel).
     @ObservationIgnored var requestPosition: () -> Void = {}
+    /// A route is in «Mis rutas»: its stops (PlaceStoriesModel reads about them, for the road).
+    @ObservationIgnored var onSaved: ([Place]) -> Void = { _ in }
 
     // MARK: Private
 
@@ -214,6 +216,7 @@ public final class PlansModel {
     func write(_ p: PlannedRoute) {
         if !store.save(p) { Log.w("PLAN", "could not store the plans") }
         refresh()
+        if !p.isDraft { onSaved(p.stops.filter { $0.kind != .fuel }.map(\.place)) }
     }
 
     func writeOutline(_ o: PlanOutline, for id: UUID) {

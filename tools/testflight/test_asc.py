@@ -751,6 +751,8 @@ class FakeASC:
             ents["com.apple.developer.networking.HotspotConfiguration"] = True
         if "ACCESS_WIFI_INFORMATION" in caps:
             ents["com.apple.developer.networking.wifi-info"] = True
+        if "ICLOUD" in caps:
+            ents["com.apple.developer.ubiquity-kvstore-identifier"] = f"{self.seed_id}.*"
         profile_id = self.new_id("P")
         uuid = "%08x-0000-4000-8000-%012x" % (next(self.counter), next(self.counter))
         plist = plistlib.dumps({"AppIDName": bundle["attributes"]["name"], "Entitlements": ents,
@@ -1367,7 +1369,7 @@ class PrepareTest(AscTest):
     def seed_ready_account(self):
         f = self.fake
         app, mirror = f.add_bundle(APP_BID), f.add_bundle(MIRROR_BID)
-        f.capabilities[app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION"]
+        f.capabilities[app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION", "ICLOUD"]
         f.capabilities[mirror["id"]] = ["APP_GROUPS"]
         f.add_app(APP_BID, APP_ID)
         return app, mirror
@@ -1382,7 +1384,12 @@ class PrepareTest(AscTest):
                     c.json()["data"]["attributes"]["capabilityType"])
                    for c in self.calls("POST", "/v1/bundleIdCapabilities")]
         self.assertEqual(enabled, [(app, "APP_GROUPS"), (app, "HOT_SPOT"), (app, "ACCESS_WIFI_INFORMATION"),
-                                   (mirror, "APP_GROUPS")])
+                                   (app, "ICLOUD"), (mirror, "APP_GROUPS")])
+        # iCloud is the only one with a setting: the current kind (key-value box, no container of its own).
+        settings = {c.json()["data"]["attributes"]["capabilityType"]: c.json()["data"]["attributes"].get("settings")
+                    for c in self.calls("POST", "/v1/bundleIdCapabilities")}
+        self.assertEqual(settings, {"APP_GROUPS": None, "HOT_SPOT": None, "ACCESS_WIFI_INFORMATION": None,
+                                    "ICLOUD": [{"key": "ICLOUD_VERSION", "options": [{"key": "XCODE_6"}]}]})
         self.assertEqual(self.outputs(), {
             "ready": "false", "team_id": TEAM, "app_bundle_id": APP_BID, "mirror_bundle_id": MIRROR_BID,
             "app_bundle_resource_id": app, "mirror_bundle_resource_id": mirror, "app_group": GROUP,
@@ -1427,7 +1434,7 @@ class PrepareTest(AscTest):
         app = self.fake.add_bundle(APP_BID)
         status, doc = self.fake.list_caps(Recorded("GET", "", {"limit": "200"}, {}, b""), app["id"])
         self.assertEqual((status, doc["errors"][0]["code"]), (400, "PARAMETER_ERROR.ILLEGAL"))
-        self.fake.capabilities[app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION"]
+        self.fake.capabilities[app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION", "ICLOUD"]
         self.prepare("--setup-only")
         reads = self.calls("GET", r"/v1/bundleIds/[^/]+/bundleIdCapabilities")
         self.assertGreaterEqual(len(reads), 3)                    # two App IDs, one of them paged
@@ -1449,7 +1456,7 @@ class PrepareTest(AscTest):
         self.assertEqual(self.calls("POST", "/v1/bundleIds"), [])
         self.assertEqual([c.json()["data"]["attributes"]["capabilityType"]
                           for c in self.calls("POST", "/v1/bundleIdCapabilities")],
-                         ["HOT_SPOT", "ACCESS_WIFI_INFORMATION"])
+                         ["HOT_SPOT", "ACCESS_WIFI_INFORMATION", "ICLOUD"])
         out = self.outputs()
         self.assertEqual((out["app_bundle_resource_id"], out["mirror_bundle_resource_id"]), (app["id"], mirror["id"]))
         self.assertEqual((out["ready"], out["app_id"], out["team_id"]), ("true", APP_ID, TEAM))
@@ -1490,9 +1497,23 @@ class PrepareTest(AscTest):
         self.fake.capabilities[app["id"]] = ["APP_GROUPS"]
         self.fake.fail("POST", "/v1/bundleIdCapabilities", 500, SERVER_ERROR, effect=True)
         proc = self.prepare()
-        self.assertEqual(self.fake.capabilities[app["id"]], ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION"])
-        self.assertEqual(len(self.calls("POST", "/v1/bundleIdCapabilities")), 3)
+        self.assertEqual(self.fake.capabilities[app["id"]], ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION", "ICLOUD"])
+        self.assertEqual(len(self.calls("POST", "/v1/bundleIdCapabilities")), 4)
         self.assertEqual(self.annotations(proc, "error"), [])
+
+    def test_icloud_refused_is_only_a_warning(self):
+        # «Copia en iCloud» is optional: Apple's no never stops a build.
+        app, _ = self.seed_ready_account()
+        self.fake.capabilities[app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION"]
+        self.fake.fail("POST", "/v1/bundleIdCapabilities", 403,
+                       error_doc(403, "FORBIDDEN_ERROR", "This request is forbidden for security reasons"))
+        proc = self.prepare()
+        self.assertEqual(self.outputs()["ready"], "true")
+        self.assertEqual(self.annotations(proc, "error"), [])
+        title, message = self.annotation(proc, "warning")
+        self.assertIn("ICLOUD", title)
+        self.assertIn(APP_BID, message)
+        self.assertNotIn("ICLOUD", self.fake.capabilities[app["id"]])
 
     def test_bundle_id_taken_by_another_team(self):
         self.fake.fail("POST", "/v1/bundleIds", 409,
@@ -2196,7 +2217,7 @@ class CreateSigningTest(AscTest):
         super().setUp()
         f = self.fake
         self.app, self.mirror = f.add_bundle(APP_BID), f.add_bundle(MIRROR_BID)
-        f.capabilities[self.app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION"]
+        f.capabilities[self.app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION", "ICLOUD"]
         f.capabilities[self.mirror["id"]] = ["APP_GROUPS"]
         f.assigned_groups = {APP_BID: [GROUP], MIRROR_BID: [GROUP]}
         self.out = os.path.join(self.tmp, "signing")
@@ -2518,6 +2539,13 @@ class CreateSigningTest(AscTest):
         self.assertIn("Este workflow conserva a propósito", message)
         self.assertNotIn("(ahora:", message)
 
+    def test_a_profile_without_icloud_still_signs(self):
+        self.fake.capabilities[self.app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION"]
+        proc = self.create()
+        self.assertEqual(self.outputs()["icloud"], "NO")
+        self.assertEqual(self.annotations(proc, "error"), [])
+        self.assertIn("opcional / optional", self.summary())
+
     def test_the_build_number_names_the_profiles(self):
         args = ["create-signing", "--app-bundle-resource-id", self.app["id"], "--mirror-bundle-resource-id",
                 self.mirror["id"], "--app-bundle-id", APP_BID, "--mirror-bundle-id", MIRROR_BID, "--app-group", GROUP,
@@ -2527,6 +2555,7 @@ class CreateSigningTest(AscTest):
         self.assertEqual(names, [f"OpenCfMoto CI r{REPO_ID}-4242-1 b7 app", f"OpenCfMoto CI r{REPO_ID}-4242-1 b7 mirror"])
         out = self.outputs()
         self.assertEqual((out["profile_app_name"], out["profile_mirror_name"]), tuple(names))
+        self.assertEqual(out["icloud"], "YES")
         self.assertTrue(all(asc.CI_PROFILE_RE.fullmatch(name).group("build") == "7" for name in names))
         for needle in ("Si Apple acepta la build, el certificado y los perfiles se quedan hasta que acepte una build más "
                        "reciente", "If Apple accepts the build, the certificate and profiles stay"):
@@ -3458,7 +3487,7 @@ class PublicLogIdsTest(AscTest):
     def seed(self):
         f = self.fake
         app, mirror = f.add_bundle(APP_BID), f.add_bundle(MIRROR_BID)
-        f.capabilities[app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION"]
+        f.capabilities[app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION", "ICLOUD"]
         f.capabilities[mirror["id"]] = ["APP_GROUPS"]
         f.assigned_groups = {APP_BID: [GROUP], MIRROR_BID: [GROUP]}
         f.add_app(APP_BID, APP_ID)
@@ -3572,7 +3601,7 @@ class BuildScriptTest(ScriptTest):
         super().setUp()
         f = self.fake
         self.app, self.mirror = f.add_bundle(APP_BID), f.add_bundle(MIRROR_BID)
-        f.capabilities[self.app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION"]
+        f.capabilities[self.app["id"]] = ["APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION", "ICLOUD"]
         f.capabilities[self.mirror["id"]] = ["APP_GROUPS"]
         f.assigned_groups = {APP_BID: [GROUP], MIRROR_BID: [GROUP]}
         self.work = os.path.join(self.tmp, "work")

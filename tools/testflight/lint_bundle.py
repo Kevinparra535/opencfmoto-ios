@@ -145,6 +145,7 @@ DEVICE_NAMES = {1: "iPhone", 2: "iPad"}
 ENT_GROUPS = "com.apple.security.application-groups"
 ENT_HOTSPOT = "com.apple.developer.networking.HotspotConfiguration"
 ENT_WIFI = "com.apple.developer.networking.wifi-info"
+ENT_ICLOUD_KV = "com.apple.developer.ubiquity-kvstore-identifier"
 VERSION_RE = re.compile(r"^[0-9]+(\.[0-9]+){0,2}$")
 BUNDLE_EXTENSIONS = (".app", ".appex", ".framework", ".bundle", ".xctest")
 MAX_INDIVIDUAL_ERRORS = 8  # GitHub keeps 10 error annotations per step: 1 aggregate + these
@@ -456,6 +457,12 @@ def check_entitlements(rep: Report, bundle: str, info: dict, label: str, app_gro
         for key in (ENT_HOTSPOT, ENT_WIFI):
             if ents.get(key) is not True:
                 rep.error(f"{label}: signed entitlements lack {key} = true")
+        # «Copia en iCloud»: the page and the permission go together, or the copy would be kept nowhere.
+        says, box = info.get("OCMCloudCopy") == "YES", ents.get(ENT_ICLOUD_KV)
+        if says and not (isinstance(box, str) and box.endswith("." + str(info.get("CFBundleIdentifier", "")))):
+            rep.error(f"{label}: OCMCloudCopy is YES but the signed entitlements lack {ENT_ICLOUD_KV} for this app")
+        if box and not says:
+            rep.warn(f"{label}: signed with {ENT_ICLOUD_KV} but OCMCloudCopy is not YES: the iCloud copy stays off")
     app_identifier = ents.get("application-identifier", "")
     bundle_id = info.get("CFBundleIdentifier", "")
     if app_identifier and bundle_id and not str(app_identifier).endswith("." + bundle_id):

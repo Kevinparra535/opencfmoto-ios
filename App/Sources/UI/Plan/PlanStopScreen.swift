@@ -38,6 +38,7 @@ struct PlanStopScreen: View {
         } content: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if model.stories.story(of: stop.place) != nil { PlaceCard(place: stop.place, lines: 2) }
                     kinds(stop)
                     if plan.plan.roundTrip || i < plan.plan.stops.count - 1 {
                         if stop.kind == .sleep { leaves(i, stop) } else { stay(i, stop) }
@@ -58,7 +59,10 @@ struct PlanStopScreen: View {
         }
         .planSwipeBack()
         .planOnScreen(plan)
-        .onAppear { note = stop.note }
+        .onAppear {
+            note = stop.note
+            model.stories.open(stop.place)
+        }
         .onChange(of: note) { _, text in plan.setNote(text, of: stopID) }
         .alert(Text("Name of the stop"), isPresented: $isNaming) {
             TextField(text: $name) { Text("Name of the stop") }

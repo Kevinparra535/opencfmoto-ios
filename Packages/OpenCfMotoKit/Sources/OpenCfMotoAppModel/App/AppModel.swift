@@ -57,6 +57,10 @@ public final class AppModel {
     public let deck: DeckModel
     /// «Mis rutas» (docs/spec/rutas.md): the trips prepared before riding them.
     public let plans: PlansModel
+    /// The photo and the few lines about a place (docs/spec/rutas.md §12).
+    public let stories: PlaceStoriesModel
+    /// «Copia en iCloud», off until the rider turns it on.
+    public let cloudCopy: CloudCopyModel
     /// The fuel level from a diagnostic adapter (docs/spec/app-features.md §15.13).
     public let obd: ObdModel
     /// Home (docs/spec/app-features.md §16): the moment, the places, the sky and the trip that just ended.
@@ -115,6 +119,8 @@ public final class AppModel {
         deck = DeckModel(ride: ride, navigation: navigation, music: music, settings: settings, trips: trips,
                          continuity: continuity, eco: eco)
         plans = PlansModel(core: core, navigation: navigation, fuel: fuel, tripPack: tripPack, connection: connection)
+        stories = PlaceStoriesModel(core: core)
+        cloudCopy = CloudCopyModel(core: core, garage: garage, fuel: fuel, plans: plans)
         home = HomeModel(core: core, garage: garage, navigation: navigation, connection: connection, ride: ride, fuel: fuel,
                          refuel: refuel, continuity: continuity, tripPack: tripPack, trips: trips, eco: eco, plans: plans)
         wire()
@@ -146,6 +152,7 @@ public final class AppModel {
         if purged > 0 { Log.i("APP", "removed \(purged) old share export(s)") }
         continuity.start() // a trip saved before iOS ended the app comes back before the dash does
         plans.start(tripMayGoOn: core.navigation.snapshot.mode.isNavigating || continuity.offer != nil)
+        cloudCopy.start()
         Log.i("APP", "Ready. Tap Connect to project the map to your dash.")
         if permissions.hasCompletedOnboarding { connection.maybeAutoConnect() }
     }
@@ -157,6 +164,7 @@ public final class AppModel {
         music.scenePhaseChanged(phase)
         fuel.scenePhaseChanged(phase)
         continuity.scenePhaseChanged(phase)
+        cloudCopy.scenePhaseChanged(phase)
         if phase == .background {
             // A jetsam kill or a force-quit from here on must not lose the ride log (review SPEC:CL-6).
             logs.persistSession()
@@ -339,6 +347,10 @@ public final class AppModel {
         deck.tableQuery = { [weak plans] points in
             guard let query = await plans?.tableQuery else { throw CancellationError() }
             return try await query(points)
+        }
+        plans.onSaved = { [weak stories] in stories?.keep($0) }
+        stories.keepers = { [weak plans, weak navigation] in
+            (plans?.routes ?? []).flatMap { $0.stops.map(\.place) } + (navigation?.favorites ?? [])
         }
         plans.hereProvider = { [weak home] in home?.here }
         plans.requestPosition = { [weak home] in home?.locate() }

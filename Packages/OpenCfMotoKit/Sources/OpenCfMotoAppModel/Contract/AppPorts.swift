@@ -666,6 +666,41 @@ public extension MirrorHosting {
     var isWireDumpFinished: Bool { false }
 }
 
+// MARK: - iCloud (the optional copy, CloudCopyModel)
+
+public enum CloudStoreChange: Sendable, Equatable {
+    /// Another phone wrote, or what was there has come down for the first time.
+    case arrived
+    /// iCloud did not take it: over what it gives each app.
+    case full
+}
+
+/// A small box of the rider's own iCloud. Nothing here waits for the internet: iOS sends and brings it when it can.
+@MainActor
+public protocol CloudStoring: AnyObject {
+    /// This installation has Apple's permission for iCloud (the one installed without TestFlight does not).
+    var isAvailable: Bool { get }
+    var onChange: ((CloudStoreChange) -> Void)? { get set }
+    /// Begins to listen and asks for what is there. Not called while the copy is off.
+    func start()
+    func keys() -> [String]
+    func data(forKey key: String) -> Data?
+    func set(_ data: Data?, forKey key: String)
+}
+
+public final class UnavailableCloud: CloudStoring {
+    nonisolated public init() {}
+    public var isAvailable: Bool { false }
+    public var onChange: ((CloudStoreChange) -> Void)? {
+        get { nil }
+        set {}
+    }
+    public func start() {}
+    public func keys() -> [String] { [] }
+    public func data(forKey key: String) -> Data? { nil }
+    public func set(_ data: Data?, forKey key: String) {}
+}
+
 // MARK: - The bundle
 
 /// Everything the model layer needs from the platform. Build once at launch.
@@ -697,6 +732,8 @@ public struct AppServices: @unchecked Sendable {
     /// ADDITION (offline map): the Stadia Maps key built into this app (Info.plist, from the CI secret
     /// STADIA_API_KEY; empty in forks and local builds). A key the rider saves in Settings wins.
     public var builtInTileAPIKey = ""
+    /// ADDITION (iCloud copy): the rider's iCloud; `UnavailableCloud` by default.
+    public var cloud: CloudStoring = UnavailableCloud()
 
     public init(keyValueStore: KeyValueStore, secretStore: SecretStore, http: HTTPClient,
                 setPreferCellular: @escaping @Sendable (Bool) -> Void, network: NetworkProvider,

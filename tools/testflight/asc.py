@@ -107,6 +107,8 @@ APP_BUNDLE_NAME = "OpenCfMoto"            # App ID names: letters, digits and sp
 MIRROR_BUNDLE_NAME = "OpenCfMoto Mirror"
 APP_CAPABILITIES = ("APP_GROUPS", "HOT_SPOT", "ACCESS_WIFI_INFORMATION")
 MIRROR_CAPABILITIES = ("APP_GROUPS",)
+# «Copia en iCloud»: asked for, never required. Without it the build goes out with that page saying so.
+APP_OPTIONAL_CAPABILITIES = {"ICLOUD": [{"key": "ICLOUD_VERSION", "options": [{"key": "XCODE_6"}]}]}
 BETA_GROUP_NAME = "OpenCfMoto (interno)"
 TESTER_ROLE = "ACCOUNT_HOLDER"            # only the owner becomes a tester
 CI_PROFILE_PREFIX = "OpenCfMoto CI "      # create-signing names its profiles like this
@@ -125,6 +127,7 @@ FINISH_JOB = "Processing, TestFlight group, keep or revoke the certificate"   # 
 ENT_APP_GROUPS = "com.apple.security.application-groups"
 ENT_HOTSPOT = "com.apple.developer.networking.HotspotConfiguration"
 ENT_WIFI_INFO = "com.apple.developer.networking.wifi-info"
+ENT_ICLOUD_KV = "com.apple.developer.ubiquity-kvstore-identifier"
 
 URL_IDENTIFIERS = "https://developer.apple.com/account/resources/identifiers/list"
 URL_APP_GROUPS = "https://developer.apple.com/account/resources/identifiers/list/applicationGroup"
@@ -985,18 +988,23 @@ def ensure_bundle_id(client: Client, identifier: str, name: str):
         f"Actions ▸ Variables) to a prefix of your own, e.g. `com.yourname`. Then {NEW_RUN_EN}.")
 
 
-def ensure_capabilities(client: Client, bundle: dict, wanted) -> list:
-    """Enable the capabilities missing on an App ID; returns the ones enabled now."""
+def ensure_capabilities(client: Client, bundle: dict, wanted, optional=None) -> list:
+    """Enable the capabilities missing on an App ID; returns the ones enabled now. `optional`: {capability:
+    settings}, a refusal of which is only a warning."""
+    optional = optional or {}
     path = f"/v1/bundleIds/{bundle['id']}/bundleIdCapabilities"
     # No `limit`: the live API answers 400 PARAMETER_ERROR.ILLEGAL for it on this relationship,
     # although the OpenAPI spec lists it.
     existing = {attrs(c).get("capabilityType") for c in client.get_all(path)}
     added = []
-    for capability in wanted:
+    for capability in (*wanted, *optional):
         if capability in existing:
             continue
+        attributes = {"capabilityType": capability}
+        if optional.get(capability):
+            attributes["settings"] = optional[capability]
         body = {"data": {"type": "bundleIdCapabilities",
-                         "attributes": {"capabilityType": capability},
+                         "attributes": attributes,
                          "relationships": {"bundleId": {"data": {"type": "bundleIds",
                                                                  "id": bundle["id"]}}}}}
         try:
@@ -1006,6 +1014,13 @@ def ensure_capabilities(client: Client, bundle: dict, wanted) -> list:
             if err.status == 409:   # already enabled
                 continue
             identifier = attrs(bundle).get("identifier", bundle["id"])
+            if capability in optional:
+                report("warning", f"{capability}: sin activar / not enabled",
+                       f"Apple no dejó activar {capability} en `{identifier}` (HTTP {err.status}). La versión sale "
+                       f"igual, sin esa función; puedes activarla en {URL_IDENTIFIERS} ▸ `{identifier}`.",
+                       f"Apple did not let {capability} be enabled on `{identifier}` (HTTP {err.status}). The build "
+                       f"goes out without that feature; you can enable it at {URL_IDENTIFIERS} ▸ `{identifier}`.")
+                continue
             raise explain(err, f"Activar {capability} en {identifier}",
                           f"Enabling {capability} on {identifier}") from None
     return added
@@ -1054,7 +1069,7 @@ def cmd_prepare(args) -> int:
 
     app_bundle, app_new = ensure_bundle_id(client, app_bid, APP_BUNDLE_NAME)
     mirror_bundle, mirror_new = ensure_bundle_id(client, mirror_bid, MIRROR_BUNDLE_NAME)
-    app_added = ensure_capabilities(client, app_bundle, APP_CAPABILITIES)
+    app_added = ensure_capabilities(client, app_bundle, APP_CAPABILITIES, APP_OPTIONAL_CAPABILITIES)
     mirror_added = ensure_capabilities(client, mirror_bundle, MIRROR_CAPABILITIES)
     team_id = attrs(app_bundle).get("seedId") or ""   # App ID prefix = team ID on modern teams
     app = find_app(client, app_bid)
@@ -1989,6 +2004,9 @@ def cmd_create_signing(args) -> int:
                 flags.append(f"{label}: {'sí / yes' if present else 'NO'}")
                 if not present:
                     missing_other.append(f"`{bundle_id}`: {key}")
+            icloud = bool(ents.get(ENT_ICLOUD_KV))
+            flags.append(f"iCloud: {'sí / yes' if icloud else 'no (opcional / optional)'}")
+            set_output("icloud", "YES" if icloud else "NO")
         rows.append((f"Perfil / profile ({role})", f"{name} — {', '.join(flags)}"))
 
     summary = "### TestFlight · firma / signing\n\n" + md_table(

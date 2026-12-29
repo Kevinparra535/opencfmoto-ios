@@ -68,6 +68,14 @@ enum RootLaunchScreen: Equatable {
     /// Home with one of its sheets open.
     case homeSheet(HomeSheet)
 
+    /// The demo's lookout: its card on Home, its page, and the page of a place without photo or text.
+    case place(PlaceShot)
+    enum PlaceShot: String, CaseIterable { case card, photo, plain }
+
+    /// «Copia en iCloud» as it comes, turned on, and on a new phone with the copy of the old one.
+    case cloud(CloudShot)
+    enum CloudShot: String, CaseIterable { case off, on, found }
+
     /// «Mis rutas» on one of its pages, with the demo's plans (docs/spec/rutas.md).
     case plans(PlansPage)
 
@@ -89,7 +97,8 @@ enum RootLaunchScreen: Equatable {
     static let homeMoments = Dictionary(uniqueKeysWithValues: HomeMoment.allCases.map { ("home" + $0.rawValue.lowercased(), $0) })
 
     /// The names accepted by `-uiScreen` (lower-case).
-    static let names = PlansPage.allCases.map { "plans" + $0.rawValue } + homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "controlsstar", "logs", "garage", "garageload", "garagebikes", "about",
+    static let names = PlansPage.allCases.map { "plans" + $0.rawValue } + PlaceShot.allCases.map { "place" + $0.rawValue }
+        + CloudShot.allCases.map { "cloud" + $0.rawValue } + homeMoments.keys.sorted() + ["homesearch", "homemode", "homehelp"] + ["home", "dash", "navigate", "trips", "settings", "controls", "controlsstar", "logs", "garage", "garageload", "garagebikes", "about",
                         "mirror", "onboarding", "scan", "ride", "gpx", "pocketoffer", "fuel", "refuel", "fuelpicker", "fuelreading", "garagerange", "garageadapter",
                         "routeverdict", "fueledit", "fuellevel", "fuelmoving", "deck", "deckroute", "deckpreview",
                         "deckmusic", "deckride", "deckplaces", "deckstop", "dashroute"] + DemoRideStage.allCases.map { "deck" + $0.rawValue }
@@ -150,6 +159,14 @@ enum RootLaunchScreen: Equatable {
         default:
             if name.lowercased().hasPrefix("plans"), let page = PlansPage(rawValue: String(name.lowercased().dropFirst(5))) {
                 self = .plans(page)
+                return
+            }
+            if name.lowercased().hasPrefix("place"), let shot = PlaceShot(rawValue: String(name.lowercased().dropFirst(5))) {
+                self = .place(shot)
+                return
+            }
+            if name.lowercased().hasPrefix("cloud"), let shot = CloudShot(rawValue: String(name.lowercased().dropFirst(5))) {
+                self = .cloud(shot)
                 return
             }
             guard let moment = Self.homeMoments[name.lowercased()] else { return nil }

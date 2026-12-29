@@ -69,6 +69,8 @@ targets:
         # Stadia Maps key for the offline dash map (navigation-dash.md §10.5): empty unless the TestFlight
         # workflow's secret STADIA_API_KEY wrote OCM_STADIA_API_KEY into Config/Local.xcconfig.
         OCMStadiaAPIKey: $(OCM_STADIA_API_KEY)
+        # «Copia en iCloud» (docs/spec/rutas.md §13): YES only when the signature carries Apple's permission.
+        OCMCloudCopy: $(OCM_ICLOUD)
         # Purpose strings: keep in sync with App/Resources/{en,es}.lproj/InfoPlist.strings (localized).
         NSMotionUsageDescription: "RoadTrip uses motion sensors when you calibrate a mounted iPhone to estimate roll, acceleration and rotation during a ride. Readings stay on your iPhone unless you share them."
         NSBluetoothAlwaysUsageDescription: "RoadTrip uses Bluetooth to find your CFMOTO and check its services. If you opt in, it reads the device battery or observes readings and updates for 20 seconds. If you use an adapter on the bike's diagnostic port, it reads the fuel level."
@@ -124,7 +126,7 @@ targets:
         # iOS target, which beats a project-level value. An iPad build would need all four orientations
         # (App Store Connect rejects it otherwise: ITMS-90474).
         TARGETED_DEVICE_FAMILY: "1"
-        CODE_SIGN_ENTITLEMENTS: App/Entitlements/$(OCM_FLAVOR).entitlements
+        CODE_SIGN_ENTITLEMENTS: App/Entitlements/$(OCM_FLAVOR)$(OCM_ICLOUD_SUFFIX_$(OCM_ICLOUD)).entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(OCM_SWIFT_FLAGS_$(OCM_FLAVOR))
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

@@ -88,6 +88,16 @@ public final class PlannedRouteStore: @unchecked Sendable {
         }
     }
 
+    /// Many at once (`CloudCopy.newRoutes`): added, or in place of the ones with their ids. Written once.
+    @discardableResult
+    public func merge(_ more: [PlannedRoute]) -> Bool {
+        change { routes, _ in
+            for r in more {
+                if let i = routes.firstIndex(where: { $0.id == r.id }) { routes[i] = r } else if routes.count < Self.maxRoutes { routes.append(r) }
+            }
+        }
+    }
+
     @discardableResult
     public func delete(_ id: UUID) -> Bool {
         change { routes, riding in

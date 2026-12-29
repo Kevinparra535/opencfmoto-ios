@@ -113,12 +113,7 @@ struct HomeNowMetric: View {
             VStack(alignment: .leading, spacing: 4) {
                 HomeMetric(label: Text("Now"), value: DeckFormat.temperature(w.tempC, model.fuel.units),
                            symbol: DeckWeather.symbol(WeatherKind(wmo: w.code))) {
-                    switch w.outlook {
-                    case let .dryUntil(t): Text("Dry until \(DeckFormat.clock(t))")
-                    case let .wetUntil(t): Text("Rain until \(DeckFormat.clock(t))").foregroundStyle(HomeStyle.blue)
-                    case .dry: Text("Dry for hours")
-                    case .wet: Text("Rain for hours").foregroundStyle(HomeStyle.blue)
-                    }
+                    HomeOutlookText(outlook: w.outlook)
                 }
                 HomeSkyCredit(short: true)
             }

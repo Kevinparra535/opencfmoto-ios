@@ -74,6 +74,7 @@ cat > "$LOCAL_XCCONFIG" << EOF
 BUNDLE_ID_PREFIX = $PREFIX
 DEVELOPMENT_TEAM =
 OCM_FLAVOR = free
+OCM_ICLOUD = NO
 EOF
 note "free flavour, bundle id prefix $PREFIX, no team, unsigned"
 

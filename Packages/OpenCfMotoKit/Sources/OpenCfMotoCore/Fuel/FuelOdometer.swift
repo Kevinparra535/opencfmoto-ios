@@ -321,6 +321,15 @@ public struct FuelOdometer: Sendable, Equatable {
         appendGap(atMs)
     }
 
+    /// The counter of a copy, on another phone: nobody counted since, so a gap is recorded and there is no last fix.
+    public mutating func markRestored(totalKm: Double, extraKm: Double, atMs: Int64) {
+        state.totalKm = max(state.totalKm, totalKm.isFinite ? totalKm : 0)
+        state.extraKm = max(state.extraKm, extraKm.isFinite ? extraKm : 0)
+        state.last = nil
+        state.openBlindSinceMs = nil
+        appendGap(atMs)
+    }
+
     /// Raises the total WITHOUT a mark: the km the rider says were ridden since the refuel («¿Cargaste hace
     /// rato?») beyond what the app counted since the previous entry (FuelModel.logRefuel). The rider's own
     /// number, so the estimate stays trustworthy.

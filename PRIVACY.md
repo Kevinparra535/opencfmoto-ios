@@ -15,7 +15,8 @@ TestFlight que cada persona compila para sí y las que se compilan con Xcode.
   los fallos y el uso de la app y los comentarios que envíes, sin tu nombre ni tu correo (salvo el correo
   que escribas en un comentario; ver [Si la instalas con TestFlight](#si-la-instalas-con-testflight)).
 - **Tus datos se quedan en tu iPhone** (motos, viajes, lugares, cargas de gasolina, registros) hasta que
-  tú los compartes.
+  tú los compartes. Si quieres, puedes guardar una [copia en tu propio iCloud](#copia-en-icloud); viene
+  apagada.
 - **El mapa, las búsquedas, las rutas y los límites de velocidad** salen de servicios públicos basados
   en OpenStreetMap y, en las pantallas del iPhone, de Apple. Ven tu dirección IP y lo que se les pide,
   que incluye posiciones (detalle abajo).
@@ -73,6 +74,8 @@ borrar la app; lo demás se borra con la app.
   8 últimas, para no volver a pedirlas. Tu **ficha** solo sale si la muestras o la mandas, igual que una
   ruta: dentro del código o del enlace, y dice eso mismo de tu moto. No lleva tu nombre, tu teléfono, tu
   ubicación ni el nombre o la red de tu moto. Las motos del grupo no van cuando compartes una ruta.
+- **Los textos y las fotos de los lugares** que abriste o que son paradas de tus rutas guardadas (hasta 120),
+  para verlos sin señal. Vienen de Wikipedia.
 - **Tus ajustes**, con tu servidor de mapas y tu clave de openrouteservice si los pones.
 - **Los registros** (Registros): lo que hace la app (pasos de la conexión, errores, el modelo del
   tablero, el nombre de la red Wi-Fi de la moto, los nombres de los destinos y, a veces, una posición).
@@ -133,10 +136,23 @@ petición, y tiene su propia política de privacidad. A los servicios de mapas l
 | Overpass API, overpass-api.de (FOSSGIS e.V.) | El límite de velocidad de la vía | Mientras la app recibe tu GPS, tu **posición exacta**, como mucho una vez cada 12 segundos (y una vez cada 10 minutos por cada zona de unos 100 m). |
 | Valhalla, valhalla1.openstreetmap.de (FOSSGIS e.V.) y OSRM, router.project-osrm.org (servidor de demostración del proyecto OSRM) | Calcular rutas | El origen (tu **posición exacta**), el destino, los puntos intermedios de las rutas alternativas o de ida y vuelta, y si evitar peajes o autovías. Al recalcular, tu posición de nuevo. |
 | openrouteservice, api.openrouteservice.org (HeiGIT), **solo si pones tu propia clave** en Ajustes | Calcular rutas: primero las que evitan peajes o autovías, y de reserva si los otros fallan | Lo mismo que los de arriba, y tu clave. |
+| Wikipedia (es.wikipedia.org, en.wikipedia.org) y Wikimedia (thumb.wikimedia.org, upload.wikimedia.org), de la Fundación Wikimedia | La foto y el texto corto de un lugar | Cuando eliges un lugar o guardas una ruta con él: la zona del lugar **redondeada a 2 decimales** (cerca de 1 km), y luego el artículo y la foto elegidos. El nombre del lugar no se envía: se compara en el iPhone. No se pregunta por tu casa ni por donde dejaste la moto (ni por lo que está a menos de 300 m), ni por direcciones, gasolineras u otros sitios del día a día. |
 | Apple Maps (MapKit), de Apple | El mapa de las pantallas Mapa y Viajes del iPhone | Lo que iOS pide a Apple para dibujar ese mapa (la zona que muestras). |
+| iCloud, de Apple, **solo si enciendes** «Copia en iCloud» | Guardar una copia para cuando cambies de iPhone | Lo que dice [Copia en iCloud](#copia-en-icloud), en tu propia cuenta de iCloud. |
 | Apple Music (MusicKit), de Apple, solo con Apple Music en el tablero | La portada de una canción en streaming que no trae la suya | La petición de esa portada a los servidores de Apple. |
 | Open-Meteo, api.open-meteo.com (Open-Meteo, datos con licencia CC BY 4.0) | La altitud y el clima a lo largo de la ruta (lluvia por delante, frío, perfil) | Una vez al ver la ruta a un lugar o al empezar el viaje: puntos de la ruta **redondeados a 3 decimales** (cerca de 100 m), como mucho 100 para la altitud y 40 para el clima. La respuesta se guarda con el viaje y no se vuelve a pedir por el camino. |
 | Open-Meteo, api.open-meteo.com | El clima de ahora en la pantalla de inicio | Con la pantalla de inicio a la vista y la ubicación permitida: tu posición **redondeada a 2 decimales** (cerca de 1 km), como mucho una vez cada 30 minutos o cada 5 km. |
+
+<a id="copia-en-icloud"></a>
+**Copia en iCloud** (Ajustes ▸ «Copia en iCloud»; viene apagada). Si la enciendes, la app guarda en **tu propio
+iCloud** tus rutas planeadas (con sus notas y fechas), tu casa, tus favoritos y marcadores, y el nombre, el modelo, el
+consumo, los km contados y las cargas de tus motos. **Nunca** van las claves ni la red Wi-Fi de tu moto, dónde la dejaste, los
+recorridos grabados, los últimos destinos, los pesos, las motos de tus rodadas ni las claves de los mapas. Para
+reconocer cada moto en el iPhone nuevo va una marca corta sacada del nombre de su Wi-Fi: muchas redes dan la misma, así que no dice cuál es.
+La copia la guarda Apple con tu cuenta; nosotros no podemos verla. Se escribe poco después de cada cambio y no se mezcla
+sola entre iPhones: en el nuevo la enciendes y tocas «Traer». Al apagarla puedes borrarla, y cada copia se puede
+borrar desde esa misma pantalla. Mientras está apagada, la app no lee ni escribe nada en iCloud. La versión para
+sideload no puede usarla.
 
 **El tablero de la moto** no es un servicio de internet: la app le habla por el Wi-Fi de la moto y le
 envía el vídeo del mapa (con la canción, si activaste Apple Music en el tablero). Para enlazar le envía lo
@@ -266,7 +282,8 @@ builds for themselves, and builds made with Xcode.
   your iPhone. The exception is Apple's TestFlight: with the public beta, TestFlight shows us the app's
   crashes and usage and the feedback you send, without your name or e-mail (unless you type your e-mail
   in your feedback; see [If you install it with TestFlight](#if-you-install-it-with-testflight)).
-- **Your data stays on your iPhone** (bikes, trips, places, refuels, logs) until you share it.
+- **Your data stays on your iPhone** (bikes, trips, places, refuels, logs) until you share it. If you want, you
+  can keep a [copy in your own iCloud](#icloud-copy); it comes turned off.
 - **The map, search, routing and speed limits** come from public OpenStreetMap-based services and, on
   the iPhone's own screens, from Apple. They see your IP address and what is asked of them, which
   includes positions (details below).
@@ -323,6 +340,8 @@ everything else is deleted with the app.
   it or send it, the same way as a route: inside the code or the link, and it says just that about your
   bike. It has no name, phone or position of yours, nor the name or the network of your bike. The bikes of
   the group do not go when you share a route.
+- **The texts and photos of the places** you opened or that are stops of your saved routes (up to 120), to see
+  them without signal. They come from Wikipedia.
 - **Your settings**, including your tile server and openrouteservice key if you set them.
 - **The logs** (Logs): what the app does (connection steps, errors, the dash model, the bike's Wi-Fi
   network name, destination names and, at times, a position). The fuel lines name the chosen model,
@@ -380,10 +399,23 @@ request, and has its own privacy policy. To the map services the app introduces 
 | Overpass API, overpass-api.de (FOSSGIS e.V.) | The speed limit of the road | While the app gets your GPS, your **exact position**, at most once every 12 seconds (and once every 10 minutes for each area of about 100 m). |
 | Valhalla, valhalla1.openstreetmap.de (FOSSGIS e.V.), and OSRM, router.project-osrm.org (the OSRM project's demo server) | Routing | The start (your **exact position**), the destination, the in-between points of alternative or there-and-back routes, and whether to avoid tolls or highways. When rerouting, your position again. |
 | openrouteservice, api.openrouteservice.org (HeiGIT), **only if you enter your own key** in Settings | Routing: first for routes that avoid tolls or highways, and as a fallback when the others fail | The same as above, and your key. |
+| Wikipedia (es.wikipedia.org, en.wikipedia.org) and Wikimedia (thumb.wikimedia.org, upload.wikimedia.org), by the Wikimedia Foundation | The photo and the short text of a place | When you pick a place or save a route with it: the place's area **rounded to 2 decimals** (about 1 km), and then the article and the photo picked. The place's name is not sent: it is compared on the iPhone. Nothing is asked about your home or where you left the bike (nor what is within 300 m of them), nor about addresses, fuel stations and other everyday places. |
 | Apple Maps (MapKit), by Apple | The map on the iPhone's Map and Trips screens | What iOS asks Apple for to draw that map (the area you look at). |
+| iCloud, by Apple, **only if you turn on** "iCloud copy" | Keeping a copy for when you change iPhones | What [iCloud copy](#icloud-copy) says, in your own iCloud account. |
 | Apple Music (MusicKit), by Apple, only with Apple Music on the dash | The cover of a streamed song that has none of its own | The request for that cover to Apple's servers. |
 | Open-Meteo, api.open-meteo.com (Open-Meteo, data licensed CC BY 4.0) | Altitude and weather along the route (rain ahead, cold, profile) | Once when you look at the route to a place or start the trip: points of the route **rounded to 3 decimals** (about 100 m), at most 100 for altitude and 40 for weather. The answer is saved with the trip and not asked again on the way. |
 | Open-Meteo, api.open-meteo.com | The weather now on the Home screen | With Home on screen and location allowed: your position **rounded to 2 decimals** (about 1 km), at most once every 30 minutes or 5 km. |
+
+<a id="icloud-copy"></a>
+**iCloud copy** (Settings ▸ "iCloud copy"; it comes turned off). If you turn it on, the app keeps in **your own
+iCloud** your planned routes (with their notes and dates), your home, favorites and markers, and the name, model, fuel use,
+counted km and refuels of your bikes. **Never** in it: your bike's keys or Wi-Fi network, where you left it, recorded
+rides, recent destinations, weights, the bikes of your group rides or map keys. To recognise each bike on the new
+iPhone it carries a short mark made from its Wi-Fi name: many networks give the same one, so it does not say which. Apple stores the
+copy with your account; we cannot see it. It is written shortly after each change and never merges by itself between
+iPhones: on the new one you turn it on and tap "Restore". When you turn it off you can delete it, and each copy
+can be deleted from that same screen. While it is off, the app reads and writes nothing in iCloud. The sideload build
+cannot use it.
 
 **The bike's dash** is not an internet service: the app talks to it over the bike's Wi-Fi and sends it the
 map video (with the song, if you turned on Apple Music on the dash). To link, it sends what the dash's

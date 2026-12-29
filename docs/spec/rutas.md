@@ -5,8 +5,9 @@ is for, how long and a note — and whether it comes back. It is prepared with t
 one tap rides it.
 
 This document: the list, the planner, the hours, the fuel check, the best order, ideas, GPX in, Home's «Hoy», riding a
-plan, trips of several days (§6), sharing a route (§7) and refuelling as a group (§8). What the road brings and the stops while riding are in
-navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: the group live, photos, iCloud.
+plan, trips of several days (§6), sharing a route (§7), refuelling as a group (§8), the page of a place (§12) and the copy in
+iCloud (§13). What the road brings and the stops while riding are in
+navigation-dash.md §17 and deck.md «Lo que viene». Not here yet: the group live.
 
 ## 1. The plan (`Core/Nav/Plan`)
 
@@ -173,3 +174,52 @@ range**. It decides where the whole group refuels.
 Demo and pictures: `-demo -demoSeed -uiScreen plans` + `new`, `empty`, `detail`, `edit`, `order`, `stop`, `start`,
 `touch`, `road`, `noway` and `nowayedit` (no road without tolls), `date`, `place`; `days`, `daysplan`, `daysdetail`, `dayslist`, `daysleep`, `daysnight` (a trip of three days); `share`, `received`, `receivedbad`; `party`, `partyused`, `partyempty`, `partygap`, `partyadd`, `partyhand`, `partymine`; `hometoday` for Home; `deckahead`, `deckstops`, `deckstay`, `deckmissed` for the same
 loop being ridden (`DemoRide`). Their roads and sky are made up (`DemoPlans`).
+
+## 12. The page of a place (`PlaceStory`, `PlaceStoriesModel`, `App/Sources/UI/Place`)
+
+A photo, two or three lines and the altitude, plus what the app already knows: km, arrival, the weather there and
+whether the fuel is enough. From the card of a place on Home and from a stop of a plan.
+
+- **Where it comes from**: Wikipedia in the rider's language, then in the other one. Many small places have no article:
+  the page then has no photo and says nothing about it.
+- **What is asked**: the articles around a point rounded to 2 decimals (about 1 km), then the article by its number. The
+  name never leaves the phone; `PlaceStoryRules` compares it here. A doubt means no story: the photo of the wrong place is
+  worse than none («Hotel Monserrate» is not Monserrate; a hill and the church on it are two places).
+- **Never asked**: home, where the bike is parked, and what is within 300 m of them; addresses, streets, coordinates,
+  stations and other everyday kinds; a name that only says what the place is («Mirador»).
+- **The photo**: only a JPEG with a licence and an author (or in the public domain), 1,280 px wide at most, 3 MB. The page
+  shows author, licence and «Wikipedia · CC BY-SA 4.0», with links to both pages.
+- **Kept on the phone** (`PlaceStoryStore`, `<support>/place-stories/`): 120 places; the ones of saved routes and favourites
+  are the last to go. A text is asked again after 180 days, a «nothing» after 30. Saving a route reads its stops, to have
+  them without signal.
+- Logs say how many, never which.
+
+## 13. «Copia en iCloud» (`CloudCopy`, `CloudCopyModel`, `CloudAdapter`, `CloudCopyScreen`)
+
+A backup for changing phones, **not** a live sync between two iPhones. It comes turned off; while off nothing reads or
+writes iCloud. It lives in the rider's own iCloud (`NSUbiquitousKeyValueStore`, no server and no account of ours).
+
+| Goes | Never goes |
+|---|---|
+| planned routes with their notes and dates | recorded rides, recent places, the plan being edited |
+| home, favourites, markers | where the bike is parked |
+| each bike's name, model, consumption, counter and refuels (not a name equal to its Wi-Fi's) | its code, keys, Wi-Fi name, serial and garage id |
+| how it is usually loaded | weights, the group's bikes, API keys |
+
+- **A bike is recognised** by `CloudCopy.tag(ssid:)`: 16 bits of a hash of its Wi-Fi name; many names give the same.
+- **One copy per phone** (`copy.v1.<uuid>`), 5 at most: two iPhones never write over each other. If the copy under this
+  phone's name is not the one it wrote last (iOS moved the settings to a new iPhone), it takes a new name. An empty phone
+  writes nothing.
+- **Writing**: 20 s after a change, and when the app goes to the background. A counter that only went on is not worth a
+  write by itself.
+- **Bringing** («Traer») only adds what the phone is missing; what it already has wins. A bike not scanned yet waits until
+  its code is; its counter records the gap.
+- **Room**: Apple gives 1 MB. If it does not fit, the copy goes without the little pictures of the routes and with the last
+  200 refuels of each bike; if not even so, «No cabe en tu iCloud».
+- **The permission** (`com.apple.developer.ubiquity-kvstore-identifier`) is only in builds with `OCM_ICLOUD = YES`
+  (`Config/OpenCfMoto.xcconfig`): the identifier is Apple's default, made from the team and the bundle id at signing.
+  TestFlight turns it on by itself when Apple's profile carries it (docs/TESTFLIGHT.md). Without it the page says so and
+  nothing can be turned on.
+- Logs say how many of each and the size, never what.
+
+Pictures: `-uiScreen placecard`, `placephoto`, `placeplain`; `cloudoff`, `cloudon`, `cloudfound` (an iCloud in memory).

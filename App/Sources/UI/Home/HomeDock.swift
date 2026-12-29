@@ -28,7 +28,7 @@ struct HomeDock: View {
                 if let plan = model.plans.today { PlanRideButton(plan: plan) }
                 deckSide()
             case .destination:
-                setOff
+                if let preview = model.navigation.snapshot.preview { HomeSetOffButton(preview: preview) }
                 deckSide()
             case .joining:
                 HomeWaitingButton(symbol: "antenna.radiowaves.left.and.right", title: Text("Joining…"), cancel: Text("Cancel")) {
@@ -97,25 +97,6 @@ struct HomeDock: View {
         .accessibilityHint(Text("Landscape screen with big buttons to control the dash."))
     }
 
-    /// The picked place: with the bike when there is one to connect, else on the phone.
-    @ViewBuilder
-    private var setOff: some View {
-        let preview = model.navigation.snapshot.preview
-        let isReady = preview?.selectedRoute != nil
-        let connects = !model.connection.isSessionActive && !model.garage.bikes.isEmpty
-        Group {
-            if let preview, preview.stop != nil {
-                HomePrimaryButton(symbol: preview.selectedIndex == 0 ? "plus" : "flag.fill",
-                                  title: preview.selectedIndex == 0 ? Text("Add stop") : Text("Go there")) { model.navigation.go() }
-            } else if connects {
-                HomePrimaryButton(symbol: "power", title: Text("Connect and set off")) { model.home.connectAndGo() }
-            } else {
-                HomePrimaryButton(symbol: "location.north.fill", title: Text("Set off")) { model.navigation.go() }
-            }
-        }
-        .disabled(!isReady)
-    }
-
     /// Home again, when there is a home and it is not here; else just done.
     @ViewBuilder
     private var afterTheTrip: some View {
@@ -150,5 +131,36 @@ struct HomeDock: View {
                 .accessibilityLabel(Text("Pocket mode"))
                 .accessibilityHint(Text("Black screen that keeps the dash live. Press and hold to exit."))
         }
+    }
+}
+
+/// To the picked place: with the bike when there is one to connect, else on the phone.
+struct HomeSetOffButton: View {
+    @Environment(AppModel.self) private var model
+    let preview: RoutePreview
+    /// The page it is on is done.
+    var then: () -> Void = {}
+
+    var body: some View {
+        let connects = !model.connection.isSessionActive && !model.garage.bikes.isEmpty
+        Group {
+            if preview.stop != nil {
+                HomePrimaryButton(symbol: preview.selectedIndex == 0 ? "plus" : "flag.fill",
+                                  title: preview.selectedIndex == 0 ? Text("Add stop") : Text("Go there")) { go() }
+            } else if connects {
+                HomePrimaryButton(symbol: "power", title: Text("Connect and set off")) {
+                    model.home.connectAndGo()
+                    then()
+                }
+            } else {
+                HomePrimaryButton(symbol: "location.north.fill", title: Text("Set off")) { go() }
+            }
+        }
+        .disabled(preview.selectedRoute == nil)
+    }
+
+    private func go() {
+        model.navigation.go()
+        then()
     }
 }
