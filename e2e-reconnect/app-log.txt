@@ -1,0 +1,211 @@
+19:16:53.473 I/APP: launch arguments: -e2eFakeDash (cfdl16 @ 127.0.0.1)
+19:16:53.518 I/THERMAL: thermalState=0 → none lowPower=false (start)
+19:16:53.529 I/E2E: seeded bike 'Fake dash CFDL16' (QR parsed: ssid=CFMOTO-E2E16 mac=null action=1 (ap=true, p2p=false, hotspot=false) modelId=37416 sn=E2E16)
+19:16:53.540 I/fuel: estimate: none → unknown(noProfile)
+19:16:53.545 I/APP: testing overrides: interfaces=lo0 127.0.0.2/8
+19:16:53.547 I/DUMP: recording H.264 → e2e-app.h264 (first 400 frames)
+19:16:53.547 I/E2E: fake dash mode: cfdl16 at 127.0.0.1:10930, phone 127.0.0.2 (lo0)
+19:16:53.549 I/APP: OpenCfMoto iOS 0.1.0 (1) · iPhone17,3 iOS 26.2 · full build · lang=en
+19:16:53.550 I/APP: Ready. Tap Connect to project the map to your dash.
+19:16:53.638 D/APP: RSA identity ready
+19:16:54.392 I/RIDE: GPS on (background=false)
+19:16:55.364 I/RIDE: GPS off
+19:16:55.405 I/FUEL: plan none
+19:16:55.582 I/WIFI: Wi-Fi up without internet (iOS reports the path unsatisfied: notAvailable) — using the interface directly (wifi=up(local-only, path=unsatisfied:notAvailable) ssid=CFMOTO-E2E16 iface=lo0 ip=127.0.0.2 gw=127.0.0.1)
+19:16:55.582 I/APP: → Auto-connect: 'Fake dash CFDL16' — already on its Wi-Fi (wifi=up(local-only, path=unsatisfied:notAvailable) ssid=CFMOTO-E2E16 iface=lo0 ip=127.0.0.2 gw=127.0.0.1). Disable in Setup ▸ Startup.
+19:16:55.583 I/APP: → Connect (auto): 'Fake dash CFDL16'
+19:16:55.585 I/RIDE: GPS on (background=true)
+19:16:55.585 I/STATE: [state] Connecting to bike Wi-Fi… — Fake dash CFDL16
+19:16:55.653 I/VIDEO: [hold] VT session 800x384 H264_Baseline_3_1 2500kbps 24fps IDR 1.0s/24f software=false hw=?
+19:16:55.674 I/VIDEO: [hold] first IDR 4279b SPS 27 42 e0 1f a9 18 19 06 36 02 d4 08 08 08 c2 b5 ef 7c 04 PPS 28 de 09 c8 — profile 66 constraints 0xE0 level 31 800x384 poc 0 refs 2 frame_num_bits 5 vui=yes reorder=- | pps cavlc deblock_ctrl=1 qp=28
+19:16:55.681 I/E2E: fake Wi-Fi: 'CFMOTO-E2E16' already joined (loopback)
+19:16:55.682 I/WIFI: Wi-Fi already joined: CFMOTO-E2E16 — skipping re-join
+19:16:55.682 D/E2E: setPreferCellular(true) ignored (loopback)
+19:16:55.682 I/STATE: [state] Linking to dashboard… — Fake dash CFDL16
+19:16:55.683 I/VIDEO: hold picture ready at 800x384 (expected canvas): 2 IDR(s), [4279, 4434]b
+19:16:55.695 I/LINK: → starting PXC link (own dash UI) on wifi=up(local-only, path=unsatisfied:notAvailable) ssid=CFMOTO-E2E16 iface=lo0 ip=127.0.0.2 gw=127.0.0.1
+19:16:55.695 I/LINK: → bike profile (QR ssid=CFMOTO-E2E16 modelId=37416): CFDL16 / legacy (BIKE A)
+19:16:55.695 I/LINK: [state] starting servers
+19:16:55.695 I/LINK: ---- environment ----
+19:16:55.695 I/LINK: interfaces: lo0 127.0.0.2/8
+19:16:55.695 I/LINK: ---------------------
+19:16:55.696 I/LINK: our IP=127.0.0.2  bike IP=127.0.0.1
+19:16:55.696 D/NET: listening on 0.0.0.0:10922
+19:16:55.696 D/NET: listening on 0.0.0.0:10921
+19:16:55.696 D/NET: listening on 0.0.0.0:10920
+19:16:55.696 I/LINK: listening on 127.0.0.2 ports [10922, 10921, 10920] (3 open)
+19:16:55.697 I/LINK: [state] probing (1)
+19:16:55.697 I/LINK: [PROBE] connect #1 -> 127.0.0.1:10930
+19:16:55.697 I/NET: route to 127.0.0.1: unbound (loopback destination)
+19:16:55.698 D/NET: connect 127.0.0.1:10930 unbound (loopback destination): connected in 0 ms from 127.0.0.1:54649
+19:16:55.698 I/LINK: [PROBE] -> MDNS_RESPOND (0x70000010) {"phoneType":"Android","packageName":"com.cfmoto.cfmotointernational"}
+19:16:55.703 D/NAV: [speed] maxspeed lookup failed: no internet connection
+19:16:55.816 I/LINK: [PROBE] <- cmd=0x70000011 {"status":true}
+19:16:55.816 I/LINK: [PROBE] *** accepted — bike should now connect back to our ports ***
+19:16:55.817 I/LINK: [state] waiting for dash
+19:16:55.840 I/HOME: forecast for here: 48 hour(s)
+19:16:56.064 D/NET: [:10922] accepted 127.0.0.1:54652 (local 127.0.0.1)
+19:16:56.064 I/LINK: [state] handshaking
+19:16:56.065 I/LINK: [:10922] <<< bike connected from 127.0.0.1:54652
+19:16:56.065 I/LINK: [:10922] framing=CmdBaseHead (PXC control)
+19:16:56.069 I/LINK: [:10922] bike selected CAR_CTRL (0x10000) → ack 0x10001
+19:16:56.070 I/LINK: [hb] PXC CAR_CTRL heartbeat started (0x70000000 every 2000ms)
+19:16:56.133 I/LINK: [:10922] *** CLIENT_INFO from bike *** len=281
+19:16:56.134 I/LINK: [:10922] carHuid=6GUV…******** HUName=CFDL16-6GUV channel=37416
+19:16:56.134 I/LINK: [:10922] bike touch=false supportHID=false supportMirrorOverlayTouch=false socketTimeoutPeriodWifi=9
+19:16:56.135 I/LINK: [profile] scores=CFMoto 800NK (CRCP / sdk 0.9.23.x)=0, CFDL26 / 800NK Advanced (touch, 720×712)=0, Morini SoftAP / Alltrhike (MLN)=1, CFDL16 / MotoPlay Landscape (modelId 66660742)=3, CL‑C450 (544×512)=0, CFDL26 / MotoPlay Landscape (800MT)=-1, CFDL26 / MotoPlay Portrait (1000 MT-X)=0, CFDL16 / legacy (BIKE A)=10
+19:16:56.135 I/LINK: [:10922] *** BikeProfile selected: CFDL16 / legacy (BIKE A) ***
+19:16:56.137 I/LINK: [:10922] → CLIENT_INFO reply {"pxcVersion":"1.0.2","phoneUUID":"abdb9332-7f2d-4a1b-85f5-3005087d66a3","phoneBrand":"Apple","phoneModel":"iPhone17,3","phoneOsVersion":"35","phoneOs":"Android","package":"com.cfm…
+19:16:56.147 I/APP: dash identified: CFDL16-6GUV → CFDL16 / legacy (BIKE A)
+19:16:56.197 I/LINK: [:10922] QUERY_SPEED {"usbSpeed":0,"wifiSpeed":0} → reply 0x10691
+19:16:56.270 D/NET: [:10922] accepted 127.0.0.1:54655 (local 127.0.0.1)
+19:16:56.270 I/LINK: [:10922] <<< bike connected from 127.0.0.1:54655
+19:16:56.271 I/LINK: [:10922] framing=CmdBaseHead (PXC control)
+19:16:56.273 I/LINK: [:10922] bike selected CAR_DATA (0x20000) → ack 0x20001
+19:16:56.274 I/LINK: [hb] PXC CAR_DATA heartbeat started (0x70000000 every 2000ms)
+19:16:56.327 I/LINK: [:10922] CHECK_SN from bike: {"client_set":"easy_conn","sn":"DSXXZMHNFV3DEXEBB3PZ2"}
+19:16:56.327 I/LINK: [:10922] → CHECK_SN_RESULT {"isOk":true,"errCode":0,"errMsg":"","id":"DSXX…********","client_set":"easy_conn"}
+19:16:56.327 I/LINK: [state] waiting for video request
+19:16:56.328 I/LINK: [CLOCK-LAB] HU_TIME_SYNC → echo
+19:16:56.328 I/LINK: [:10922] HU_TIME_SYNC #1 len=45 → ack 0x10601 mode=echo time=2026-12-29 19:16:56.327000000
+19:16:56.329 I/LINK: [CLOCK-LAB] HU_QUERY_TIME len=0 → 0x10451 empty
+19:16:56.329 I/LINK: [:10922] HU_QUERY_TIME (0x10450) len=0 channel=37416 → 0x10451 empty
+19:16:56.381 D/NET: [:10921] accepted 127.0.0.1:54657 (local 127.0.0.1)
+19:16:56.381 I/LINK: [:10921] <<< bike connected from 127.0.0.1:54657
+19:16:56.381 I/LINK: [:10921] framing=ReqBase (media plane) profile=CFDL16 / legacy (BIKE A)
+19:16:56.382 I/LINK: [:10921] REQ_CONFIG_CAPTURE w=800 h=386 fps=30 wantEncoder=2 ext=1 len=204 token=1
+19:16:56.385 I/LINK: [:10921] REQ_CONFIG_CAPTURE extra: codec=0 minQ=0 maxQ=0 bitRate=0 capScreenMode=0 touchMode=0 orientation=0 displayId=0 videoType=0 reserved=0 encryptedHUID=172 chars body=20 03 82 01 1e 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 69 4f 2b 58 71 62 51 6b …(+164b)
+19:16:56.386 I/VIDEO: [own] VT session 800x384 H264_Baseline_3_1 3375kbps 24fps IDR 1.0s/24f software=false hw=?
+19:16:56.386 I/VIDEO: own display 800x384 prepared (mode foreground)
+19:16:56.386 I/LINK: [:10921] → RLY_CONFIG_CAPTURE(17) encoder=2 w=800 h=384
+19:16:56.395 I/LINK: [:10921] REQ_GET_VERSION → RLY 49
+19:16:56.397 I/LINK: [:10921] REQ_CONFIGCAPTUREREXTEND len=29 → RLY 97
+19:16:56.422 I/RIDE: laying the dash UI out for the prepared canvas 800x384
+19:16:56.422 I/panel: learned: this bike's screen is 800x386 — next connect will fit AA resolution + match-aspect margins to it
+19:16:56.481 I/LINK: [:10921] REQ_RV_DATA_START(112): video 800x384
+19:16:56.481 D/VIDEO: resynchronize: keyframe gate closed, queue flushed, IDR requested
+19:16:56.481 I/LINK: [VIDEO] bike attached → flushed queue + requested IDR (first frame will be a keyframe)
+19:16:56.481 I/LINK: [:10921] → RLY 113
+19:16:56.482 D/APP: dash (re)started pulling video
+19:16:56.482 I/VIDEO: [vt-list] avc1 encoders: anon-1 name=Dynamically Registered avc1 Video Encoder hw=false
+19:16:56.556 D/NET: [:10920] accepted 127.0.0.1:54659 (local 127.0.0.1)
+19:16:56.556 I/LINK: [:10920] <<< bike connected from 127.0.0.1:54659
+19:16:56.556 I/LINK: [:10920] framing=ReqBase (media plane) profile=CFDL16 / legacy (BIKE A)
+19:16:56.576 D/OSM: tile cache 2 MiB in 139 file(s)
+19:16:56.590 I/VIDEO: [own] first IDR 55267b SPS 27 42 e0 1f a9 18 19 06 36 02 d4 08 08 08 c2 b5 ef 7c 04 PPS 28 de 09 c8 — profile 66 constraints 0xE0 level 31 800x384 poc 0 refs 2 frame_num_bits 5 vui=yes reorder=- | pps cavlc deblock_ctrl=1 qp=28
+19:16:56.593 I/VIDEO: [switch] first vt-hw IDR on the wire: 55267b (dump frame #1)
+19:16:56.594 I/LINK: [:10920] sent frame #1 (55267b, key)
+19:16:56.594 I/LINK: [state] streaming
+19:16:56.594 I/STATE: [state] Connected — projecting to dash — Fake dash CFDL16
+19:16:56.594 I/trip: auto-logging this ride (dash)
+19:16:56.594 I/RIDE: own dash UI is live on the dash
+19:16:56.594 D/RIDE: pocket mode not offered (connected): off in this launch mode
+19:16:56.668 I/LINK: [:10920] sent frame #2 (7102b)
+19:16:56.678 I/LINK: [:10920] sent frame #3 (15740b)
+19:16:56.721 I/LINK: [:10920] sent frame #4 (40056b)
+19:16:56.787 I/LINK: [:10920] sent frame #5 (38036b)
+19:16:58.097 I/LINK: [hb] → PXC CAR_CTRL heartbeat #1
+19:16:58.277 I/LINK: [hb] → PXC CAR_DATA heartbeat #1
+19:16:58.333 I/LINK: [CLOCK-LAB] HU_TIME_SYNC → echo
+19:16:58.333 I/LINK: [:10922] HU_TIME_SYNC #2 len=39 → ack 0x10601 mode=echo time=2026-12-29 19:16:58.331
+19:17:00.132 I/LINK: [hb] → PXC CAR_CTRL heartbeat #2
+19:17:00.288 I/LINK: [hb] → PXC CAR_DATA heartbeat #2
+19:17:00.335 I/LINK: [CLOCK-LAB] HU_TIME_SYNC → echo
+19:17:00.335 I/LINK: [:10922] HU_TIME_SYNC #3 len=45 → ack 0x10601 mode=echo time=2026-12-29T19:17:00.334000000
+19:17:00.722 I/LINK: hb#1 probed=true video=true framesSent=44 openServers=3 state=streaming pulls/s=8.8
+19:17:02.138 I/LINK: [hb] → PXC CAR_CTRL heartbeat #3
+19:17:02.298 I/LINK: [hb] → PXC CAR_DATA heartbeat #3
+19:17:02.572 I/LINK: [:10920] sent frame #60 (105038b, key)
+19:17:05.763 I/LINK: hb#2 probed=true video=true framesSent=90 openServers=3 state=streaming pulls/s=9.0
+19:17:06.606 I/LINK: [:10922] bike closed
+19:17:06.606 I/LINK: [:10922] bike closed
+19:17:06.606 I/LINK: [:10921] media closed
+19:17:06.607 I/LINK: [:10920] media closed
+19:17:06.607 I/VIDEO: media sockets closed → queue flushed
+19:17:06.607 I/LINK: [state] reconnecting (1)
+19:17:06.607 I/LINK: [reconnect] link lost — re-probing (attempt 1/20) in 1000ms
+19:17:06.607 I/STATE: [state] Link dropped — reconnecting… — attempt 1
+19:17:07.623 I/LINK: [PROBE] connect #1 -> 127.0.0.1:10930
+19:17:07.624 D/NET: connect 127.0.0.1:10930 unbound (loopback destination): connected in 0 ms from 127.0.0.1:54756
+19:17:07.624 I/LINK: [PROBE] -> MDNS_RESPOND (0x70000010) {"phoneType":"Android","packageName":"com.cfmoto.cfmotointernational"}
+19:17:07.625 I/LINK: [PROBE] <- cmd=0x70000011 {"status":true}
+19:17:07.625 I/LINK: [PROBE] *** accepted — bike should now connect back to our ports ***
+19:17:07.625 I/LINK: [reconnect] probe accepted — waiting 2500ms for the dash
+19:17:07.827 D/NAV: [speed] maxspeed lookup failed: no internet connection
+19:17:07.830 D/NET: [:10922] accepted 127.0.0.1:54760 (local 127.0.0.1)
+19:17:07.830 I/LINK: [state] handshaking
+19:17:07.830 I/STATE: [state] Linking to dashboard… — Fake dash CFDL16
+19:17:07.830 I/LINK: [:10922] <<< bike connected from 127.0.0.1:54760
+19:17:07.830 I/LINK: [:10922] framing=CmdBaseHead (PXC control)
+19:17:07.831 I/LINK: [:10922] bike selected CAR_CTRL (0x10000) → ack 0x10001
+19:17:07.831 I/LINK: [hb] PXC CAR_CTRL heartbeat started (0x70000000 every 2000ms)
+19:17:07.884 I/LINK: [:10922] *** CLIENT_INFO from bike *** len=281
+19:17:07.885 I/LINK: [:10922] carHuid=6GUV…******** HUName=CFDL16-6GUV channel=37416
+19:17:07.885 I/LINK: [:10922] bike touch=false supportHID=false supportMirrorOverlayTouch=false socketTimeoutPeriodWifi=9
+19:17:07.885 I/LINK: [profile] scores=CFMoto 800NK (CRCP / sdk 0.9.23.x)=0, CFDL26 / 800NK Advanced (touch, 720×712)=0, Morini SoftAP / Alltrhike (MLN)=1, CFDL16 / MotoPlay Landscape (modelId 66660742)=3, CL‑C450 (544×512)=0, CFDL26 / MotoPlay Landscape (800MT)=-1, CFDL26 / MotoPlay Portrait (1000 MT-X)=0, CFDL16 / legacy (BIKE A)=10
+19:17:07.886 I/LINK: [:10922] *** BikeProfile selected: CFDL16 / legacy (BIKE A) ***
+19:17:07.886 I/LINK: [:10922] → CLIENT_INFO reply {"pxcVersion":"1.0.2","phoneUUID":"abdb9332-7f2d-4a1b-85f5-3005087d66a3","phoneBrand":"Apple","phoneModel":"iPhone17,3","phoneOsVersion":"35","phoneOs":"Android","package":"com.cfm…
+19:17:07.887 I/APP: dash identified: CFDL16-6GUV → CFDL16 / legacy (BIKE A)
+19:17:07.954 I/LINK: [:10922] QUERY_SPEED {"usbSpeed":0,"wifiSpeed":0} → reply 0x10691
+19:17:08.007 D/NET: [:10922] accepted 127.0.0.1:54762 (local 127.0.0.1)
+19:17:08.007 I/LINK: [:10922] <<< bike connected from 127.0.0.1:54762
+19:17:08.007 I/LINK: [:10922] framing=CmdBaseHead (PXC control)
+19:17:08.009 I/LINK: [:10922] bike selected CAR_DATA (0x20000) → ack 0x20001
+19:17:08.010 I/LINK: [hb] PXC CAR_DATA heartbeat started (0x70000000 every 2000ms)
+19:17:08.065 I/LINK: [:10922] CHECK_SN from bike: {"client_set":"easy_conn","sn":"DSXXZMHNFV3DEXEBB3PZ2"}
+19:17:08.065 I/LINK: [:10922] → CHECK_SN_RESULT {"isOk":true,"errCode":0,"errMsg":"","id":"DSXX…********","client_set":"easy_conn"}
+19:17:08.065 I/LINK: [state] waiting for video request
+19:17:08.066 I/LINK: [CLOCK-LAB] HU_QUERY_TIME len=0 → 0x10451 empty
+19:17:08.067 I/LINK: [:10922] HU_QUERY_TIME (0x10450) len=0 channel=37416 → 0x10451 empty
+19:17:08.123 D/NET: [:10921] accepted 127.0.0.1:54765 (local 127.0.0.1)
+19:17:08.123 I/LINK: [:10921] <<< bike connected from 127.0.0.1:54765
+19:17:08.123 I/LINK: [:10921] framing=ReqBase (media plane) profile=CFDL16 / legacy (BIKE A)
+19:17:08.123 I/LINK: [:10921] REQ_CONFIG_CAPTURE w=800 h=386 fps=30 wantEncoder=2 ext=1 len=204 token=1
+19:17:08.124 I/LINK: [:10921] REQ_CONFIG_CAPTURE extra: codec=0 minQ=0 maxQ=0 bitRate=0 capScreenMode=0 touchMode=0 orientation=0 displayId=0 videoType=0 reserved=0 encryptedHUID=172 chars body=20 03 82 01 1e 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 69 4f 2b 58 71 62 51 6b …(+164b)
+19:17:08.124 I/VIDEO: own display 800x384 prepared (mode foreground)
+19:17:08.124 I/LINK: [:10921] → RLY_CONFIG_CAPTURE(17) encoder=2 w=800 h=384
+19:17:08.124 I/LINK: [:10921] REQ_GET_VERSION → RLY 49
+19:17:08.125 I/LINK: [:10921] REQ_CONFIGCAPTUREREXTEND len=29 → RLY 97
+19:17:08.126 I/LINK: [:10921] REQ_RV_DATA_START(112): video 800x384
+19:17:08.126 D/VIDEO: resynchronize: keyframe gate closed, queue flushed, IDR requested
+19:17:08.126 I/LINK: [VIDEO] bike attached → flushed queue + requested IDR (first frame will be a keyframe)
+19:17:08.126 I/LINK: [:10921] → RLY 113
+19:17:08.126 D/APP: dash (re)started pulling video
+19:17:08.201 D/NET: [:10920] accepted 127.0.0.1:54766 (local 127.0.0.1)
+19:17:08.201 I/LINK: [:10920] <<< bike connected from 127.0.0.1:54766
+19:17:08.202 I/LINK: [:10920] framing=ReqBase (media plane) profile=CFDL16 / legacy (BIKE A)
+19:17:08.209 I/LINK: [:10920] sent frame #1 (101373b, key)
+19:17:08.209 I/LINK: [state] streaming
+19:17:08.209 I/STATE: [state] Connected — projecting to dash — Fake dash CFDL16
+19:17:08.656 I/LINK: [:10920] sent frame #2 (44826b)
+19:17:08.671 I/LINK: [:10920] sent frame #3 (48219b)
+19:17:08.713 I/LINK: [:10920] sent frame #4 (46125b)
+19:17:08.762 I/LINK: [:10920] sent frame #5 (54155b)
+19:17:09.849 I/LINK: [hb] → PXC CAR_CTRL heartbeat #1
+19:17:10.012 I/LINK: [hb] → PXC CAR_DATA heartbeat #1
+19:17:10.780 I/LINK: hb#3 probed=true video=true framesSent=23 openServers=3 state=streaming pulls/s=5.8
+19:17:11.853 I/LINK: [hb] → PXC CAR_CTRL heartbeat #2
+19:17:12.013 I/LINK: [hb] → PXC CAR_DATA heartbeat #2
+19:17:13.857 I/LINK: [hb] → PXC CAR_CTRL heartbeat #3
+19:17:14.055 I/LINK: [hb] → PXC CAR_DATA heartbeat #3
+19:17:14.757 I/LINK: [:10920] sent frame #60 (101109b, key)
+19:17:15.800 I/LINK: hb#4 probed=true video=true framesSent=69 openServers=3 state=streaming pulls/s=9.2
+19:17:18.227 I/LINK: [:10922] bike closed
+19:17:18.228 I/LINK: [:10921] media closed
+19:17:18.228 I/LINK: [:10922] bike closed
+19:17:18.228 I/LINK: [:10920] media closed
+19:17:18.229 I/VIDEO: media sockets closed → queue flushed
+19:17:18.229 I/LINK: [state] reconnecting (1)
+19:17:18.229 I/STATE: [state] Link dropped — reconnecting… — attempt 1
+19:17:18.229 I/LINK: [reconnect] link lost — re-probing (attempt 1/20) in 1000ms
+19:17:19.242 I/LINK: [PROBE] connect #1 -> 127.0.0.1:10930
+19:17:19.243 D/NET: connect 127.0.0.1:10930 unbound (loopback destination) failed: ECONNREFUSED (Connection refused) (SO_ERROR) after 0 ms
+19:17:19.250 I/LINK: [PROBE] failed: transport failure: ECONNREFUSED: connection refused (127.0.0.1:10930)
+19:17:20.013 I/LINK: [PROBE] connect #2 -> 127.0.0.1:10930
+19:17:20.013 D/NET: connect 127.0.0.1:10930 unbound (loopback destination) failed: ECONNREFUSED (Connection refused) (SO_ERROR) after 0 ms
+19:17:20.014 I/LINK: [PROBE] failed: transport failure: ECONNREFUSED: connection refused (127.0.0.1:10930)
+19:17:20.027 D/NAV: [speed] maxspeed lookup failed: no internet connection
+19:17:20.803 I/LINK: hb#5 probed=false video=false framesSent=0 openServers=3 state=reconnecting (1) pulls/s=5.2
+19:17:24.041 I/LINK: [state] reconnecting (2)
+19:17:24.042 I/STATE: [state] Link dropped — reconnecting… — attempt 2
+19:17:24.042 I/LINK: [reconnect] link lost — re-probing (attempt 2/20) in 1500ms

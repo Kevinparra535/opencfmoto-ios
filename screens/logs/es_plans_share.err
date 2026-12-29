@@ -1,0 +1,2 @@
+2026-12-29 19:03:03.139 OpenCfMoto[91684:232262] The filter 'CIPortraitEffectSpillCorrection' is not implemented in the bundle at /Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/CoreImage/PortraitFilters.cifilter.
+IOSurfaceClientSetSurfaceNotify failed e00002c7

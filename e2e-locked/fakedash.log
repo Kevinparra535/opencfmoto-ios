@@ -1,0 +1,130 @@
+[   0.001] fakedash 1.0 — scenario locked, dash cfdl16: CFDL16 (CFMoto 675 SR-R) 800x386 landscape, non-touch, sdk 0.9.29.1
+[   0.001] waiting for the phone probe on 127.0.0.1:10930 (connect-back to the probe source on ports 10922/10921/10920)
+[   5.163] [probe] PROBE from 127.0.0.1:56170 → 0x70000011 {"status":true}
+[   5.166] [s1] connect-back session to 127.0.0.1 (CFDL16 (CFMoto 675 SR-R) 800x386 landscape, non-touch, sdk 0.9.29.1)
+[   5.371] [s1] [ctrl1] connected to 127.0.0.1:10922
+[   5.372] [s1][ctrl1] → 0x10000 CHANNEL_CAR_CTRL
+[   5.372] [s1][ctrl1] ← 0x10001 CAR_CTRL_ACK (0.6 ms)
+[   5.425] [s1][ctrl1] → 0x10010 CLIENT_INFO {"HUID":"6GUVA2C00100055","HUName":"CFDL16-6GUV","channel":"37416","flavor":65540,"sdkVers…
+[   5.427] [s1][ctrl1] ← 0x10011 CLIENT_INFO_RLY (2.4 ms) {"pxcVersion":"1.0.2","phoneUUID":"8b90f4e8-5416-4bbe-92a1-15f465031d1f","phoneBrand":"App…
+[   5.488] [s1][ctrl1] → 0x10690 QUERY_SPEED {"usbSpeed":0,"wifiSpeed":0}
+[   5.488] [s1][ctrl1] ← 0x10691 QUERY_SPEED_RLY (0.5 ms)
+[   5.539] [s1] [ctrl2] connected to 127.0.0.1:10922
+[   5.540] [s1][ctrl2] → 0x20000 CHANNEL_CAR_DATA
+[   5.540] [s1][ctrl2] ← 0x20001 CAR_DATA_ACK (0.7 ms)
+[   5.596] [s1][ctrl2] → 0x103e0 CHECK_SN {"client_set":"easy_conn","sn":"DSXXZMHNFV3DEXEBB3PZ2"}
+[   5.604] [s1][ctrl2] ← 0x103e1 CHECK_SN_ACK (10.1 ms)
+[   5.605] [s1][ctrl2] ← 0x201c0 CHECK_SN_RESULT (11.4 ms) {"isOk":true,"errCode":0,"errMsg":"","id":"DSXXZMHNFV3DEXEBB3PZ2","client_set":"easy_conn"…
+[   5.616] [s1][ctrl2] → 0x201c1 CHECK_SN_RESULT_ACK
+[   5.618] [s1][ctrl2] → 0x10600 HU_TIME_SYNC <45 B feffffff289200000100000000000000>
+[   5.619] [s1][ctrl2] ← 0x10601 HU_TIME_SYNC_ACK (1.9 ms) <45 B feffffff289200000100000000000000>
+[   5.620] [s1][ctrl2] → 0x10450 HU_QUERY_TIME
+[   5.621] [s1][ctrl2] ← 0x10451 HU_QUERY_TIME_ACK (1.0 ms)
+[   5.676] [s1] [mctrl] connected to 127.0.0.1:10921
+[   5.676] [s1][mctrl] → 16 REQ_RV_CONFIG_CAPTURE (204 B)
+[   5.756] [s1][mctrl] ← 17 RLY_RV_CONFIG_CAPTURE (80.1 ms) 020000002003800101
+[   5.756] [s1] canvas 800x384 (requested 800x386)
+[   5.756] [s1][mctrl] → 48 REQ_GET_VERSION
+[   5.757] [s1][mctrl] ← 49 RLY_GET_VERSION (0.6 ms) 0300000001000000
+[   5.757] [s1][mctrl] → 64 REQ_HEARTBEAT
+[   5.757] [s1][mctrl] ← 65 RLY_HEARTBEAT (0.2 ms)
+[   5.758] [s1][mctrl] → 96 REQ_CONFIGCAPTUREREXTEND (29 B)
+[   5.758] [s1][mctrl] ← 97 RLY_CONFIGCAPTUREREXTEND (0.5 ms) {"state":0}
+[   5.758] [s1][mctrl] → 112 REQ_RV_DATA_START
+[   5.759] [s1][mctrl] ← 113 RLY_RV_DATA_START (0.4 ms)
+[   5.832] [s1] [mdata] connected to 127.0.0.1:10920
+[   5.861] [s1] [mdata] ← frame #1 IDR 55272 B nal=[7,8,5,5,5,5,5] (28.5 ms)
+[   5.862] [s1] first frame 0.102 s after RLY 113
+[   5.862] [s1] SPS #1 at frame 1: profile 66 constraints 0xE0 level 31 800x384 poc 0 refs 2 frame_num_bits 5 vui=yes reorder=- | SPS 2742e01fa91819063602d4080808c2b5ef7c04 PPS 28de09c8
+[   5.862] [s1] SPS: profile 66 level 31 800x384 poc_type 0 refs 2 vui True 2742e01fa91819063602d4080808c2b5ef7c04
+[   5.903] [s1] [mdata] ← frame #2 P 9988 B nal=[1,1,1,1,1] (16.5 ms)
+[   5.947] [s1] [mdata] ← frame #3 P 22061 B nal=[1,1,1,1,1] (10.7 ms)
+[   6.025] [s1] [mdata] ← frame #4 P 39151 B nal=[1,1,1,1,1] (28.7 ms)
+[   6.035] [s1] [mdata] ← frame #5 P 51392 B nal=[1,1,1,1,1] (0.6 ms)
+[   7.374] [s1][ctrl1] ← 0x70000000 HEARTBEAT (phone)
+[   7.376] [s1][ctrl1] → 0x70000001 HEARTBEAT_ACK
+[   7.376] [s1][ctrl1] → 0x70000000 HEARTBEAT
+[   7.377] [s1][ctrl1] ← 0x70000001 HEARTBEAT_ACK (0.4 ms)
+[   7.541] [s1][ctrl2] → 0x70000000 HEARTBEAT
+[   7.542] [s1][ctrl2] ← 0x70000000 HEARTBEAT (phone)
+[   7.542] [s1][ctrl2] → 0x70000001 HEARTBEAT_ACK
+[   7.542] [s1][ctrl2] ← 0x70000001 HEARTBEAT_ACK (0.8 ms)
+[   7.621] [s1][ctrl2] → 0x10600 HU_TIME_SYNC <39 B feffffff289200000200000000000000>
+[   7.622] [s1][ctrl2] ← 0x10601 HU_TIME_SYNC_ACK (1.0 ms) <45 B feffffff289200000200000000000000>
+[   8.762] [s1][mctrl] ← 65 RLY_HEARTBEAT (0.9 ms)
+[   9.379] [s1][ctrl1] → 0x70000000 HEARTBEAT
+[   9.381] [s1][ctrl1] ← 0x70000001 HEARTBEAT_ACK (1.8 ms)
+[   9.392] [s1][ctrl1] ← 0x70000000 HEARTBEAT (phone)
+[   9.392] [s1][ctrl1] → 0x70000001 HEARTBEAT_ACK
+[   9.560] [s1][ctrl2] → 0x70000000 HEARTBEAT
+[   9.560] [s1][ctrl2] ← 0x70000000 HEARTBEAT (phone)
+[   9.560] [s1][ctrl2] → 0x70000001 HEARTBEAT_ACK
+[   9.560] [s1][ctrl2] ← 0x70000001 HEARTBEAT_ACK (0.6 ms)
+[  16.205] [s1] [mdata] ← frame #100 P 46651 B nal=[1,1,1,1,1] (0.4 ms)
+[  33.725] [s1] [mdata] ← frame #200 P 21795 B nal=[1,1,1,1,1] (125.2 ms)
+[  54.073] [s1] [mdata] ← frame #300 P 28152 B nal=[1,1,1,1,1] (0.6 ms)
+[  64.974] [s1] [mdata] ← frame #400 P 543 B nal=[1,1,1,1,1] (601.1 ms)
+[  65.972] [s1] session ended: completed
+
+====================================================================================================
+fakedash summary — scenario locked, dash cfdl16 (CFDL16 (CFMoto 675 SR-R) 800x386 landscape, non-touch, sdk 0.9.29.1)
+duration 67.8 s, 1 probe connection(s), 1 session(s), 410 frame(s) received
+Android default profile for this CLIENT_INFO: LegacyCfdl16 (supportFunction 0, supportScreenTouch absent)
+phone identity: phoneUUID=8b90f4e8-5416-4bbe-92a1-15f465031d1f, pubkey=sha256:88e2ee73046d3669, phoneBrand=Apple, phoneModel=iPhone17,3, phoneOsVersion=35, supportFunction=0, supportScreenTouch=False
+probe t=5.158 from 127.0.0.1:56170 → accepted
+----------------------------------------------------------------------------------------------------
+session 1: phone 127.0.0.1, end: completed
+  handshake 0.250 s, canvas 800x384, frames 410, keyframes 58, avg 45416 B, first frame 0.102 s after 113
+  pulls [stream]: 410 frames in 60.14 s = 6.82 fps
+  114→frame latency: p50 2.3 ms, p95 619.2 ms, max 756.9 ms
+  IDR interval: mean 1.04 s, max 1.75 s
+  SPS: profile_idc 66, level 31, 800x384, poc_type 0, refs 2, vui True
+  SPS #1 from frame 1 (410 frames): profile 66 constraints 0xE0 level 31 800x384 poc 0 refs 2 frame_num_bits 5 vui=yes reorder=- | SPS 2742e01fa91819063602d4080808c2b5ef7c04 PPS 28de09c8
+  phone heartbeats ctrl1: 30 beats in 60.6 s, first 2.002 s after the select, mean interval 2.02 s, max gap 2.079 s
+  phone heartbeats ctrl2: 29 beats in 60.43 s, first 2.001 s after the select, mean interval 2.017 s, max gap 2.105 s
+  0x10600→0x10601: normal→echo ×28, short→echo ×1, tsep→echo ×1, epoch→phone ×1
+  closed: ctrl1 by dash, ctrl2 by dash, mctrl by dash, mdata by dash
+decode (strict: -xerror -err_detect +crccheck+bitstream+buffer+explode): DECODABLE, h264 Constrained Baseline level 31, 800x384, 410/410 frames decoded, 0 decoder error line(s); lenient decode clean
+----------------------------------------------------------------------------------------------------
+frames per command (conn direction cmd name: count):
+  ctrl1 dash->phone 0x10000 CHANNEL_CAR_CTRL                             1
+  ctrl1 dash->phone 0x10010 CLIENT_INFO                                  1
+  ctrl1 dash->phone 0x10690 QUERY_SPEED                                  1
+  ctrl1 dash->phone 0x70000000 HEARTBEAT                                 30
+  ctrl1 dash->phone 0x70000001 HEARTBEAT_ACK                             30
+  ctrl1 phone->dash 0x10001 CAR_CTRL_ACK                                 1
+  ctrl1 phone->dash 0x10011 CLIENT_INFO_RLY                              1
+  ctrl1 phone->dash 0x10691 QUERY_SPEED_RLY                              1
+  ctrl1 phone->dash 0x70000000 HEARTBEAT                                 30
+  ctrl1 phone->dash 0x70000001 HEARTBEAT_ACK                             30
+  ctrl2 dash->phone 0x103e0 CHECK_SN                                     1
+  ctrl2 dash->phone 0x10450 HU_QUERY_TIME                                1
+  ctrl2 dash->phone 0x10600 HU_TIME_SYNC                                 31
+  ctrl2 dash->phone 0x20000 CHANNEL_CAR_DATA                             1
+  ctrl2 dash->phone 0x201c1 CHECK_SN_RESULT_ACK                          1
+  ctrl2 dash->phone 0x70000000 HEARTBEAT                                 30
+  ctrl2 dash->phone 0x70000001 HEARTBEAT_ACK                             29
+  ctrl2 phone->dash 0x103e1 CHECK_SN_ACK                                 1
+  ctrl2 phone->dash 0x10451 HU_QUERY_TIME_ACK                            1
+  ctrl2 phone->dash 0x10601 HU_TIME_SYNC_ACK                             31
+  ctrl2 phone->dash 0x20001 CAR_DATA_ACK                                 1
+  ctrl2 phone->dash 0x201c0 CHECK_SN_RESULT                              1
+  ctrl2 phone->dash 0x70000000 HEARTBEAT                                 29
+  ctrl2 phone->dash 0x70000001 HEARTBEAT_ACK                             30
+  mctrl dash->phone 0x10 REQ_RV_CONFIG_CAPTURE                           1
+  mctrl dash->phone 0x30 REQ_GET_VERSION                                 1
+  mctrl dash->phone 0x40 REQ_HEARTBEAT                                   21
+  mctrl dash->phone 0x60 REQ_CONFIGCAPTUREREXTEND                        1
+  mctrl dash->phone 0x70 REQ_RV_DATA_START                               1
+  mctrl phone->dash 0x11 RLY_RV_CONFIG_CAPTURE                           1
+  mctrl phone->dash 0x31 RLY_GET_VERSION                                 1
+  mctrl phone->dash 0x41 RLY_HEARTBEAT                                   21
+  mctrl phone->dash 0x61 RLY_CONFIGCAPTUREREXTEND                        1
+  mctrl phone->dash 0x71 RLY_RV_DATA_START                               1
+  mdata dash->phone 0x72 REQ_RV_DATA_NEXT                                410
+  mdata phone->dash raw frame                                            410
+  probe dash->phone 0x70000011 MDNS_RESPOND_ACK                          1
+  probe phone->dash 0x70000010 MDNS_RESPOND(probe)                       1
+----------------------------------------------------------------------------------------------------
+RESULT: PASS — 0 violation(s), 0 warning(s)
+====================================================================================================
